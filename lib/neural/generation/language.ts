@@ -381,6 +381,10 @@ export class CortexLangagierGen3 {
   private readonly clesConnues = new Set<string>();
   /** Clé de motif → poids d'usage (persistance). */
   private readonly poidsParCle = new Map<string, number>();
+  /** Version du corpus : incrémentée à chaque NOUVELLE paire apprise — sert
+   *  d'invalidation au cache d'extraction du générateur par construction
+   *  (l'extraction du graphe n'est refaite que quand le corpus change). */
+  private versionCorpus = 0;
   /** Index de trigrammes : trigramme → tokens (racinisés) qui le contiennent.
    *  Alimenté à l'apprentissage ; sert au rapprochement morphologique des
    *  tokens de requête inconnus (généralisation post-audit). */
@@ -482,6 +486,7 @@ export class CortexLangagierGen3 {
         }
       }
       ajoutees += 1;
+      this.versionCorpus += 1;
     }
 
     return {
@@ -884,6 +889,26 @@ export class CortexLangagierGen3 {
   /** Thèmes couverts (télémétrie / page Cerveau). */
   themes(): string[] {
     return [...new Set(this.paires.map((p) => p.theme))].sort();
+  }
+
+  /** Version du corpus (invalidation du cache du générateur par construction). */
+  versionDeCorpus(): number {
+    return this.versionCorpus;
+  }
+
+  /** PAIRES POUR LE GÉNÉRATEUR PAR CONSTRUCTION : toutes les paires vivantes
+   *  du cortex (corpus d'amorçage + paires enseignées), dédupliquées par
+   *  clé de motif. Le graphe de concepts du générateur est extrait DE CES
+   *  paires — la construction ne connaît que les mots de la mémoire. */
+  pairesPourConstruction(): Array<{ motif: string; reponse: string; theme: string }> {
+    const vues = new Set<string>();
+    const sortie: Array<{ motif: string; reponse: string; theme: string }> = [];
+    for (const p of this.paires) {
+      if (vues.has(p.cle)) continue;
+      vues.add(p.cle);
+      sortie.push({ motif: p.motif, reponse: p.reponse, theme: p.theme });
+    }
+    return sortie;
   }
 
   /** Exporte l'état du cortex (persistance cerveau v2). */

@@ -87,10 +87,17 @@ export interface ExtractionConstruction {
 /* ===================== Mots outils (FR, figés) ===================== */
 
 const MOTS_OUTILS = new Set([
-  "le", "la", "les", "un", "une", "des", "de", "du", "d", "l", "au", "aux", "a", "à", "et", "ou", "en", "sur", "sous", "avec", "pour", "dans", "par", "qui", "que", "quoi", "ce", "cet", "cette", "ces", "son", "sa", "ses", "leur", "leurs", "mon", "ma", "mes", "ton", "ta", "tes", "notre", "nos", "votre", "vos", "est", "sont", "etre", "être", "plus", "moins", "tres", "très", "bien", "aussi", "donc", "alors", "comme", "mais", "car", "si", "ne", "pas", "il", "elle", "ils", "elles", "on", "nous", "vous", "je", "tu", "me", "te", "se", "y", "en",
+  "le", "la", "les", "un", "une", "des", "de", "du", "d", "l", "au", "aux", "a", "à", "et", "ou", "où", "en", "sur", "sous", "avec", "pour", "dans", "par", "qui", "que", "quoi", "ce", "cet", "cette", "ces", "son", "sa", "ses", "leur", "leurs", "mon", "ma", "mes", "ton", "ta", "tes", "notre", "nos", "votre", "vos", "est", "sont", "etre", "être", "plus", "moins", "tres", "très", "bien", "aussi", "donc", "alors", "comme", "mais", "car", "si", "ne", "pas", "il", "elle", "ils", "elles", "on", "nous", "vous", "je", "tu", "me", "te", "se", "y", "en",
+  // Interrogatifs FR : une question n'est JAMAIS une entité (« Le comment
+  // est une faible » — défaut P1-3 corrigé).
+  "comment", "pourquoi", "quand", "combien", "quel", "quelle", "quels", "quelles",
   // Connectives de surface de Gen3 (mots fonctionnels de ses templates).
   "selon", "ailleurs", "ensuite", "effet", "precisement", "précisément", "memoire", "mémoire",
 ]);
+
+/** Participes passés FR courants qui N'ONT jamais le rôle de cible de fait
+ *  (« est suivi », « est une développé » — défaut P1-3 corrigé). */
+const PARTICIPES_FILTRES = /^(?:suivi|pr[ée]c[ée]d[ée]|plac[ée]|d[ée]fini|d[ée]sign[ée]|utilis[ée]|r[ée]alis[ée]|d[ée]velopp[ée]|affich[ée]|t[ée]l[ée]charg[ée]|g[ée]n[ée]r[ée]|cr[ée][ée]s?|stock[ée]|envoy[ée]|partag[ée]|extrait[ée]|ouvert[ée]|ferm[ée])/i;
 
 /** Verbes français courants (détection POS — liste figée, déclarée). */
 const VERBES_COMMUNS = new Set([
@@ -218,17 +225,20 @@ function teteDuFragment(fragment: string): string | null {
  *  VERBES sont exclus et la TÊTE NOMINALE est préférée : le premier NOM du
  *  fragment (« de nombreux monuments » → monuments), avec repli sur le
  *  premier informatif non-verbe si aucun nom (« la capitale » — nom dérivé
- *  d'adjectif). Les verbes ne sont jamais des têtes. */
-function termesDuFragment(fragment: string, max: number, mode: "tous" | "concepts" = "tous"): string[] {
-  const informatifs: string[] = [];
-  for (const t of tokeniser(fragment)) {
-    if (!estMotOutil(t) && t.length >= 3 && !/^\d+$/.test(t)) informatifs.push(t);
-  }
-  if (mode === "tous") return informatifs.slice(0, max).map((t) => racineLegere(t) || t);
-  const nonVerbes = informatifs.filter((t) => devinerPOS(t) !== "verbe");
-  const noms = nonVerbes.filter((t) => devinerPOS(t) === "nom");
-  const tetes = noms.length > 0 ? noms : nonVerbes;
-  return tetes.slice(0, max).map((t) => racineLegere(t) || t);
+ *  d'adjectif). Les verbes ne sont jamais des têtes ; les PARTICIPES PASSÉS
+ *  (« une développé ») sont écartés au profit d'un nom réel. */
+function termesDuFragment(fragment: string, max: number, mode: "tous" | "concepts" | "concepts-dernier" = "tous"): string[] {
+  const surfaces = tokeniserSurface(fragment).filter((t) => !estMotOutil(t) && t.length >= 3 && !/^\d+$/.test(t));
+  if (mode === "tous") return surfaces.slice(0, max).map((t) => racineLegere(t) || t);
+  const nonVerbes = surfaces.filter((t) => devinerPOS(t) !== "verbe");
+  const noms = nonVerbes.filter((t) => devinerPOS(t) === "nom" && !PARTICIPES_FILTRES.test(t));
+  const sansParticipes = nonVerbes.filter((t) => !PARTICIPES_FILTRES.test(t));
+  const tetes = noms.length > 0 ? noms : sansParticipes.length > 0 ? sansParticipes : nonVerbes;
+  // « concepts-dernier » : le SUJET grammatical est le nom le PLUS PROCHE
+  // du verbe (« Je te précise librement : la viticulture est… » → viticulture,
+  // pas « précise » — défaut de minage corrigé P1-5).
+  const retenus = mode === "concepts-dernier" ? tetes.slice(-max) : tetes.slice(0, max);
+  return retenus.map((t) => racineLegere(tokeniser(t)[0] ?? t) || t);
 }
 
 /** Découpe une réponse en phrases (déterministe). */
@@ -275,7 +285,20 @@ export function extraireFaits(paires: readonly PaireCorpus[]): GrapheConcepts {
         if (!m) continue;
         const avant = phrase.slice(0, m.index).trim();
         const apres = phrase.slice(m.index + m[0].length).trim();
-        const sujets = termesDuFragment(avant, 1, "concepts");
+        // P1-3 — GARDE ANTI-BRUIT : un fragment TEMPOREL n'est pas un fait
+        // (« X est suivi 5 jours plus tard par Y » est une relation de
+        // chronologie, pas une définition) — rejet avant extraction.
+        if (/(?:\bjours?\b|\bsemaines?\b|\bheures?\b|\bminutes?\b|\bmois\b|\bann[ée]es?\b|\bplus\s+tard\b|\bavant\b|\bapr[èe]s\b|\ba\s+lieu\b|\bpuis\b|\benfin\b|\bd'abord\b)/i.test(apres)) {
+          continue;
+        }
+        // P1-3 — GARDE ANTI-PASSIF : « est suivi / est précédé / est une
+        // développé » — la « cible » serait un participe passé, pas un concept.
+        if (PARTICIPES_FILTRES.test(apres)) {
+          continue;
+        }
+        // SUJET GRAMMATICAL = nom le plus proche du verbe (P1-5 : les
+        // préambules de dialogue ne dérobent plus le sujet).
+        const sujets = termesDuFragment(avant, 1, "concepts-dernier");
         // UNE SEULE cible : le complément DIRECT du verbe (le 2e terme est
         // souvent l'objet d'une préposition suivante — « la capitale DE LA
         // France » → cible = capitale, pas france).
@@ -312,7 +335,11 @@ function patronDePhrase(phrase: string): PatronSyntaxique | null {
   if (tokens.length < 4 || tokens.length > 12) return null;
   const jetons: PatronSyntaxique["jetons"] = [];
   for (const t of tokens) {
-    if (estMotOutil(t) || /^\d+$/.test(t)) {
+    // P1-3 — les NUMÉROS de listes du corpus (« 1) … 2) … ») ne sont PAS des
+    // mots de patron : un patron contenant un chiffre fabriquait des phrases
+    // du type « 1 on outils le réel » — ils sont simplement ignorés.
+    if (/^\d+$/.test(t)) continue;
+    if (estMotOutil(t)) {
       jetons.push({ type: "mot", valeur: t });
       continue;
     }

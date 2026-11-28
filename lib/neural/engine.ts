@@ -20,6 +20,16 @@ import { decodeResponse, poidsResonanceParCycle } from "./decoding/response-deco
 import type { NeuralDecodedResponse } from "./decoding/response-decoder";
 import type { CortexLangagierGen3, ContexteLangage } from "./generation/language";
 import { creerCacheReponses } from "./generation/cache-reponses";
+// P0-1 AUDIT — GÉNÉRATEUR PAR CONSTRUCTION branché dans la cascade : les
+// questions non rappelées verbatim mais couvertes par le GRAPHE de concepts
+// du corpus reçoivent une phrase CONSTRUITE (jamais prédite), justifiée.
+import { composerDepuisConstruction } from "./construction/integration-moteur";
+import type { JustificationConstruction } from "./construction/facade-construction";
+import type { PaireCorpus } from "./construction/extraction-construction";
+// P1-5 AUDIT — AUTO-APPRENTISSAGE : les dialogues libres alimentent le
+// savoir (faits extraits des échanges, preuve littérale conservée) — le
+// graphe de construction fusionne cortex + auto-extraction.
+import { ingererDialogue, pairesAutoPourConstruction, versionAutoApprentissage } from "./construction/auto-apprentissage";
 import { reponseInstantiee } from "../gen3/reponses-instantiees";
 import { HippocampusMemory } from "./memory/hippocampus";
 import { GestionnaireOndesUnifie } from "./fusion/gestionnaire-ondes";
@@ -72,6 +82,7 @@ export type SourceLangage =
   | "cortex_corpus"
   | "cortex_personnalisee"
   | "cortex_contexte"
+  | "construction_graphe"
   | "decoder_intention"
   | "pilotage"
   | "connaissances_utilisateur"
@@ -120,6 +131,11 @@ export interface CompositionReponse {
   clePair?: string;
   /** « hit » si la réponse vient du cache d'inférence (télémétrie honnête). */
   cache?: "hit" | "miss";
+  /** JUSTIFICATION DE CONSTRUCTION (source "construction_graphe" seulement) :
+   *  nœuds du graphe activés, faits utilisés, sous-buts du tableau noir,
+   *  décomposition d'énergie, corrections de surface, garantie de
+   *  vocabulaire fermé — le consommateur sait POURQUOI la phrase est née. */
+  construction?: JustificationConstruction;
 }
 
 /**
@@ -704,6 +720,9 @@ export class NeuralEngine {
       // (seuil de pertinence interne) — APRÈS corpus prioritaire, AVANT le
       // pont vocation (voir compositionMemoireDevWeb).
       this.compositionMemoireDevWeb(messageUtilisateur) ??
+      // P0-1 AUDIT — CONSTRUCTION SANS PRÉDICTION : phrase construite depuis
+      // le graphe de concepts du corpus (justifiée), avant le pont vocation.
+      this.compositionConstruction(messageUtilisateur, memoire) ??
       composerDepuisVocation(messageUtilisateur) ??
       this.composer(messageUtilisateur, decode, memoire, cleOndes, domaine, resonanceMemoire ?? undefined, permanents);
     // GARANTIE DE RÉPONSE : savoir insuffisant → recherche web auto / repli honnête.
@@ -1120,6 +1139,74 @@ export class NeuralEngine {
    *  2. sous le seuil d'appariement, la composition conversationnelle du
    *     décodeur prend le relais (intention détectée + données réelles).
    */
+  // P0-1 AUDIT — CACHE DU GÉNÉRATEUR PAR CONSTRUCTION : l'extraction du
+  // graphe (vocabulaire fermé + faits + patrons) est refaite UNIQUEMENT
+  // quand la version du corpus du cortex change (enseignement d'une paire) ;
+  // sinon la MÊME référence de tableau nourrit le cache WeakMap de la façade.
+  private pairesConstruction: PaireCorpus[] | null = null;
+  private versionCorpusConstruite = -1;
+  private versionAutoConstruite = -1;
+
+  /** Paires vivantes pour la construction (cortex + AUTO-APPRENTISSAGE) —
+   *  cache invalidé par la version du corpus ET du savoir auto-extrait.
+   *  TOLÉRANCE AUX STUBS : les tests injectent des cortex partiels (bouchons)
+   *  sans les méthodes de construction — la construction est alors
+   *  simplement désactivée (comportement historique inchangé). */
+  private pairesPourConstructionCachees(): PaireCorpus[] {
+    const cortex = this.cortex as
+      | (CortexLangagierGen3 & {
+          versionDeCorpus?: () => number;
+          pairesPourConstruction?: () => PaireCorpus[];
+        })
+      | undefined;
+    if (!cortex || typeof cortex.versionDeCorpus !== "function" || typeof cortex.pairesPourConstruction !== "function") {
+      return [];
+    }
+    const version = cortex.versionDeCorpus();
+    const versionAuto = versionAutoApprentissage();
+    if (!this.pairesConstruction || this.versionCorpusConstruite !== version || this.versionAutoConstruite !== versionAuto) {
+      this.pairesConstruction = [...cortex.pairesPourConstruction(), ...pairesAutoPourConstruction()];
+      this.versionCorpusConstruite = version;
+      this.versionAutoConstruite = versionAuto;
+    }
+    return this.pairesConstruction;
+  }
+
+  /**
+   * P0-1 AUDIT — CONSTRUCTION DANS LA CASCADE : tente de CONSTRUIRE la
+   * réponse depuis le graphe de concepts du corpus quand aucun organe de
+   * rappel n'a répondu. Position : après mémoire_dev_web, avant vocation —
+   * le rappel verbatim reste prioritaire, la construction bat le repli
+   * générique du décodeur (une phrase construite et justifiée vaut mieux
+   * qu'une énumeration de mots-clés).
+   */
+  private compositionConstruction(
+    messageUtilisateur: string,
+    memoire?: HippocampusMemory,
+  ): CompositionReponse | null {
+    const paires = this.pairesPourConstructionCachees();
+    if (paires.length === 0) return null;
+    // CONTEXTE (hippocampe) : les tours antérieurs résolvent les anaphores
+    // (« À quoi sert-elle ? ») dans le planificateur — même contrat que le
+    // cortex_contexte.
+    const historique = memoire?.getHistory() ?? [];
+    const contexte = historique
+      .slice(-2)
+      .map((tour) => `${tour.user} ${tour.system}`.slice(0, 200));
+    const composition = composerDepuisConstruction({
+      message: messageUtilisateur,
+      paires,
+      contexte,
+    });
+    if (!composition) return null; // mémoire non couverte → cascade continue
+    return {
+      texte: composition.texte,
+      source: "construction_graphe",
+      cache: "miss",
+      construction: composition.justification,
+    };
+  }
+
   private composer(
     prompt: string,
     decode: NeuralDecodedResponse,
@@ -1281,6 +1368,17 @@ export class NeuralEngine {
         // Télémétrie perdue, pas la conversation.
       }
     }
+    // P1-5 AUDIT — AUTO-APPRENTISSAGE : l'échange LUI-MÊME est miné (faits
+    // typés des phrases libres, preuve littérale conservée). Silencieux :
+    // un échec d'extraction ne doit jamais casser la conversation.
+    try {
+      ingererDialogue([
+        { role: "utilisateur", texte: prompt },
+        { role: "assistant", texte: reponse },
+      ]);
+    } catch {
+      // L'apprentissage implicite est best-effort (jamais bloquant).
+    }
     // SNOU — ÉCRITURE DE MÉMOIRE : l'échange est commis comme ONDES dans le
     // champ du compte (fusion neurones+mémoire — recommandation propriétaire).
     if (cleMemoire && this.gestionnaireOndes) {
@@ -1433,6 +1531,10 @@ export class NeuralEngine {
           scoreAppariement: composition.scoreAppariement ?? null,
           cle: composition.clePair ?? null,
           cache: composition.cache ?? null,
+          // P0-1 AUDIT — justification de construction (source
+          // "construction_graphe") : nœuds, faits, sous-buts, énergie
+          // décomposée — null pour toute autre source (jamais inventé).
+          construction: composition.construction ?? null,
         },
         // COUCHE RPIA BRANCHÉE AU FLUX DU CHAT : télémétrie de la résonance
         // réellement exécutée pour ce tour (null sans couche — jamais un
@@ -1490,6 +1592,8 @@ export class NeuralEngine {
       this.compositionCorpusPrioritaire(messageUtilisateur) ??
       // DÉV WEB/DNS — MÉMOIRE COMMISE : rappel borné (voir compositionMemoireDevWeb).
       this.compositionMemoireDevWeb(messageUtilisateur) ??
+      // P0-1 AUDIT — CONSTRUCTION SANS PRÉDICTION (même position que generate).
+      this.compositionConstruction(messageUtilisateur) ??
       composerDepuisVocation(messageUtilisateur);
     if (!compositionBrute) return null;
 

@@ -39,6 +39,10 @@ export interface ConfigConstruction {
   poids?: PoidsEnergie;
   /** Graine VSA (déterminisme). */
   graineVSA?: number;
+  /** P1-3 — SEUIL DE QUALITÉ : énergie maximale acceptée pour livrer une
+   *  phrase (au-delà → refus honnête, la cascade du moteur poursuit).
+   *  Défaut 0.62 — calibré humain vs aléatoire (voir évaluateur). */
+  seuilQualite?: number;
 }
 
 /** Justification complète (auditable). */
@@ -175,6 +179,23 @@ export function construireReponse(
     };
   }
 
+  // P1-3 — SEUIL DE QUALITÉ HONNÊTE : si la meilleure candidate reste trop
+  // chère en énergie (hors sujet, mal formée), la construction REFUSE — la
+  // cascade du moteur poursuit (jamais de phrase douteuse livrée).
+  const seuilQualite = config.seuilQualite ?? 0.62;
+  if (meilleur.energie > seuilQualite) {
+    return {
+      texte: REFUS,
+      construite: false,
+      refusHonnete: REFUS,
+      plan,
+      justification: null,
+      candidats: candidats.length,
+      raffinageVSA: { activee: raffinage.activee, propositions: propositionsVSA },
+      latenceMs: Math.round((performance.now() - debut) * 100) / 100,
+    };
+  }
+
   // Couche 4 — lineariseur (accords déterministes).
   const { texte, jetons } = lineariser(
     meilleur.candidat.jetons.map((j) => ({ forme: j.forme, pos: j.pos, origine: j.origine })),
@@ -182,8 +203,26 @@ export function construireReponse(
   );
   const corrections = jetons.filter((j) => j.corrections.length > 0).map((j) => j.corrections.join(", "));
 
+  // P1-3 — COMPOSITION MULTI-FAITS : si un SECOND fait distinct du plan est
+  // lui aussi bien jugé (énergie sous le seuil), une seconde phrase le
+  // rapporte — l'answer couvre plusieurs faits de la mémoire, chaque
+  // phrase reste traçable (faits[] du justification).
+  const ciblePremiere = meilleur.candidat.faits[0]?.cible;
+  const second = evaluations.find(
+    (e) => e !== meilleur && e.energie <= seuilQualite && e.candidat.faits[0] && e.candidat.faits[0].cible !== ciblePremiere,
+  );
+  let texteFinal = texte;
+  if (second) {
+    const secondLin = lineariser(
+      second.candidat.jetons.map((j) => ({ forme: j.forme, pos: j.pos, origine: j.origine })),
+      extraction.vocabulaire,
+    );
+    const phrase2 = secondLin.texte.charAt(0).toLowerCase() + secondLin.texte.slice(1);
+    texteFinal = `${texte} De plus, ${phrase2}`;
+  }
+
   return {
-    texte,
+    texte: texteFinal,
     construite: true,
     plan,
     justification: {

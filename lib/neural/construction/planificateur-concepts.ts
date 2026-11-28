@@ -60,11 +60,18 @@ export interface PlanConceptuel {
 }
 
 /** Type de question (détecté par mots-outils de la requête). */
-export type TypeQuestion = "defini" | "pourquoi" | "comment" | "liste" | "autre";
+export type TypeQuestion = "defini" | "pourquoi" | "comment" | "liste" | "generatif" | "autre";
 
 /** Détection déterministe du type de question. */
 export function typeDeQuestion(requete: string): TypeQuestion {
   const t = requete.toLowerCase();
+  // P0-1 — DEMANDES GÉNÉRATIVES : « génère une image », « crée un visuel »…
+  // ne sont pas des questions de CONNAISSANCE — la construction les refuse
+  // (les organes spécialisés — multimodal, compartiments — en ont la charge ;
+  // la construction ne doit jamais répondre du charabia à une commande).
+  if (/^(?:g[ée]n[èe]re|g[ée]n[èe]re-moi|cr[ée]e|cree|fais|montre[- ]moi|dessine|[ée]cris|construis|produis|imagine|donne[- ]moi|fais[- ]moi)\b/.test(t)) {
+    return "generatif";
+  }
   if (/\bqu'?est-ce\s+que\b|\bqu'?est-ce\s+qu'|\bdéfini|\bdefini|\bsignifie|\bdésigne|\bexplique/.test(t)) return "defini";
   if (/\bpourquoi\b|\bquelle\s+raison|\bcause/.test(t)) return "pourquoi";
   if (/\bcomment\b|\bmarche\s+à\s+suivre|\betapes|\bétapes/.test(t)) return "comment";
@@ -116,14 +123,21 @@ export function planifierReponse(
     }
   }
   if (!entite && contexte && contexte.length > 0) {
-    for (const tour of contexte) {
-      for (const a of racinesDeRequete(tour)) {
-        if (graphe.adjacence.has(a)) {
-          entite = a;
-          break;
+    // GARDE ANAPHORIQUE (P1-3) : le repli sur les ancres du contexte n'est
+    // légitime que si la question EST anaphorique (pronom ou déterminant —
+    // « À quoi sert-elle ? »). Un charabia sans pronom (« xyzzy qwerty »)
+    // ne doit jamais hériter de l'entité du tour précédent.
+    const anaphorique = /(?:\b(?:elle|ils|elles|il|lui|leur|leurs|ce|cet|cette|ces|sa|son|ses|ça|celui|celle|ceux|celles)\b|\b\w+-elle\b|\b\w+-il\b)/i.test(requete);
+    if (anaphorique) {
+      for (const tour of contexte) {
+        for (const a of racinesDeRequete(tour)) {
+          if (graphe.adjacence.has(a)) {
+            entite = a;
+            break;
+          }
         }
+        if (entite) break;
       }
-      if (entite) break;
     }
   }
   if (entite) {
@@ -191,7 +205,7 @@ export function planifierReponse(
   const faitsRetenus = faits
     .filter((f) => vocab.mots.has(f.sujet) || vocab.mots.has(f.cible)) // bornés à V
     .sort((a, b) => b.poids - a.poids || a.source.localeCompare(b.source));
-  const couvert = entite !== null && faitsRetenus.some((f) => f.relation !== "cooccur");
+  const couvert = entite !== null && type !== "generatif" && faitsRetenus.some((f) => f.relation !== "cooccur");
   sousButs.push({ ordre: 5, nom: "verifier-couverture", produit: couvert ? [`${faitsRetenus.length} faits`] : ["refus-honnete"] });
 
   return { noeuds: [...noeuds], faits: faitsRetenus, sousButs, entite, couvert };

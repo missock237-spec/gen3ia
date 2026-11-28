@@ -92,20 +92,34 @@ const SOURCES_MATERE_REELLE = new Set([
   "compartiment_terminal",
   "memoire_utilisateur",
   "memoire_dev_web",
+  // P0-1 — CONSTRUCTION SANS PRÉDICTION : une phrase construite depuis le
+  // graphe du corpus (justifiée, vocabulaire fermé, seuil de qualité) est de
+  // la MATIÈRE INTERNE RÉELLE — la recherche web ne doit pas la remplacer.
+  "construction_graphe",
 ]);
 
 export function savoirInsuffisant(composition: CompositionReponse | null | undefined): boolean {
   if (!composition || !composition.texte?.trim()) return true;
   const texte = composition.texte.trim();
   if (SOURCES_MATERE_REELLE.has(composition.source)) return false;
-  if (texte.length < LONGUEUR_MIN_REPONSE_SUFFISANTE) return true;
-  if (composition.source === "decoder_intention") return true;
-  if (
+  // P1-3 AUDIT — APPARIEMENT FORT = MATIÈRE RÉELLE, même courte : une
+  // salutation exacte du corpus (« Bonjour ! » → présentation, score 35)
+  // était jetée par le garde de longueur → recherche web absurde → repli.
+  // Un appariement cortex ≥ seuil est de la connaissance réelle de la
+  // plateforme : la longueur ne le disqualifie plus.
+  const appariementCortex =
     (composition.source === "cortex_corpus"
       || composition.source === "cortex_personnalisee"
       || composition.source === "cortex_contexte")
-    && typeof composition.scoreAppariement === "number"
-    && composition.scoreAppariement < SCORE_APPARIEMENT_MIN
+    && typeof composition.scoreAppariement === "number";
+  if (appariementCortex && (composition.scoreAppariement as number) >= SCORE_APPARIEMENT_MIN) {
+    return false;
+  }
+  if (texte.length < LONGUEUR_MIN_REPONSE_SUFFISANTE) return true;
+  if (composition.source === "decoder_intention") return true;
+  if (
+    appariementCortex
+    && (composition.scoreAppariement as number) < SCORE_APPARIEMENT_MIN
   ) {
     return true;
   }

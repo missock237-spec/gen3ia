@@ -25,7 +25,13 @@ export const TTL_CACHE_MS = 10 * 60 * 1000;
  *  it.114 — les trois sources des compartiments calculables sont ajoutées
  *  (union miroir de SourceLangage du moteur — import interdit : cycle).
  *  Studio — « memoire_utilisateur » ajoutée (miroir de SourceLangage : la
- *  réponse entraînée du Studio peut rejoindre le cache par composer()). */
+ *  réponse entraînée du Studio peut rejoindre le cache par composer()).
+ *  P0-1 — « construction_graphe » ajoutée : la construction est
+ *  DÉTERMINISTE pour un corpus donné (cache fidèle, justification conservée).
+ *  La justification est importée en TYPE PUR (effacé au runtime — aucun
+ *  cycle : facade-construction n'importe pas ce module). */
+import type { JustificationConstruction } from "../construction/facade-construction";
+
 interface EntreeCache {
   composition: {
     texte: string;
@@ -33,6 +39,7 @@ interface EntreeCache {
       | "cortex_corpus"
       | "cortex_personnalisee"
       | "cortex_contexte"
+      | "construction_graphe"
       | "decoder_intention"
       | "pilotage"
       | "connaissances_utilisateur"
@@ -49,6 +56,8 @@ interface EntreeCache {
     theme?: string;
     scoreAppariement?: number;
     clePair?: string;
+    /** Justification de construction (source construction_graphe seulement). */
+    construction?: JustificationConstruction;
   };
   horodatage: number;
 }

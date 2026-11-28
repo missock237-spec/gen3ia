@@ -17,7 +17,7 @@
 import type { ExtractionConstruction, FaitConceptuel, PatronSyntaxique, POS, VocabulaireFerme } from "./extraction-construction";
 import { ACRONYMES_SANS_ARTICLE, CONNECTIVES_SURFACE, NOMS_PROPRES } from "./extraction-construction";
 import { racineLegere } from "../generation/language";
-import { articleDefini, articleIndefini } from "./lineariseur-grammatical";
+import { articleDefini, articleIndefini, genreNombre } from "./lineariseur-grammatical";
 import type { PlanConceptuel } from "./planificateur-concepts";
 
 /** Une phrase candidate (avant évaluation). */
@@ -43,6 +43,33 @@ const CONNECTIVES = CONNECTIVES_SURFACE;
 function formeCanonique(vocab: VocabulaireFerme, racine: string): string {
   const entree = vocab.mots.get(racine);
   return entree ? entree.formes[0] : racine;
+}
+
+/** P1-3 — ACCORD VERBAL PLURIEL (vocabulaire fermé) : sujet pluriel → forme
+ *  verbale plurielle SI ET SEULE SI le corpus la contient (elle est dans V).
+ *  Aucune forme n'est jamais fabriquée hors corpus. */
+const FORMES_PLURIELLES: Record<string, string> = {
+  produit: "produisent",
+  fournit: "fournissent",
+  permet: "permettent",
+  contient: "contiennent",
+  utilise: "utilisent",
+  donne: "donnent",
+  sert: "servent",
+  capte: "captent",
+};
+
+/** Forme verbale accordée au nombre du sujet (V fermé — repli canonique). */
+function formeVerbeAccordee(vocab: VocabulaireFerme, racine: string, sujetForme: string): string {
+  const entree = vocab.mots.get(racine);
+  if (!entree) return racine;
+  if (genreNombre(sujetForme).nombre === "p") {
+    const plurielle = FORMES_PLURIELLES[entree.formes[0]];
+    if (plurielle && vocab.mots.has(racineLegere(plurielle) || plurielle)) {
+      return vocab.mots.get(racineLegere(plurielle) || plurielle)!.formes[0];
+    }
+  }
+  return entree.formes[0];
 }
 
 /** Le fait convient-il au patron ? (le sujet doit être un nœud du plan). */
@@ -93,7 +120,7 @@ function remplirPatron(
     if (pos === "verbe") {
       const racineVerbe = racineLegere(fait.relation) || fait.relation;
       if (vocab.mots.has(racineVerbe)) {
-        jetons.push({ forme: formeCanonique(vocab, racineVerbe), pos: "verbe", origine: "concept", racine: racineVerbe });
+        jetons.push({ forme: formeVerbeAccordee(vocab, racineVerbe, formeCanonique(vocab, fait.sujet)), pos: "verbe", origine: "concept", racine: racineVerbe });
         continue;
       }
       // La relation n'est pas un verbe de V : le slot reste non rempli → rejet.
@@ -142,7 +169,7 @@ function candidatCanonique(fait: FaitConceptuel, vocab: VocabulaireFerme): Candi
   const article = articleIndefini(formeCible);
   const jetons: CandidatPhrase["jetons"] = [
     { forme: surfaceSujet, pos: "nom", origine: "concept", racine: fait.sujet },
-    { forme: entreeRelation.formes[0], pos: "verbe", origine: "concept", racine: racineRelation },
+    { forme: formeVerbeAccordee(vocab, racineRelation, formeSujet), pos: "verbe", origine: "concept", racine: racineRelation },
     { forme: article, pos: "fonction", origine: "patron", racine: racineLegere(article) || article },
     { forme: formeCible, pos: "nom", origine: "concept", racine: fait.cible },
   ];
