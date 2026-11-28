@@ -1,0 +1,198 @@
+/**
+ * PLANIFICATEUR SÉMANTIQUE — Gen3 sans prédiction (couche 1 : le
+ * « raisonnement »).
+ *
+ * La requête N'EST PAS générée mot à mot : elle active un SOUS-GRAPHE de
+ * concepts (nœuds = racines du vocabulaire fermé V, arêtes = faits du
+ * graphe de co-occurrences extrait du corpus). Le TABLEAU NOIR (blackboard,
+ * style SOAR/ACT-R) décompose le raisonnement en sous-buts explicites,
+ * chaque sous-but activant une partie du sous-graphe :
+ *  · but1 « identifier l'entité » : le nœud le mieux ancré dans la requête ;
+ *  · but2 « chercher les propriétés » : voisins par arêtes typées ;
+ *  · but3 « relier au contexte » : concepts partagés avec le tour précédent
+ *    (hippocampe) ;
+ *  · but4 « étendre le raisonnement » : 2 sauts MAXIMUM (voisin du voisin)
+ *    pour les questions composées ;
+ *  · but5 « vérifier la couverture » : les faits retenus couvrent-ils la
+ *    requête ? Sinon, plan vide → REFUS honnête (jamais d'invention).
+ *
+ * Le raisonnement émerge de l'ENCHAÎNEMENT des sous-graphes — aucune
+ * prédiction de token. Déterministe : même requête + même graphe → même
+ * plan.
+ */
+
+import type { GrapheConcepts, VocabulaireFerme } from "./extraction-construction";
+import { devinerPOS, estMotOutil, tokeniser } from "./extraction-construction";
+import { racineLegere } from "../generation/language";
+
+/** Un sous-but du tableau noir (traçable dans la justification). */
+export interface SousBut {
+  /** Numéro d'ordre (1..n). */
+  ordre: number;
+  /** Nom du sous-but (identifier / propriétés / contexte / extension / couverture). */
+  nom: "identifier-entite" | "chercher-proprietes" | "relier-contexte" | "etendre-raisonnement" | "verifier-couverture";
+  /** Ce que le sous-but a produit (termes, faits). */
+  produit: string[];
+}
+
+/** Un fait retenu par le plan, avec sa provenance. */
+export interface FaitPlan {
+  sujet: string;
+  relation: string;
+  cible: string;
+  poids: number;
+  /** Sous-but qui a produit ce fait. */
+  source: SousBut["nom"];
+}
+
+/** Le plan complet (graphe activé + sous-buts). */
+export interface PlanConceptuel {
+  /** Nœuds activés (racines ∈ V). */
+  noeuds: string[];
+  /** Faits retenus (arêtes typées, triés par poids décroissant). */
+  faits: FaitPlan[];
+  /** Enchaînement des sous-buts du tableau noir. */
+  sousButs: SousBut[];
+  /** L'entité centrale identifiée (ou null si requête hors mémoire). */
+  entite: string | null;
+  /** Le plan couvre-t-il la requête ? Sinon → refus honnête. */
+  couvert: boolean;
+}
+
+/** Type de question (détecté par mots-outils de la requête). */
+export type TypeQuestion = "defini" | "pourquoi" | "comment" | "liste" | "autre";
+
+/** Détection déterministe du type de question. */
+export function typeDeQuestion(requete: string): TypeQuestion {
+  const t = requete.toLowerCase();
+  if (/\bqu'?est-ce\s+que\b|\bqu'?est-ce\s+qu'|\bdéfini|\bdefini|\bsignifie|\bdésigne|\bexplique/.test(t)) return "defini";
+  if (/\bpourquoi\b|\bquelle\s+raison|\bcause/.test(t)) return "pourquoi";
+  if (/\bcomment\b|\bmarche\s+à\s+suivre|\betapes|\bétapes/.test(t)) return "comment";
+  if (/\bliste\b|\bquels?\b|\bquelles?\b|\bénnumère|\benumere/.test(t)) return "liste";
+  return "autre";
+}
+
+/** Racines informatives de la requête (ancrage) — les VERBES sont exclus :
+ *  « À quoi sert-elle ? » n'ancre pas sur « sert » (anaphore) mais sur les
+ *  noms du contexte (résolution par le tableau noir). */
+function racinesDeRequete(requete: string, exclureVerbes = false): string[] {
+  const sortie: string[] = [];
+  for (const t of tokeniser(requete)) {
+    if (!estMotOutil(t) && t.length >= 3 && !/^\d+$/.test(t)) {
+      if (exclureVerbes && devinerPOS(t) === "verbe") continue;
+      sortie.push(racineLegere(t) || t);
+    }
+  }
+  return [...new Set(sortie)];
+}
+
+/**
+ * PLANIFICATION : requête → sous-graphe de concepts + faits, via le
+ * tableau noir. Le vocabulaire fermé borne TOUS les nœuds produits.
+ */
+export function planifierReponse(
+  requete: string,
+  graphe: GrapheConcepts,
+  vocab: VocabulaireFerme,
+  contexte?: readonly string[],
+): PlanConceptuel {
+  const sousButs: SousBut[] = [];
+  const faits: FaitPlan[] = [];
+  const noeuds = new Set<string>();
+  const ancrages = racinesDeRequete(requete, true); // noms/adjets — verbes exclus
+  const type = typeDeQuestion(requete);
+
+  // ── but1 : identifier l'entité (le nœud le mieux ancré). ──
+  // Résolution d'anaphore : si la requête seule ne nomme rien (pronoms,
+  // ellipses), le tableau noir tombe sur les ANCRES DU CONTEXTE (hippocampe)
+  // — le tour précédent porte l'entité (« À quoi sert-elle ? »).
+  let entite: string | null = null;
+  let meilleurScore = 0;
+  for (const [racine, liste] of graphe.adjacence) {
+    const score = ancrages.filter((a) => a === racine || racine.startsWith(a) || a.startsWith(racine)).length;
+    if (score > meilleurScore) {
+      meilleurScore = score;
+      entite = racine;
+    }
+  }
+  if (!entite && contexte && contexte.length > 0) {
+    for (const tour of contexte) {
+      for (const a of racinesDeRequete(tour)) {
+        if (graphe.adjacence.has(a)) {
+          entite = a;
+          break;
+        }
+      }
+      if (entite) break;
+    }
+  }
+  if (entite) {
+    noeuds.add(entite);
+    sousButs.push({ ordre: 1, nom: "identifier-entite", produit: [entite] });
+  } else {
+    sousButs.push({ ordre: 1, nom: "identifier-entite", produit: [] });
+  }
+
+  // ── but2 : chercher les propriétés (arêtes de l'entité — relations
+  //    TYPÉES d'abord, associatives ensuite ; pour les définitions, la
+  //    relation « est » (l'identité) précède les autres ; poids décroissant). ──
+  if (entite) {
+    const rang = (f: { relation: string }): number =>
+      f.relation === "cooccur" ? 2 : type === "defini" && f.relation !== "est" ? 1 : 0;
+    const voisins = (graphe.adjacence.get(entite) ?? [])
+      .slice()
+      .sort((a, b) => rang(a) - rang(b) || b.poids - a.poids || a.relation.localeCompare(b.relation));
+    for (const fait of voisins.slice(0, type === "liste" ? 6 : 3)) {
+      faits.push({ sujet: fait.sujet, relation: fait.relation, cible: fait.cible, poids: fait.poids, source: "chercher-proprietes" });
+      noeuds.add(fait.cible);
+    }
+    sousButs.push({ ordre: 2, nom: "chercher-proprietes", produit: voisins.slice(0, type === "liste" ? 6 : 3).map((f) => `${f.sujet}-${f.relation}-${f.cible}`) });
+  } else {
+    sousButs.push({ ordre: 2, nom: "chercher-proprietes", produit: [] });
+  }
+
+  // ── but3 : relier au contexte (hippocampe — tour précédent). ──
+  if (contexte && contexte.length > 0) {
+    const racinesContexte = new Set<string>();
+    for (const tour of contexte) for (const r of racinesDeRequete(tour)) racinesContexte.add(r);
+    const partagés = [...noeuds].filter((n) => racinesContexte.has(n));
+    if (partagés.length > 0) {
+      sousButs.push({ ordre: 3, nom: "relier-contexte", produit: partagés });
+      for (const p of partagés) noeuds.add(p);
+    } else {
+      sousButs.push({ ordre: 3, nom: "relier-contexte", produit: [] });
+    }
+  } else {
+    sousButs.push({ ordre: 3, nom: "relier-contexte", produit: [] });
+  }
+
+  // ── but4 : extension 2 sauts (questions composées / pourquoi / comment).
+  //    Les arêtes ASSOCIATIVES (cooccurrence) sont acceptées — triées après
+  //    les relations typées — elles sont le tissu du graphe de concepts.
+  if ((type === "pourquoi" || type === "comment" || type === "defini") && entite) {
+    const extensions: string[] = [];
+    for (const fait of faits.slice(0, 2)) {
+      const voisins2 = (graphe.adjacence.get(fait.cible) ?? [])
+        .slice()
+        .sort((a, b) => (a.relation === "cooccur" ? 1 : 0) - (b.relation === "cooccur" ? 1 : 0) || b.poids - a.poids || a.relation.localeCompare(b.relation));
+      const premier = voisins2[0];
+      if (premier && premier.cible !== fait.sujet) {
+        faits.push({ sujet: premier.sujet, relation: premier.relation, cible: premier.cible, poids: premier.poids, source: "etendre-raisonnement" });
+        noeuds.add(premier.cible);
+        extensions.push(`${premier.sujet}-${premier.relation}-${premier.cible}`);
+      }
+    }
+    sousButs.push({ ordre: 4, nom: "etendre-raisonnement", produit: extensions });
+  } else {
+    sousButs.push({ ordre: 4, nom: "etendre-raisonnement", produit: [] });
+  }
+
+  // ── but5 : vérifier la couverture (garde honnête). ──
+  const faitsRetenus = faits
+    .filter((f) => vocab.mots.has(f.sujet) || vocab.mots.has(f.cible)) // bornés à V
+    .sort((a, b) => b.poids - a.poids || a.source.localeCompare(b.source));
+  const couvert = entite !== null && faitsRetenus.some((f) => f.relation !== "cooccur");
+  sousButs.push({ ordre: 5, nom: "verifier-couverture", produit: couvert ? [`${faitsRetenus.length} faits`] : ["refus-honnete"] });
+
+  return { noeuds: [...noeuds], faits: faitsRetenus, sousButs, entite, couvert };
+}
