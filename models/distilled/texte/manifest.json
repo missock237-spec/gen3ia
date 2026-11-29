@@ -1,0 +1,31 @@
+{
+  "runs": [
+    {
+      "run_id": "texte-20261129-170401",
+      "date": "2026-11-29T17:04:01Z",
+      "professeur": "corpus-supervise-local",
+      "seed": 42,
+      "hyper": {
+        "fenetre": 4,
+        "epoques": 120,
+        "lr": 0.1,
+        "d": 96,
+        "curriculum": "cibles-rares-x4"
+      },
+      "metriques": {
+        "perteFinale": 1.4323,
+        "rappelQaFp32": 0.524,
+        "rappelQaInt8": 0.53,
+        "rappelQaInt4": 0.5833,
+        "nbParams": 68676,
+        "octetsFp32": 274704
+      },
+      "octets": 274704,
+      "budget_octets": 4294967296,
+      "reproductible": true,
+      "poids": "models/distilled/texte/decodeur-w-fp32.f32",
+      "sha256": "5993827299ba296f54dd39a6a69f1d85213fbad2fce8bba138d9441aabc92752",
+      "sha256_biais": "87b1ea562a623e12814cc1a0f66775c0cebd6106e9187655d79f6982a4817fcc"
+    }
+  ]
+}
