@@ -30,6 +30,9 @@ import type { PaireCorpus } from "./construction/extraction-construction";
 // savoir (faits extraits des échanges, preuve littérale conservée) — le
 // graphe de construction fusionne cortex + auto-extraction.
 import { ingererDialogue, pairesAutoPourConstruction, versionAutoApprentissage } from "./construction/auto-apprentissage";
+import type { RapportAutoApprentissage } from "./construction/auto-apprentissage";
+import { MemoireHierarchisee, representationSujet } from "./memory/memoire-hierarchisee";
+import { consolider } from "./apprentissage/consolidation";
 import { reponseInstantiee } from "../gen3/reponses-instantiees";
 import { HippocampusMemory } from "./memory/hippocampus";
 import { GestionnaireOndesUnifie } from "./fusion/gestionnaire-ondes";
@@ -52,6 +55,7 @@ import { detecterMethodeRaisonnement } from "../gen3/familles-methodes";
 // assets/config/profil-energie-production.json (priorité env > fichier >
 // plein — cf. profil-production.ts) ; chaque économie reste DÉCLARÉE et le
 // compteur de fenêtres (évitées / exécutées) mesure la réduction réelle.
+import { executerRoutes, planifierRoutes, resumeOrchestration, estDemandeGenerative, estDemandeCalcul } from "./orchestration/orchestrateur-cognitif";
 import { PROFILS_ENERGIE } from "./core/v2/energie";
 import type { ProfilEnergie } from "./core/v2/energie";
 import { profilEnergieActif } from "./core/v2/profil-production";
@@ -291,6 +295,13 @@ function phraseDomaine(nomFr: string, score: number): string {
 }
 
 export class NeuralEngine {
+  /** ÉTAPE D — mémoire hiérarchisée : chaque fait appris est traçable
+   *  (statut épistémique, provenance, contradictions détectées). */
+  readonly memoireHierarchisee = new MemoireHierarchisee();
+  /** ÉTAPE D — consolidation périodique : un tour sur 5 consolide les
+   *  dernières paires apprises (rappel espacé → renforcement réel). */
+  private compteurConsolidation = 0;
+  private pairesRecentes: Array<{ motif: string; reponse: string; theme?: string }> = [];
   /**
    * CACHE D'INFÉRENCE (par moteur — cf. creerCacheReponses) : les redites
    * identiques au sein d'une même conversation court-circuitent le scoring
@@ -698,39 +709,43 @@ export class NeuralEngine {
     // PONT VOCATION (it.66) : une question qui tombe dans le cadre
     // d'apprentissage (19 domaines de la charte) reçoit une réponse
     // ancrée dans ce cadre — AVANT le repli cortex/décodeur.
-    const compositionBrute =
-      (await this.pilotage?.(messageUtilisateur, options)) ??
-      (knowledgeContext ? composerDepuisConnaissances(messageUtilisateur, knowledgeContext) : null) ??
-      // STUDIO D'ENTRAÎNEMENT — MÉMOIRE UTILISATEUR : l'IA entraînée répond
-      // depuis la connaissance ingérée du compte (domaines du Studio), AVANT
-      // les organes génériques — c'est le point d'injection du savoir
-      // fourni par l'utilisateur (évalué avant/après par le pipeline).
-      (await this.compositionMemoireUtilisateur(messageUtilisateur, options)) ??
-      // it.114 — COMPARTIMENTS CALCULABLES : la demande de calcul, de
-      // simulation ou d'exécution reçoit une réponse CALCULÉE par l'organe
-      // du cerveau concerné (preuve, pas récitation) — avant le corpus.
-      // Pour une intention « connaissance », l'orchestrateur renvoie null
-      // et la chaîne historique tourne EXACTEMENT comme avant.
-      this.compositionCompartiments(messageUtilisateur) ??
-      // it.85 — CORPUS PRIORITAIRE SUR MATCH FORT : une paire apprise avec
-      // un appariement fort répond AVANT le pont vocation (le raisonnement
-      // appris bat l'ancrage générique — mesure : appariement exact 5,67).
-      this.compositionCorpusPrioritaire(messageUtilisateur) ??
-      // DÉV WEB/DNS — MÉMOIRE COMMISE : rappel des unités ingérées au boot
-      // (seuil de pertinence interne) — APRÈS corpus prioritaire, AVANT le
-      // pont vocation (voir compositionMemoireDevWeb).
-      this.compositionMemoireDevWeb(messageUtilisateur) ??
-      // P0-1 AUDIT — CONSTRUCTION SANS PRÉDICTION : phrase construite depuis
-      // le graphe de concepts du corpus (justifiée), avant le pont vocation.
-      this.compositionConstruction(messageUtilisateur, memoire) ??
-      composerDepuisVocation(messageUtilisateur) ??
-      this.composer(messageUtilisateur, decode, memoire, cleOndes, domaine, resonanceMemoire ?? undefined, permanents);
+    // ÉTAPE B — ORCHESTRATEUR COGNITIF : l'échelle historique devient un
+    // PLAN explicite (ordre conservé, organes hors-sujet ÉVITÉS à la
+    // planification, exécution tracée, erreurs isolées par organe).
+    const contexteCognitif = planifierRoutes({
+      intention: decode.intention,
+      tache: options.task ?? "chat",
+      aKnowledgeContext: knowledgeContext !== "",
+      estGeneratif: estDemandeGenerative(messageUtilisateur),
+      estCalcul: estDemandeCalcul(messageUtilisateur),
+    });
+    const { resultat: resultatOrganes, organeGagnant } = await executerRoutes(contexteCognitif, {
+      pilotage: () => this.pilotage?.(messageUtilisateur, options) ?? null,
+      connaissances: () => (knowledgeContext ? composerDepuisConnaissances(messageUtilisateur, knowledgeContext) : null),
+      // STUDIO D'ENTRAÎNEMENT — MÉMOIRE UTILISATEUR : savoir ingéré du compte
+      // avant les organes génériques (comportement historique conservé).
+      memoireUtilisateur: () => this.compositionMemoireUtilisateur(messageUtilisateur, options),
+      // it.114 — COMPARTIMENTS CALCULABLES : réponse CALCULÉE avant le corpus.
+      compartiments: () => this.compositionCompartiments(messageUtilisateur),
+      // it.85 — CORPUS PRIORITAIRE SUR MATCH FORT (appariement exact 5,67).
+      corpusPrioritaire: () => this.compositionCorpusPrioritaire(messageUtilisateur),
+      // DÉV WEB/DNS — MÉMOIRE COMMISE (seuil de pertinence interne).
+      devWeb: () => this.compositionMemoireDevWeb(messageUtilisateur),
+      // P0-1 AUDIT — CONSTRUCTION SANS PRÉDICTION (justifiée, seuil 60 chars).
+      construction: () => this.compositionConstruction(messageUtilisateur, memoire),
+      vocation: () => composerDepuisVocation(messageUtilisateur),
+      composer: () => this.composer(messageUtilisateur, decode, memoire, cleOndes, domaine, resonanceMemoire ?? undefined, permanents),
+    });
+    const orchestration = resumeOrchestration(contexteCognitif, organeGagnant);
+    // GARANTIE TYPE : le composer historique ne retourne jamais null (repli
+    // décodeur) — ce filet n'existe que pour satisfaire le contrat non-nul.
+    const compositionBrute = resultatOrganes ?? this.composer(messageUtilisateur, decode, memoire, cleOndes, domaine, resonanceMemoire ?? undefined, permanents);
     // GARANTIE DE RÉPONSE : savoir insuffisant → recherche web auto / repli honnête.
     const composition = await this.garantirReponse(messageUtilisateur, compositionBrute);
     this.memoriser(messageUtilisateur, composition.texte, memoire, cleOndes);
     this.evoluer(messageUtilisateur, composition);
 
-    return this.construireReponse(
+    const reponse = this.construireReponse(
       prompt,
       composition,
       decode,
@@ -739,6 +754,10 @@ export class NeuralEngine {
       domaine,
       this.sommerMetabolismeTour(rapports),
     );
+    // ÉTAPE B — TRAÇABILITÉ COGNITIVE : plan, organes évités, gagnant,
+    // latences par organe — auditable de l'extérieur.
+    (reponse.raw as Record<string, unknown>).orchestration = orchestration;
+    return reponse;
   }
 
   /**
@@ -874,7 +893,7 @@ export class NeuralEngine {
 
     this.memoriser(messageUtilisateur, composition.texte, memoire, cleOndes);
     this.evoluer(messageUtilisateur, composition);
-    return this.construireReponse(
+    const reponse = this.construireReponse(
       prompt,
       composition,
       decode,
@@ -883,6 +902,7 @@ export class NeuralEngine {
       domaine,
       this.sommerMetabolismeTour(rapports),
     );
+    return reponse;
   }
 
   /**
@@ -968,7 +988,7 @@ export class NeuralEngine {
 
     this.memoriser(messageUtilisateur, composition.texte, memoire, cleOndes);
     this.evoluer(messageUtilisateur, composition);
-    return this.construireReponse(
+    const reponse = this.construireReponse(
       prompt,
       composition,
       decode,
@@ -977,6 +997,7 @@ export class NeuralEngine {
       domaine,
       this.sommerMetabolismeTour(rapports),
     );
+    return reponse;
   }
 
   /**
@@ -1377,10 +1398,39 @@ export class NeuralEngine {
     // typés des phrases libres, preuve littérale conservée). Silencieux :
     // un échec d'extraction ne doit jamais casser la conversation.
     try {
-      ingererDialogue([
+      const rapport: RapportAutoApprentissage = ingererDialogue([
         { role: "utilisateur", texte: prompt },
         { role: "assistant", texte: reponse },
       ]);
+      // ÉTAPE D — MÉMOIRE HIÉRARCHISÉE : chaque fait extrait est retenu avec
+      // sa PROVENANCE littérale (source dialogue, statut PROBABLE, confiance
+      // 0.7) et sa représentation d'onde (détection de contradictions).
+      for (const connaissance of rapport.connaissances) {
+        try {
+          this.memoireHierarchisee.retenir({
+            sujet: connaissance.sujet,
+            relation: connaissance.relation,
+            cible: connaissance.cible,
+            source: "dialogue",
+            phraseOrigine: connaissance.phraseOrigine,
+            representation: representationSujet(`${connaissance.sujet} ${connaissance.relation} ${connaissance.cible}`),
+          });
+        } catch {
+          // best-effort : une connaissance mal formée ne casse pas le tour
+        }
+      }
+      // ÉTAPE D — CONSOLIDATION PÉRIODIQUE : un tour sur 5, les dernières
+      // paires apprises sont RAPPELÉES (renforcement réel des poids d'usage).
+      if (rapport.pairesGenerees.length > 0) {
+        for (const paire of rapport.pairesGenerees) {
+          this.pairesRecentes.push({ motif: paire.motif, reponse: paire.reponse, theme: paire.theme });
+        }
+        if (this.pairesRecentes.length > 24) this.pairesRecentes.splice(0, this.pairesRecentes.length - 24);
+      }
+      this.compteurConsolidation += 1;
+      if (this.compteurConsolidation % 5 === 0 && this.pairesRecentes.length > 0 && this.cortex) {
+        consolider(this.cortex, this.pairesRecentes.slice(), { cycles: 1 });
+      }
     } catch {
       // L'apprentissage implicite est best-effort (jamais bloquant).
     }

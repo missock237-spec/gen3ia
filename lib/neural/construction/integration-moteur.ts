@@ -61,6 +61,7 @@ export function composerDepuisConstruction(entree: {
     config: entree.config,
     contexte: entree.contexte,
   });
+  if (!resultat) return null; // rejeté par le vérificateur de sortie (ÉTAPE F) — cascade continue
   if (!resultat.construite || !resultat.justification) return null;
   return {
     texte: resultat.texte,

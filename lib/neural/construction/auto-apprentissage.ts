@@ -125,9 +125,16 @@ export function ingererDialogue(tours: readonly TourDialogue[]): RapportAutoAppr
       const cle = `${fait.sujet}|${fait.relation}|${fait.cible}`;
       if (faitsVus.has(cle)) continue;
 
-      // PREUVE : retrouver la phrase LITTÉRALE contenant le sujet et la cible.
+      // PREUVE : retrouver la phrase LITTÉRALE contenant le sujet et la
+      // cible — COMPARAISON SANS ACCENTS : « téphrom… » (surface) contient
+      // « tephro » (racine) — la version sensible aux accents perdait
+      // TOUT savoir à mot accentué (bug découvert par le scénario S1).
+      const sansAccents = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
       const preuve = decouperPhrases(tour.texte).find(
-        (p) => p.toLowerCase().includes(fait.sujet.slice(0, 6).toLowerCase()) && p.toLowerCase().includes(fait.cible.slice(0, 6).toLowerCase()),
+        (p) => {
+          const pn = sansAccents(p);
+          return pn.includes(sansAccents(fait.sujet).slice(0, 6)) && pn.includes(sansAccents(fait.cible).slice(0, 6));
+        },
       );
       if (!preuve) continue; // aucune phrase littérale → pas de preuve → pas de savoir
       if (phrasesVues.has(preuve)) continue;

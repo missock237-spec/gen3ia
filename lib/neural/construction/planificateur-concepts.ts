@@ -121,6 +121,10 @@ export function planifierReponse(
   let entite: string | null = null;
   let meilleurScore = 0;
   for (const [racine, liste] of graphe.adjacence) {
+    // Un VERBE n'est jamais l'ENTITÉ interrogée : « À quoi sert X ? » —
+    // « sert » existe comme sujet dans le corpus et volait l'ancrage à X
+    // (bug réel : la déduction partait alors d'un verbe, jamais trouvée).
+    if (devinerPOS(racine) === "verbe") continue;
     const score = ancrages.filter((a) => a === racine || racine.startsWith(a) || a.startsWith(racine)).length;
     if (score > meilleurScore) {
       meilleurScore = score;

@@ -43,6 +43,34 @@ export interface OptionsDeduction {
   limite?: number;
 }
 
+/**
+ * APPLIQUE LES 4 RÈGLES à un couple de prémisses (premier.sujet = l'entité
+ * d'origine) — retourne la déduction ou null. Helper partagé par la
+ * déduction GLOBALE (deduireFaits) et la déduction CIBLÉE (entité donnée).
+ */
+function appliquerRegles(
+  premier: FaitConceptuel,
+  second: FaitConceptuel,
+): Omit<FaitDeduit, "profondeur"> | null {
+  // RÈGLE 1 — transitivité de « est » : (A est B) ∧ (B est C) ⇒ (A est C)
+  if (premier.relation === "est" && second.relation === "est" && premier.cible !== second.cible) {
+    return { sujet: premier.sujet, relation: "est", cible: second.cible, chaine: [premier, second], regle: "transitivite-est" };
+  }
+  // RÈGLE 2 — syllogisme fonctionnel : (A est B) ∧ (B permet C) ⇒ (A permet C)
+  if (premier.relation === "est" && second.relation === "permet") {
+    return { sujet: premier.sujet, relation: "permet", cible: second.cible, chaine: [premier, second], regle: "est-permet" };
+  }
+  // RÈGLE 3 — contient→permet : (A contient B) ∧ (B permet C) ⇒ (A permet C)
+  if (premier.relation === "contient" && second.relation === "permet") {
+    return { sujet: premier.sujet, relation: "permet", cible: second.cible, chaine: [premier, second], regle: "contient-permet" };
+  }
+  // RÈGLE 4 — utilise→produit : (A utilise B) ∧ (B produit C) ⇒ (A produit C)
+  if (premier.relation === "utilise" && second.relation === "produit") {
+    return { sujet: premier.sujet, relation: "produit", cible: second.cible, chaine: [premier, second], regle: "utilise-produit" };
+  }
+  return null;
+}
+
 /** Clé canonique d'un fait (anti-doublon). */
 function cleFait(f: { sujet: string; relation: string; cible: string }): string {
   return `${f.sujet}|${f.relation}|${f.cible}`;
@@ -128,11 +156,26 @@ export function repondreParDeduction(
   entite: string,
   graphe: GrapheConcepts,
 ): FaitDeduit | null {
-  const deduits = deduireFaits(graphe);
-  // Préférence : permet > produit > est (une FONCTION vaut une catégorie).
+  // DÉDUCTION CIBLÉE : seules les chaînes PARTANT DE L'ENTITÉ sont déduites
+  // (l'ancienne version dépendait de la déduction GLOBALE — plafonnée à 60
+  // faits, elle perdait les chaînes de l'entité sur les grands graphes
+  // 2700+ paires : bug découvert par le scénario S2 du moteur réel).
+  const porteurs = faitsPorteurs(graphe);
+  const parSujet = indexerParSujet(porteurs);
+  const vus = new Set<string>(porteurs.map(cleFait));
   const ordre = { permet: 0, produit: 1, est: 2 } as Record<string, number>;
-  const candidates = deduits
-    .filter((d) => d.sujet === entite)
-    .sort((a, b) => (ordre[a.relation] ?? 3) - (ordre[b.relation] ?? 3));
+  const candidates: FaitDeduit[] = [];
+  for (const premier of porteurs) {
+    if (premier.sujet !== entite) continue;
+    for (const second of parSujet.get(premier.cible) ?? []) {
+      const regle = appliquerRegles(premier, second);
+      if (!regle) continue;
+      const cle = `${regle.sujet}|${regle.relation}|${regle.cible}`;
+      if (vus.has(cle)) continue;
+      vus.add(cle);
+      candidates.push({ ...regle, profondeur: 2 });
+    }
+  }
+  candidates.sort((a, b) => (ordre[a.relation] ?? 3) - (ordre[b.relation] ?? 3));
   return candidates[0] ?? null;
 }

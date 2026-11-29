@@ -29,7 +29,9 @@ import { construireAttracteur, evaluerCandidats, POIDS_DEFAUT, type EvaluationCa
 import { construireEspaceVSA, raffinerVSA, type EspaceVSA } from "./vsa-creativite";
 import { lineariser } from "./lineariseur-grammatical";
 import { typeDeQuestion } from "./planificateur-concepts";
+import { type FaitStatue } from "./raisonneur-etendu";
 import { evaluerCandidatsAdaptatif, type MetaAdaptative } from "./evaluateur-energie";
+import { verifierSortie } from "./verificateur-sortie";
 
 /** Configuration de la construction. */
 export interface ConfigConstruction {
@@ -52,6 +54,10 @@ export interface JustificationConstruction {
   /** AXE RAISONNEMENT — syllogismes utilisés (conclusion + chaîne de
    *  prémisses littérales) : le savoir DÉRIVÉ est explicitement tracé. */
   deductions?: Array<{ conclusion: string; regle: string; chaine: string[] }>;
+  /** ÉTAPE E — STATUTS ÉPISTÉMIQUES des faits portés par la réponse :
+   *  CONFIRMÉ (graphe = corpus) vs DÉDUIT (chaîne complète, confiance 0.9).
+   *  Le consommateur sait TOUJOURS ce qui est écrit vs dérivé. */
+  statutsFaits?: FaitStatue[];
   /** Nœuds du graphe activés. */
   noeuds: string[];
   /** Faits utilisés (sujet-relation-cible + sous-but source). */
@@ -122,7 +128,7 @@ export function construireReponse(
   requete: string,
   paires: readonly PaireCorpus[],
   options: { config?: ConfigConstruction; contexte?: readonly string[] } = {},
-): ReponseConstruite {
+): ReponseConstruite | null {
   const debut = performance.now();
   const config = options.config ?? {};
   const { extraction, reseau, vsa } = preparerConstruction(paires, config);
@@ -260,6 +266,15 @@ export function construireReponse(
     }
   }
 
+  // ÉTAPE F — DERNIÈRE BARRIÈRE AVANT TRANSMISSION : grammaire de surface +
+  // contradiction interne + traçabilité. Une réponse rejetée retourne null →
+  // la cascade du moteur continue vers les organes aval (jamais de phrase
+  // fausse transmise parce qu'elle est bien écrite).
+  const faitsVerifies = [...meilleur.candidat.faits, ...(second?.candidat.faits ?? [])].map((f) => ({ sujet: f.sujet, relation: f.relation, cible: f.cible }));
+  const verdict = verifierSortie(texteFinal, faitsVerifies, true);
+  if (!verdict.accepte) {
+    return null;
+  }
   return {
     texte: texteFinal,
     construite: true,
@@ -268,6 +283,19 @@ export function construireReponse(
       noeuds: plan.noeuds,
       faits: plan.faits.map((f) => ({ sujet: f.sujet, relation: f.relation, cible: f.cible, source: f.source })),
       deductions: plan.deductions,
+      statutsFaits: [
+        ...plan.faits.filter((f) => f.relation !== "cooccur").map((f) => ({ sujet: f.sujet, relation: f.relation, cible: f.cible, statut: "CONFIRME" as const, confiance: 1 })),
+        // Les déductions du plan portent une conclusion « sujet-relation-cible »
+        // (relation = 1 mot) — statue DÉDUIT avec confiance 0.9 et chaîne.
+        ...(plan.deductions ?? []).map((d) => {
+          const premiereSep = d.conclusion.indexOf("-");
+          const secondeSep = d.conclusion.indexOf("-", premiereSep + 1);
+          const sujet = d.conclusion.slice(0, premiereSep);
+          const relation = d.conclusion.slice(premiereSep + 1, secondeSep);
+          const cible = d.conclusion.slice(secondeSep + 1);
+          return { sujet, relation, cible, statut: "DEDUIT" as const, confiance: 0.9, chaine: d.chaine };
+        }),
+      ],
       patron: meilleur.candidat.patron,
       sousButs: plan.sousButs.map((s) => ({ ordre: s.ordre, nom: s.nom, produit: s.produit })),
       energie: { ...meilleur.termes, totale: meilleur.energie },

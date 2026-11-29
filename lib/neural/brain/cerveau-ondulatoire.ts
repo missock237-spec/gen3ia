@@ -22,6 +22,7 @@ import type { EtatRPIA } from "../core/couche-rpia";
 import { encoderTexteLexicalEnOnde } from "./encodeur-lexical-ondulatoire";
 import { RPIA_DEFAUTS, validerConfigRPIA } from "../../ondes/types-entrainement";
 import type { ConfigRPIA, RapportEntrainement } from "../../ondes/types-entrainement";
+import { coherencePhase } from "../fusion/mathematique-ondes";
 
 export interface OptionsCerveauGen3 {
   /** Dimensions de l'espace ondulatoire et du cortex clairsemé (8–512). */
@@ -228,6 +229,27 @@ function signatureDepuisOnde(etat: EtatRPIA, taille: number): number[] {
  * Toutes les opérations sont exécutées en JavaScript/TypeScript sur CPU.
  */
 export class CerveauOndulatoireGen3 {
+  /**
+   * ÉTAPE C — COHÉRENCE MESURÉE DU CHAMP (paramètre d'ordre de Kuramoto) :
+   * r = |(1/N) Σ e^{i·φ_k(t)}| avec la phase INSTANTANÉE réelle
+   * φ_k(t) = ω_k·t + φ_k0 (même horloge que signatureDepuisOnde).
+   * C'est une MEASURE de synchronisation du champ — bornée [0,1],
+   * déterministe, exportée dans la télémétrie. La mathématique est
+   * définie et testée exactement dans lib/neural/fusion/mathematique-ondes.
+   */
+  coherenceActuelle(): number {
+    const etat = this.coucheRPIA.exporterEtat();
+    const temps = Math.fround((etat.pasDeTemps ?? RPIA_DEFAUTS.pasDeTemps) * etat.pasTotaux);
+    const phases = new Array<number>(etat.taille);
+    for (let i = 0; i < etat.taille; i++) {
+      const offset = i * 4;
+      const frequence = etat.poids[offset + 1];
+      const phase0 = etat.poids[offset + 2];
+      phases[i] = frequence * temps + phase0;
+    }
+    return coherencePhase(phases);
+  }
+
   readonly taille: number;
   readonly budgetActif: number;
   readonly capaciteMemoire: number;

@@ -961,6 +961,42 @@ export class CortexLangagierGen3 {
     };
   }
 
+  /**
+   * Oublie les paires personnalisées d'un THÈME donné (rollback ciblé de
+   * l'apprentissage sécurisé — ÉTAPE G). Même mécanisme de reconstruction
+   * compacte que `oublierPersonnalisees`, filtré par thème : les savoirs
+   * enseignés sous d'autres thèmes sont INTACTS.
+   */
+  oublierParTheme(theme: string): number {
+    const indicesASupprimer = new Set<number>();
+    this.paires.forEach((p, i) => {
+      if (p.personnalisee && p.theme === theme) indicesASupprimer.add(i);
+    });
+    if (indicesASupprimer.size === 0) return 0;
+
+    const restantes = this.paires.filter((_, i) => !indicesASupprimer.has(i));
+    this.paires.length = 0;
+    this.indexTokens.clear();
+    this.clesConnues.clear();
+
+    for (const paire of restantes) {
+      const cle = cleMotif(paire.motif);
+      const indice = this.paires.length;
+      this.paires.push({ ...paire });
+      this.clesConnues.add(cle);
+      for (const token of paire.tokens) {
+        let liste = this.indexTokens.get(token);
+        if (!liste) {
+          liste = [];
+          this.indexTokens.set(token, liste);
+        }
+        liste.push(indice);
+      }
+    }
+    this.versionCorpus += 1;
+    return indicesASupprimer.size;
+  }
+
   /** Oublie toutes les paires personnalisées (reset pédagogique). */
   oublierPersonnalisees(): number {
     const indicesASupprimer = new Set<number>();

@@ -97,6 +97,7 @@ async function principale() {
 
   for (const prompt of PROMPTS_MEMOIRE) {
     const r = construireReponse(prompt, CORPUS);
+    if (!r) continue; // rejeté par le vérificateur de sortie (ÉTAPE F)
     latences.push(r.latenceMs);
     if (r.construite && r.justification) {
       constructions += 1;
@@ -119,12 +120,14 @@ async function principale() {
   }
   for (const prompt of PROMPTS_HORS_MEMOIRE) {
     const r = construireReponse(prompt, CORPUS);
+    if (!r) continue; // rejeté par le vérificateur de sortie (ÉTAPE F)
     latences.push(r.latenceMs);
     if (!r.construite) refusHorsMemoire += 1;
     resultats.push({ prompt, construite: r.construite, refusHonnete: !r.construite, latenceMs: r.latenceMs });
   }
   for (const { requete, contexte } of PROMPTS_CONTEXTE) {
     const r = construireReponse(requete, CORPUS, { contexte });
+    if (!r) continue; // rejeté par le vérificateur de sortie (ÉTAPE F)
     latences.push(r.latenceMs);
     resultats.push({ prompt: requete, contexte: true, construite: r.construite, texte: r.texte, entite: r.plan.entite, latenceMs: r.latenceMs });
   }
