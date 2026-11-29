@@ -168,15 +168,28 @@ export interface VerdictCoherence {
   sujet?: string;
   /** Prédicat (catégorie) extrait. */
   predique?: string;
-  /** Résonance : fraction des mots du prédicat présents dans le corpus. */
+  /** Résonance : fraction des mots de contenu du prédicat présents dans le corpus. */
   resonance?: number;
+  /** Audits NON bloquants (ex. : capacité nouvelle sur un sujet connu). */
+  audits?: string[];
 }
 
-/** Extrait (sujet, prédicat) d'une phrase « X est Y. » */
-function extraireSujetPredique(phrase: string): { sujet: string; predique: string } | null {
-  const m = /^([A-ZÉÈÀ][\wéèêàçûôî'’ -]{1,40}?)\s+est\s+(?:un |une |le |la |l' |les |)([\wéèêàçûôî' -]{3,60})\.?$/i.exec(phrase.trim());
-  if (!m) return null;
-  return { sujet: m[1].trim(), predique: m[2].trim() };
+/** Extrait TOUS les faits déclaratifs d'une réponse, phrase par phrase :
+ *  « X est Y » (identité) et « X permet de Z » (capacité). */
+export function extraireFaits(reponse: string): { sujet: string; predique: string; type: "est" | "permet" }[] {
+  const faits: { sujet: string; predique: string; type: "est" | "permet" }[] = [];
+  for (const phraseBrute of reponse.split(/[.!?]/)) {
+    const phrase = phraseBrute.trim();
+    if (!phrase) continue;
+    const mEst = /^([A-ZÉÈÀ][\wéèêàçûôî'’ -]{1,40}?)\s+est\s+(?:un |une |le |la |l' |les |)([\wéèêàçûôî' -]{3,60})$/i.exec(phrase);
+    if (mEst) {
+      faits.push({ sujet: mEst[1].trim(), predique: mEst[2].trim(), type: "est" });
+      continue;
+    }
+    const mPermet = /^([A-ZÉÈÀ][\wéèêàçûôî'’ -]{1,40}?)\s+permet\s+(?:de |d')([\wéèêàçûôî' -]{3,60})$/i.exec(phrase);
+    if (mPermet) faits.push({ sujet: mPermet[1].trim(), predique: mPermet[2].trim(), type: "permet" });
+  }
+  return faits;
 }
 
 function motsContenu(s: string): string[] {
@@ -186,48 +199,74 @@ function motsContenu(s: string): string[] {
     .filter((m) => m.length >= 3 && !["est", "une", "les", "son", "ses", "cette", "pour", "dans", "avec", "sans"].includes(m));
 }
 
-/** COHÉRENCE INTERNE (filter 2, indépendant de la gate externe) :
- *  1. CONTRADICTION DURE : le même sujet est déjà défini dans le corpus avec
- *     une catégorie DIFFÉRENTE (aucun mot de contenu partagé) → rejet.
- *  2. RÉSONANCE : fraction des mots de contenu du prédicat déjà connus du
+/** COHÉRENCE INTERNE (filter 2, indépendant de la gate externe) — couvre les
+ *  deux types de faits (« est » ET « permet de ») sur TOUTES les phrases :
+ *  1. CONTRADICTION DURE d'identité : le même sujet est déjà défini « est P »
+ *     dans le corpus et la candidate dit « est Q » sans aucun mot de contenu
+ *     partagé → rejet (une identité ne peut pas être double).
+ *  2. CAPACITÉ NOUVELLE (audit non bloquant) : le même sujet « permet de Z »
+ *     alors que le corpus lui connaît d'autres fonctions — plusieurs
+ *     capacités coexistent légitimement, donc audité, pas rejeté.
+ *  3. RÉSONANCE : fraction des mots de contenu des prédicats déjà connus du
  *     corpus — mesurée et auditée (seuil optionnel, dur si > 0). */
 export function coherenceInterne(
   reponse: string,
   paires: readonly { motif: string; reponse: string; theme: string }[],
   opts: { seuilResonance?: number } = {},
 ): VerdictCoherence {
-  const phrase = reponse.split(/[.!?]/)[0]?.trim() ?? "";
-  const sp = extraireSujetPredique(phrase);
-  if (!sp) return { conforme: true, raison: "forme-non-declarative" };
-  const sujetNorm = motsContenu(sp.sujet).join(" ");
-  if (!sujetNorm) return { conforme: true, raison: "sujet-non-extractable" };
-  const motsPredique = motsContenu(sp.predique);
-  const vocabCorpus = new Set<string>();
-  for (const p of paires) for (const m of motsContenu(`${p.motif} ${p.reponse}`)) vocabCorpus.add(m);
+  const faitsCandidat = extraireFaits(reponse);
+  if (faitsCandidat.length === 0) return { conforme: true, raison: "forme-non-declarative" };
 
-  // 1. Contradiction : définitions existantes du MÊME sujet.
+  // Index du corpus : sujet normalisé → faits enseignés (toutes phrases).
+  const parSujet = new Map<string, { sujet: string; predique: string; type: "est" | "permet" }[]>();
+  const vocabCorpus = new Set<string>();
   for (const p of paires) {
-    const spCorpus = extraireSujetPredique(p.reponse.split(/[.!?]/)[0]?.trim() ?? "");
-    if (!spCorpus) continue;
-    if (motsContenu(spCorpus.sujet).join(" ") !== sujetNorm) continue;
-    const partage = motsContenu(spCorpus.predique).filter((m) => motsPredique.includes(m));
-    if (partage.length === 0) {
-      return {
-        conforme: false,
-        raison: `contradiction-corpus: « ${sp.sujet} est ${sp.predique} » vs « ${spCorpus.predique} »`,
-        sujet: sp.sujet,
-        predique: sp.predique,
-      };
+    for (const m of motsContenu(`${p.motif} ${p.reponse}`)) vocabCorpus.add(m);
+    for (const f of extraireFaits(p.reponse)) {
+      const cle = motsContenu(f.sujet).join(" ");
+      if (!cle) continue;
+      const liste = parSujet.get(cle) ?? [];
+      liste.push(f);
+      parSujet.set(cle, liste);
     }
   }
-  // 2. Résonance (audit ; dure si seuil > 0 fourni).
-  const connus = motsPredique.filter((m) => vocabCorpus.has(m));
-  const resonance = motsPredique.length > 0 ? connus.length / motsPredique.length : 0;
+
+  const audits: string[] = [];
+  let sujetPrincipal: string | undefined;
+  let prediquePrincipal: string | undefined;
+  const tousMotsPredique: string[] = [];
+  for (const f of faitsCandidat) {
+    const sujetNorm = motsContenu(f.sujet).join(" ");
+    if (!sujetNorm) continue;
+    if (!sujetPrincipal) { sujetPrincipal = f.sujet; prediquePrincipal = f.predique; }
+    tousMotsPredique.push(...motsContenu(f.predique));
+    const enseignes = parSujet.get(sujetNorm) ?? [];
+    for (const e of enseignes) {
+      if (e.type !== f.type) continue;
+      const partage = motsContenu(e.predique).filter((m) => motsContenu(f.predique).includes(m));
+      if (partage.length > 0) continue; // compatible (même catégorie ou spécialisation)
+      if (f.type === "est") {
+        // Une identité ne peut pas être double : rejet dur.
+        return {
+          conforme: false,
+          raison: `contradiction-corpus: « ${f.sujet} est ${f.predique} » vs « ${e.sujet} est ${e.predique} »`,
+          sujet: f.sujet,
+          predique: f.predique,
+        };
+      }
+      // Capacité nouvelle : audité, non bloquant.
+      audits.push(`capacite-nouvelle: « ${f.sujet} permet de ${f.predique} » vs « ${e.predique} »`);
+    }
+  }
+  // Résonance (audit ; dure si seuil > 0 fourni).
+  const uniques = [...new Set(tousMotsPredique)];
+  const connus = uniques.filter((m) => vocabCorpus.has(m));
+  const resonance = uniques.length > 0 ? connus.length / uniques.length : 0;
   const seuil = opts.seuilResonance ?? 0;
   if (resonance < seuil) {
-    return { conforme: false, raison: "resonance-insuffisante", sujet: sp.sujet, predique: sp.predique, resonance };
+    return { conforme: false, raison: "resonance-insuffisante", sujet: sujetPrincipal, predique: prediquePrincipal, resonance };
   }
-  return { conforme: true, sujet: sp.sujet, predique: sp.predique, resonance };
+  return { conforme: true, sujet: sujetPrincipal, predique: prediquePrincipal, resonance, audits: audits.length > 0 ? audits : undefined };
 }
 
 export interface ResultatDistillationDouble {
