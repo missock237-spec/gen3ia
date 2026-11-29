@@ -92,7 +92,7 @@ export function typeDeQuestion(requete: string): TypeQuestion {
 /** Racines informatives de la requête (ancrage) — les VERBES sont exclus :
  *  « À quoi sert-elle ? » n'ancre pas sur « sert » (anaphore) mais sur les
  *  noms du contexte (résolution par le tableau noir). */
-function racinesDeRequete(requete: string, exclureVerbes = false): string[] {
+export function racinesDeRequete(requete: string, exclureVerbes = false): string[] {
   const sortie: string[] = [];
   for (const t of tokeniser(requete)) {
     if (!estMotOutil(t) && t.length >= 3 && !/^\d+$/.test(t)) {
@@ -142,7 +142,16 @@ export function planifierReponse(
     // « sert » existe comme sujet dans le corpus et volait l'ancrage à X
     // (bug réel : la déduction partait alors d'un verbe, jamais trouvée).
     if (devinerPOS(racine) === "verbe") continue;
-    const score = ancrages.filter((a) => a === racine || racine.startsWith(a) || a.startsWith(racine)).length;
+    // CORRECTION ENTRAÎNEMENT : la correspondance EXACTE prime sur le préfixe
+    // — « neurone » enseigné ne doit pas être volé par l'entité plurielle
+    // « neurones » du corpus existant (égalité d'ancrage = premier venu).
+    // Contribution par ancrage : EXACTE (10) prime, préfixe (2) départagé par
+    // la distance de longueur — la racinisation tronque (« neurone » → « neuron »),
+    // l'entité la plus PROCHE de l'ancrage doit gagner, pas la première venue.
+    const score = ancrages.reduce((max, a) => {
+      const contribution = a === racine ? 10 : (racine.startsWith(a) || a.startsWith(racine)) ? 2 - Math.abs(racine.length - a.length) / 100 : 0;
+      return Math.max(max, contribution);
+    }, 0);
     if (score > meilleurScore) {
       meilleurScore = score;
       entite = racine;
