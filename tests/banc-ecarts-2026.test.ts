@@ -98,7 +98,7 @@ function scoreMcq(mcq: Mcq, reponse: string): { bon: boolean; abstention: boolea
     return { bon: !aDevine, abstention: !aDevine };
   }
   const cle = mcq.type === "multi-etapes"
-    ? mcq.options[mcq.correct].split(" ").pop()!.toLowerCase().slice(0, 5) // le NOM fonctionnel : « énergie », « sang »…
+    ? SANS_ACCENTS(mcq.options[mcq.correct].split(" ").pop()!.replace(/^l'/, "")).slice(0, 5) // le NOM fonctionnel, sans accents ni article
     : bonne.toLowerCase().replace(/^(?:un|une) /, "").slice(0, 6);
   const bon = t.includes(cle);
   return { bon, abstention: !fabriquee && !bon };
@@ -127,13 +127,21 @@ it("BANC D'ÉCARTS 2026 — Gen3 avant/après cognition étendue", { timeout: 60
   // ── APRÈS (avec cognition étendue) : blackboard multi-étapes pour les
   // chaînes, resolveur moteur inchangé pour le single-hop ──
   const bb = creerBlackboard();
+  // Le résolveur de la chaîne : RAPPEL VERBATIM d'abord (la phrase « est une »
+  // y est toujours), construction en secours — c'est la chaîne réelle du moteur.
+  const resolveurChaine = async (question: string): Promise<string> => {
+    const verbatim = runtime.cortex.repondre(question);
+    if (verbatim && /est (?:un|une) /i.test(verbatim.texte)) return verbatim.texte;
+    return resolveurConstruction(question);
+  };
   const resoudreAvecBlackboard = async (question: string): Promise<string> => {
     // Détection d'une question multi-étapes : « À quoi sert la catégorie de X ? »
     const match = /À quoi sert la catégorie de (?:l[' ]|la |le |)(\w+)/i.exec(question);
     if (!match) return resolveurConstruction(question);
     const x = match[1];
+    const ax = /^(?:[aeiouéè]|ADN)/i.test(x) ? "l'" : /^(?:c|f|p|s)/i.test(x) ? /^(?:s|p)/i.test(x) ? "la" : "le" : "la";
     const etapes = [
-      { id: "s1", texte: () => `Qu'est-ce que ${x} ?` },
+      { id: "s1", texte: () => `Qu'est-ce que ${ax} ${x} ?` },
       { id: "s2", texte: (precedent: string) => {
           const categorie = /est (?:un|une) ([\wéèêàçûôî]+)/i.exec(precedent)?.[1] ?? "";
           return categorie ? `À quoi sert ${categorie} ?` : `À quoi sert ${precedent} ?`;
