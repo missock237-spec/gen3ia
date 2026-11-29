@@ -54,12 +54,17 @@ export function composerDepuisConstruction(entree: {
   message: string;
   paires: readonly PaireCorpus[];
   contexte?: readonly string[];
+  /** P0-2 — faits RÉCUPÉRÉS de la mémoire hiérarchisée (statuts conservés),
+   *  injectés dans le graphe du planificateur : une connaissance enregistrée
+   *  mais jamais récupérée n'est pas une mémoire intégrée. */
+  faitsMemorises?: ReadonlyArray<{ sujet: string; relation: string; cible: string; statut?: string }>;
   config?: ConfigConstruction;
 }): CompositionConstruction | null {
   if (entree.paires.length === 0) return null;
   const resultat = construireReponse(entree.message, entree.paires, {
     config: entree.config,
     contexte: entree.contexte,
+    faitsMemorises: entree.faitsMemorises,
   });
   if (!resultat) return null; // rejeté par le vérificateur de sortie (ÉTAPE F) — cascade continue
   if (!resultat.construite || !resultat.justification) return null;

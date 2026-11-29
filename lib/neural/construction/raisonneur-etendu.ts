@@ -21,10 +21,12 @@
  */
 
 import type { FaitConceptuel, GrapheConcepts } from "./extraction-construction";
-import { deduireFaits, type FaitDeduit } from "./raisonneur-deductif";
+import { deduireFaits, repondreParDeduction, type FaitDeduit } from "./raisonneur-deductif";
 
-/** Statut épistémique d'un fait produit (Phase 10). */
-export type StatutFait = "CONFIRME" | "DEDUIT" | "HYPOTHETIQUE" | "CONTRADICTOIRE";
+/** Statut épistémique d'un fait produit (Phase 10 + P0-2 : aligné sur les
+ *  statuts de la mémoire hiérarchisée — un fait RÉCUPÉRÉ du dialogue est
+ *  PROBABLE, jamais présenté comme confirmé). */
+export type StatutFait = "CONFIRME" | "DEDUIT" | "HYPOTHETIQUE" | "CONTRADICTOIRE" | "PROBABLE" | "INCONNU";
 
 /** Fait typé + statut + traçabilité. */
 export interface FaitStatue {
@@ -134,9 +136,14 @@ export function expliquerCausalement(graphe: GrapheConcepts, sujet: string): Fai
   const directes: FaitStatue[] = graphe.faits
     .filter((f) => f.sujet === sujet && f.relation !== "cooccur" && f.relation !== "est")
     .map((f) => ({ sujet: f.sujet, relation: f.relation, cible: f.cible, statut: "CONFIRME" as const, confiance: 1 }));
-  const deduites: FaitStatue[] = deduireFaits(graphe)
-    .filter((d) => d.sujet === sujet)
-    .map((d) => ({ sujet: d.sujet, relation: d.relation, cible: d.cible, statut: "DEDUIT" as const, confiance: 0.9, chaine: d.chaine.map((p) => `${p.sujet}-${p.relation}-${p.cible}`) }));
+  // DÉDUCTION CIBLÉE (P0-3) : la déduction GLOBALE est plafonnée à 60 faits —
+  // sur les grands graphes (2700+ paires) les chaînes du sujet tombaient hors
+  // plafond et le causal ne répondait jamais. On utilise la déduction par
+  // ENTITÉ (repondreParDeduction) — la même primitive que le planificateur.
+  const deductionCiblee = repondreParDeduction(sujet, graphe);
+  const deduites: FaitStatue[] = deductionCiblee
+    ? [{ sujet: deductionCiblee.sujet, relation: deductionCiblee.relation, cible: deductionCiblee.cible, statut: "DEDUIT" as const, confiance: 0.9, chaine: deductionCiblee.chaine.map((p) => `${p.sujet}-${p.relation}-${p.cible}`) }]
+    : [];
   return [...directes, ...deduites].sort((a, b) => a.statut.localeCompare(b.statut) || a.relation.localeCompare(b.relation));
 }
 

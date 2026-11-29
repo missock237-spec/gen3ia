@@ -363,7 +363,7 @@ export interface EtatLangage {
 }
 
 /** Motif normalisé servant de clé (tokens triés + joints). */
-function cleMotif(motif: string): string {
+export function cleMotif(motif: string): string {
   return [...new Set(tokenize(motif))].sort().join(" ");
 }
 
@@ -959,6 +959,43 @@ export class CortexLangagierGen3 {
       vocabulaire: this.indexTokens.size,
       totalPaires: this.paires.length,
     };
+  }
+
+  /**
+   * P0-4 — OUBLI PAR CLÉS : retire EXACTEMENT les paires dont la clé de
+   * motif est listée, quel que soit leur THÈME (rollback multi-thèmes de
+   * l'apprentissage sécurisé — même reconstruction compacte que
+   * `oublierParTheme` ; les savoirs hors liste sont INTACTS).
+   */
+  oublierPaires(cles: readonly string[]): number {
+    const aSupprimer = new Set(cles);
+    const indicesASupprimer = new Set<number>();
+    this.paires.forEach((p, i) => {
+      if (aSupprimer.has(cleMotif(p.motif))) indicesASupprimer.add(i);
+    });
+    if (indicesASupprimer.size === 0) return 0;
+
+    const restantes = this.paires.filter((_, i) => !indicesASupprimer.has(i));
+    this.paires.length = 0;
+    this.indexTokens.clear();
+    this.clesConnues.clear();
+
+    for (const paire of restantes) {
+      const cle = cleMotif(paire.motif);
+      const indice = this.paires.length;
+      this.paires.push({ ...paire });
+      this.clesConnues.add(cle);
+      for (const token of paire.tokens) {
+        let liste = this.indexTokens.get(token);
+        if (!liste) {
+          liste = [];
+          this.indexTokens.set(token, liste);
+        }
+        liste.push(indice);
+      }
+    }
+    this.versionCorpus += 1;
+    return indicesASupprimer.size;
   }
 
   /**

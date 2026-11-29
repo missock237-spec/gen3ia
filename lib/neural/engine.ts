@@ -33,6 +33,7 @@ import { ingererDialogue, pairesAutoPourConstruction, versionAutoApprentissage }
 import type { RapportAutoApprentissage } from "./construction/auto-apprentissage";
 import { MemoireHierarchisee, representationSujet } from "./memory/memoire-hierarchisee";
 import { consolider } from "./apprentissage/consolidation";
+import { apprendreSecurise } from "./apprentissage/apprentissage-evalue";
 import { reponseInstantiee } from "../gen3/reponses-instantiees";
 import { HippocampusMemory } from "./memory/hippocampus";
 import { GestionnaireOndesUnifie } from "./fusion/gestionnaire-ondes";
@@ -56,6 +57,7 @@ import { detecterMethodeRaisonnement } from "../gen3/familles-methodes";
 // plein — cf. profil-production.ts) ; chaque économie reste DÉCLARÉE et le
 // compteur de fenêtres (évitées / exécutées) mesure la réduction réelle.
 import { executerRoutes, planifierRoutes, resumeOrchestration, estDemandeGenerative, estDemandeCalcul } from "./orchestration/orchestrateur-cognitif";
+import { verifierSortieComplete } from "./construction/verificateur-sortie";
 import { PROFILS_ENERGIE } from "./core/v2/energie";
 import type { ProfilEnergie } from "./core/v2/energie";
 import { profilEnergieActif } from "./core/v2/profil-production";
@@ -302,6 +304,9 @@ export class NeuralEngine {
    *  dernières paires apprises (rappel espacé → renforcement réel). */
   private compteurConsolidation = 0;
   private pairesRecentes: Array<{ motif: string; reponse: string; theme?: string }> = [];
+  /** P0-4 — résultat du dernier apprentissage automatique ÉVALUÉ
+   *  (télémétrie honnête : accepté ou annulé par rollback). */
+  dernierApprentissageEvalue: { accepte: boolean; rollbackEffectue: boolean; paires: number; raison: string } | null = null;
   /**
    * CACHE D'INFÉRENCE (par moteur — cf. creerCacheReponses) : les redites
    * identiques au sein d'une même conversation court-circuitent le scoring
@@ -396,6 +401,12 @@ export class NeuralEngine {
      * contexte du cortex. Absent (tests existants) → chaîne inchangée.
      */
     private readonly memoirePermanente?: ConsultationMemoirePermanente,
+    /**
+     * P0-2 — PERSISTANCE DE LA MÉMOIRE HIÉRARCHISÉE : callback injecté par
+     * le runtime, appelé après chaque tour ayant enrichi la mémoire (le
+     * moteur reste pur — aucune I/O ici). Absent (tests) → rien.
+     */
+    private readonly persisterMemoire?: () => void,
   ) {}
 
   /**
@@ -705,6 +716,23 @@ export class NeuralEngine {
     // dominant enrichit le contexte du cortex (lecture = calcul neuronal).
     const cleOndes = this.cleMemoirePour(options);
     const resonanceMemoire = await this.resonanceOndes(messageUtilisateur, cleOndes);
+    // P0-2 — RÉCUPÉRATION DE LA MÉMOIRE HIÉRARCHISÉE : les faits appris
+    // (statuts épistémiques conservés) sont RÉCUPÉRÉS et transmis au
+    // planificateur — une connaissance enregistrée mais jamais récupérée
+    // n'est pas une mémoire cognitive intégrée (audit P0-2).
+    const souvenirsSemantiques = this.memoireHierarchisee.chercherSemantique(messageUtilisateur).slice(0, 4);
+    const souvenirsContextuels = this.memoireHierarchisee.chercherContextuel(representationSujet(messageUtilisateur)).slice(0, 4);
+    const faitsMemorises: Array<{ sujet: string; relation: string; cible: string; statut?: string }> = [];
+    const clesVues = new Set<string>();
+    for (const souvenir of [...souvenirsSemantiques, ...souvenirsContextuels]) {
+      const cle = `${souvenir.sujet}|${souvenir.relation}|souvenir.cible`;
+      const cleFait = `${souvenir.sujet}|${souvenir.relation}|${souvenir.cible}`;
+      if (clesVues.has(cleFait)) continue;
+      clesVues.add(cleFait);
+      void cle;
+      faitsMemorises.push({ sujet: souvenir.sujet, relation: souvenir.relation, cible: souvenir.cible, statut: souvenir.statut });
+      if (faitsMemorises.length >= 6) break;
+    }
     const permanents = await this.souvenirsPermanents(messageUtilisateur, cleOndes);
     // PONT VOCATION (it.66) : une question qui tombe dans le cadre
     // d'apprentissage (19 domaines de la charte) reçoit une réponse
@@ -732,7 +760,7 @@ export class NeuralEngine {
       // DÉV WEB/DNS — MÉMOIRE COMMISE (seuil de pertinence interne).
       devWeb: () => this.compositionMemoireDevWeb(messageUtilisateur),
       // P0-1 AUDIT — CONSTRUCTION SANS PRÉDICTION (justifiée, seuil 60 chars).
-      construction: () => this.compositionConstruction(messageUtilisateur, memoire),
+      construction: () => this.compositionConstruction(messageUtilisateur, memoire, faitsMemorises),
       vocation: () => composerDepuisVocation(messageUtilisateur),
       composer: () => this.composer(messageUtilisateur, decode, memoire, cleOndes, domaine, resonanceMemoire ?? undefined, permanents),
     });
@@ -742,12 +770,27 @@ export class NeuralEngine {
     const compositionBrute = resultatOrganes ?? this.composer(messageUtilisateur, decode, memoire, cleOndes, domaine, resonanceMemoire ?? undefined, permanents);
     // GARANTIE DE RÉPONSE : savoir insuffisant → recherche web auto / repli honnête.
     const composition = await this.garantirReponse(messageUtilisateur, compositionBrute);
-    this.memoriser(messageUtilisateur, composition.texte, memoire, cleOndes);
+    // P1-5 — VÉRIFICATION COMMUNE AVANT LIVRAISON (TOUS organes) : grammaire
+    // pour tous ; contradictions internes seulement quand les faits sont
+    // structurés (construction) ; traçabilité RÉELLE (justification pour la
+    // construction, source déclarée pour le rappel verbatim) ; alerte si le
+    // sujet porté est connu CONTRADICTOIRE en mémoire hiérarchisée.
+    const verdictSortie = verifierSortieComplete({
+      texte: composition.texte,
+      faits: composition.construction?.statutsFaits?.map((f) => ({ sujet: f.sujet, relation: f.relation, cible: f.cible })),
+      justificationPresente: composition.construction !== undefined && composition.construction !== null,
+      source: composition.source,
+      sujetsContradictoires: this.memoireHierarchisee.contradictions().map((c) => c.sujet),
+    });
+    const reponseFinale = composition.texte.trim().length === 0
+      ? "Je n'ai pas assez de savoir fiable pour répondre à cette question."
+      : composition.texte;
+    this.memoriser(messageUtilisateur, reponseFinale, memoire, cleOndes);
     this.evoluer(messageUtilisateur, composition);
 
     const reponse = this.construireReponse(
       prompt,
-      composition,
+      { ...composition, texte: reponseFinale },
       decode,
       Date.now() - debut,
       resonance?.telemetrie,
@@ -757,6 +800,12 @@ export class NeuralEngine {
     // ÉTAPE B — TRAÇABILITÉ COGNITIVE : plan, organes évités, gagnant,
     // latences par organe — auditable de l'extérieur.
     (reponse.raw as Record<string, unknown>).orchestration = orchestration;
+    // P1-5 — télémétrie de la vérification de sortie (auditable) :
+    (reponse.raw as Record<string, unknown>).verification = {
+      accepte: verdictSortie.accepte,
+      raison: verdictSortie.raisons.slice(0, 3),
+      verifications: verdictSortie.verifications,
+    };
     return reponse;
   }
 
@@ -861,6 +910,23 @@ export class NeuralEngine {
     // SNOU — même lecture de fusion que generate() (chemin réel du chat).
     const cleOndes = this.cleMemoirePour(options);
     const resonanceMemoire = await this.resonanceOndes(messageUtilisateur, cleOndes);
+    // P0-2 — RÉCUPÉRATION DE LA MÉMOIRE HIÉRARCHISÉE : les faits appris
+    // (statuts épistémiques conservés) sont RÉCUPÉRÉS et transmis au
+    // planificateur — une connaissance enregistrée mais jamais récupérée
+    // n'est pas une mémoire cognitive intégrée (audit P0-2).
+    const souvenirsSemantiques = this.memoireHierarchisee.chercherSemantique(messageUtilisateur).slice(0, 4);
+    const souvenirsContextuels = this.memoireHierarchisee.chercherContextuel(representationSujet(messageUtilisateur)).slice(0, 4);
+    const faitsMemorises: Array<{ sujet: string; relation: string; cible: string; statut?: string }> = [];
+    const clesVues = new Set<string>();
+    for (const souvenir of [...souvenirsSemantiques, ...souvenirsContextuels]) {
+      const cle = `${souvenir.sujet}|${souvenir.relation}|souvenir.cible`;
+      const cleFait = `${souvenir.sujet}|${souvenir.relation}|${souvenir.cible}`;
+      if (clesVues.has(cleFait)) continue;
+      clesVues.add(cleFait);
+      void cle;
+      faitsMemorises.push({ sujet: souvenir.sujet, relation: souvenir.relation, cible: souvenir.cible, statut: souvenir.statut });
+      if (faitsMemorises.length >= 6) break;
+    }
     const permanents = await this.souvenirsPermanents(messageUtilisateur, cleOndes);
     // PONT VOCATION (it.66) : même chaîne que generate() — le chemin réel
     // du chat répond depuis le cadre d'apprentissage quand la question y tombe.
@@ -963,6 +1029,23 @@ export class NeuralEngine {
     // SNOU — même lecture de fusion (variante générateur).
     const cleOndes = this.cleMemoirePour(options);
     const resonanceMemoire = await this.resonanceOndes(messageUtilisateur, cleOndes);
+    // P0-2 — RÉCUPÉRATION DE LA MÉMOIRE HIÉRARCHISÉE : les faits appris
+    // (statuts épistémiques conservés) sont RÉCUPÉRÉS et transmis au
+    // planificateur — une connaissance enregistrée mais jamais récupérée
+    // n'est pas une mémoire cognitive intégrée (audit P0-2).
+    const souvenirsSemantiques = this.memoireHierarchisee.chercherSemantique(messageUtilisateur).slice(0, 4);
+    const souvenirsContextuels = this.memoireHierarchisee.chercherContextuel(representationSujet(messageUtilisateur)).slice(0, 4);
+    const faitsMemorises: Array<{ sujet: string; relation: string; cible: string; statut?: string }> = [];
+    const clesVues = new Set<string>();
+    for (const souvenir of [...souvenirsSemantiques, ...souvenirsContextuels]) {
+      const cle = `${souvenir.sujet}|${souvenir.relation}|souvenir.cible`;
+      const cleFait = `${souvenir.sujet}|${souvenir.relation}|${souvenir.cible}`;
+      if (clesVues.has(cleFait)) continue;
+      clesVues.add(cleFait);
+      void cle;
+      faitsMemorises.push({ sujet: souvenir.sujet, relation: souvenir.relation, cible: souvenir.cible, statut: souvenir.statut });
+      if (faitsMemorises.length >= 6) break;
+    }
     const permanents = await this.souvenirsPermanents(messageUtilisateur, cleOndes);
     // PONT VOCATION (it.66) : variante générateur — même ancrage vocation
     // que les deux chemins principaux (génération et flux).
@@ -1204,6 +1287,7 @@ export class NeuralEngine {
   private compositionConstruction(
     messageUtilisateur: string,
     memoire?: HippocampusMemory,
+    faitsMemorises?: ReadonlyArray<{ sujet: string; relation: string; cible: string; statut?: string }>,
   ): CompositionReponse | null {
     const paires = this.pairesPourConstructionCachees();
     if (paires.length === 0) return null;
@@ -1218,6 +1302,7 @@ export class NeuralEngine {
       message: messageUtilisateur,
       paires,
       contexte,
+      faitsMemorises,
     });
     if (!composition) return null; // mémoire non couverte → cascade continue
     // COURTOISIE D'ORGANE (qualité, banc domaines) : une construction
@@ -1419,6 +1504,20 @@ export class NeuralEngine {
           // best-effort : une connaissance mal formée ne casse pas le tour
         }
       }
+      // P0-2 — ÉTAGE ÉPISODIQUE : le tour réel (question, réponse, source)
+      // est enregistré comme expérience traçable (historique borné).
+      try {
+        this.memoireHierarchisee.enregistrerEpisode({ question: prompt, reponse, source: reponse ? "dialogue" : "inconnu" });
+      } catch {
+        // best-effort : un épisode non enregistré ne casse jamais le tour
+      }
+      // P0-2 — PERSISTANCE : l'état de la mémoire hiérarchisée est écrit sur
+      // disque par le callback injecté (best-effort, jamais bloquant).
+      try {
+        this.persisterMemoire?.();
+      } catch {
+        // la persistance ne casse jamais le tour
+      }
       // ÉTAPE D — CONSOLIDATION PÉRIODIQUE : un tour sur 5, les dernières
       // paires apprises sont RAPPELÉES (renforcement réel des poids d'usage).
       if (rapport.pairesGenerees.length > 0) {
@@ -1429,7 +1528,28 @@ export class NeuralEngine {
       }
       this.compteurConsolidation += 1;
       if (this.compteurConsolidation % 5 === 0 && this.pairesRecentes.length > 0 && this.cortex) {
-        consolider(this.cortex, this.pairesRecentes.slice(), { cycles: 1 });
+        // P0-4 — APPRENTISSAGE AUTOMATIQUE ÉVALUÉ : les paires minées du
+        // dialogue n'entrent dans le cortex qu'après ÉVALUATION avant/après
+        // sur sondes de rappel existantes — en cas de dégradation, ROLLBACK
+        // complet par clés (connaissances antérieures préservées).
+        const sondes = this.cortex
+          .pairesPourConstruction()
+          .filter((p) => p.motif.length > 12)
+          .slice(0, 5)
+          .map((p) => p.motif);
+        const lot = this.pairesRecentes.slice(0, 4);
+        const resultatApprentissage = apprendreSecurise(this.cortex, lot, sondes);
+        this.dernierApprentissageEvalue = {
+          accepte: resultatApprentissage.accepte,
+          rollbackEffectue: resultatApprentissage.rollbackEffectue,
+          paires: lot.length,
+          raison: resultatApprentissage.raison,
+        };
+        // La consolidation (renforcement espacé) ne porte que sur le savoir
+        // ACCEPTÉ — un lot annulé n'est pas renforcé.
+        if (resultatApprentissage.accepte) {
+          consolider(this.cortex, this.pairesRecentes.slice(), { cycles: 1 });
+        }
       }
     } catch {
       // L'apprentissage implicite est best-effort (jamais bloquant).

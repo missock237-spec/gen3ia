@@ -1,6 +1,6 @@
 import "server-only";
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { createRng } from "./core/rng";
@@ -572,9 +572,35 @@ export function getNeuralRuntime(): NeuralRuntime {
     console.warn("[memoire-permanente] journal non armé (non fatal) :", erreur instanceof Error ? erreur.message : String(erreur));
   }
 
+  // P0-2 — PERSISTANCE DE LA MÉMOIRE HIÉRARCHISÉE : l'état (connaissances à
+  // statuts + épisodes) est ÉCRIT après chaque tour et CHARGÉ au boot
+  // (best-effort : un disque indisponible dégrade la persistance, jamais le
+  // cerveau — le moteur reste pur, l'I/O vit ici).
+  const dossierMemoireHierarchisee = join(process.cwd(), "var", "neural", "memoire-hierarchisee");
+  const fichierMemoireHierarchisee = join(dossierMemoireHierarchisee, "etat.json");
+  try {
+    mkdirSync(dossierMemoireHierarchisee, { recursive: true });
+  } catch {
+    // dossier déjà présent
+  }
+  const persisterMemoireHierarchisee = (): void => {
+    try {
+      writeFileSync(fichierMemoireHierarchisee, JSON.stringify(engine.memoireHierarchisee.exporterEtat()));
+    } catch {
+      // disque indisponible : la persistance est best-effort (non fatal)
+    }
+  };
   const engine = new NeuralEngine(noyau, espace, cortex, hippocampe, evolution, () => {
     void sauvegarderCerveauRuntime().catch(() => undefined);
-  }, piloterPlateforme, coucheRPIA, compartiments, consulterMemoireUtilisateur, rechercheWebAuto, gestionnaireOndes, memoirePermanente);
+  }, piloterPlateforme, coucheRPIA, compartiments, consulterMemoireUtilisateur, rechercheWebAuto, gestionnaireOndes, memoirePermanente, persisterMemoireHierarchisee);
+  try {
+    if (existsSync(fichierMemoireHierarchisee)) {
+      const restaurees = engine.memoireHierarchisee.importerEtat(JSON.parse(readFileSync(fichierMemoireHierarchisee, "utf-8")));
+      if (restaurees > 0) console.log(`[memoire-hierarchisee] état restauré : ${restaurees} connaissance(s)`);
+    }
+  } catch {
+    // boot à froid : mémoire vide (non fatal)
+  }
 
   const runtime: NeuralRuntime = {
     reseau,

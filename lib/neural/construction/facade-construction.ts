@@ -58,6 +58,9 @@ export interface JustificationConstruction {
    *  CONFIRMÉ (graphe = corpus) vs DÉDUIT (chaîne complète, confiance 0.9).
    *  Le consommateur sait TOUJOURS ce qui est écrit vs dérivé. */
   statutsFaits?: FaitStatue[];
+  /** P0-3 — RAISONNEMENTS INVOQUÉS (type détecté, faits, règle, prémisses,
+   *  statut épistémique, confiance) — l'induction reste HYPOTHÉTIQUE. */
+  raisonnable?: Array<{ type: string; conclusion: string; regle?: string; chaine?: string[]; statut: string; confiance: number }>;
   /** Nœuds du graphe activés. */
   noeuds: string[];
   /** Faits utilisés (sujet-relation-cible + sous-but source). */
@@ -127,11 +130,31 @@ const REFUS = "Je ne sais pas encore : ce sujet n'est pas couvert par ma mémoir
 export function construireReponse(
   requete: string,
   paires: readonly PaireCorpus[],
-  options: { config?: ConfigConstruction; contexte?: readonly string[] } = {},
+  options: { config?: ConfigConstruction; contexte?: readonly string[]; faitsMemorises?: ReadonlyArray<{ sujet: string; relation: string; cible: string; statut?: string }> } = {},
 ): ReponseConstruite | null {
   const debut = performance.now();
   const config = options.config ?? {};
   const { extraction, reseau, vsa } = preparerConstruction(paires, config);
+
+  // P0-2 — INJECTION DE LA MÉMOIRE HIÉRARCHISÉE dans le graphe : les faits
+  // RÉCUPÉRÉS de la mémoire (apprentissage antérieur, statut conservé)
+  // rejoignent le vocabulaire fermé et l'adjacence — le planificateur les
+  // utilise comme n'importe quel fait du corpus (déduction, extension).
+  const carteStatuts = new Map<string, string>();
+  for (const f of options.faitsMemorises ?? []) {
+    if (!f?.sujet || !f?.relation || !f?.cible) continue;
+    extraction.graphe.faits.push({ sujet: f.sujet, relation: f.relation, cible: f.cible, poids: 1, theme: "memoire-hierarchisee" });
+    const aretes = extraction.graphe.adjacence.get(f.sujet);
+    if (aretes) aretes.push({ sujet: f.sujet, relation: f.relation, cible: f.cible, poids: 1, theme: "memoire-hierarchisee" });
+    else extraction.graphe.adjacence.set(f.sujet, [{ sujet: f.sujet, relation: f.relation, cible: f.cible, poids: 1, theme: "memoire-hierarchisee" }]);
+    for (const mot of [f.sujet, f.cible]) {
+      if (!extraction.vocabulaire.mots.has(mot)) {
+        extraction.vocabulaire.mots.set(mot, { racine: mot, formes: [mot], frequence: 1, pos: "nom" });
+        extraction.vocabulaire.taille += 1;
+      }
+    }
+    carteStatuts.set(`${f.sujet}|${f.relation}|${f.cible}`, f.statut ?? "CONFIRME");
+  }
 
   // Couche 1 — planificateur (tableau noir).
   const plan = planifierReponse(requete, extraction.graphe, extraction.vocabulaire, options.contexte);
@@ -271,22 +294,26 @@ export function construireReponse(
   // la cascade du moteur continue vers les organes aval (jamais de phrase
   // fausse transmise parce qu'elle est bien écrite).
   const faitsVerifies = [...meilleur.candidat.faits, ...(second?.candidat.faits ?? [])].map((f) => ({ sujet: f.sujet, relation: f.relation, cible: f.cible }));
-  const verdict = verifierSortie(texteFinal, faitsVerifies, true);
-  if (!verdict.accepte) {
-    return null;
-  }
-  return {
-    texte: texteFinal,
-    construite: true,
-    plan,
-    justification: {
+  // P1-5 — la JUSTIFICATION est construite AVANT le verdict : la présence
+  // vérifiée est celle de l'OBJET réel ci-dessous (jamais un `true` par
+  // défaut) — c'est ce littéral que la réponse portera.
+  const justificationFinale: JustificationConstruction = {
       noeuds: plan.noeuds,
       faits: plan.faits.map((f) => ({ sujet: f.sujet, relation: f.relation, cible: f.cible, source: f.source })),
       deductions: plan.deductions,
+      raisonnable: plan.raisonnable,
       statutsFaits: [
-        ...plan.faits.filter((f) => f.relation !== "cooccur").map((f) => ({ sujet: f.sujet, relation: f.relation, cible: f.cible, statut: "CONFIRME" as const, confiance: 1 })),
+        ...plan.faits.filter((f) => f.relation !== "cooccur").map((f) => {
+          const statutMemoire = carteStatuts.get(`${f.sujet}|${f.relation}|${f.cible}`);
+          // CORRECTION P0-5 : le statut vient de la PROVENANCE réelle — les
+          // faits mémorisés gardent leur statut d'apprentissage (PROBABLE 0,7
+          // pour le dialogue, CONTRADICTOIRE 0,5) ; seuls les faits du corpus
+          // sont CONFIRMÉS par défaut.
+          const confiance = statutMemoire === "PROBABLE" ? 0.7 : statutMemoire === "CONTRADICTOIRE" ? 0.5 : 1;
+          return { sujet: f.sujet, relation: f.relation, cible: f.cible, statut: (statutMemoire ?? "CONFIRME") as "CONFIRME" | "PROBABLE" | "CONTRADICTOIRE", confiance };
+        }),
         // Les déductions du plan portent une conclusion « sujet-relation-cible »
-        // (relation = 1 mot) — statue DÉDUIT avec confiance 0.9 et chaîne.
+        // (relation = 1 mot) — statue DÉDUIT avec confiance 0,9 et chaîne.
         ...(plan.deductions ?? []).map((d) => {
           const premiereSep = d.conclusion.indexOf("-");
           const secondeSep = d.conclusion.indexOf("-", premiereSep + 1);
@@ -301,7 +328,16 @@ export function construireReponse(
       energie: { ...meilleur.termes, totale: meilleur.energie },
       vocabulaireFerme: true,
       correctionsSurface: corrections,
-    },
+  };
+  const verdict = verifierSortie(texteFinal, faitsVerifies, justificationFinale !== null);
+  if (!verdict.accepte) {
+    return null;
+  }
+  return {
+    texte: texteFinal,
+    construite: true,
+    plan,
+    justification: justificationFinale,
     candidats: evaluations.length,
     energieEvaluees: metaAdaptative.evaluees,
     energieEvitees: metaAdaptative.evitees,

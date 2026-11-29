@@ -97,13 +97,41 @@ function statutInitial(source: SourceConnaissance): StatutConnaissance {
   return "HYPOTHETIQUE";
 }
 
+/** ÉTAGE ÉPISODIQUE : une expérience vécue (tour réel, traçable). */
+export interface Episode {
+  horodatage: string;
+  question: string;
+  reponse: string;
+  source: string;
+}
+
+const CAP_EPISODES = 100;
+
 /**
  * MÉMOIRE HIÉRARCHISÉE — stocke, cherche, détecte les contradictions,
  * oublie sélectivement. Pur TypeScript (aucune dépendance moteur).
  */
 export class MemoireHierarchisee {
   private readonly connaissances = new Map<string, Connaissance>();
+  /** ÉTAGE ÉPISODIQUE : historique borné des tours réels. */
+  private readonly episodes: Episode[] = [];
   private maintenant = Date.now();
+
+  /** ENREGISTRE UN ÉPISODE (P0-2 — étage épisodique réel, borné à 100). */
+  enregistrerEpisode(episode: { question: string; reponse: string; source: string }): void {
+    this.episodes.push({
+      horodatage: new Date(this.maintenant).toISOString(),
+      question: episode.question.slice(0, 500),
+      reponse: episode.reponse.slice(0, 500),
+      source: episode.source,
+    });
+    if (this.episodes.length > CAP_EPISODES) this.episodes.splice(0, this.episodes.length - CAP_EPISODES);
+  }
+
+  /** DERNIERS ÉPISODES (récupération de l'étage épisodique). */
+  derniersEpisodes(n: number): Episode[] {
+    return this.episodes.slice(-n);
+  }
 
   /** Avance l'horloge interne (tests : vieillissement contrôlé). */
   avancerTemps(ms: number): void {
@@ -225,8 +253,8 @@ export class MemoireHierarchisee {
   }
 
   /** Compteurs par étage (télémétrie mémoire réelle). */
-  statistiques(): Record<EtageMemoire | "total" | "contradictoires", number> {
-    const stats = { immediat: 0, travail: 0, long_terme: 0, episodique: 0, semantique: 0, total: this.connaissances.size, contradictoires: 0 } as Record<EtageMemoire | "total" | "contradictoires", number>;
+  statistiques(): Record<EtageMemoire | "total" | "contradictoires" | "episodes", number> {
+    const stats = { immediat: 0, travail: 0, long_terme: 0, episodique: 0, semantique: 0, total: this.connaissances.size, contradictoires: 0, episodes: this.episodes.length } as Record<EtageMemoire | "total" | "contradictoires" | "episodes", number>;
     for (const c of this.connaissances.values()) {
       stats[c.etage] += 1;
       if (c.statut === "CONTRADICTOIRE") stats.contradictoires += 1;
@@ -235,8 +263,37 @@ export class MemoireHierarchisee {
   }
 
   /** Export complet (persistance / audit). */
-  exporterEtat(): { horodatage: string; connaissances: Connaissance[] } {
-    return { horodatage: new Date(this.maintenant).toISOString(), connaissances: [...this.connaissances.values()] };
+  exporterEtat(): { horodatage: string; connaissances: Connaissance[]; episodes: Episode[] } {
+    return { horodatage: new Date(this.maintenant).toISOString(), connaissances: [...this.connaissances.values()], episodes: [...this.episodes] };
+  }
+
+  /**
+   * IMPORT D'ÉTAT (P0-2) : restaure les connaissances persistées — dédup par
+   * fait (une entrée existante garde son historique plus riche), épisodes
+   * réinjectés (bornés). Retourne le nombre de connaissances restaurées.
+   */
+  importerEtat(etat: { connaissances?: Connaissance[]; episodes?: Episode[] }): number {
+    let restaurees = 0;
+    for (const c of etat.connaissances ?? []) {
+      if (!c || typeof c.sujet !== "string" || typeof c.relation !== "string" || typeof c.cible !== "string") continue;
+      const cle = `${c.sujet}|${c.relation}|${c.cible}`;
+      const existante = this.connaissances.get(cle);
+      if (existante) {
+        if (c.historique?.length && c.historique.length > existante.historique.length) {
+          this.connaissances.set(cle, c); // l'état persisté est plus riche
+        }
+        continue;
+      }
+      if (typeof c.confiance !== "number" || !c.provenance || !Array.isArray(c.representation)) continue;
+      this.connaissances.set(cle, { ...c, historique: c.historique ?? [] });
+      restaurees += 1;
+    }
+    for (const e of etat.episodes ?? []) {
+      if (!e || typeof e.question !== "string" || typeof e.reponse !== "string") continue;
+      this.episodes.push(e);
+    }
+    if (this.episodes.length > CAP_EPISODES) this.episodes.splice(0, this.episodes.length - CAP_EPISODES);
+    return restaurees;
   }
 }
 

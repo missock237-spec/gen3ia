@@ -12,7 +12,7 @@
  * (prévention de l'oubli catastrophique, mesurée).
  */
 
-import type { CortexLangagierGen3 } from "../generation/language";
+import { cleMotif, type CortexLangagierGen3 } from "../generation/language";
 
 /** Sonde de non-régression : motif à surveiller (réponse capturée avant). */
 export interface Sonde {
@@ -77,11 +77,15 @@ export function apprendreSecurise(
   // 3. SNAPSHOT exact de l'état (rollback possible — mécanisme réel).
   const snapshot = cortex.exporterEtat();
 
-  // 4. APPRENTISSAGE — PROVENANCE PERSONNALISÉE : c'est une addition du
-  // système, PAS du corpus d'amorçage. Raison de sécurité : seul l'état
-  // personnalisé est contenu dans exporterEtat — un rollback doit pouvoir
-  // annuler EXACTEMENT ce qui vient d'être appris (bug historique corrigé :
-  // une paire apprise comme « corpus » survivait au rollback).
+  // 4. APPRENTISSAGE — chaque paire garde SON propre thème (multi-thèmes
+  // supporté) ; le ROLLBACK est calculé par CLÉS DE MOTIF : seules les paires
+  // réellement ajoutées (clé absente du snapshot des clés existantes) sont
+  // retirées — même si chacune porte un thème différent (bug historique
+  // corrigé : l'oubli par thème ratait les lots hétérogènes).
+  const clesAvant = new Set(cortex.exporterEtat().pairesPersonnalisees?.map((p) => cleMotif(p.motif)) ?? []);
+  const clesApprises = nouvellesPaires
+    .map((p) => cleMotif(p.motif))
+    .filter((cle) => !clesAvant.has(cle));
   cortex.apprendre(
     nouvellesPaires.map((p) => ({ motif: p.motif, reponse: p.reponse, theme: p.theme ?? options?.theme ?? "apprentissage-securise" })),
     { personnalisees: true },
@@ -92,12 +96,12 @@ export function apprendreSecurise(
 
   // 6. VALIDATION / ROLLBACK.
   if (apres.rappelsConformes < avant.rappelsConformes) {
-    // ROLLBACK RÉEL : oubli THÉMATIQUE ciblé (les paires apprises ICI, et
-    // seulement celles-là) + restauration des poids d'usage du snapshot.
-    // importerEtat est un MERGE (il ne retire rien) — il ne peut pas servir
-    // seul de rollback (bug découvert par le banc G2).
-    const themeUtilise = options?.theme ?? "apprentissage-securise";
-    cortex.oublierParTheme(themeUtilise);
+    // ROLLBACK RÉEL PAR CLÉS : EXACTEMENT les paires ajoutées par CET
+    // apprentissage (quel que soit leur thème) — jamais les connaissances
+    // antérieures. importerEtat est un MERGE (il ne retire rien) — il ne
+    // peut pas servir seul de rollback (bug découvert par le banc G2) ;
+    // il sert ici uniquement à RESTAURER les poids d'usage du snapshot.
+    cortex.oublierPaires(clesApprises);
     if (snapshot.poidsUsage) cortex.importerEtat({ poidsUsage: snapshot.poidsUsage });
     const apresRollback = evaluerSondes(cortex, sondes);
     return {

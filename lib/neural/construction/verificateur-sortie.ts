@@ -100,6 +100,79 @@ export function verifierContradictions(faits: readonly FaitVerifie[]): string[] 
  * VÉRIFIE UNE SORTIE CONSTRUITE : verdict d'acceptation avec raisons.
  * `justificationPresente` = la réponse porte-t-elle ses faits/statuts (V3).
  */
+/**
+ * P1-5 — VÉRIFICATION COMMUNE AVANT LIVRAISON (tous organes).
+ *
+ * PORTÉE HONNÊTE (ne pas inventer ce que le système ne peut pas faire) :
+ *  · GRAMMATICAL — vérifié pour TOUT organe (surface, règles V1) ;
+ *  · CONTRADICTIONS INTERNES — vérifiées UNIQUEMENT quand les faits sont
+ *    STRUCTURÉS (construction : faits du plan + statuts) — pour les organes
+ *    de rappel verbatim (cortex, corpus, vocation), le texte n'est pas
+ *    analysable en faits fiables : on ne PRÉTEND PAS le vérifier ;
+ *  · TRAÇABILITÉ — réelle : la construction exige sa justification (faits +
+ *    statuts) ; les organes de rappel exigent une SOURCE déclarée (le fait
+ *    enseigné est sa traçabilité) — la vérification « justification présent »
+ *    artificielle (toujours true) est corrigée ici ;
+ *  · CONTRADICTION AVEC LES CONNAISSANCES — si la mémoire hiérarchisée est
+ *    fournie et que le sujet porté par la réponse est en statut
+ *    CONTRADICTOIRE, la réponse est signalée (le consommateur voit l'alerte).
+ */
+export interface EntreeVerificationComplete {
+  texte: string;
+  /** Faits structurés (construction) — sinon undefined (rappel verbatim). */
+  faits?: readonly FaitVerifie[];
+  /** La justification existe-t-elle RÉELLEMENT (pas un true par défaut) ? */
+  justificationPresente: boolean;
+  /** Source déclarée de l'organe (traçabilité de rappel). */
+  source?: string;
+  /** Sujets connus CONTRADICTOIREs de la mémoire hiérarchisée (optionnel). */
+  sujetsContradictoires?: readonly string[];
+}
+
+export interface VerdictComplet extends VerdictSortie {
+  verifications: { grammatical: boolean; contradictions: boolean; tracabilite: boolean; contradictionMemoire: boolean };
+}
+
+export function verifierSortieComplete(entree: EntreeVerificationComplete): VerdictComplet {
+  const raisons: string[] = [];
+  // 1. GRAMMATICAL — tous organes :
+  const problemesGrammaire = verifierGrammatical(entree.texte);
+  raisons.push(...problemesGrammaire);
+  // 2. CONTRADICTIONS internes — uniquement faits structurés :
+  const problemesConflit = entree.faits ? verifierContradictions(entree.faits) : [];
+  raisons.push(...problemesConflit);
+  // 3. TRAÇABILITÉ — réelle selon l'organe :
+  let tracabiliteOk = true;
+  if (entree.faits?.length && !entree.justificationPresente) {
+    tracabiliteOk = false;
+    raisons.push("traçabilité absente (construction sans justification)");
+  }
+  if (!entree.faits && !entree.source) {
+    tracabiliteOk = false;
+    raisons.push("traçabilité absente (rappel sans source déclarée)");
+  }
+  // 4. CONTRADICTION AVEC LA MÉMOIRE (statut CONTRADICTOIRE connu) :
+  let contradictionMemoire = false;
+  const texteMin = entree.texte.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  for (const sujet of entree.sujetsContradictoires ?? []) {
+    if (sujet && texteMin.includes(sujet.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().slice(0, 8))) {
+      contradictionMemoire = true;
+      raisons.push(`sujet contradictoire connu présent dans la réponse : ${sujet}`);
+      break;
+    }
+  }
+  return {
+    accepte: raisons.length === 0,
+    raisons,
+    verifications: {
+      grammatical: problemesGrammaire.length === 0,
+      contradictions: problemesConflit.length === 0,
+      tracabilite: tracabiliteOk,
+      contradictionMemoire,
+    },
+  };
+}
+
 /** Dernier verdict émis (diagnostic : pourquoi une construction a été
  *  rejetée par la barrière de la façade — lisible par les bancs/tests). */
 export const dernierVerdict: VerdictSortie = { accepte: true, raisons: [] };

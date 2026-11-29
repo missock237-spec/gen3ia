@@ -25,13 +25,14 @@ import type { GrapheConcepts, VocabulaireFerme } from "./extraction-construction
 import { devinerPOS, estMotOutil, tokeniser } from "./extraction-construction";
 import { racineLegere } from "../generation/language";
 import { repondreParDeduction } from "./raisonneur-deductif";
+import { comparerEntites, detecterContradictions, expliquerCausalement, induirePredicats } from "./raisonneur-etendu";
 
 /** Un sous-but du tableau noir (traçable dans la justification). */
 export interface SousBut {
   /** Numéro d'ordre (1..n). */
   ordre: number;
   /** Nom du sous-but (identifier / propriétés / contexte / extension / couverture). */
-  nom: "identifier-entite" | "chercher-proprietes" | "relier-contexte" | "etendre-raisonnement" | "verifier-couverture";
+  nom: "identifier-entite" | "chercher-proprietes" | "relier-contexte" | "etendre-raisonnement" | "verifier-couverture" | "raisonnement-causal" | "raisonnement-comparatif" | "raisonnement-inductif" | "raisonnement-contradiction";
   /** Ce que le sous-but a produit (termes, faits). */
   produit: string[];
 }
@@ -61,6 +62,11 @@ export interface PlanConceptuel {
   /** DÉDUCTIONS utilisées (axe Raisonnement) : conclusion + chaîne de
    *  prémisses littérales — du savoir NON ÉCRIT mais garanti, auditable. */
   deductions?: Array<{ conclusion: string; regle: string; chaine: string[] }>;
+  /** P0-3 — RAISONNEMENTS INVOQUÉS par le plan (type détecté depuis la
+   *  question) : chaque entrée porte ses faits, sa règle, ses prémisses,
+   *  son STATUT ÉPISTÉMIQUE et sa confiance. Les conclusions inductives
+   *  restent HYPOTHÉTIQUES (jamais confirmées, jamais dans le texte). */
+  raisonnable?: Array<{ type: "deductif" | "causal" | "comparatif" | "analogie" | "inductif" | "contradiction"; conclusion: string; regle?: string; chaine?: string[]; statut: string; confiance: number }>;
 }
 
 /** Type de question (détecté par mots-outils de la requête). */
@@ -113,6 +119,17 @@ export function planifierReponse(
   let deductions: PlanConceptuel["deductions"];
   const ancrages = racinesDeRequete(requete, true); // noms/adjets — verbes exclus
   const type = typeDeQuestion(requete);
+  const raisonnable: PlanConceptuel["raisonnable"] = [];
+  // P0-3 — DÉTECTION DU TYPE DE RAISONNEMENT requis par la question
+  // (marqueurs lexicaux, requête normalisée sans accents) :
+  const requeteNorm = requete.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const modeRaisonnement: "causal" | "comparatif" | "analogie" | "inductif" | "contradiction" | "deductif" =
+    /\bpourquoi\b|\bcause (?:de|d')|\bcomment se fait/.test(requeteNorm) ? "causal"
+      : /\banalog(?:ie|ique)\b|\bressemble a\b|\bde la meme espece que/.test(requeteNorm) ? "analogie"
+        : /\bcompare\w*\b|\bdifferen\w*\b|\bpar rapport a\b|\bversus\b/.test(requeteNorm) ? "comparatif"
+          : /\btous\b|\bg[ée]n[ée]ralement\b|\ben g[ée]n[ée]ral\b|\bplupart\b|\btoujours\b/.test(requeteNorm) ? "inductif"
+            : /\bcontradic\w*|\bincoheren\w*|\bse contredit/.test(requeteNorm) ? "contradiction"
+              : "deductif";
 
   // ── but1 : identifier l'entité (le nœud le mieux ancré). ──
   // Résolution d'anaphore : si la requête seule ne nomme rien (pronoms,
@@ -206,6 +223,75 @@ export function planifierReponse(
     // AXE RAISONNEMENT : une DÉDUCTION (syllogisme sur les faits typés)
     // prime sur l'extension par cooccurrence — la conclusion non écrite est
     // plus forte qu'un voisinage associatif, et elle est AUDITABLE.
+    // P0-3 — INVOCATION DU MÉCANISME CORRESPONDANT AU TYPE DÉTECTÉ :
+    switch (modeRaisonnement) {
+      case "causal": {
+        // Explication causale : chaînes CONFIRMÉES (graphe) + DÉDUITES — les
+        // faits entrent dans la réponse (corpus réel), la chaîne est tracée.
+        // L'ANCRAGE peut tomber sur un mot secondaire (« artisans ») sans
+        // faits causaux : on essaie les ancrages par score décroissant
+        // jusqu'aux faits non vides (entité réellement expliquée).
+        const candidatsCausal = [entite, ...ancrages
+          .map((a) => [...graphe.adjacence.keys()].find((racine) => racine === a || racine.startsWith(a) || a.startsWith(racine)))
+          .filter((racine): racine is string => !!racine && devinerPOS(racine) !== "verbe" && racine !== entite)]
+          .filter((candidat, index, liste) => liste.indexOf(candidat) === index);
+        for (const candidat of candidatsCausal.slice(0, 3)) {
+          const faitsCausaux = expliquerCausalement(graphe, candidat);
+          if (faitsCausaux.length === 0) continue;
+          for (const fait of faitsCausaux.slice(0, 2)) {
+            faits.push({ sujet: fait.sujet, relation: fait.relation, cible: fait.cible, poids: 1.3, source: "raisonnement-causal" });
+            noeuds.add(fait.cible);
+            raisonnable.push({ type: "causal", conclusion: `${fait.sujet}-${fait.relation}-${fait.cible}`, chaine: fait.chaine, statut: fait.statut, confiance: fait.confiance });
+          }
+          break; // l'entité expliquée est trouvée — un seul sujet causal
+        }
+        break;
+      }
+      case "comparatif":
+      case "analogie": {
+        // Deuxième entité = meilleur ancrage restant (nom, dans le graphe).
+        let autre: string | null = null;
+        let scoreAutre = 0;
+        for (const [racine] of graphe.adjacence) {
+          if (racine === entite || devinerPOS(racine) === "verbe") continue;
+          const score = ancrages.filter((a) => a === racine || racine.startsWith(a) || a.startsWith(racine)).length;
+          if (score > scoreAutre) {
+            scoreAutre = score;
+            autre = racine;
+          }
+        }
+        if (autre) {
+          const cmp = comparerEntites(graphe, entite, autre);
+          for (const commun of cmp.communs.slice(0, 2)) {
+            faits.push({ sujet: entite, relation: commun.relation, cible: commun.cibles[0], poids: 1.2, source: "raisonnement-comparatif" });
+            noeuds.add(commun.cibles[0]);
+            raisonnable.push({ type: modeRaisonnement, conclusion: `${entite} et ${autre} partagent ${commun.relation}=${commun.cibles.join("/")}`, statut: "CONFIRME", confiance: 1 });
+          }
+          raisonnable.push({ type: modeRaisonnement, conclusion: `${entite}: ${cmp.specifiquesA.length} prédicats propres ; ${autre}: ${cmp.specifiquesB.length}`, statut: "CONFIRME", confiance: 1 });
+        }
+        break;
+      }
+      case "inductif": {
+        // INDUCTION — HYPOTHÉTIQUE par construction (jamais confirmée) : la
+        // conclusion reste en JUSTIFICATION, elle n'entre PAS dans le texte
+        // (une généralisation non confirmée ne doit pas être affirmée).
+        for (const induction of induirePredicats(graphe).slice(0, 2)) {
+          raisonnable.push({ type: "inductif", conclusion: `${induction.sujet}-${induction.relation}-${induction.cible}`, chaine: induction.chaine, statut: "HYPOTHETIQUE", confiance: induction.confiance });
+        }
+        break;
+      }
+      case "contradiction": {
+        // Contradictions formelles impliquant l'entité — signalées, jamais
+        // affirmées dans le texte (fiabilité : signal ≠ affirmation).
+        for (const c of detecterContradictions(graphe)) {
+          if (c.faitA.sujet !== entite && c.faitB.sujet !== entite) continue;
+          raisonnable.push({ type: "contradiction", conclusion: `${c.faitA.sujet}-${c.faitA.relation}-${c.faitA.cible} ⊕ ${c.faitB.sujet}-${c.faitB.relation}-${c.faitB.cible}`, chaine: [...(c.faitA.chaine ?? []), ...(c.faitB.chaine ?? [])], statut: "CONTRADICTOIRE", confiance: 0.5 });
+        }
+        break;
+      }
+      case "deductif":
+        break; // le chemin déductif historique tourne ci-dessous, inchangé
+    }
     const deduction = repondreParDeduction(entite, graphe);
     if (deduction) {
       faits.push({ sujet: deduction.sujet, relation: deduction.relation, cible: deduction.cible, poids: 1.2, source: "etendre-raisonnement" });
@@ -240,5 +326,5 @@ export function planifierReponse(
   const couvert = entite !== null && type !== "generatif" && faitsRetenus.some((f) => f.relation !== "cooccur");
   sousButs.push({ ordre: 5, nom: "verifier-couverture", produit: couvert ? [`${faitsRetenus.length} faits`] : ["refus-honnete"] });
 
-  return { noeuds: [...noeuds], faits: faitsRetenus, sousButs, entite, couvert, deductions };
+  return { noeuds: [...noeuds], faits: faitsRetenus, sousButs, entite, couvert, deductions, raisonnable: raisonnable.length > 0 ? raisonnable : undefined };
 }
