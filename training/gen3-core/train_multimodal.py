@@ -207,6 +207,21 @@ class SyncDriveCallback(TrainerCallback):
         return control
 
 
+def fixer_graine_globale(seed: int) -> None:
+    """MODULE 6 (stabilité/reproductibilité) : une seule graine pour tous les
+    générateurs — torch (+CUDA), numpy, random et transformers. Sans elle,
+    deux exécutions « identiques » divergent dès l'initialisation de LoRA."""
+    import random
+    import numpy as np
+    import transformers
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
+    transformers.set_seed(seed)
+
+
 def main():
     ap = argparse.ArgumentParser(
         description="Entraînement gen3 (QLoRA Gemma 3) — 2 niveaux : l4 / a100_40g"
@@ -221,6 +236,8 @@ def main():
     ap.add_argument("--profil", default="auto", choices=["auto", "l4", "a100_40g"],
                     help="Niveau de performance gen3 (auto = selon la VRAM détectée)")
     ap.add_argument("--epochs", type=float, default=3)
+    ap.add_argument("--seed", type=int, default=42,
+                    help="Graine globale (reproductibilité : torch/numpy/random/transformers).")
     ap.add_argument("--batch_size", type=int, default=1,
                     help="Le collator de référence exige 1 (batching à adapter avant de changer)")
     ap.add_argument("--gradient_accumulation_steps", type=int, default=None)
@@ -277,6 +294,7 @@ def main():
               f"profil « {nom_profil} » pressenti.")
         return
 
+    fixer_graine_globale(args.seed)
     processor = AutoProcessor.from_pretrained(model_name)
     compute_dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
     qconfig = BitsAndBytesConfig(
@@ -362,6 +380,7 @@ def main():
         learning_rate=lr,
         warmup_ratio=0.03,
         lr_scheduler_type="cosine",
+        max_grad_norm=1.0,  # clipping explicite : stabilité des gradients LoRA (module 6)
         logging_steps=10,
         eval_strategy="steps" if eval_feats else "no",
         eval_steps=max(args.save_steps, 50) if eval_feats else None,
