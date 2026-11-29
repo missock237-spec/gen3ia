@@ -1199,6 +1199,11 @@ export class NeuralEngine {
       contexte,
     });
     if (!composition) return null; // mémoire non couverte → cascade continue
+    // COURTOISIE D'ORGANE (qualité, banc domaines) : une construction
+    // courte (< 60 caractères) est moins riche que ce que les organes
+    // aval (vocation, cortex, décodeur de domaine) fournissent — la
+    // construction SE RETIRE et laisse la cascade continuer.
+    if (composition.texte.length < 60) return null;
     return {
       texte: composition.texte,
       source: "construction_graphe",

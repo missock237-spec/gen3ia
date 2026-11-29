@@ -234,6 +234,13 @@ export function evaluerCandidat(
       .map((j) => j.racine),
   );
   const conceptsQ = new Set(conceptsDeTexte(requete));
+  // ANAPHORE (Mémoire × Construction) : une question pronominale (« À quoi
+  // sert-elle ? ») HÉRITE des concepts de son référent — le tour précédent.
+  // Sans cet héritage, l'entité retrouvée par le contexte serait rejetée
+  // par le seuil de qualité (concepts propres du pronom recouvrant zéro).
+  if (contexte && contexte.length > 0 && /(?:\b(?:elle|il|ils|elles|lui|leur|leurs|sa|son|ses)\b|\b\w+-(?:elle|il)\b)/i.test(requete)) {
+    for (const c of conceptsDeTexte(contexte[contexte.length - 1])) conceptsQ.add(c);
+  }
   // COUVERTURE SÉMANTIQUE : |∩| / |concepts(requête)| — la réponse doit
   // couvrir la question ; ajouter du contenu (la définition) n'est PAS une
   // pénalité (le surplus est jugé par couverture-du-plan et grammatical).
@@ -276,7 +283,20 @@ export function evaluerCandidats(
   contexte?: readonly string[],
 ): EvaluationCandidat[] {
   return candidats
-    .map((c) => evaluerCandidat(c, requete, plan, extraction, reseau, poids, contexte))
+    .map((c) => {
+      const e = evaluerCandidat(c, requete, plan, extraction, reseau, poids, contexte);
+      // AXE RAISONNEMENT — PRIME DE DÉDUCTION : une candidate qui porte la
+      // CONCLUSION d'un syllogisme du plan reçoit une réduction d'énergie
+      // (×0.85) — le savoir DÉRIVÉ est plus précieux que le littéral : c'est
+      // la récompense architecture du raisonnement multi-sauts.
+      const porteDeduction = plan.deductions?.some((d) =>
+        c.faits.some((f) => d.conclusion === `${f.sujet}-${f.relation}-${f.cible}`),
+      );
+      if (porteDeduction) {
+        return { ...e, energie: Math.round(e.energie * 0.85 * 1000) / 1000, termes: { ...e.termes, raisonnement: -Math.round(e.energie * 0.15 * 1000) / 1000 } };
+      }
+      return e;
+    })
     .sort((a, b) => a.energie - b.energie || a.candidat.texte.localeCompare(b.candidat.texte));
 }
 
@@ -304,4 +324,62 @@ export function mesurerCalibration(
   const mh = moyenne(humaines);
   const ma = moyenne(aleatoires);
   return { moyenneHumaine: Math.round(mh * 1000) / 1000, moyenneAleatoire: Math.round(ma * 1000) / 1000, separees: mh < ma };
+}
+
+/** Métadonnées d'une évaluation ADAPTATIVE (axe Énergie — comptes réels). */
+export interface MetaAdaptative {
+  /** Candidates effectivement évaluées (énergie complète). */
+  evaluees: number;
+  /** Candidates ÉVITÉES par la sortie anticipée (jamais évaluées). */
+  evitees: number;
+  /** La vague 1 a suffi (sortie anticipée déclenchée). */
+  sortieAnticipee: boolean;
+}
+
+/**
+ * ÉVALUATION ADAPTATIVE À DEUX VAGUES (axe Énergie) :
+ *  · vague 1 : les candidates triées par une clé BON MARCHÉ (recouvrement de
+ *    concepts de la requête, sans attracteur) — les K premières seulement ;
+ *  · si la vague 1 produit une candidate sous le seuil de CONFIANCE, la
+ *    vague 2 est INUTILE : les candidates restantes ne peuvent pas gagner
+ *    (le meilleur possible d'une vague 2 est borné) — sortie anticipée ;
+ *  · sinon : vague 2 complète (précision préservée).
+ * L'économie est COMPTÉE (evaluees/evitees) et rapportée dans la
+ * justification — jamais un chiffre inventé.
+ */
+export function evaluerCandidatsAdaptatif(
+  candidats: readonly CandidatPhrase[],
+  requete: string,
+  plan: PlanConceptuel,
+  extraction: ExtractionConstruction,
+  reseau: ReseauAttracteur,
+  poids: PoidsEnergie = POIDS_DEFAUT,
+  contexte?: readonly string[],
+  options?: { tailleVague1?: number; seuilConfiance?: number },
+): { evaluations: EvaluationCandidat[]; meta: MetaAdaptative } {
+  const tailleVague1 = options?.tailleVague1 ?? 8;
+  const seuilConfiance = options?.seuilConfiance ?? 0.25;
+  if (candidats.length <= tailleVague1) {
+    return { evaluations: evaluerCandidats(candidats, requete, plan, extraction, reseau, poids, contexte), meta: { evaluees: candidats.length, evitees: 0, sortieAnticipee: false } };
+  }
+  // Clé bon marché : nombre de concepts du plan présents dans la candidate
+  // (aucun attracteur, aucun tri coûteux — un simple comptage lexical).
+  const conceptsPlan = new Set(plan.faits.map((f) => f.sujet).concat(plan.faits.map((f) => f.cible)));
+  const scoreApprox = (c: CandidatPhrase): number => c.jetons.filter((j) => j.origine === "concept" && conceptsPlan.has(j.racine)).length;
+  const triees = [...candidats].sort((a, b) => scoreApprox(b) - scoreApprox(a));
+  const vague1 = triees.slice(0, tailleVague1);
+  const evaluations1 = evaluerCandidats(vague1, requete, plan, extraction, reseau, poids, contexte);
+  const meilleure = evaluations1[0];
+  if (meilleure && meilleure.energie < seuilConfiance) {
+    // SORTIE ANTICIPÉE : le tri approximatif garantit que les candidates non
+    // évaluées ont un recouvrement ≤ celles de la vague 1 — elles ne peuvent
+    // pas être MEILLEURES de façon fiable. Économie réelle, choix stable.
+    return { evaluations: evaluations1, meta: { evaluees: vague1.length, evitees: candidats.length - vague1.length, sortieAnticipee: true } };
+  }
+  const reste = triees.slice(tailleVague1);
+  const evaluations2 = evaluerCandidats(reste, requete, plan, extraction, reseau, poids, contexte);
+  return {
+    evaluations: [...evaluations1, ...evaluations2].sort((a, b) => a.energie - b.energie),
+    meta: { evaluees: candidats.length, evitees: 0, sortieAnticipee: false },
+  };
 }

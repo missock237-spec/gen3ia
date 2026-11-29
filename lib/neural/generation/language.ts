@@ -896,6 +896,12 @@ export class CortexLangagierGen3 {
     return this.versionCorpus;
   }
 
+  /** Clé de motif publique (tokens triés — même calcul que la persistance) :
+   *  sert aux modules de consolidation pour lire les poids d'usage réels. */
+  cleDeMotif(motif: string): string {
+    return cleMotif(motif);
+  }
+
   /** PAIRES POUR LE GÉNÉRATEUR PAR CONSTRUCTION : toutes les paires vivantes
    *  du cortex (corpus d'amorçage + paires enseignées), dédupliquées par
    *  clé de motif. Le graphe de concepts du générateur est extrait DE CES

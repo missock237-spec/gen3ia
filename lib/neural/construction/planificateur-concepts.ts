@@ -24,6 +24,7 @@
 import type { GrapheConcepts, VocabulaireFerme } from "./extraction-construction";
 import { devinerPOS, estMotOutil, tokeniser } from "./extraction-construction";
 import { racineLegere } from "../generation/language";
+import { repondreParDeduction } from "./raisonneur-deductif";
 
 /** Un sous-but du tableau noir (traçable dans la justification). */
 export interface SousBut {
@@ -57,6 +58,9 @@ export interface PlanConceptuel {
   entite: string | null;
   /** Le plan couvre-t-il la requête ? Sinon → refus honnête. */
   couvert: boolean;
+  /** DÉDUCTIONS utilisées (axe Raisonnement) : conclusion + chaîne de
+   *  prémisses littérales — du savoir NON ÉCRIT mais garanti, auditable. */
+  deductions?: Array<{ conclusion: string; regle: string; chaine: string[] }>;
 }
 
 /** Type de question (détecté par mots-outils de la requête). */
@@ -106,6 +110,7 @@ export function planifierReponse(
   const sousButs: SousBut[] = [];
   const faits: FaitPlan[] = [];
   const noeuds = new Set<string>();
+  let deductions: PlanConceptuel["deductions"];
   const ancrages = racinesDeRequete(requete, true); // noms/adjets — verbes exclus
   const type = typeDeQuestion(requete);
 
@@ -128,9 +133,15 @@ export function planifierReponse(
     // « À quoi sert-elle ? »). Un charabia sans pronom (« xyzzy qwerty »)
     // ne doit jamais hériter de l'entité du tour précédent.
     const anaphorique = /(?:\b(?:elle|ils|elles|il|lui|leur|leurs|ce|cet|cette|ces|sa|son|ses|ça|celui|celle|ceux|celles)\b|\b\w+-elle\b|\b\w+-il\b)/i.test(requete);
+    // Les VERBES DE COMMANDE du tour précédent (« Décris… », « Explique… »)
+    // ne sont jamais le RÉFÉRENT du pronom — seuls les noms comptent.
+    // Comparaison par PRÉFIXE : racinesDeRequete retourne des racines
+    // légères (« decri » pour « décris ») — l'égalité stricte rate.
+    const COMMANDES = ["decri", "decrire", "expliqu", "montr", "genere", "dessin", "defin", "parl", "racont", "ecri"];
     if (anaphorique) {
       for (const tour of contexte) {
         for (const a of racinesDeRequete(tour)) {
+          if (COMMANDES.some((c) => a.startsWith(c)) || devinerPOS(a) === "verbe") continue;
           if (graphe.adjacence.has(a)) {
             entite = a;
             break;
@@ -183,8 +194,25 @@ export function planifierReponse(
   // ── but4 : extension 2 sauts (questions composées / pourquoi / comment).
   //    Les arêtes ASSOCIATIVES (cooccurrence) sont acceptées — triées après
   //    les relations typées — elles sont le tissu du graphe de concepts.
-  if ((type === "pourquoi" || type === "comment" || type === "defini") && entite) {
+  // AXE RAISONNEMENT : toute question de CONNAISSANCE (défini, pourquoi,
+  // comment, liste, autre) peut être étendue et DÉDUITE — seules les
+  // demandes génératives en sont exclues (garde P0-1).
+  if (entite && type !== "generatif") {
     const extensions: string[] = [];
+    // AXE RAISONNEMENT : une DÉDUCTION (syllogisme sur les faits typés)
+    // prime sur l'extension par cooccurrence — la conclusion non écrite est
+    // plus forte qu'un voisinage associatif, et elle est AUDITABLE.
+    const deduction = repondreParDeduction(entite, graphe);
+    if (deduction) {
+      faits.push({ sujet: deduction.sujet, relation: deduction.relation, cible: deduction.cible, poids: 1.2, source: "etendre-raisonnement" });
+      noeuds.add(deduction.cible);
+      extensions.push(`${deduction.sujet}-${deduction.relation}-${deduction.cible} [${deduction.regle}]`);
+      deductions = [{
+        conclusion: `${deduction.sujet}-${deduction.relation}-${deduction.cible}`,
+        regle: deduction.regle,
+        chaine: deduction.chaine.map((prm) => `${prm.sujet}-${prm.relation}-${prm.cible}`),
+      }];
+    }
     for (const fait of faits.slice(0, 2)) {
       const voisins2 = (graphe.adjacence.get(fait.cible) ?? [])
         .slice()
@@ -208,5 +236,5 @@ export function planifierReponse(
   const couvert = entite !== null && type !== "generatif" && faitsRetenus.some((f) => f.relation !== "cooccur");
   sousButs.push({ ordre: 5, nom: "verifier-couverture", produit: couvert ? [`${faitsRetenus.length} faits`] : ["refus-honnete"] });
 
-  return { noeuds: [...noeuds], faits: faitsRetenus, sousButs, entite, couvert };
+  return { noeuds: [...noeuds], faits: faitsRetenus, sousButs, entite, couvert, deductions };
 }

@@ -1,0 +1,45 @@
+name: benchmark-rapide
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hypotheses:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Installer (hors scripts natifs)
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      # Bancs rapides (quelques secondes chacun) — chaque hypothèse du
+      # protocole doit rester VALIDÉE sur main (garde de non-régression).
+      - name: H-R1 raisonnement (multi-sauts ≥ 90 %)
+        run: npx tsx scripts/benchmark-raisonnement-gen3.ts
+
+      - name: H-G1 qualité de texte (≥ 90 % + diversité)
+        run: npx tsx scripts/benchmark-qualite-texte-gen3.ts
+
+      - name: H-A1 apprentissage (courbe + consolidation)
+        run: npx tsx scripts/benchmark-apprentissage-gen3.ts
+
+      - name: H-É1 énergie à parité de tâche
+        run: npx tsx scripts/benchmark-energie-gen3.ts
+
+      - name: Autodiagnostic de santé (garde structurelle)
+        run: npx tsx scripts/sante-gen3.ts
+
+      # Preuves moteur (runtime réel — stubs server-only via vitest).
+      - name: H-MÉM1 mémoire + H-N1 architecture + reçu cérébral
+        run: npx vitest run tests/preuve-memoire-gen3.test.ts tests/audit-architecture-neuronale.test.ts tests/recu-cerebral.test.ts tests/preuve-multimodal-croisee.test.ts tests/verifie-pont-multimodal.test.ts

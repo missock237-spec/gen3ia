@@ -28,6 +28,8 @@ import { jetonsHorsVocabulaire, proposerCandidats, type CandidatPhrase } from ".
 import { construireAttracteur, evaluerCandidats, POIDS_DEFAUT, type EvaluationCandidat, type PoidsEnergie, type ReseauAttracteur } from "./evaluateur-energie";
 import { construireEspaceVSA, raffinerVSA, type EspaceVSA } from "./vsa-creativite";
 import { lineariser } from "./lineariseur-grammatical";
+import { typeDeQuestion } from "./planificateur-concepts";
+import { evaluerCandidatsAdaptatif, type MetaAdaptative } from "./evaluateur-energie";
 
 /** Configuration de la construction. */
 export interface ConfigConstruction {
@@ -47,6 +49,9 @@ export interface ConfigConstruction {
 
 /** Justification complète (auditable). */
 export interface JustificationConstruction {
+  /** AXE RAISONNEMENT — syllogismes utilisés (conclusion + chaîne de
+   *  prémisses littérales) : le savoir DÉRIVÉ est explicitement tracé. */
+  deductions?: Array<{ conclusion: string; regle: string; chaine: string[] }>;
   /** Nœuds du graphe activés. */
   noeuds: string[];
   /** Faits utilisés (sujet-relation-cible + sous-but source). */
@@ -74,6 +79,11 @@ export interface ReponseConstruite {
   justification: JustificationConstruction | null;
   /** Nombre de candidats évalués. */
   candidats: number;
+  /** AXE ÉNERGIE — comptes réels de l'évaluation adaptative (undefined sur
+   *  un refus antérieur à l'évaluation). */
+  energieEvaluees?: number;
+  energieEvitees?: number;
+  sortieAnticipee?: boolean;
   /** La boucle VSA a-t-elle été déclenchée ? */
   raffinageVSA: { activee: boolean; propositions: number };
   /** Latence mesurée (ms) — preuve de fluidité CPU. */
@@ -137,7 +147,25 @@ export function construireReponse(
 
   // Couche 3 — évaluateur énergétique (phrases entières injectées).
   const poids: PoidsEnergie = { ...POIDS_DEFAUT, ...(config.poids ?? {}) };
-  let evaluations = evaluerCandidats(candidats, requete, plan, extraction, reseau, poids, options.contexte);
+  // AXE ÉNERGIE — ÉVALUATION ADAPTATIVE : vague 1 bon marché (clé lexicale,
+  // sans attracteur), SORTIE ANTICIPÉE sous un seuil TRÈS confiant (0.15).
+  // COMPROMIS DOCUMENTÉ : le tri approximatif ne borne pas strictement
+  // l'énergie réelle des non-évaluées — l'économie est donc mesurée par le
+  // banc énergétique (comptes façade) contre la qualité (réussite) : le
+  // seuil retenu est celui qui préserve la réussite verbatim (H-É1).
+  let metaAdaptative: MetaAdaptative = { evaluees: 0, evitees: 0, sortieAnticipee: false };
+  const { evaluations: evaluationsAdaptatives, meta } = evaluerCandidatsAdaptatif(
+    candidats,
+    requete,
+    plan,
+    extraction,
+    reseau,
+    poids,
+    options.contexte,
+    { tailleVague1: 8, seuilConfiance: 0.20 },
+  );
+  metaAdaptative = meta;
+  let evaluations = evaluationsAdaptatives;
   let meilleur = evaluations[0];
 
   // Phase 3 — boucle de raffinement VSA (si l'énergie dépasse le seuil).
@@ -217,8 +245,19 @@ export function construireReponse(
       second.candidat.jetons.map((j) => ({ forme: j.forme, pos: j.pos, origine: j.origine })),
       extraction.vocabulaire,
     );
-    const phrase2 = secondLin.texte.charAt(0).toLowerCase() + secondLin.texte.slice(1);
-    texteFinal = `${texte} De plus, ${phrase2}`;
+    let phrase2 = secondLin.texte.charAt(0).toLowerCase() + secondLin.texte.slice(1);
+    // AXE GÉNÉRATION — DISCOURS ADAPTÉ AU TYPE DE QUESTION : le connective
+    // d'enchaînement n'invente aucun contenu, il adapte la LOGIQUE du
+    // discours (causale pour « pourquoi », énumérative pour « liste »).
+    // GARDE ANTI-DOUBLON : si la phrase enchaînée commence DÉJÀ par un
+    // connective (patron du corpus), on n'en ajoute PAS un second.
+    const type = typeDeQuestion(requete);
+    const connective = type === "pourquoi" ? "Ainsi" : type === "liste" ? "Ensuite" : type === "comment" ? "De cette façon" : "De plus";
+    if (/^(?:de\s+plus|ainsi|ensuite|de\s+cette\s+fa[çc]on|par\s+ailleurs|ensuite),?/i.test(phrase2)) {
+      texteFinal = `${texte} ${phrase2.charAt(0).toUpperCase()}${phrase2.slice(1)}`;
+    } else {
+      texteFinal = `${texte} ${connective}, ${phrase2}`;
+    }
   }
 
   return {
@@ -228,6 +267,7 @@ export function construireReponse(
     justification: {
       noeuds: plan.noeuds,
       faits: plan.faits.map((f) => ({ sujet: f.sujet, relation: f.relation, cible: f.cible, source: f.source })),
+      deductions: plan.deductions,
       patron: meilleur.candidat.patron,
       sousButs: plan.sousButs.map((s) => ({ ordre: s.ordre, nom: s.nom, produit: s.produit })),
       energie: { ...meilleur.termes, totale: meilleur.energie },
@@ -235,6 +275,9 @@ export function construireReponse(
       correctionsSurface: corrections,
     },
     candidats: evaluations.length,
+    energieEvaluees: metaAdaptative.evaluees,
+    energieEvitees: metaAdaptative.evitees,
+    sortieAnticipee: metaAdaptative.sortieAnticipee,
     raffinageVSA: { activee: raffinage.activee, propositions: propositionsVSA },
     latenceMs: Math.round((performance.now() - debut) * 100) / 100,
   };

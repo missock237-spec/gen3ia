@@ -42,11 +42,14 @@ export function articleDefini(nom: string): string {
 }
 
 /** Choix de l'article indéfini selon genre/nombre. */
-export function articleIndefini(nom: string): string {
-  const { nombre } = genreNombre(nom);
-  if (nombre === "p") return "des";
-  return genreNombre(nom).genre === "f" ? "une" : "un";
+export function articleIndefini(mot: string): string {
+  // Exceptions masculines courantes (fin -e) : sinon « une arbre ».
+  const masculinsException = new Set(["arbre", "livre", "spectacle", "article", "cercle", "metre", "mètre", "litre", "temple", "centre", "bouteille", "motcle", "squelette", "genre", "peuple", "univers", "mystere", "mystère", "outil"]);
+  if (masculinsException.has(mot)) return "un";
+  const feminin = /(?:tion|té|ete|ête|esse|ette|ure|ale|ule|ance|ence|ise|ose|ude|elle|aine|oire|ande|onde|ure)$/u.test(mot) || /[a-z]e$/u.test(mot);
+  return feminin ? "une" : "un";
 }
+
 
 /** Correction d'un article figé du patron pour qu'il s'accorde au nom inséré. */
 function accorderArticle(mot: string, nomSuivant: string): string {

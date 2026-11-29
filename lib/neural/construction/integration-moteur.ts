@@ -40,6 +40,10 @@ export interface CompositionConstruction {
   raffinageVSA: { activee: boolean; propositions: number };
   /** L'entité du graphe identifiée (traçabilité). */
   entite: string;
+  /** AXE ÉNERGIE — comptes réels de l'évaluation adaptative. */
+  energieEvaluees?: number;
+  energieEvitees?: number;
+  sortieAnticipee?: boolean;
 }
 
 /**
@@ -65,5 +69,8 @@ export function composerDepuisConstruction(entree: {
     latenceMs: resultat.latenceMs,
     raffinageVSA: resultat.raffinageVSA,
     entite: resultat.plan.entite ?? "",
+    energieEvaluees: resultat.energieEvaluees,
+    energieEvitees: resultat.energieEvitees,
+    sortieAnticipee: resultat.sortieAnticipee,
   };
 }

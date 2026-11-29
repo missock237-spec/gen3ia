@@ -102,6 +102,9 @@ const PARTICIPES_FILTRES = /^(?:suivi|pr[ée]c[ée]d[ée]|plac[ée]|d[ée]fini|d
 /** Verbes français courants (détection POS — liste figée, déclarée). */
 const VERBES_COMMUNS = new Set([
   "est", "sont", "etre", "être", "avoir", "permet", "designe", "désigne", "signifie", "compose", "utilise", "contient", "veut", "dire", "fait", "peut", "va", "sert", "produit", "genere", "génère", "fournit", "donne", "porte", "trouve", "pose", "prend", "met", "rend", "devenir", "fonctionne", "travaille", "apprend", "apprendre", "ecrit", "écrit", "lit", "protège", "protege", "transmet", "envoie", "recoit", "reçoit", "s'agit", "agit", "capter", "capte", "absorbe", "répond", "repond", "choisit", "avance", "fabriquent", "transforment", "identifie", "supporte", "route", "router", "roule", "lance", "dépend", "depend", "réfléchi", "reflechi",
+  // Verbes courts FR : sans cette liste, « le sais un dis » plaçait des
+  // CONJUGUÉS dans des slots de NOMS (défaut des domaines détecté au banc).
+  "sais", "sait", "connais", "connait", "vois", "voit", "veux", "vient", "pars", "dors", "sors", "dis", "dit", "pris", "appris", "compris", "perdu", "tendu", "entendu", "montre", "montrent", "explique", "expliquent", "décris", "decris", "décrivent", "decrivent",
 ]);
 
 /** Connectives de surface de Gen3 — VOCABULAIRE FERMÉ DÉCLARÉ : elles font
@@ -159,6 +162,9 @@ export function devinerPOS(token: string): POS {
     if (token.endsWith("er") || token.endsWith("ir")) return "verbe";
     if (/(?:endre|ondre|oudre|aitre|aître)$/u.test(token)) return "verbe";
   }
+  // ADVERBES EN -ment (« simplement », « exactement ») : jamais des têtes
+  // nominales — ils envahissaient les slots [NOM] (« le simplement un… »).
+  if (token.length > 6 && token.endsWith("ment")) return "autre";
   if (token.length > 5 && SUFFIXES_ADJ.some((s) => token.endsWith(s))) return "adj";
   if (estMotOutil(token)) return "autre";
   return "nom";
@@ -272,11 +278,14 @@ export function extraireFaits(paires: readonly PaireCorpus[]): GrapheConcepts {
   const faits = new Map<string, FaitConceptuel>();
   const RELATIONS_PATTERNS: Array<[RegExp, string]> = [
     [/\b(?:est|sont|désigne|designé|signifie|veut\s+dire|c'est)\b/i, "est"],
-    [/\bpermet\s+(?:de|d')/i, "permet"],
-    [/\b(?:se\s+compose\s+de|contient|comprend)\b/i, "contient"],
-    [/\b(?:utilise|emploie|s'appuie\s+sur)\b/i, "utilise"],
-    [/\b(?:sert\s+à|sert\s+a|servait\s+à)\b/i, "sert"],
-    [/\b(?:produit|génère|crée|fournit|donne)\b/i, "produit"],
+    // RAISONNEMENT — formes plurielles reconnues : « Les minéraux
+    // permettent de… » / « Les déchets produisent… » étaient INVISIBLES
+    // (les chaînes déductives perdait leurs seconds maillons).
+    [/\bpermet(?:s|te|tes|tent|tons|tez|tre)?\s+(?:de|d')/i, "permet"],
+    [/\b(?:se\s+compose(?:nt)?\s+de|contien(?:t|nent)|comprend(?:ent)?)\b/i, "contient"],
+    [/\b(?:utilise(?:nt)?|emploie(?:nt)?|s'appuie(?:nt)?\s+sur)\b/i, "utilise"],
+    [/\b(?:sert|servent|servait)\s+à?\s*(?:de|d')?/i, "sert"],
+    [/\b(?:produis?(?:ent|ez|ons)?|génère(?:nt)?|crée(?:nt)?|fourni(?:t|ssent)|donne(?:nt)?)\b/i, "produit"],
   ];
   for (const paire of paires) {
     for (const phrase of decouperPhrases(paire.reponse)) {

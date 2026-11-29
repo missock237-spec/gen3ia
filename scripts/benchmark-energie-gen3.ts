@@ -165,9 +165,19 @@ function creerMlpBow(corpus: PaireCorpus[]) {
   const cibles = corpus.map((_, i) => i);
   const cachee = 24;
   // Entraînement RÉEL (descente de gradient, mêmes paires que Gen3) :
-  const W1 = new Float32Array(dim * cachee).map(() => (Math.random() - 0.5) * 0.2);
+  // VALIDATION SCIENTIFIQUE : PRNG SEMÉ (mulberry32) — l'entraînement du
+  // MLP de référence est REPRODUCTIBLE (deux exécutions, mêmes poids).
+  let graine = 0x2f6e2b1;
+  const alea = () => {
+    graine |= 0;
+    graine = (graine + 0x6d2b79f5) | 0;
+    let tm = Math.imul(graine ^ (graine >>> 15), 1 | graine);
+    tm = (tm + Math.imul(tm ^ (tm >>> 7), 61 | tm)) ^ tm;
+    return ((tm ^ (tm >>> 14)) >>> 0) / 4294967296;
+  };
+  const W1 = new Float32Array(dim * cachee).map(() => (alea() - 0.5) * 0.2);
   const b1 = new Float32Array(cachee);
-  const W2 = new Float32Array(cachee * corpus.length).map(() => (Math.random() - 0.5) * 0.2);
+  const W2 = new Float32Array(cachee * corpus.length).map(() => (alea() - 0.5) * 0.2);
   const b2 = new Float32Array(corpus.length);
   const taux = 0.05;
   for (let epoque = 0; epoque < 300; epoque++) {
@@ -253,6 +263,10 @@ function creerGen3(corpus: PaireCorpus[]) {
 
 /* ================= Exécution ================= */
 
+/** Normalisation indifférente aux diacritiques (vérificateur honnête :
+ *  la surface construite « lumière » doit matcher la racine « lumiere »). */
+const sansAccents = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
 interface ResultatArch {
   nom: string;
   reussiteVerbatim: string;
@@ -285,7 +299,8 @@ async function principale() {
       const debut = performance.now();
       const texte = arch.repondre(test.question);
       latences.push(performance.now() - debut);
-      if (texte && texte.toLowerCase().includes(test.cible.toLowerCase().slice(0, 6))) reussites += 1;
+      if (texte && sansAccents(texte).includes(sansAccents(test.cible).slice(0, 6))) reussites += 1;
+      else console.log(`ECHEC VERBATIM [${arch.nom}] ${test.question} → cible ${test.cible} | ${texte ? texte.slice(0, 90) : "REFUS"}`);
       if (echantillon.length < 3 && texte) echantillon.push({ question: test.question, texte: texte.slice(0, 70) });
     }
     // Passe 2 : mesure de stabilité uniquement (comptage gelé).
@@ -315,11 +330,27 @@ async function principale() {
     let ok = 0;
     for (const test of REFORMULATIONS) {
       const texte = arch.repondre(test.question);
-      if (texte && texte.toLowerCase().includes(test.cible.toLowerCase().slice(0, 6))) ok += 1;
+      if (texte && sansAccents(texte).includes(sansAccents(test.cible).slice(0, 6))) ok += 1;
     }
     const r = resultats.find((x) => x.nom === arch.nom)!;
     r.reussiteReformulation = `${Math.round((ok / REFORMULATIONS.length) * 100)}%`;
   }
+
+  // AXE ÉNERGIE — ÉCONOMIE ADAPTATIVE MESURÉE : sur le même jeu de questions,
+  // combien d'évaluations d'énergie la sortie anticipée a-t-elle ÉVITÉES ?
+  let evaluees = 0;
+  let evitees = 0;
+  let sorties = 0;
+  let constructionsAdaptatives = 0;
+  for (const test of tests) {
+    const c = composerDepuisConstruction({ message: test.question, paires: CORPUS, config: { nombreCandidats: 20 } });
+    if (c && c.energieEvitees !== undefined) {
+      constructionsAdaptatives += 1;
+      evitees += c.energieEvitees;
+      if (c.sortieAnticipee) sorties += 1;
+    }
+  }
+  const economie = constructionsAdaptatives > 0 ? Math.round((evitees / (constructionsAdaptatives * 20)) * 1000) / 10 : 0;
 
   const sortie = {
     horodatage: new Date().toISOString(),
@@ -330,10 +361,18 @@ async function principale() {
       avantageGen3: "comparer la colonne multAddsParRequete à réussite comparable — le réseau dense parcourt TOUS ses poids par requête, Gen3 n'active que les concepts du plan (épars)",
     },
   };
+  (sortie as Record<string, unknown>).economieAdaptative = {
+    questionsAdaptatives: constructionsAdaptatives,
+    evaluationsEvitees: evitees,
+    sortiesAnticipees: sorties,
+    pourcentEvalueeEvitee: economie,
+    lecture: `la sortie anticipée a évité ${evitees} évaluations d'énergie (${economie} % des candidates proposées) sur ${constructionsAdaptatives} questions — comptées par la façade, jamais estimées`,
+  };
   const fichier = join(racine, "resultats.json");
   await writeFile(fichier, JSON.stringify(sortie, null, 2));
   await copyFile(fichier, "/home/z/my-project/download/benchmark-energie-gen3.json").catch(() => {});
   console.table(resultats.map((r) => ({ nom: r.nom, reussite: r.reussiteVerbatim, reform: r.reussiteReformulation, "latence ms": r.latenceMoyenneMs, "mult-adds/requête": r.multAddsParRequete, "mémoire Ko": Math.round(r.memoireOctetsEstimes / 1024) })));
+  console.log("ÉCONOMIE ADAPTATIVE :", JSON.stringify((sortie as Record<string, unknown>).economieAdaptative));
   console.log("résultats :", fichier);
 }
 
