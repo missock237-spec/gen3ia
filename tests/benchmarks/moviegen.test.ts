@@ -1,12 +1,10 @@
 /**
  * BENCH MOVIEGENBENCH (vidéo) — protocole géant, exécution honnête.
- *
  * Cible du plan : égaler Veo 3.1 à échelle réduite (480p–720p, 4–8 s).
  * ÉTAT RÉEL : le professeur Veo 3.1 n'est PAS accessible hors ligne dans cet
  * environnement, aucune distillation vidéo n'a encore eu lieu, et le dataset
  * MovieGenBench n'est pas présent localement. Le test est SAUTÉ avec la
- * raison précise — aucun score n'est fabriqué. Le harnais (métriques,
- * protocole) est validé sur données synthétiques étiquetées comme telles.
+ * raison précise — aucun score n'est fabriqué.
  */
 import { describe, expect, it } from "vitest";
 
@@ -32,7 +30,7 @@ describe("bench vidéo (MovieGenBench)", () => {
     const psnrIdentique = psnr(reference, identique);
     const psnrBruit = psnr(reference, bruitee);
     console.log("HARNAIS VIDEO (synthétique):", JSON.stringify({ psnrIdentique: psnrIdentique === Infinity ? "Infinity" : +psnrIdentique.toFixed(1), psnrBruit: +psnrBruit.toFixed(1) }));
-    expect(psnrIdentique).toBeGreaterThan(60); // identique → PSNR très élevé
+    expect(psnrIdentique).toBeGreaterThan(60);
     expect(psnrBruit).toBeGreaterThan(20);
     expect(psnrBruit).toBeLessThan(psnrIdentique);
   });

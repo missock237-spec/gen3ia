@@ -7,8 +7,7 @@
    "reduce the carrying capacity cif the environment to lower the K value",
    "increase the mortality rate"
   ],
-  "answer": 2,
-  "sujet": "college_biology"
+  "answer": 2
  },
  {
   "question": "A frameshift mutation is created when",
@@ -18,8 +17,7 @@
    "a base pair is either inserted or deleted in a gene",
    "a codon's nucleotide sequence is changed so that instead of coding for a given amino acid it acts to terminate translation"
   ],
-  "answer": 2,
-  "sujet": "college_biology"
+  "answer": 2
  },
  {
   "question": "To prevent desiccation and injury, the embryos of terrestrial vertebrates are encased within a fluid secreted by the",
@@ -29,8 +27,7 @@
    "allantois",
    "yolk sac"
   ],
-  "answer": 0,
-  "sujet": "college_biology"
+  "answer": 0
  },
  {
   "question": "Which of the following is a second messenger that stimulates release of calcium ions into the cytoplasm?",
@@ -40,8 +37,7 @@
    "Cyclic AMP",
    "Calmodulin"
   ],
-  "answer": 1,
-  "sujet": "college_biology"
+  "answer": 1
  },
  {
   "question": "Synthesis of an RNA/DNA hybrid from a single-stranded RNA template requires",
@@ -51,8 +47,7 @@
    "RNase only",
    "reverse transcriptase only"
   ],
-  "answer": 0,
-  "sujet": "college_biology"
+  "answer": 0
  },
  {
   "question": "In order for the Hardy-Weinberg law to operate with respect to a population of organisms, each of the following conditions must be met EXCEPT:",
@@ -62,8 +57,7 @@
    "Natural selection does not take place.",
    "Matings are random."
   ],
-  "answer": 0,
-  "sujet": "college_biology"
+  "answer": 0
  },
  {
   "question": "The Barr body found within female mammalian cells' nuclei is an example of",
@@ -73,8 +67,7 @@
    "a cistron",
    "pseudogenes"
   ],
-  "answer": 1,
-  "sujet": "college_biology"
+  "answer": 1
  },
  {
   "question": "Which of the following is NOT a source of atmospheric carbon?",
@@ -84,8 +77,7 @@
    "Bacterial decomposition",
    "Combustion of fossil fuels"
   ],
-  "answer": 1,
-  "sujet": "college_biology"
+  "answer": 1
  },
  {
   "question": "The concept of punctuated equilibrium refers to",
@@ -95,8 +87,7 @@
    "persistent predator-prey relationships in relatively stable environments",
    "bursts of speciation followed by relatively unchanging lineages"
   ],
-  "answer": 3,
-  "sujet": "college_biology"
+  "answer": 3
  },
  {
   "question": "When an influenza virus enters a cell, it immediately starts to do which of the following?",
@@ -106,8 +97,7 @@
    "Replicate its genetic material and synthesize viral proteins",
    "Use a viral copy of reverse transcriptase to manufacture viral DNA"
   ],
-  "answer": 2,
-  "sujet": "college_biology"
+  "answer": 2
  },
  {
   "question": "Cleavage symmetry arising from early cell divisions that occur at an oblique angle to the polar axis is known as",
@@ -117,8 +107,7 @@
    "spiral cleavage",
    "superficial cleavage"
   ],
-  "answer": 2,
-  "sujet": "college_biology"
+  "answer": 2
  },
  {
   "question": "Targeting of a newly synthesized protein is most likely to require two different signal peptides for which of the following destinations?",
@@ -128,8 +117,7 @@
    "Cytosol",
    "Chloroplast"
   ],
-  "answer": 3,
-  "sujet": "college_biology"
+  "answer": 3
  },
  {
   "question": "In Sweden, the red fox (Vulpes vulpes) severely limits populations of its prey, including hares. However, red fox populations are sometimes attacked by a fatal parasite, the mange mite. As mite population sizes increase at a given site, how are hare and fox populations most likely to respond at the same site? (Assume that hares have no major predators at this site other than foxes.)",
@@ -139,8 +127,7 @@
    "Fox populations will decrease and hare populations will increase.",
    "Fox populations will increase and hare populations will decrease."
   ],
-  "answer": 2,
-  "sujet": "college_biology"
+  "answer": 2
  },
  {
   "question": "A cell nucleus contains which of the following?\nI. DNA\nII. Protein\nIII. RNA",
@@ -150,8 +137,7 @@
    "III only",
    "I, II, and III"
   ],
-  "answer": 3,
-  "sujet": "college_biology"
+  "answer": 3
  },
  {
   "question": "In one taxonomic classification, Archaea, Eukarya, and Bacteria represent the three major domains of life. Eukarya utilize the general transcription factors TBP (TATA-binding protein) and TFIIB in transcription, whereas Bacteria do not. At least one member of Archaea has a protein similar to TBP and a protein similar to TFIIB. Based on this observation, which of the following scenarios is most likely?",
@@ -161,8 +147,7 @@
    "Bacteria and Eukarya diverged after their common ancestor diverged from Archaea.",
    "Archaea, Eukarya, and Bacteria diverged simultaneously from a common ancestor."
   ],
-  "answer": 0,
-  "sujet": "college_biology"
+  "answer": 0
  },
  {
   "question": "A rise in intracellular free calcium in the sea urchin oocyte causes the release of proteolytic enzymes which act to prevent polyspermy. The events just described entail the",
@@ -172,8 +157,7 @@
    "cortical reaction",
    "fertilization reaction"
   ],
-  "answer": 2,
-  "sujet": "college_biology"
+  "answer": 2
  },
  {
   "question": "Which of the following is a benefit that mycorrhizal fungi confer to many plants?",
@@ -183,8 +167,7 @@
    "They provide access to phosphorus, an essential element that is limited in many kinds of soils.",
    "They provide carbon to plants in exchange for fixed nitrogen."
   ],
-  "answer": 2,
-  "sujet": "college_biology"
+  "answer": 2
  },
  {
   "question": "Experiments on song development in birds have shown that when a young male reared in isolation hears only the song of a different bird species, he will develop an adult song repertoire that lacks certain characteristics typical of his own species. This result shows that the song of his species is most likely",
@@ -194,8 +177,7 @@
    "both instinctive and learned",
    "dependent upon hormones for proper development"
   ],
-  "answer": 2,
-  "sujet": "college_biology"
+  "answer": 2
  },
  {
   "question": "Which of the following most accurately describes a retrotransposon?",
@@ -205,8 +187,7 @@
    "A DNA sequence that replicates via an RNA intermediate",
    "A DNA sequence that replicates via a protein intermediate"
   ],
-  "answer": 2,
-  "sujet": "college_biology"
+  "answer": 2
  },
  {
   "question": "The soils of which of the following biomes has the highest rate of leaching and cycling of nutrients?",
@@ -216,8 +197,7 @@
    "Taiga",
    "Desert"
   ],
-  "answer": 0,
-  "sujet": "college_biology"
+  "answer": 0
  },
  {
   "question": "Which of the following best explains why enzymes are effective in facilitating chemical reactions?",
@@ -227,8 +207,7 @@
    "They increase the maximal rate of the chemical reaction (V_max).",
    "They lower the activation energy, thereby speeding up the conversion of reactants to products."
   ],
-  "answer": 3,
-  "sujet": "college_biology"
+  "answer": 3
  },
  {
   "question": "In the growth of a population, the point at which natality and mortality rates are equal to one another is referred to as",
@@ -238,8 +217,7 @@
    "zero population growth",
    "exponential growth"
   ],
-  "answer": 2,
-  "sujet": "college_biology"
+  "answer": 2
  },
  {
   "question": "The wings of a bat and the wings of a butterfly are",
@@ -249,8 +227,7 @@
    "vestigial structures",
    "dissimilar in form and function"
   ],
-  "answer": 1,
-  "sujet": "college_biology"
+  "answer": 1
  },
  {
   "question": "The cell type comprising the pith tissue centered within a dicot stem is the",
@@ -260,8 +237,7 @@
    "vascular cambium",
    "vascular bundle"
   ],
-  "answer": 0,
-  "sujet": "college_biology"
+  "answer": 0
  },
  {
   "question": "Mobile regions of DNA capable of inserting themselves into an existing genome are",
@@ -271,7 +247,6 @@
    "introns",
    "transposons"
   ],
-  "answer": 3,
-  "sujet": "college_biology"
+  "answer": 3
  }
 ]

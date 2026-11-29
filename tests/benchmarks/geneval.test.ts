@@ -1,6 +1,5 @@
 /**
  * BENCHS IMAGE (GenEval + HPSv2) — protocole géant, exécution honnête.
- *
  * Cible du plan : égaler SD 3.5 Large sur GenEval et HPSv2 avec ≤ 4 Go VRAM.
  * ÉTAT RÉEL : SD 3.5 Large n'est pas téléchargé localement, aucune
  * distillation d'image n'a eu lieu, les datasets GenEval/HPSv2 ne sont pas
@@ -32,7 +31,6 @@ describe("bench image (GenEval + HPSv2)", () => {
     const reference = new Float32Array(512).map((_, i) => (Math.sin(i / 9) + 1) / 2);
     const reconstruite = reference.map((v, i) => Math.max(0, Math.min(1, v + Math.sin(i / 3) * 0.05)));
     const psnrImage = psnr(reference, reconstruite);
-    // Protocole MMLU/GPQA sur un mini-jouet étiqueté (validation du harnais).
     const verdicts = [0, 1, 2, 3].map((rep) => precisionChoixMultiple([0.1, 0.5, 0.3, 0.2], rep, 0.1));
     console.log("HARNAIS IMAGE (synthétique):", JSON.stringify({ psnrImage: +psnrImage.toFixed(1), verdicts }));
     expect(psnrImage).toBeGreaterThan(15);

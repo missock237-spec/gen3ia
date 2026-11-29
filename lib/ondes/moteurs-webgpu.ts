@@ -33,6 +33,7 @@ import {
 } from "./shaders-rpia";
 import { MoteurRenduSpatiotemporel } from "./rendu-spatiotemporel";
 import type { NoeudOnde3D } from "./types-entrainement";
+import { tamponAb } from "./tampon-ab";
 import { SynthetiseurAcoustique } from "./synthese-acoustique";
 import type { NoeudAcoustique, OndeCible } from "./types-entrainement";
 
@@ -399,7 +400,7 @@ export class MoteurVideoWebGPU implements MoteurVideoOndes {
 
     // État initial IDENTIQUE au miroir CPU (même graine) : parité physique.
     const initial = new MoteurRenduSpatiotemporel(largeur, hauteur, nbNoeuds, { graine });
-    device.queue.writeBuffer(tamponNoeuds, 0, noeuds3DVersTampon(initial.etat()));
+    device.queue.writeBuffer(tamponNoeuds, 0, tamponAb(noeuds3DVersTampon(initial.etat())));
 
     const groupeDynamique = device.createBindGroup({
       layout: pipelineDynamique.getBindGroupLayout(0),
@@ -465,7 +466,7 @@ export class MoteurVideoWebGPU implements MoteurVideoOndes {
     vue.setUint32(4, this.largeur, true);
     vue.setUint32(8, this.hauteur, true);
     vue.setFloat32(12, guidage, true);
-    this.device.queue.writeBuffer(this.tamponCible, 0, donnees);
+    this.device.queue.writeBuffer(this.tamponCible, 0, tamponAb(donnees));
     this.device.queue.writeBuffer(this.tamponUniformes, 0, uniformes);
 
     // Uniforme rasterisation : même temps + dimensions (rayon recalculé).
@@ -682,7 +683,7 @@ export class MoteurAudioWebGPU implements MoteurAudioOndes {
 
     // État initial IDENTIQUE au miroir CPU (même graine) : parité physique.
     const initial = new SynthetiseurAcoustique(nbNoeuds, { graine, frequenceEchantillonnage });
-    device.queue.writeBuffer(tamponNoeuds, 0, noeudsAcoustiquesVersTampon(initial.etat()));
+    device.queue.writeBuffer(tamponNoeuds, 0, tamponAb(noeudsAcoustiquesVersTampon(initial.etat())));
 
     const groupeGuidage = device.createBindGroup({
       layout: pipelineGuidage.getBindGroupLayout(0),
@@ -729,7 +730,7 @@ export class MoteurAudioWebGPU implements MoteurAudioOndes {
 
     // La cible est constante sur la génération : une seule écriture.
     const donnees = cible instanceof Float32Array ? cible : Float32Array.from(cible);
-    this.device.queue.writeBuffer(this.tamponCible, 0, donnees);
+    this.device.queue.writeBuffer(this.tamponCible, 0, tamponAb(donnees));
 
     // PAR BLOC (blockStep 1024 de la source) : guidage des oscillateurs au
     // temps du début du bloc, puis mix réel de l'intervalle sur le GPU.

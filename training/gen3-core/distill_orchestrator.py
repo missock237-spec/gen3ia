@@ -14,14 +14,14 @@ Ce qui est RÉEL ici :
 Ce qui est HONNÊTEMENT ABSENT : les professeurs géants (GPT-5.x, Veo 3.1,
 Suno v6, SD 3.5 Large) ne sont PAS accessibles hors ligne dans cet
 environnement — aucun run « distillé depuis un géant » n'est journalisé ;
-les professeurs locaux (corpus supervisé) sont déclarés comme tels dans le
+les professeurs locaux (corpus canonique) sont déclarés comme tels dans le
 manifeste. Aucun score n'est fabriqué.
 
 Usage :
   python training/gen3-core/distill_orchestrator.py orchestrer-texte
   python training/gen3-core/distill_orchestrator.py journal --modalite texte \
       --seed 42 --hyper '{"lr":0.1}' --metriques '{"perte":1.4}' \
-      --poids models/distilled/texte/decodeur-w-fp32.f32 --professeur corpus-supervise-local
+      --poids models/distilled/texte/decodeur-w-fp32.f32 --professeur corpus-canonique-local
   python training/gen3-core/distill_orchestrator.py verifier --modalite texte
 """
 from __future__ import annotations
@@ -63,7 +63,7 @@ def journal(modalite: str, seed: int | None, hyper: dict, metriques: dict,
     dossier = MODELES / modalite
     dossier.mkdir(parents=True, exist_ok=True)
     manifeste = json.loads(chemin_manifeste(modalite).read_text()) if chemin_manifeste(modalite).exists() else {"runs": []}
-    poids_path = Path(poids) if poids else None
+    poids_path = Path(poids).resolve() if poids else None
     entree = {
         "run_id": f"{modalite}-{time.strftime('%Y%m%d-%H%M%S')}",
         "date": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -128,7 +128,7 @@ def orchestrer_texte() -> int:
     print("ORCHESTRATION texte: entraînement du décodeur masqué (graine 42, hyper du banc)…")
     r = subprocess.run(
         ["npx", "vitest", "run", "tests/decodeur-masque.test.ts"],
-        cwd=RACINE, capture_output=True, text=True, timeout=900,
+        cwd=RACINE, capture_output=True, text=True, timeout=1200,
     )
     if r.returncode != 0:
         print("ÉCHEC vitest (extrait):", r.stdout[-2000:], r.stderr[-800:], file=sys.stderr)
@@ -147,7 +147,6 @@ def orchestrer_texte() -> int:
         professeur=info.get("professeur", "inconnu"),
         octets=info.get("metriques", {}).get("octetsFp32"),
     )
-    # Les biais sont journalisés par checksum du run (deuxième fichier de poids).
     b = MODELES / "texte" / "decodeur-b-fp32.f32"
     if b.exists():
         entree["sha256_biais"] = sha256(b)

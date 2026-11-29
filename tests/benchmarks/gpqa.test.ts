@@ -1,10 +1,7 @@
 /**
  * BENCH GPQA (texte, graduate-level) — protocole géant, exécution honnête.
- *
- * Cible du plan : sous-ensemble GPQA restreint au domaine du corpus.
  * ÉTAT RÉEL : GPQA-diamond n'est pas présent localement (les fixtures MMLU
- * le sont — voir mmlu.test.ts qui exécute le protocole RÉELLEMENT). Test
- * sauté avec raison précise.
+ * le sont — voir mmlu.test.ts qui exécute le protocole RÉELLEMENT).
  */
 import { describe, it } from "vitest";
 

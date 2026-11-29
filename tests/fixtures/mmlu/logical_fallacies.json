@@ -7,8 +7,7 @@
    "affirms the antecedent or denies the consequent",
    "leads to a valid conclusion"
   ],
-  "answer": 0,
-  "sujet": "logical_fallacies"
+  "answer": 0
  },
  {
   "question": "Which of the following best describes the fallacy of style over substance?",
@@ -18,8 +17,7 @@
    "Reasoning that ideas presented in an appealing manner are correct, regardless of the content of the message.",
    "Using emotionally charged language to create an impression about the subject of a claim, without making an argument that the language fits the subject."
   ],
-  "answer": 2,
-  "sujet": "logical_fallacies"
+  "answer": 2
  },
  {
   "question": "Which of the following fallacies is a way of suppressing evidence that eliminates a source of evidence from consideration by claiming the source is flawed, when there is no true relationship between the alleged flaw and the reliability of the source?",
@@ -29,8 +27,7 @@
    "poisoning the well",
    "appeal to anonymous authority"
   ],
-  "answer": 2,
-  "sujet": "logical_fallacies"
+  "answer": 2
  },
  {
   "question": "The false analogy fallacy is",
@@ -40,8 +37,7 @@
    "arguing that since something is new it is necessarily good",
    "drawing a conclusion based on a comparison when the items being compared are not similar enough to support the conclusion."
   ],
-  "answer": 3,
-  "sujet": "logical_fallacies"
+  "answer": 3
  },
  {
   "question": "The _ad nauseam_ fallacy is",
@@ -51,8 +47,7 @@
    "reasoning that a conclusion is true because it's been claimed so often",
    "reasoning that a claim is true because so many people believe it is true"
   ],
-  "answer": 2,
-  "sujet": "logical_fallacies"
+  "answer": 2
  },
  {
   "question": "Arguing that what is true of an entire object is also true of each part of that object is the fallacy of",
@@ -62,8 +57,7 @@
    "ad crumenam",
    "division"
   ],
-  "answer": 3,
-  "sujet": "logical_fallacies"
+  "answer": 3
  },
  {
   "question": "Which of the following describes the horse laugh fallacy?",
@@ -73,8 +67,7 @@
    "characterizing an opponent's position in such way to make it or its consequences appear to be ridiculous",
    "arguing actions should be taken to avoid negative results, when those results are exaggerated, unlikely, or irrelevant"
   ],
-  "answer": 0,
-  "sujet": "logical_fallacies"
+  "answer": 0
  },
  {
   "question": "Arguing that a lack of evidence proves something is the fallacy of...",
@@ -84,8 +77,7 @@
    "Equivocation",
    "Burden of proof"
   ],
-  "answer": 0,
-  "sujet": "logical_fallacies"
+  "answer": 0
  },
  {
   "question": "The argument against the person consists of",
@@ -95,8 +87,7 @@
    "causing confusion during an argument by a lack of ability to engage in refutation",
    "using threats of harm instead of reasoning to gain agreement"
   ],
-  "answer": 0,
-  "sujet": "logical_fallacies"
+  "answer": 0
  },
  {
   "question": "Which of the following fallacies happens when someone concludes that someone must be honest because the people he hangs around with are honest?",
@@ -106,8 +97,7 @@
    "Reprehensible personality",
    "Circular reasoning"
   ],
-  "answer": 1,
-  "sujet": "logical_fallacies"
+  "answer": 1
  },
  {
   "question": "Asking a question that includes an unproven assumption may lead to which of the following fallacies?",
@@ -117,8 +107,7 @@
    "a priori",
    "Complex question"
   ],
-  "answer": 3,
-  "sujet": "logical_fallacies"
+  "answer": 3
  },
  {
   "question": "Polonius in William Shakespeare's Hamlet: \"Your noble son is mad: Mad call I it, for to define true madness, What is't but to be nothing else but mad?\"",
@@ -128,8 +117,7 @@
    "Begging the Question",
    "Appeal to Pity"
   ],
-  "answer": 2,
-  "sujet": "logical_fallacies"
+  "answer": 2
  },
  {
   "question": "Notice from the Hyatt Regency Hotel in New Orleans: We are pleased to confirm your reservation. It will be held on a space-available basis.",
@@ -139,8 +127,7 @@
    "Gambler's Fallacy",
    "Inconsistency"
   ],
-  "answer": 3,
-  "sujet": "logical_fallacies"
+  "answer": 3
  },
  {
   "question": "The natural law fallacy is",
@@ -150,8 +137,7 @@
    "arguing that what is true in nature must be true about humans",
    "the same thing as the  post hoc  fallacy"
   ],
-  "answer": 2,
-  "sujet": "logical_fallacies"
+  "answer": 2
  },
  {
   "question": "If someone uses an emotionally charged restatement of a claim in place of support for the claim, that person may have committed which of the following fallacies?",
@@ -161,8 +147,7 @@
    "Hypostatization",
    "Amphiboly"
   ],
-  "answer": 1,
-  "sujet": "logical_fallacies"
+  "answer": 1
  },
  {
   "question": "Arguing that a claim must be true merely because a substantial number of people believe it is called the fallacy of...",
@@ -172,8 +157,7 @@
    "Appeal to the masses",
    "Appeal to reason"
   ],
-  "answer": 2,
-  "sujet": "logical_fallacies"
+  "answer": 2
  },
  {
   "question": "_Ad populum_. is another name for which fallacy?",
@@ -183,8 +167,7 @@
    "appeal to pride",
    "appeal to the people"
   ],
-  "answer": 3,
-  "sujet": "logical_fallacies"
+  "answer": 3
  },
  {
   "question": "In a valid disjunctive syllogism the minor premise must",
@@ -194,8 +177,7 @@
    "either A or B",
    "none of the above"
   ],
-  "answer": 2,
-  "sujet": "logical_fallacies"
+  "answer": 2
  },
  {
   "question": "Which of the following describes the fallacy of appeal to spite?",
@@ -205,8 +187,7 @@
    "arguing someone should do something only because that person dislikes someone else",
    "saying someone shouldn't do something because if he or she does it people won't like him or her"
   ],
-  "answer": 2,
-  "sujet": "logical_fallacies"
+  "answer": 2
  },
  {
   "question": "_Ad hominem_ is another name for the fallacy of",
@@ -216,8 +197,7 @@
    "ignorance of refutation",
    "argument against the person"
   ],
-  "answer": 3,
-  "sujet": "logical_fallacies"
+  "answer": 3
  },
  {
   "question": "The fallacy of appeal to the person is rejecting a claim by...",
@@ -227,8 +207,7 @@
    "Ignoring the person",
    "Criticizing the person who makes it"
   ],
-  "answer": 3,
-  "sujet": "logical_fallacies"
+  "answer": 3
  },
  {
   "question": "Another name for hasty conclusion is",
@@ -238,8 +217,7 @@
    "jumping to a conclusion",
    "ad novitatem"
   ],
-  "answer": 2,
-  "sujet": "logical_fallacies"
+  "answer": 2
  },
  {
   "question": "John S. Knight, Detroit Free Press (3 July 1970): ...Capitalism is the economic system in which the means of production and distribution are privately owned and operated for profit. The alternative system is called socialism, the theory of the ownership and operation of the means of production by society, with all members sharing in the work and the products.",
@@ -249,8 +227,7 @@
    "Straw Man",
    "Appeal to Gallery (Provicialism)"
   ],
-  "answer": 1,
-  "sujet": "logical_fallacies"
+  "answer": 1
  },
  {
   "question": "The fallacy of composition is",
@@ -260,8 +237,7 @@
    "drawing a conclusion without enough evidence to support that conclusion",
    "drawing a conclusion based on sign reasoning when there is not really a direct relationship between the alleged sign and the subject of the conclusion"
   ],
-  "answer": 1,
-  "sujet": "logical_fallacies"
+  "answer": 1
  },
  {
   "question": "\" _Ad crumenam_ \" is a specific kind of",
@@ -271,7 +247,6 @@
    "False sign",
    "Hasty Conclusion"
   ],
-  "answer": 2,
-  "sujet": "logical_fallacies"
+  "answer": 2
  }
 ]

@@ -2,11 +2,10 @@
  * BENCHMARKS DES GÉANTS — harnais commun (socle 5.4).
  *
  * Chaque benchmark suit le même protocole que les géants et PUBLIE les
- * scores mêmes s'ils sont inférieurs. Les datasets/protesseurs absents de
+ * scores mêmes s'ils sont inférieurs. Les datasets/professeurs absents de
  * l'environnement sont DÉCLARÉS : le test est sauté avec la raison précise —
  * jamais de score fabriqué sur données synthétiques présentées comme réelles.
  */
-
 import { readFileSync } from "node:fs";
 
 export interface ProtocoleBenchmark {

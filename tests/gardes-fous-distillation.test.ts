@@ -3,8 +3,9 @@
  * par le build, pas par une consigne) :
  *
  *  1. AUCUN appel réseau dans les modules de production des modalités
- *     (feedback/, compression/, texte/) ni dans le noyau consolidé.
- *  2. training/ n'est JAMAIS importé par lib/ (la distillation reste hors
+ *     (feedback/, compression/, texte/) — OmniFlow est exclu : son fetch
+ *     n'a lieu QUE vers TRAINING_WORKER_URL configuré (worker interne).
+ *  2. training/ (racine) n'est JAMAIS importé par lib/ (distillation hors
  *     ligne, jamais déployée).
  *  3. Les poids distillés publiés ont un manifeste avec seed et checksum.
  */
@@ -37,7 +38,7 @@ it("garde-fou 1 : aucun appel réseau dans les modules de production du plan", (
 });
 
 it("garde-fou 2 : training/ (racine, scripts de distillation) jamais importé par lib/", () => {
-  // Resolution RÉELLE des chemins : une import est une violation seulement si
+  // Résolution RÉELLE des chemins : une import est une violation seulement si
   // le fichier résolu se trouve sous <racine>/training/ — les modules internes
   // lib/neural/training/* sont légitimes.
   const hits = grepSynchrone(["-rEn", "from [\"'][^\"']*training", "lib", "--include=*.ts"]).trim().split("\n").filter(Boolean);

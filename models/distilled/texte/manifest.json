@@ -1,31 +1,30 @@
 {
   "runs": [
     {
-      "run_id": "texte-20261129-170401",
-      "date": "2026-11-29T17:04:01Z",
-      "professeur": "corpus-supervise-local",
+      "run_id": "texte-20261129-223149",
+      "date": "2026-11-29T22:31:49Z",
+      "professeur": "corpus-canonique-local",
       "seed": 42,
       "hyper": {
         "fenetre": 4,
-        "epoques": 120,
+        "epoques": 50,
         "lr": 0.1,
-        "d": 96,
-        "curriculum": "cibles-rares-x4"
+        "d": 64,
+        "curriculum": "cibles-rares-x3"
       },
       "metriques": {
-        "perteFinale": 1.4323,
-        "rappelQaFp32": 0.524,
-        "rappelQaInt8": 0.53,
-        "rappelQaInt4": 0.5833,
-        "nbParams": 68676,
-        "octetsFp32": 274704
+        "perteFinale": 4.229,
+        "rappelFp32": 0.531,
+        "rappelInt8": 0.538,
+        "rappelInt4": 0.423,
+        "nbParams": 83648
       },
-      "octets": 274704,
+      "octets": 331264,
       "budget_octets": 4294967296,
       "reproductible": true,
       "poids": "models/distilled/texte/decodeur-w-fp32.f32",
-      "sha256": "5993827299ba296f54dd39a6a69f1d85213fbad2fce8bba138d9441aabc92752",
-      "sha256_biais": "87b1ea562a623e12814cc1a0f66775c0cebd6106e9187655d79f6982a4817fcc"
+      "sha256": "bc0aaf9e8772fdb5b6b131dbc2baa192d8cd6e08cf89e1dedab1bfa48c9bfb11",
+      "sha256_biais": "f833dee081a6392afdf7c57f7ddfe174d0488f969730c59ceedc65ebf0002982"
     }
   ]
 }

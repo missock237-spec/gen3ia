@@ -5,6 +5,7 @@ import { join } from "node:path";
 
 import { createRng } from "./core/rng";
 import { ReseauNeuronalGen3 } from "./core/network";
+import { chargerDecodeurDistille, OmniFlowRuntime } from "./omniflow/runtime";
 import { Synapse } from "./core/synapse";
 import { EspaceFiltreResonant } from "./core/resonant-space";
 import { GenerateurAutoOscillation } from "./core/auto-oscillation";
@@ -154,6 +155,9 @@ export interface NeuralRuntime {
   noyau: NoyauCentralGen3;
   /** Moteur adapté au contrat IA du projet (generate/generateStream). */
   engine: NeuralEngine;
+  /** OMNIFLOWRUNTIME — pré-cortex SNN + décodeurs spécialisés sous feature
+   *  flags GEN3_OMNIFLOW_* (plan 2026-11) ; fallback legacy sûr par défaut. */
+  omniflow: OmniFlowRuntime;
   /** Hippocampe — mémoire de travail à court terme (fenêtre de discussion). */
   hippocampe: HippocampusMemory;
   /** Superviseur central — boucle cognitive complète. */
@@ -602,6 +606,25 @@ export function getNeuralRuntime(): NeuralRuntime {
     // boot à froid : mémoire vide (non fatal)
   }
 
+  // OMNIFLOWRUNTIME (plan 2026-11) : pré-cortex SNN (< 5 ms mesuré), décodeur
+  // texte distillé (poids publiés si présents), médias via worker GPU si
+  // TRAINING_WORKER_URL est configuré — sinon fallback legacy sûr partout.
+  // Par défaut (aucun GEN3_OMNIFLOW_*=1) : chemins legacy inchangés.
+  const omniflow = new OmniFlowRuntime({
+    reseau,
+    hippocampe,
+    engineLegacy: engine,
+    moteursMediaLegacy: {
+      image: moteurVisuelLocal,
+      audio: moteurAudioLocal,
+      video: moteurVideoLocal,
+    },
+    decodeur: chargerDecodeurDistille() ?? undefined,
+    workerUrl: process.env.TRAINING_WORKER_URL,
+    fichierArchives: "models/omniflow/archives.jsonl",
+    graine: SEED_RUNTIME,
+  });
+
   const runtime: NeuralRuntime = {
     reseau,
     espace,
@@ -615,6 +638,7 @@ export function getNeuralRuntime(): NeuralRuntime {
     effecteurPontMedia,
     noyau,
     engine,
+    omniflow,
     hippocampe,
     superviseur,
     cortex,

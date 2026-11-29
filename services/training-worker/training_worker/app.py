@@ -21,6 +21,7 @@ from fastapi import Depends, FastAPI, HTTPException
 
 from . import __version__  # import relatif — `python -m training_worker.app` est le lancement documenté
 from .auth import require_worker_token
+from .omniflow import routeur as routeur_omniflow
 from .config import Settings, load_settings
 from .job_manager import JobManager, JobSubmissionError
 from .schemas import (
@@ -85,6 +86,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         redoc_url=None,
         openapi_url=None,
     )
+
+# OmniFlowRuntime (plan 2026-11) : inférence par poids locaux + auto-critique.
+app.include_router(routeur_omniflow)
     manager = JobManager(settings)
     app.state.settings = settings
     app.state.manager = manager

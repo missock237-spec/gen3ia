@@ -8,8 +8,8 @@
  *     logits hors V n'existent pas, donc logit = -∞ par construction).
  *   · Distillation sous contrainte : la fonction projeterHorsVocabulaire
  *     redistribue la masse que le professeur met sur des tokens hors V vers
- *     les tokens autorisés les plus proches SÉMANTIQUEMENT (similarité VSA)
- *     — la masse est conservée, le support reste ⊆ V.
+ *     les tokens autorisés les plus proches SÉMANTIQUEMENT (similarité VSA
+ *     sur les embeddings de V) — la masse est conservée, le support ⊆ V.
  *   · Abstention honnête : token <abs> émis quand la confiance est basse.
  *   · Traçabilité : chaque génération porte un traceId déterministe.
  *
@@ -141,8 +141,6 @@ export interface OptsDecodeur {
   seuilAbstention?: number;
 }
 
-interface OptsComplètes { fenetre: number; graine: number; seuilAbstention: number }
-
 export class DecodeurMasque {
   readonly V: Vocabulaire;
   private readonly fenetre: number;
@@ -214,17 +212,15 @@ export class DecodeurMasque {
 
   /** ENTRAÎNEMENT (hors ligne) : cross-entropy next-token sur des séquences.
    *  SGD par paire (mise à jour immédiate) + EARLY STOPPING par snapshot du
-   *  meilleur état (l'interférence entre paires dégrade après le minimum —
-   *  banc : 25 époques à lr 0.1 bat 40 époques à lr 0.08). Un gradient
-   *  moyenné par époque diluerait chaque cible rare par N paires. */
+   *  meilleur état (l'interférence entre paires dégrade après le minimum).
+   *  Un gradient moyenné par époque diluerait chaque cible rare par N paires.
+   *  Suréchantillonnage des cibles rares (curriculum ×4) : l'auto-copie des
+   *  tokens fréquents fournit des centaines de paires par époque, chaque
+   *  association rare une seule — sans curriculum elle ne perce jamais. */
   entrainer(sequences: readonly string[][], opts: { epoques?: number; lr?: number; patience?: number } = {}): { perteInitiale: number; perteFinale: number; epoques: number; paires: number; meilleurPassage: number } {
-    const epoques = opts.epoques ?? 120;
+    const epoques = opts.epoques ?? 60;
     const lr = opts.lr ?? 0.1;
-    const patience = opts.patience ?? 20;
-    // Pré-calcul des (contexte → cible) avec SURÉCHANTILLONNAGE des cibles
-    // rares : l'auto-copie des tokens fréquents (articles, « est ») fournit
-    // des centaines de paires par époque, l'association sujet → catégorie une
-    // seule — sans curriculum, elle ne perce jamais le bruit (banc mesuré).
+    const patience = opts.patience ?? 15;
     const dfCible = new Map<number, number>();
     const bruts: { h: Float32Array; c: number }[] = [];
     for (const seq of sequences) {
@@ -237,7 +233,7 @@ export class DecodeurMasque {
     const hs: Float32Array[] = [];
     const cibles: number[] = [];
     for (const p of bruts) {
-      const k = Math.min(4, 1 + Math.floor(3 * (1 - (dfCible.get(p.c) ?? 1) / bruts.length)));
+      const k = Math.min(3, 1 + Math.floor(2 * (1 - (dfCible.get(p.c) ?? 1) / bruts.length)));
       for (let r = 0; r < k; r++) { hs.push(p.h); cibles.push(p.c); }
     }
     const perte = (): number => {
@@ -254,7 +250,6 @@ export class DecodeurMasque {
     const perteInitiale = perte();
     const nV = this.V.jetons.length;
     const d = this.V.dimension;
-    // Snapshot du meilleur état (early stopping).
     let meilleur = perteInitiale;
     let meilleurPassage = 0;
     let depuisMeilleur = 0;
@@ -321,7 +316,6 @@ export class DecodeurMasque {
       }
       if (proba < this.seuilAbstention) {
         jeton = ABSTENTION;
-        proba = this.V.index.has(ABSTENTION) ? this.seuilAbstention : proba;
         abstenu = true;
         emis.push(jeton);
         break;
@@ -382,18 +376,4 @@ export class DecodeurMasque {
     if (w.length !== this.W.length) throw new Error("taille-poids-invalide");
     this.W = w;
   }
-}
-
-/** Extrait les triplets de faits d'une réponse au format corpus — utilitaire
- *  pour réinjecter un artefact TEXTE dans la boucle de cohérence (socle 5.3). */
-export function tripletsDeReponse(motif: string, reponse: string): Triplet[] {
-  const mQ = /Qu'est-ce que (?:la |le |l')?([\w'çéèêàûôî-]+) \?/.exec(motif);
-  const sujet = (mQ?.[1] ?? motif).toLowerCase();
-  const phrases = reponse.split(/[.!?]/).map((p) => p.trim()).filter(Boolean);
-  const triplets: Triplet[] = [];
-  const mEst = /^(L[ae']?\s?[\w'çéèêàûôî-]+|[\w'çéèêàûôî-]+)\s+est\s+(.+)$/i.exec(phrases[0] ?? "");
-  if (mEst) triplets.push({ sujet, relation: "est", objet: mEst[2].toLowerCase() });
-  const mPermet = /^(L[ae']?\s?[\w'çéèêàûôî-]+|[\w'çéèêàûôî-]+)\s+permet de\s+(.+)$/i.exec(phrases[1] ?? "");
-  if (mPermet) triplets.push({ sujet: mPermet[1].toLowerCase(), relation: "permet", objet: mPermet[2].toLowerCase() });
-  return triplets;
 }

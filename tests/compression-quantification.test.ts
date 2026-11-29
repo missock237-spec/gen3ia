@@ -52,7 +52,7 @@ it("quantification symétrique : erreurs croissantes INT8 < INT4 < 2-bit, mémoi
   expect(erreurs[0].err.rmseRelatif).toBeLessThan(0.01);
   expect(erreurs[0].err.correlation).toBeGreaterThan(0.999);
   expect(erreurs[1].err.rmseRelatif).toBeLessThan(0.04);
-  expect(erreurs[1].err.correlation).toBeGreaterThan(0.98); // mesuré : 0.9836
+  expect(erreurs[1].err.correlation).toBeGreaterThan(0.98); // mesuré : 0.9836 → percentile : 0.9927
   expect(erreurs[2].err.correlation).toBeGreaterThan(0.7);
   // Mémoire : packing exact 1 / 0.5 / 0.25 octet par paramètre.
   expect(erreurs[0].octets).toBe(20000);
@@ -66,8 +66,6 @@ it("quantification symétrique : erreurs croissantes INT8 < INT4 < 2-bit, mémoi
 
 it("budgets VRAM par modalité : vidéo ≤ 12 Gio, image ≤ 4 Gio (fp32 vs INT4)", () => {
   const GIO = 1 << 30;
-  // Étudiant vidéo compact 1,2 Md params : fp32 dépasse 12 Gio ? non (4,6 Gio) ;
-  // mais 4 Md fp32 dépasse, INT4 tient.
   const video4Md = verifierBudget(4e9, 32, 12 * GIO);
   expect(video4Md.ok).toBe(false); // fp32 ne tient pas → compression OBLIGATOIRE
   const video4MdInt4 = verifierBudget(4e9, 4, 12 * GIO);
@@ -94,7 +92,6 @@ it("rapport de compression : markdown complet avec réduction mesurée", () => {
   const rapport = rapportCompression(sections);
   console.log("RAPPORT COMPRESSION:\n" + rapport.split("\n").slice(0, 4).join("\n"));
   expect(rapport).toContain("| tenseur-demo | INT8 |");
-  // Réductions attendues calculées (fp32→INT8 ≈ 64-75 % selon l'entête, fp32→INT4 au-delà).
   expect(rapport).toContain(`${sections[0].reductionPourcent.toFixed(1)} %`);
   expect(rapport).toContain(`${sections[1].reductionPourcent.toFixed(1)} %`);
   expect(sections[0].reductionPourcent).toBeGreaterThan(60);

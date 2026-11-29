@@ -18,6 +18,7 @@ import { SHADER_ONDES } from "./shader";
 import type { LectureChamp, MoteurOndes } from "./champ";
 import { MAX_IMPULSIONS_PAR_PAS } from "./champ";
 import type { ConfigOndes, Impulsion, PaquetOnde, Pic } from "./types";
+import { tamponAb } from "./tampon-ab";
 
 const TAILLE_IMPRESSION = 16 * 4; // 16 vec4<f32> = 256 octets
 
@@ -198,7 +199,7 @@ export class MoteurWebGPU implements MoteurOndes {
     for (let i = 0; i < this.freqCpu.length; i++) {
       this.freqCpu[i] = borneMin + alea() * (borneMax - borneMin);
     }
-    this.device.queue.writeBuffer(this.tamponFreq, 0, this.freqCpu);
+    this.device.queue.writeBuffer(this.tamponFreq, 0, tamponAb(this.freqCpu));
   }
 
   get largeur(): number {
@@ -325,7 +326,7 @@ export class MoteurWebGPU implements MoteurOndes {
     if (frequences.length === this.freqCpu.length) {
       this.freqCpu.set(frequences);
     }
-    this.device.queue.writeBuffer(this.tamponFreq, 0, this.freqCpu);
+    this.device.queue.writeBuffer(this.tamponFreq, 0, tamponAb(this.freqCpu));
   }
 
   config(): ConfigOndes {

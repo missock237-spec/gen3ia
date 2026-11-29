@@ -1,5 +1,5 @@
 /**
- * BOUCLE DE RÉTROACTION SNN (socle commun 5.3).
+ * BOUCLE DE RÉTROACTION SNN (socle commun 5.3 du plan géants).
  *
  * Après chaque génération (vidéo, image, audio, texte), l'artefact est
  * réinjecté dans le SNN sous la MÊME grammaire de faits que le plan
@@ -17,8 +17,7 @@
  *    puis cleanup (argmax) parmi les triplets du plan (contenu).
  *
  * Module PUR — aucune dépendance Node, aucun réseau. Graine fixe :
- * reproductible. Famille VSA paramétrable (HRR par défaut ; l'étude
- * comparative recommande FHRR redondant à SNR difficile — le choix est
+ * reproductible. Famille VSA paramétrable (HRR par défaut ; le choix est
  * mesuré, laissé au client).
  */
 import { type FamilleVsa, HRR } from "@/lib/neural/vsa-comparatif";

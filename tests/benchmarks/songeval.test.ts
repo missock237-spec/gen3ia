@@ -1,6 +1,5 @@
 /**
  * BENCH AUDIO (SongEval) — protocole géant, exécution honnête.
- *
  * Cible du plan : 8/10 en qualité vocale sur SongEval, structure de chanson
  * cohérente (couplet/refrain/pont/tempo/tonalité fournis par le SNN).
  * ÉTAT RÉEL : Suno v6 / ElevenLabs Music v2.5 inaccessibles hors ligne ici ;
@@ -9,8 +8,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { ProtocoleBenchmark } from "./harnais";
-import { psnr } from "./harnais";
+import { ProtocoleBenchmark, psnr } from "./harnais";
 
 const SONGEVAL: ProtocoleBenchmark = {
   nom: "SongEval",
@@ -47,6 +45,6 @@ describe("bench audio (SongEval)", () => {
     const sAutre = similariteSpectrale(reference, autreTonalite);
     console.log("HARNAIS AUDIO (synthétique):", JSON.stringify({ sMeme: +sMeme.toFixed(3), sAutre: +sAutre.toFixed(3), psnrMeme: psnr(reference, memeSignal) === Infinity ? "Infinity" : +psnr(reference, memeSignal).toFixed(0) }));
     expect(sMeme).toBeGreaterThan(0.99);
-    expect(sAutre).toBeLessThan(0.1); // orthogonales dans ce cas
+    expect(sAutre).toBeLessThan(0.1);
   });
 });

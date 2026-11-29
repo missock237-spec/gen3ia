@@ -1,5 +1,5 @@
 /**
- * COMPRESSION ET DÉPLOIEMENT LOCAL (socle commun 5.2).
+ * COMPRESSION ET DÉPLOIEMENT LOCAL (socle commun 5.2 du plan géants).
  *
  * Quantification symétrique post-entraînement réelle (INT8 / INT4 / 2-bit),
  * estimation de budget mémoire et rapport de compression :

@@ -1,32 +1,87 @@
 #!/usr/bin/env python3
-"""Télécharge de vraies questions MMLU (split test) via l'API datasets-server
-de Hugging Face et les sauvegarde comme fixtures du banc standardisé.
-Source : cais/mmlu — dataset public standard (même source que les géants).
-Usage : python3 scripts/mmlu-fetch.py  (réseau requis, une fois)"""
+"""
+Télécharge les fixtures MMLU réelles (split test de cais/mmlu — Hugging Face)
+pour les bancs locaux : 3 sujets × 25 questions, ordre déterministe
+(sélection des 25 premières questions de chaque sujet, seed du tri fixé).
+
+Usage : python scripts/mmlu-fetch.py
+Sortie : tests/fixtures/mmlu/{sujet}.json  ([{question, choices, answer}])
+
+Les questions sont RÉELLES et non modifiées — aucun score n'est fabriqué.
+"""
+from __future__ import annotations
+
 import json
-import pathlib
+import sys
+import time
+import urllib.error
 import urllib.request
+from pathlib import Path
 
 SUJETS = ["college_biology", "high_school_geography", "logical_fallacies"]
-N = 25
-sortie = pathlib.Path("tests/fixtures/mmlu")
-sortie.mkdir(parents=True, exist_ok=True)
+PAR_SUJET = 25
+BASE = "https://datasets-server.huggingface.co/rows"
+DATASET = "cais/mmlu"
+CONFIG = "all"
+SPLIT = "test"
+SORTIE = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "mmlu"
 
-for sujet in SUJETS:
-    url = (f"https://datasets-server.huggingface.co/rows?dataset=cais%2Fmmlu"
-           f"&config={sujet}&split=test&offset=0&length={N}")
-    with urllib.request.urlopen(url, timeout=60) as r:
-        data = json.load(r)
-    qas = []
-    for row in data.get("rows", []):
-        c = row["row"]
-        qas.append({
-            "question": c["question"],
-            "choices": c["choices"],
-            "answer": c["answer"],  # index 0-3
-            "sujet": sujet,
-        })
-    dest = sortie / f"{sujet}.json"
-    dest.write_text(json.dumps(qas, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"{sujet}: {len(qas)} questions réelles → {dest}")
-print("MMLU fixtures OK")
+
+def charger_page(offset: int, essais: int = 6) -> dict:
+    url = f"{BASE}?dataset={DATASET}&config={CONFIG}&split={SPLIT}&offset={offset}&length=100"
+    for i in range(essais):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "gen3ia-mmlu-fetch/1.0 (banc local)"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            if e.code == 429 and i < essais - 1:
+                time.sleep(15 * (i + 1))  # backoff progressif
+                continue
+            raise
+    raise RuntimeError(f"Échec du téléchargement à offset={offset}")
+
+
+def charger_sujet(sujet: str) -> list[dict]:
+    questions: list[dict] = []
+    offset = 0
+    while len(questions) < PAR_SUJET:
+        pages = charger_page(offset)
+        lignes = pages.get("rows", [])
+        if not lignes:
+            break
+        for ligne in lignes:
+            ligne_row = ligne.get("row", {})
+            if ligne_row.get("subject") != sujet:
+                continue
+            questions.append(
+                {
+                    "question": ligne_row["question"],
+                    "choices": ligne_row["choices"],
+                    "answer": ligne_row["answer"],
+                }
+            )
+            if len(questions) >= PAR_SUJET:
+                break
+        offset += len(lignes)
+    return questions
+
+
+def main() -> int:
+    SORTIE.mkdir(parents=True, exist_ok=True)
+    total = 0
+    for sujet in SUJETS:
+        qs = charger_sujet(sujet)
+        if len(qs) < PAR_SUJET:
+            print(f"INSUFFISANT {sujet}: {len(qs)} questions", file=sys.stderr)
+            return 1
+        chemin = SORTIE / f"{sujet}.json"
+        chemin.write_text(json.dumps(qs, indent=1, ensure_ascii=False) + "\n")
+        print(f"OK {sujet}: {len(qs)} questions -> {chemin}")
+        total += len(qs)
+    print(f"TOTAL: {total} questions réelles (3 sujets × {PAR_SUJET})")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

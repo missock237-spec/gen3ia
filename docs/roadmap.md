@@ -94,25 +94,20 @@ locales ↔ GCP : archive `feuille-de-route-google-grade.md` §6) :
 | [`archive/roadmap-enterprise.md`](archive/roadmap-enterprise.md) | Recommandations nécessitant décision produit ou compte externe : Sentry (Task 40/ADR-005), migration Supabase (ADR-006), accessibilité & i18n (Task 39) |
 | [`archive/feuille-de-route-google-grade.md`](archive/feuille-de-route-google-grade.md) | Vision 4 piliers « Google-grade » avec preuves par chemin, PHASE 2 conteneurisation (§5), PHASE 3 GCP et déclencheurs (§6) |
 
-## 6. Plan géants — distillation multi-modalités (2026-11-29)
+## 7. OmniFlowRuntime (plan 2026-11-29)
 
-Objectif : porter vidéo/image/audio/texte au niveau des géants 2026, sans IA
-externe en production, SNN contrôleur sémantique, contrainte de vocabulaire
-fermé. Rapports : [`docs/distillation/socle_report.md`](distillation/socle_report.md),
-[`docs/distillation/texte_report.md`](distillation/texte_report.md).
+Plan appliqué : pré-cortex SNN (< 5 ms mesuré, budget tenu), orchestrateur
+`lib/neural/omniflow/` sous `getNeuralRuntime()` sans rupture, flags
+`GEN3_OMNIFLOW_*` par modalité (défaut legacy), fallbacks legacy prouvés,
+auto-critique (ancrage lexical texte, 0.72 médias), endpoints worker
+`/v1/infer/*` + `/v1/critique` (503 honnête sans poids). Rapports :
+[`docs/distillation/rapport-omniflow-plan-2026-11-29.md`](distillation/rapport-omniflow-plan-2026-11-29.md) ·
+[`docs/distillation/rapport-comparaison-geants-2026-11-29.md`](distillation/rapport-comparaison-geants-2026-11-29.md).
 
-| Tâche | Statut | État réel mesuré |
+| Élément | Statut | Mesure |
 |---|---|---|
-| 5.3 Boucle de rétroaction SNN | ✅ | 164 paires : cohérent 0.000 / corrompu ≥ 0.41, seuil calé 0.205, contamination subtile détectée, traceId reproductible |
-| 5.2 Compression/déploiement | ✅ | Quantification percentile INT8 0.12 %/corr 0.99995, INT4 1.39 %/0.9927, 2-bit 7.18 %/0.838 ; budgets 12/8/4 Gio vérifiés par test |
-| 5.1 Orchestrateur | ✅ | Run réel journalisé (seed 42, sha256, professeur déclaré `corpus-supervise-local`, budget-ok 274 Ko ≤ 4 Gio) |
-| 5.4 Benchmarks standardisés | 🟡 | MMLU domaine-corpus exécuté RÉELLEMENT (8 % global / 26.7 % répondues / 0 % hors-V) ; MovieGenBench, GenEval, HPSv2, SongEval, GPQA : protocole + harnais validés, tests SAUTÉS (datasets absents, raison documentée) |
-| 4 Texte sous contrainte | ⚠️ | Contrainte 100 % : fuzz 1 600 émissions / 0 hors-V, masse conservée, abstention honnête ; rappel QA corpus 51.8 % ; MMLU 8 % — cible 50-70 % LOIN (professeur géant + corpus anglophone absents hors ligne, écart documenté) |
-| 2 Image (SD 3.5 → DiT étudiant) | ❌ | Non commencée — professeur open-weight à télécharger hors ligne ; harnais PSNR prêt |
-| 3 Audio (Suno/ElevenLabs → latent) | ❌ | Non commencée — professeurs inaccessibles ; harnais spectral prêt |
-| 1 Vidéo (Veo 3.1 → DiT étudiant) | ❌ | Non commencée (semaines 9-12 du plan) — la plus gourmande |
-
-Interdictions vérifiées par tests CI (`tests/gardes-fous-distillation.test.ts`) :
-aucun réseau dans les modules de production des modalités, `training/` racine
-jamais importé par `lib/` (résolution réelle des chemins), aucun run sans
-professeur déclaré ni checksum.
+| Phase 1 (Socle & CI) | ✅ | typescript + @webgpu/types devDeps ; 24 erreurs WebGPU corrigées ; tsc 0 erreur (les affirmations du plan sur vsa-comparatif/consolidation étaient fausses pour cet état du dépôt) |
+| Pré-cortex SNN | ✅ | max 4.83 ms (< 5 ms), confiance = couverture d'encodage réelle |
+| Texte omniflow | ✅ | décodeur distillé (rappel corpus 50.8 %, fuzz 1600/0 hors-V, INT8 rappel ≥ fp32) ; routage réel 6/40 passages, 34 fallback honnêtes |
+| Médias omniflow | 🟡 | worker HTTP : score 0.9 accepté, 0.5 → relance → fallback, worker KO → fallback ; poids réels absents (kokoro/SD/DiT) → 503 honnête |
+| Comparaison géants | ⚠️ | texte : MMLU ≈ 8 % vs GPT-5 87.1 % (écart d'échelle documenté) ; image/audio/vidéo : non comparable (aucun score fabriqué) |

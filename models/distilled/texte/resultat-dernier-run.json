@@ -1,21 +1,21 @@
 {
-  "date": "2026-11-29T17:34:31.198Z",
+  "date": "2026-11-29T22:38:32.549Z",
   "modalite": "texte",
-  "professeur": "corpus-supervise-local",
+  "professeur": "corpus-canonique-local",
   "graine": 42,
   "hyper": {
     "fenetre": 4,
-    "epoques": 120,
+    "epoques": 60,
     "lr": 0.1,
-    "d": 96,
-    "curriculum": "cibles-rares-x4"
+    "d": 64,
+    "curriculum": "cibles-rares-x3"
   },
   "metriques": {
-    "perteFinale": 1.4323,
-    "rappelQaFp32": 0.524,
-    "rappelQaInt8": 0.53,
-    "rappelQaInt4": 0.5833,
-    "nbParams": 68676,
-    "octetsFp32": 274704
+    "perteFinale": 4.2292,
+    "rappelFp32": 0.531,
+    "rappelInt8": 0.538,
+    "rappelInt4": 0.4231,
+    "nbParams": 84110,
+    "octetsFp32": 336440
   }
 }
