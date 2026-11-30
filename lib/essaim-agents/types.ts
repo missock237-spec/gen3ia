@@ -144,6 +144,23 @@ export interface ChargeBattement {
   amplitude: number;
   capacite: number;
   tachesEnCours: number;
+  /** Extension intégration distribué (optionnels — rétrocompatibles v1) :
+   *  autonomie, charges réelles, latence mesurée et colonnes hébergées,
+   *  consommées par le thalamus-essaim pour router sur l'état VRAI. */
+  /** Batterie ∈ [0, 1] (absente = nœud alimenté en permanence). */
+  batterie?: number;
+  /** En charge (secteur/USB) — annule le plancher de batterie. */
+  enCharge?: boolean;
+  /** Charge GPU ∈ [0, 1]. */
+  chargeGpu?: number;
+  /** Charge CPU ∈ [0, 1]. */
+  chargeCpu?: number;
+  /** Latence réseau mesurée (ms) vers le cerveau central. */
+  latenceMs?: number;
+  /** Colonnes corticales hébergées (empreintes du thalamus). */
+  colonnes?: readonly string[];
+  /** Capacité résiduelle en neurones hébergeables. */
+  neuronesDisponibles?: number;
 }
 
 /** Charge de "sos" : ré-attribution d'une onde orpheline. */
