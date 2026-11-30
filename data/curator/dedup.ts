@@ -64,8 +64,11 @@ export interface ResultatDedup {
   readonly uniques: number;
   readonly doublons: number;
   readonly reduction: number;
-  /** Groupes de doublons (trace des fusions). */
+  /** Groupes de doublons (trace des fusions — multi-membres seulement). */
   readonly groupes: ReadonlyArray<readonly string[]>;
+  /** Id du représentant de CHAQUE groupe (inclut les singletons) — c'est la
+   *  liste des documents uniques à conserver. */
+  readonly representants: readonly string[];
 }
 
 /** Déduplique un corpus : documents {id, texte} → uniques + groupes tracés. */
@@ -121,5 +124,6 @@ export function dedupliquer(documents: ReadonlyArray<{ id: string; texte: string
     doublons,
     reduction: documents.length === 0 ? 0 : doublons / documents.length,
     groupes: groupes.filter((g) => g.length > 1),
+    representants: groupes.map((g) => g[0]),
   };
 }

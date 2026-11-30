@@ -1,0 +1,43 @@
+name: entraînement automatique gen3
+
+# AGENT ENTRAÎNEUR AUTONOME — cycle complet sur les runners GitHub :
+# état → récolte (web si transport dispo, corpus du dépôt sinon) →
+# filtrage → entraînement réel du moteur → monde virtuel (maîtrise +
+# rappel) → exercices vérifiés par l'oracle → questions pratiques →
+# journal commité → LE CYCLE RECOMMENCE (boucle continue, sans délai).
+on:
+  schedule:
+    - cron: "0 */6 * * *"   # toutes les 6 h : le cycle est PERMANENT
+  workflow_dispatch:         # relance à la demande (sans délai)
+  push:
+    branches: [main]
+    paths:
+      - "lib/agent-entraineur/**"
+
+permissions:
+  contents: write
+
+jobs:
+  cycle-entrainement:
+    runs-on: ubuntu-latest   # disque runner ~14 Go (E7 SSD) + 4 vCPU
+    timeout-minutes: 300     # boucle continue bornée par le budget du job
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: dépendances
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: cycle complet (boucle continue, sans délai entre cycles)
+        run: |
+          npx tsx scripts/run-agent-entraineur.ts --cycles 3 --journal var/agent-entraineur/journal.jsonl
+      - name: vérification du système (tests verts)
+        run: npx vitest run tests/agent-entraineur/
+      - name: journaliser (traçabilité 100 % — traceId par cycle)
+        run: |
+          git config user.name "agent-entraineur"
+          git config user.email "agent@gen3.local"
+          git add var/agent-entraineur/ public/llms-full.txt public/llms.txt
+          git diff --cached --quiet || git commit -m "chore(agent-entraineur): cycles réels journalisés + corpus nourri (traceId)"
+          git push
