@@ -71,6 +71,26 @@ export function quantifier(poids: Float32Array, bits: NiveauBits, opts: { percen
   };
 }
 
+
+/** Déquantification depuis un enregistrement PERSISTÉ (codes + échelle +
+ *  bits + nbParams) — même convention que quantifier().dequantiser().
+ *  Sert à la persistance distribuée (lib/persistence/client.ts) où seul le
+ *  paquet sérialisé survit, pas la closure. */
+export function dequantifier(q: Pick<PoidsQuantifies, "bits" | "codes" | "echelle" | "nbParams">): Float32Array {
+  const { bits, codes, echelle, nbParams } = q;
+  const offset = Math.pow(2, bits - 1);
+  const parOctet = bits === 8 ? 1 : bits === 4 ? 2 : 4;
+  const masque = bits === 8 ? 255 : bits === 4 ? 15 : 3;
+  const out = new Float32Array(nbParams);
+  for (let i = 0; i < nbParams; i++) {
+    const paquet = codes[Math.floor(i / parOctet)];
+    const decal = bits === 8 ? 0 : bits === 4 ? (i % 2 === 0 ? 0 : 4) : (i % 4) * 2;
+    const niveau = ((paquet >>> decal) & masque) - offset;
+    out[i] = niveau * echelle;
+  }
+  return out;
+}
+
 export interface ErreurQuantification {
   rmse: number;
   /** RMSE / (maxAbs - minAbs) — indépendant de l'échelle des poids. */
