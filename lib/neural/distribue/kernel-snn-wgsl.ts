@@ -82,6 +82,7 @@ struct Params {
   lrQ : u32,            // taux d'apprentissage Q16.16
   nbNeurones : u32,
   nbSynapses : u32,
+  nbEntrees : u32,
   temps : u32,
 };
 @group(0) @binding(0) var<uniform> params : Params;
@@ -93,13 +94,23 @@ struct Params {
 @group(0) @binding(6) var<storage, read>       synSrc : array<u32>;
 @group(0) @binding(7) var<storage, read>       synDst : array<u32>;
 @group(0) @binding(8) var<storage, read_write> synPoids : array<atomic<u32>>;  // Q16.16
+@group(0) @binding(9) var<storage, read>       entreesIds : array<u32>;
+@group(0) @binding(10) var<storage, read>      entreesVals : array<u32>;       // Q16.16
 
-// Addition atomique saturante en Q16.16 (CAS-boucle ; pas d'atomic<f32>).
-fn ajouterQ16(addr : ptr<atomic<u32>>, delta : u32) {
+// Addition atomique saturante INLINE dans chaque passe (naga interdit de
+// passer un pointeur storage en paramètre de fonction).
+
+// PAS 0 — injection externe (receiveInput du réseau : énergie += valeur).
+@compute @workgroup_size(64)
+fn pasInjection(@builtin(global_invocation_id) gid : vec3<u32>) {
+  let i = gid.x;
+  if (i >= params.nbEntrees) { return; }
+  let id = entreesIds[i];
+  if (id >= params.nbNeurones) { return; }
   loop {
-    let ancien = atomicLoad(addr);
-    let somme = min(ancien + delta, ${Q16_MAX}u);
-    let resultat = atomicCompareExchangeWeak(addr, ancien, somme);
+    let ancien = atomicLoad(&energie[id]);
+    let somme = min(ancien + entreesVals[i], ${Q16_MAX}u);
+    let resultat = atomicCompareExchangeWeak(&energie[id], ancien, somme);
     if (resultat.exchanged) { break; }
   }
 }
@@ -119,6 +130,7 @@ fn pasUpdateNeurones(@builtin(global_invocation_id) gid : vec3<u32>) {
   let i = gid.x;
   if (i >= params.nbNeurones) { return; }
   let eAvant = atomicLoad(&energie[i]);
+  atomicStore(&spike[i], 0u);                // reset flag TOUJOURS (pas d'état obsolète)
   if (eAvant == 0u) { return; }              // repos biologique : coût zéro
   let eApres = mul16(eAvant, decays[i]);     // énergie ×= (1 − decay)
   atomicStore(&energie[i], eApres);
@@ -140,7 +152,12 @@ fn pasTransmissionSynapses(@builtin(global_invocation_id) gid : vec3<u32>) {
   if (atomicLoad(&spike[src]) == 0u) { return; } // coût ∝ spikes réels
   let dst = synDst[s];
   let poids = atomicLoad(&synPoids[s]);
-  ajouterQ16(&energie[dst], poids);
+  loop {
+    let ancien = atomicLoad(&energie[dst]);
+    let somme = min(ancien + poids, ${Q16_MAX}u);
+    let resultat = atomicCompareExchangeWeak(&energie[dst], ancien, somme);
+    if (resultat.exchanged) { break; }
+  }
   // Plasticité : cible récemment active → poids += lr (borné à 1.0 = ${Q16}u).
   let diff = params.temps - dernierSpike[dst];
   if (diff < params.fenetrePlasticite) {
