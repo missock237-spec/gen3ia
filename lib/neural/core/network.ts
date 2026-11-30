@@ -123,7 +123,9 @@ export class ReseauNeuronalGen3 {
    * transmission événementielle visite donc les synapses d'un même neurone
    * dans le même ordre relatif que le scan dense historique.
    */
-  private obtenirIndexSortants(): Map<number, Synapse[]> {
+  /** Accesseur public — la consolidation (lib/neural/core/consolidation.ts)
+   * lit l'index inverse des synapses sortantes pour sa STDP. */
+  obtenirIndexSortants(): Map<number, Synapse[]> {
     if (this.indexSortants && this.tailleIndexee === this.synapses.length) {
       return this.indexSortants;
     }
