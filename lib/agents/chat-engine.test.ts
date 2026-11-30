@@ -5,7 +5,7 @@ vi.mock("../ai/router", () => ({
 }));
 
 // Le grounding (contexte de vérité) interroge l'index vectoriel : mocké ici
-// pour garder ce test unitaire hermétique (aucun Firestore/Qdrant réel).
+// pour garder ce test unitaire hermétique (aucun Firestore/réseau mnésique local réel).
 vi.mock("@/lib/chat/vector-index", () => ({
   searchConversationMessages: vi.fn(async () => []),
 }));

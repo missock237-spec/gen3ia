@@ -26,11 +26,11 @@ import {
 } from "./hybrid-search";
 
 /**
- * Plafond du repli Firestore quand Qdrant n'est PAS configuré (chemin
+ * Plafond du repli Firestore quand réseau mnésique local n'est PAS configuré (chemin
  * récurrent, pas un incident) : 100 fragments AU TOTAL, répartis entre les
  * portées (personnel + organisations). L'ancien plafond (500 par portée,
  * jusqu'à 1 000+ lectures par recherche) n'est conservé que pour le repli
- * sur ERREUR Qdrant transitoire — résilience maximale quand le chemin
+ * sur ERREUR réseau mnésique local transitoire — résilience maximale quand le chemin
  * rapide devait fonctionner.
  */
 const FALLBACK_TOTAL_LIMIT = 100;
@@ -48,8 +48,8 @@ export function isCorpusEnabled(): boolean {
 
 /**
  * Fusionne les fragments du corpus global aux résultats du périmètre
- * utilisateur : dédupliqués par id Qdrant, triés par score, plafonnés à
- * la même limite. Fail-soft TOTAL : tout incident corpus (Qdrant en
+ * utilisateur : dédupliqués par id réseau mnésique local, triés par score, plafonnés à
+ * la même limite. Fail-soft TOTAL : tout incident corpus (réseau mnésique local en
  * erreur, filtre refusé) est silencieusement ignoré — la recherche
  * utilisateur ne peut JAMAIS échouer à cause du corpus.
  */
@@ -69,7 +69,7 @@ export async function fusionnerCorpusGlobal(
         filter: { userId: CORPUS_USER_ID, projectId: "", orgIds: [] },
       },
     );
-    // null = « pas de réponse » (Qdrant indisponible) : fail-soft.
+    // null = « pas de réponse » (réseau mnésique local indisponible) : fail-soft.
     if (!corpusHits || corpusHits.length === 0) return hits;
     const vus = new Set(hits.map((hit) => hit.id));
     const fusion = [...hits];
@@ -100,13 +100,13 @@ export interface KnowledgeSearchResult {
 /**
  * Recherche dans la base de connaissances.
  *
- * Chemin rapide (Qdrant configuré) : kNN filtré userId + projectId, texte
+ * Chemin rapide (réseau mnésique local configuré) : kNN filtré userId + projectId, texte
  * du fragment repris du payload (identique au Firestore : écrit ensemble).
  *
- * Chemin de repli (Qdrant non configuré OU en erreur uniquement) : parcours
- * Firestore + cosinus en mémoire. Si Qdrant a répondu (même 0 hit), le
+ * Chemin de repli (réseau mnésique local non configuré OU en erreur uniquement) : parcours
+ * Firestore + cosinus en mémoire. Si réseau mnésique local a répondu (même 0 hit), le
  * résultat est légitime — AUCUN repli (l'ancien comportement scannait la
- * base Firestore dès 0 hit, même avec Qdrant sain : quota brûlé pour rien).
+ * base Firestore dès 0 hit, même avec réseau mnésique local sain : quota brûlé pour rien).
  */
 /**
  * Périmètre de recherche d'un utilisateur : ses organisations membres
@@ -133,15 +133,15 @@ export async function searchKnowledge(
       query,
     );
 
-  // Qdrant configuré ? Sinon pas d'appel vectoriel du tout (le client
+  // réseau mnésique local configuré ? Sinon pas d'appel vectoriel du tout (le client
   // répondrait null) — et surtout : null = « pas de réponse » (non
   // configuré OU erreur), [] = « réponse légitime sans hit ».
   // FENÊTRE ÉLARGIE (pool ×5) : le rerank hybride BM25+RRF a besoin de
   // candidats pour remonter les termes rares — on rappelle plus large puis
   // on rend le top `limit` fusionné.
-  const qdrantConfigured = isVectorStoreConfigured();
+  const indexMnésiquePrêt = isVectorStoreConfigured();
   const pool = poolPourHybride(limit);
-  const hits = qdrantConfigured
+  const hits = indexMnésiquePrêt
     ? await searchVectorPoints(
         VECTOR_COLLECTION_KNOWLEDGE,
         queryEmbedding,
@@ -153,7 +153,7 @@ export async function searchKnowledge(
     : null;
 
   if (hits) {
-    // Qdrant a RÉPONDU : 0 hit est un résultat légitime (index vide pour ce
+    // réseau mnésique local a RÉPONDU : 0 hit est un résultat légitime (index vide pour ce
     // périmètre) — aucun repli Firestore, la réponse est retournée telle
     // quelle (économie de quota : le repli coûtait jusqu'à 1 000+ lectures).
     // FUSION CORPUS GLOBAL (auto-apprentissage) : les fragments du corpus
@@ -179,7 +179,7 @@ export async function searchKnowledge(
     );
   }
 
-  // Repli Firestore (Qdrant non configuré OU en erreur) : union personnel
+  // Repli Firestore (réseau mnésique local non configuré OU en erreur) : union personnel
   // + organisations (recommandation C).
   // Frontière de sécurité : orgIds est résolu SERVEUR depuis l'index
   // user→org de l'appelant ; les requêtes org filtrent par orgId (+ projet)
@@ -190,11 +190,11 @@ export async function searchKnowledge(
   for (let i = 0; i < scopeOrgs.length; i += 30) orgChunks.push(scopeOrgs.slice(i, i + 30));
 
   // Plafond de lecture : réparti équitablement entre les portées (1
-  // personnelle + N requêtes org) — Qdrant non configuré = 100 fragments
-  // AU TOTAL ; erreur Qdrant transitoire = limites historiques (500 par
+  // personnelle + N requêtes org) — réseau mnésique local non configuré = 100 fragments
+  // AU TOTAL ; erreur réseau mnésique local transitoire = limites historiques (500 par
   // portée) pour la résilience maximale sur un incident.
   const snapshotCount = 1 + orgChunks.length;
-  const perScopeLimit = qdrantConfigured
+  const perScopeLimit = indexMnésiquePrêt
     ? FALLBACK_ERROR_LIMIT
     : Math.max(1, Math.floor(FALLBACK_TOTAL_LIMIT / snapshotCount));
 

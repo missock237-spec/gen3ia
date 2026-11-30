@@ -23,7 +23,7 @@ import {
  *   · l'offset n'avance que sur des lignes COMPLÈTES (le daemon écrit en
  *     append-only : une ligne partielle est laissée au prochain passage) ;
  *   · chaque document passe par ingestKnowledgeDocument (Firestore +
- *     indexation vectorielle Qdrant) sous le périmètre global CORPUS ;
+ *     indexation vectorielle réseau mnésique local) sous le périmètre global CORPUS ;
  *   · l'état est réécrit ATOMIQUEMENT (.tmp unique + rename) après CHAQUE
  *     document ingéré : un crash au milieu du lot ne re-ingère jamais
  *     deux fois le même document ;
@@ -75,7 +75,7 @@ export interface IngestRunResult {
   ok: boolean;
   /** Offset du fichier APRES le passage. */
   offset: number;
-  /** Documents réellement ingérés (Firestore + Qdrant). */
+  /** Documents réellement ingérés (Firestore + réseau mnésique local). */
   ingested: number;
   /** Empreintes déjà vues (dédoublonnage serveur). */
   duplicates: number;

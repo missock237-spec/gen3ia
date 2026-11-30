@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * E2E production Gen3ia — vague Redis/Qdrant + commercial + Gen + infra.
+ * E2E production Gen3ia — vague Redis/réseau mnésique + commercial + Gen + infra.
  *
  * 1. Crée un compte réel Firebase (identitytoolkit signUp, projet gen3ia).
  * 2. Échange l'ID token contre un cookie de session (/api/auth/session).
- * 3. GET  /api/health/infra                      : Redis PING + Qdrant + sandbox.
+ * 3. GET  /api/health/infra                      : Redis PING + réseau mnésique + sandbox.
  * 4. POST /api/agents                            : crée un agent (support commercial).
  * 5. POST /api/commercial                        : fiche entreprise → lien client.
  * 6. GET  /api/public/commercial/<slug>          : salon public lisible.
@@ -74,7 +74,7 @@ async function main() {
   const infra = await fetch(`${BASE}/api/health/infra`, { headers: { cookie } });
   const infraData = await readJson(infra, "infra");
   check("3/infra", infra.ok && infraData.layers?.redis?.configured === true && infraData.layers?.redis?.ping === true,
-    `redis.ping=${infraData.layers?.redis?.ping} qdrant=${infraData.layers?.qdrant?.configured} sandbox=${infraData.layers?.sandbox?.mode}`);
+    `redis.ping=${infraData.layers?.redis?.ping} memory_network=${infraData.layers?.memory_network?.configured} sandbox=${infraData.layers?.sandbox?.mode}`);
 
   // 4. Agent
   const agentResponse = await fetch(`${BASE}/api/agents`, {

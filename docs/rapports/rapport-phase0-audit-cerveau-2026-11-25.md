@@ -106,7 +106,7 @@ contrat existant, pour ne jamais dégrader la production.
    multimodaux avec xautoclaim/dead-letters — service séparé).
 5. **Persistance des connaissances** : `lib/r2fs/` (Firestore-compatible
    sur R2, transactions, cap 256 Ko/doc) ; `lib/storage/user-data-store.ts`
-   (`users/{uid}/...`) ; `lib/memory/vector-store.ts` (Qdrant best-effort,
+   (`users/{uid}/...`) ; `lib/memory/vector-store.ts` (base vectorielle externe (supprimée du projet) best-effort,
    repli parcours R2 + cosinus) ; `lib/knowledge/` (ingestion, hybrid-search).
 6. **Verrous et gardes** : `lib/training/verrou.ts` (`acquerirVerrou`),
    `lib/queue/firestore-guard.ts` (quota 6 s, disjoncteur), mutex interne de

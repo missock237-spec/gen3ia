@@ -2,7 +2,7 @@
  * Recherche textuelle des souvenirs clé/valeur (« Mémoire permanente »).
  *
  * Historique : /api/memory/search n'indexait QUE les souvenirs épisodiques
- * (collection `memories` + Qdrant) ; les souvenirs clé/valeur de la collection
+ * (collection `memories` + réseau mnésique local) ; les souvenirs clé/valeur de la collection
  * `userMemories` étaient invisibles (n=0). Ce module les réintègre avec une
  * recherche sous-chaîne insensible à la casse sur clé ET valeur, un scoring
  * simple (exact > préfixe > sous-chaîne) et une fusion dédupliquée avec les
@@ -98,7 +98,7 @@ function timestampOf(iso?: string): number {
 }
 
 /**
- * Fusion des résultats épisodiques (Qdrant/cosinus) et clé/valeur :
+ * Fusion des résultats épisodiques (réseau mnésique local/cosinus) et clé/valeur :
  * déduplication par identifiant (les épisodiques, listés en premier,
  * gagnent en cas de collision improbable), tri par score décroissant
  * (tri stable : à score égal l'ordre d'arrivée est conservé), plafond `limit`.

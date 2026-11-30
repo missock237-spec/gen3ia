@@ -113,7 +113,7 @@ Toute alerte P1/P2 suit `docs/runbooks/incident-response.md`.
 | Mémoire RSS process | `gen3ia_memory_rss_bytes > 1,5 Go` (75 % du VPS) | P2 | Capter une heap snapshot, chercher la fuite, prévoir un `pm2 restart gen3ia` en heure creuse |
 | Disque VPS | occupation **> 85 %** | P2 | Purger logs/journaux PM2, `.next.old`, artefacts `var/` ; sinon étendre le volume |
 | Taux 5xx | > 1 % sur 5 min (logs nginx) | P2 | Sentry → route fautive ; rollback CD si post-déploiement |
-| Latence chat | moyenne glissante `route="chat"` > 5 s pendant 15 min | P3 | Charge ? Qdrant/Firestore lent ? Monter la priorité si elle s'étend |
+| Latence chat | moyenne glissante `route="chat"` > 5 s pendant 15 min | P3 | Charge ? Réseau mnésique/Firestore lent ? Monter la priorité si elle s'étend |
 | Process redémarré | `gen3ia_uptime_seconds < 120` sans déploiement prévu | P3 | Crash/OOM kill suspect — corréler avec dmesg + logs PM2 |
 
 ---

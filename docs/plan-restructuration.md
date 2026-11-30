@@ -215,7 +215,7 @@ gen3ia/
    `lib/agents/`, `lib/billing/`, `lib/training/`, `lib/observability/`,
    `lib/security/`, `lib/tenants/`, `lib/r2fs/`, `lib/storage/`.
 2. Séparer intégrations et domaine : `lib/integrations/` ne contient que
-   des adaptateurs (Firebase, R2, Qdrant, Sentry, Composio) ; la logique
+   des adaptateurs (Firebase, R2, base vectorielle externe (supprimée du projet), Sentry, Composio) ; la logique
    reste dans les modules métier.
 3. Clarifier `app/` : fusionner `app/monitoring` (route) et la page
    `app/observability` si redondants ; statut des pages expérimentales

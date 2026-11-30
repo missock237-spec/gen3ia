@@ -9,7 +9,7 @@
  *   2. la route cron /api/cron/knowledge-ingest (process PRINCIPAL,
  *      protégée par CRON_SECRET) consomme ce fichier PAR OFFSET et
  *      ingère chaque document dans la base de connaissances (Firestore
- *      + index vectoriel Qdrant) sous un périmètre GLOBAL dédié ;
+ *      + index vectoriel réseau mnésique local) sous un périmètre GLOBAL dédié ;
  *   3. searchKnowledge fusionne ce corpus global aux résultats
  *      personnels/org de chaque utilisateur (fail-soft) : gen3 répond
  *      ainsi avec des connaissances apprises en continu, citées par le

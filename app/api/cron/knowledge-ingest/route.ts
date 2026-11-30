@@ -36,7 +36,7 @@ function estAutorisee(request: NextRequest): boolean {
  * CE process (le serveur d'inférence) reste 100 % disponible pour les
  * utilisateurs : il ne fait qu'ingérer, par lots plafonnés (60 docs /
  * 240 s), le fichier partagé — Firestore + indexation vectorielle
- * Qdrant, sous le périmètre global `gen3ia-corpus` fusionné par
+ * réseau mnésique local, sous le périmètre global `gen3ia-corpus` fusionné par
  * searchKnowledge.
  *
  * DEUX DÉCLENCHEURS équivalents (le mutex interne de runPipelineIngest

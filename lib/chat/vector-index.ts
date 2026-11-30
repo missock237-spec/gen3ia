@@ -1,5 +1,5 @@
 /**
- * Index vectoriel des messages de conversation (Qdrant).
+ * Index vectoriel des messages de conversation (réseau mnésique local).
  *
  * Objectif « Historique persistant et recherche » : permettre de retrouver
  * une conversation par le SENS de son contenu (recherche sémantique), et non
@@ -8,12 +8,12 @@
  * Architecture identique aux mémoires et à la base de connaissances :
  *  - R2 (`users/{uid}/conversations`) reste la SOURCE DE VÉRITÉ (mémoire
  *    par utilisateur, Task 109) ;
- *  - Qdrant (`gen3ia_conversations`) est un INDEX de recherche portant le
+ *  - le réseau mnésique local (`gen3ia_conversations`) est l'INDEX de recherche portant le
  *    vecteur d'embedding du message + un payload minimal de filtrage
  *    (userId obligatoire — sécurité multi-tenant, conversationId, messageId,
  *    role, createdAt, preview).
  *
- * Toute opération est « fail-soft » : Qdrant absent, quota HuggingFace
+ * Toute opération est « fail-soft » : réseau mnésique indisponible, quota HuggingFace
  * épuisé ou erreur réseau ne DOIVENT jamais casser l'envoi d'un message ni
  * la recherche (les appelants retombent sur la recherche textuelle des
  * titres). La collection utilise la MÊME dimension que les autres
@@ -65,7 +65,7 @@ export interface ConversationSearchHit {
 
   role: string;
 
-  /** Aperçu du message correspondant (stocké dans le payload Qdrant). */
+  /** Aperçu du message correspondant (stocké dans le payload réseau mnésique local). */
   preview: string;
 
   createdAt: string;
@@ -75,7 +75,7 @@ export interface ConversationSearchHit {
 }
 
 /**
- * Indexe un message dans Qdrant. Appelé après la persistance R2 de chaque
+ * Indexe un message dans réseau mnésique local. Appelé après la persistance R2 de chaque
  * message (utilisateur ET assistant). Toute erreur est avalée et
  * journalisée : l'indexation est un enrichissement, jamais une dépendance.
  *
@@ -124,14 +124,14 @@ export async function indexConversationMessage(input: ConversationIndexInput): P
 }
 
 /**
- * Purge vectorielle d'une conversation SUPPRIMÉE : retire de l'index Qdrant
+ * Purge vectorielle d'une conversation SUPPRIMÉE : retire de l'index réseau mnésique local
  * tous les points (messages) portant ce userId + conversationId.
  *
  * Sans cette purge, les messages d'une conversation effacée restaient
  * retrouvables par recherche sémantique (résidu orphelin = fuite de vie
  * privée ressentie comme « ma conversation n'a pas été supprimée »).
  *
- * Fail-soft comme tout le module : R2 reste la SOURCE DE VÉRITÉ — si Qdrant
+ * Fail-soft comme tout le module : R2 reste la SOURCE DE VÉRITÉ — si réseau mnésique local
  * est indisponible la suppression R2 aboutit quand même (return false
  * journalisé, l'index se resynchronisera à la prochaine indexation).
  */
@@ -148,7 +148,7 @@ export async function purgeConversationVectors(userId: string, conversationId: s
       JSON.stringify({
         event: "conversation_vector_purge_failed",
         conversationId,
-        reason: "qdrant_unavailable_or_error",
+        reason: "memory_network_unavailable_or_error",
       }),
     );
   }
@@ -183,7 +183,7 @@ export function bestHitPerConversation(hits: ConversationSearchHit[]): Conversat
 
 /**
  * Recherche sémantique dans les messages de l'utilisateur. Retourne null si
- * Qdrant/embeddings ne sont pas configurés ou en panne → l'appelant bascule
+ * réseau mnésique local/embeddings ne sont pas configurés ou en panne → l'appelant bascule
  * sur la recherche textuelle des titres (couche R2, Task 109).
  */
 export async function searchConversationMessages(
@@ -206,7 +206,7 @@ export async function searchConversationMessages(
       },
     });
 
-    // null = Qdrant indisponible (distinguable d'une absence de résultat).
+    // null = réseau mnésique local indisponible (distinguable d'une absence de résultat).
     if (hits === null) return null;
 
     return hits

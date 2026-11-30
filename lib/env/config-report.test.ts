@@ -49,8 +49,6 @@ describe("lib/env/config-report", () => {
       GROQ_API_KEY: "gsk-supersecret",
       GLM_API_KEY: "glm-secret",
       AGNES_API_KEY: "agnes-secret",
-      QDRANT_URL: "https://qdrant.secret.io",
-      QDRANT_API_KEY: "qdrant-secret",
       R2_ACCOUNT_ID: "r2-id",
       R2_ACCESS_KEY_ID: "r2-key",
       R2_SECRET_ACCESS_KEY: "r2-secret",

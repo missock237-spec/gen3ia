@@ -103,7 +103,7 @@ export const PROJECT_SERVICES: ProjectServiceDescriptor[] = [
   {
     tools: ["knowledge.search"],
     service: "Base de connaissances",
-    usage: "Chercher dans les documents indexés du projet (recherche vectorielle Qdrant, repli Firestore).",
+    usage: "Chercher dans les documents indexés du projet (recherche vectorielle du réseau mnésique local, repli Firestore).",
   },
   {
     tools: ["web.api"],

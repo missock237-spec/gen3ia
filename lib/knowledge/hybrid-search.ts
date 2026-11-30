@@ -9,7 +9,7 @@
  * HONNÊTETÉ D'ÉCHELLE : le BM25 s'applique au pool de candidats ramenés par
  * le vecteur (+ corpus global), pas à un index lexical global — c'est un
  * RERANK hybride, pas un moteur BM25 full-text. C'est le compromis juste
- * sans infrastructure d'index inversé persistée (Qdrant ne porte pas de
+ * sans infrastructure d'index inversé persistée (réseau mnésique local ne porte pas de
  * champ full-text) ; la fenêtre du pool est élargie (×5) pour le laisser
  * travailler.
  *

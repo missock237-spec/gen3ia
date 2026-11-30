@@ -21,7 +21,7 @@ export interface TruthContext {
 
 /**
  * Central context/grounding layer.
- * Firestore remains the source of truth; Qdrant is only used to retrieve
+ * Firestore remains the source of truth; réseau mnésique local is only used to retrieve
  * semantically relevant older messages. Low-confidence retrieval is ignored.
  */
 export async function buildTruthContext(

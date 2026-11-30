@@ -22,7 +22,7 @@ import {
 /**
  * Indexe un document de connaissances : découpage en fragments, embeddings
  * HuggingFace, persistance Firestore (source de vérité) puis miroir
- * vectoriel Qdrant (best-effort : l'indexation Firestore ne doit jamais
+ * vectoriel réseau mnésique local (best-effort : l'indexation Firestore ne doit jamais
  * échouer à cause du vector store).
  */
 export async function indexKnowledgeDocument(

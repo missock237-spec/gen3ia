@@ -6,9 +6,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * tiers) ; le repli Firestore opère une union personnel + org avec la
  * même frontière de sécurité (orgIds résolus SERVEUR uniquement).
  *
- * Politique de repli (économie de quota Firestore) : Qdrant qui RÉPOND
+ * Politique de repli (économie de quota Firestore) : réseau mnésique local qui RÉPOND
  * (même 0 hit) = résultat légitime, AUCUN repli ; repli réservé à
- * Qdrant non configuré (plafond 100 fragments au total) ou en erreur
+ * réseau mnésique local non configuré (plafond 100 fragments au total) ou en erreur
  * (limites historiques 500 par portée).
  */
 
@@ -64,7 +64,7 @@ import { resolveKnowledgeScope, searchKnowledge } from "./search";
 
 beforeEach(() => {
   mockedSearchVectorPoints.mockReset();
-  mockedVectorConfigured.mockReset().mockReturnValue(true); // défaut : Qdrant configuré
+  mockedVectorConfigured.mockReset().mockReturnValue(true); // défaut : réseau mnésique local configuré
   chunkQueryWhere.mockReset();
   personalChunkGet.mockReset();
   orgChunkGet.mockReset();
@@ -90,7 +90,7 @@ describe("searchKnowledge — filtre vectoriel", () => {
     expect(filter).toEqual({ userId: "u1", projectId: "p1", orgIds: [] });
   });
 
-  it("avec orgIds : le filtre porte le périmètre org (union côté Qdrant)", async () => {
+  it("avec orgIds : le filtre porte le périmètre org (union côté réseau mnésique local)", async () => {
     await searchKnowledge("u1", "p1", "question", 8, ["org-1", "org-2"]);
     const filter = mockedSearchVectorPoints.mock.calls[0][2].filter;
     expect(filter.orgIds).toEqual(["org-1", "org-2"]);
@@ -143,14 +143,14 @@ describe("searchKnowledge — repli Firestore en union", () => {
 });
 
 describe("searchKnowledge — politique de repli (quota Firestore)", () => {
-  it("Qdrant configuré qui répond vide (0 hit légitime) : AUCUN repli Firestore", async () => {
+  it("réseau mnésique local configuré qui répond vide (0 hit légitime) : AUCUN repli Firestore", async () => {
     mockedSearchVectorPoints.mockResolvedValue([]);
     const hits = await searchKnowledge("u1", "p1", "question");
     expect(hits).toEqual([]);
     expect(chunkQueryWhere).not.toHaveBeenCalled();
   });
 
-  it("Qdrant non configuré : repli plafonné à 100 fragments AU TOTAL (répartis entre portées)", async () => {
+  it("réseau mnésique local non configuré : repli plafonné à 100 fragments AU TOTAL (répartis entre portées)", async () => {
     mockedVectorConfigured.mockReturnValue(false);
     mockFallbackQueries([], []);
     const orgs = Array.from({ length: 65 }, (_, i) => `org-${i}`); // 1 + 3 requêtes
@@ -162,14 +162,14 @@ describe("searchKnowledge — politique de repli (quota Firestore)", () => {
     expect(chunkQueryLimits.every((n) => n === 25)).toBe(true); // 100 / 4 portées
   });
 
-  it("Qdrant non configuré, sans org : une seule requête personnelle plafonnée à 100", async () => {
+  it("réseau mnésique local non configuré, sans org : une seule requête personnelle plafonnée à 100", async () => {
     mockedVectorConfigured.mockReturnValue(false);
     mockFallbackQueries([], []);
     await searchKnowledge("u1", "p1", "question");
     expect(chunkQueryLimits).toEqual([100]);
   });
 
-  it("Qdrant en ERREUR (null) : repli conservé aux limites historiques (500 par portée)", async () => {
+  it("réseau mnésique local en ERREUR (null) : repli conservé aux limites historiques (500 par portée)", async () => {
     mockedSearchVectorPoints.mockResolvedValue(null);
     mockFallbackQueries([], []);
     const orgs = Array.from({ length: 65 }, (_, i) => `org-${i}`);

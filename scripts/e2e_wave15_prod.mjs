@@ -3,7 +3,7 @@
  * E2E production Gen3ia — vague 15 : 6 moteurs + modules métier + accueil + Gen.
  *
  * 1. Compte réel Firebase + cookie de session.
- * 2. Infra (Redis/Qdrant).
+ * 2. Infra (Redis/réseau mnésique).
  * 3. Page d'accueil publique : HTTP 200 + widget Gen présent dans le HTML.
  * 4. Chat Gen authentifié : POST /api/gen/chat.
  * 5. Les 12 routes /api/business/* répondent (GET).

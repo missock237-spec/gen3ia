@@ -50,10 +50,10 @@ const GROUPS: GroupSpec[] = [
     fallback: "toujours actif (calcul local, tarif nul)",
   },
   {
-    group: "vector-qdrant",
-    role: "Qdrant (recherche vectorielle mémoires/connaissances/conversations)",
-    required: ["QDRANT_URL", "QDRANT_API_KEY"],
-    fallback: "repli cosine Firestore",
+    group: "vector-neural-local",
+    role: "Réseau mnésique local gen3 (index vectoriel embarqué — mémoires/connaissances/conversations)",
+    required: [],
+    fallback: "toujours actif (calcul local, aucune clé requise)",
   },
   {
     group: "storage-r2",

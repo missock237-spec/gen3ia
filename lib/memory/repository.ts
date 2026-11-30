@@ -23,8 +23,8 @@ import {
  * document `{ v: 1, id, userId, ...champs épisodiques }` — l'identifiant est
  * un ULID (tri lexicographique des clés = ordre chronologique).
  *
- * Le miroir vectoriel Qdrant (best-effort) est CONSERVÉ tel quel : R2 est la
- * source de vérité, Qdrant n'est qu'un index de recherche. Toute erreur du
+ * Le miroir vectoriel réseau mnésique local (best-effort) est CONSERVÉ tel quel : R2 est la
+ * source de vérité, réseau mnésique local n'est qu'un index de recherche. Toute erreur du
  * miroir est absorbée — l'écriture R2 ne doit JAMAIS échouer à cause de
  * l'index (les appelants retombent sur le parcours R2 + cosinus).
  *
@@ -38,7 +38,7 @@ const ITEMS_SEGMENT = "memory-items";
 /** Plafond du scan de listage (cohérent avec le cap par défaut du contrat R2). */
 const LIST_SCAN_MAX = 500;
 
-/** Espace de noms UUID v5 Gen3ia : IDs de points Qdrant déterministes (même convention que lib/chat/vector-index). */
+/** Espace de noms UUID v5 Gen3ia : IDs de points réseau mnésique local déterministes (même convention que lib/chat/vector-index). */
 const GEN3IA_POINT_NAMESPACE = "6f1c2a34-9b7e-4d58-a1f0-2c9d4e7b8a11";
 
 /** Document R2 d'un item épisodique : l'enregistrement + le tag de version. */
@@ -62,7 +62,7 @@ function toRecord(doc: MemoryDoc): MemoryRecord {
 
 /**
  * Miroir vectoriel best-effort : R2 reste la source de vérité,
- * Qdrant accélère la recherche sémantique. Toute erreur est absorbée
+ * réseau mnésique local accélère la recherche sémantique. Toute erreur est absorbée
  * (l'écriture R2 ne doit JAMAIS échouer à cause de l'index).
  */
 async function mirrorMemoryToVectorStore(memory: MemoryRecord): Promise<void> {
@@ -70,7 +70,7 @@ async function mirrorMemoryToVectorStore(memory: MemoryRecord): Promise<void> {
   try {
     await upsertVectorPoints(VECTOR_COLLECTION_MEMORIES, [
       {
-        // Qdrant n'accepte que des entiers ou des UUID : l'ULID est dérivé en
+        // réseau mnésique local n'accepte que des entiers ou des UUID : l'ULID est dérivé en
         // UUID v5 déterministe (réindexer un souvenir écrase son point au lieu
         // d'en créer un doublon). L'identifiant réel voyage dans le payload.
         id: uuidV5(memory.id, GEN3IA_POINT_NAMESPACE),
@@ -121,7 +121,7 @@ export async function saveMemory(
  * R2 : la clé dépend du userId (« users/{uid}/memory-items/{ulid}.json ») —
  * un identifiant seul ne permet plus de résoudre l'objet sans scanner tous
  * les comptes (interdit multi-tenant). La fonction retourne donc null :
- * l'unique appelant (lib/memory/search.ts, chemin rapide Qdrant) dispose
+ * l'unique appelant (lib/memory/search.ts, chemin rapide réseau mnésique local) dispose
  * déjà d'un repli par parcours utilisateur + cosinus, qui reste correct.
  */
 export async function getMemory(

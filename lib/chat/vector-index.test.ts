@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  *  - point déterministe (même messageId → même UUID de point) ;
  *  - payload multi-tenant complet (userId + conversationId + preview) ;
  *  - recherche : mapping des hits, filtrage des conversations vides,
- *    null en cas d'indisponibilité Qdrant (distinguable d'un résultat vide) ;
+ *    null en cas d'indisponibilité réseau mnésique local (distinguable d'un résultat vide) ;
  *  - regroupement bestHitPerConversation (dédoublonnage + meilleur score).
  */
 
@@ -92,7 +92,7 @@ describe("indexConversationMessage", () => {
     expect(result).toBe(false);
   });
 
-  it("retourne false si l'upsert échoue (Qdrant indisponible)", async () => {
+  it("retourne false si l'upsert échoue (réseau mnésique local indisponible)", async () => {
     mockUpsert.mockResolvedValue(false);
     const result = await indexConversationMessage({
       messageId: "msg-1",
@@ -118,7 +118,7 @@ describe("searchConversationMessages", () => {
     ).toBeNull();
   });
 
-  it("retourne null quand Qdrant est indisponible (null ≠ résultat vide)", async () => {
+  it("retourne null quand réseau mnésique local est indisponible (null ≠ résultat vide)", async () => {
     mockSearch.mockResolvedValue(null);
     expect(
       await searchConversationMessages("user-1", "comment lancer ma campagne"),

@@ -113,7 +113,7 @@ future), il ne remplace rien d'emblée.
 2. `.dockerignore` (`.next`, `node_modules`, `assets/neural-pretrained/*.bin`
    — artefacts téléchargés au démarrage, cf. `scripts/download-model.sh`) ;
 3. `docker-compose.yaml` pour l'environnement de développement/staging :
-   app + Qdrant + services annexes, secrets hors image (variables
+   app + base vectorielle externe (supprimée du projet) + services annexes, secrets hors image (variables
    d'environnement, même `.env.example` que la prod) ;
 4. Le CD actuel ne change pas : `deploy-vps.yml` continue de livrer
    `.next` + `cd-finisher.sh` à PM2. La conteneurisation n'est basculée en
@@ -146,7 +146,7 @@ déclencheurs, dont un seul suffit :
 | `.env.production` + secrets GitHub | Secret Manager (Workload Identity pour l'accès sans clés) |
 | Firestore + Firebase Auth | Identiques (natifs GCP) — aucune migration |
 | R2 / S3 | Cloud Storage (API S3 compatible) ou R2 conservé |
-| Qdrant | StatefulSet GKE ou service managé |
+| base vectorielle externe (supprimée du projet) | StatefulSet GKE ou service managé |
 | Redis (`lib/cache/redis`) | Memorystore |
 | Registre de modèles local (`lib/training/*`) | **Vertex AI Model Registry** |
 | Pipeline d'entraînement à porte (`lib/training/orchestrator.ts`) | **Vertex AI Pipelines** (les portes = étapes conditionnelles + approbations) |

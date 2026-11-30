@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * Mock R2 EN MÉMOIRE (Map clé→Buffer, NoSuchKey sur absent) + mini-
  * implémentation IN-MÉMOIRE du contrat `lib/storage/user-data-store`
  * (109-a) — même approche que lib/identity/r2-identity-store.test.ts.
- * Le miroir vectoriel Qdrant est simulé pour vérifier le fail-soft : un
+ * Le miroir vectoriel réseau mnésique local est simulé pour vérifier le fail-soft : un
  * index en panne ne fait JAMAIS échouer l'écriture R2.
  */
 
@@ -213,7 +213,7 @@ vi.mock("@/lib/memory/vector-store", () => ({
     collection: string,
     points: Array<{ id: string; vector: number[]; payload: Record<string, unknown> }>,
   ) => {
-    if (vectorState.fail) throw new Error("Qdrant indisponible (mock)");
+    if (vectorState.fail) throw new Error("réseau mnésique local indisponible (mock)");
     for (const point of points) {
       vectorState.calls.push({ collection, id: point.id, vector: point.vector, payload: point.payload });
     }
@@ -301,7 +301,7 @@ describe("saveMemory — persistance R2", () => {
   });
 });
 
-describe("miroir vectoriel Qdrant — best-effort", () => {
+describe("miroir vectoriel réseau mnésique local — best-effort", () => {
   it("pousse un point UUID v5 avec aperçu court et memoryId réel", async () => {
     const memory = souvenirepisodique({ embedding: [0.1, 0.2, 0.3] });
     await saveMemory(memory);
@@ -309,7 +309,7 @@ describe("miroir vectoriel Qdrant — best-effort", () => {
     expect(vectorState.calls).toHaveLength(1);
     const call = vectorState.calls[0]!;
     expect(call.collection).toBe("gen3ia_memories");
-    expect(call.id).toMatch(UUID_RE); // Qdrant exige un UUID (dérivé de l'ULID)
+    expect(call.id).toMatch(UUID_RE); // réseau mnésique local exige un UUID (dérivé de l'ULID)
     expect(call.vector).toEqual([0.1, 0.2, 0.3]);
     expect(call.payload).toEqual({
       userId: UID,

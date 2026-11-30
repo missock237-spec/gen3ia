@@ -43,7 +43,7 @@ L'intelligence de Gen3ia n'est ni un LLM externe ni un simulacre : c'est un **sy
 - Rôles granulaires (Owner, Admin, Member), invitations sécurisées par lien expirable, isolation Firestore au niveau organisation, quotas par plan.
 
 ### 🧩 Mémoire RAG & Connaissances
-- Indexation de documents, recherche sémantique/vectorielle (Qdrant), résumés épisodiques automatiques, bases de connaissances partagées.
+- Indexation de documents, recherche sémantique/vectorielle (réseau mnésique local gen3), résumés épisodiques automatiques, bases de connaissances partagées.
 
 ### 🤖 Pilotage IA de la plateforme
 - Toutes les fonctionnalités sont pilotées par Gen : automatisations (missions + agents), projets, fichiers importés, mémoire permanente, conversations et entraînements — « état de la plateforme » dans le chat retourne les chiffres réels du compte.
@@ -67,7 +67,7 @@ npm run dev         # http://localhost:3000
 
 **Variables OBLIGATOIRES** (développement comme production) : `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` (identités factices acceptées en local — le seed en génère).
 
-**Variables OPTIONNELLES** (chaque absence dégrade avec repli, jamais de panne) : `QDRANT_URL`/`QDRANT_API_KEY` (recherche vectorielle), `R2_*` (stockage fichiers), `RESEND_API_KEY` (e-mail), `COMPOSIO_API_KEY` (connecteurs), `CHARIOW_*` (facturation), `SANDBOX_URL`/`SANDBOX_SHARED_SECRET` (exécution de code). La sonde `/api/health/infra` (auth requise) liste les groupes présents/absents par nom — jamais de valeur.
+**Variables OPTIONNELLES** (chaque absence dégrade avec repli, jamais de panne) : `R2_*` (stockage fichiers), `RESEND_API_KEY` (e-mail), `COMPOSIO_API_KEY` (connecteurs), `CHARIOW_*` (facturation), `SANDBOX_URL`/`SANDBOX_SHARED_SECRET` (exécution de code). La sonde `/api/health/infra` (auth requise) liste les groupes présents/absents par nom — jamais de valeur.
 
 > **Note IA** : aucune clé LLM n'est nécessaire — le moteur neural Gen3 est entièrement interne (les IA externes ont été retirées du projet, cf. Task 150).
 

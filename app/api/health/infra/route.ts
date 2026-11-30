@@ -19,7 +19,7 @@ export const runtime = "nodejs";
  * dépendance. Signale l'état réel des couches d'accélération :
  *  - cache process-local (rate limit + micro-caches — Task 108 : le service
  *    externe Redis a été supprimé, la couche est toujours disponible) ;
- *  - Qdrant (recherche vectorielle mémoire/knowledge) ;
+ *  - réseau mnésique local (recherche vectorielle mémoire/knowledge) ;
  *  - sandbox Docker (exécution réelle) vs exécution réelle serverless
  *    en-processus (Task 122) vs simulation intégrée ;
  *  - stockage R2 (fichiers, pièces jointes, artefacts).
@@ -57,14 +57,14 @@ export async function GET(request: NextRequest) {
         ping: redis,
         role: "cache process-local (rate limit + micro-caches + quotas Gen) — Task 108 : en mémoire, toujours disponible",
       },
-      qdrant: {
+      memory_network: {
         configured: isVectorStoreConfigured(),
         collections: {
           [VECTOR_COLLECTION_MEMORIES]: memoriesCount,
           [VECTOR_COLLECTION_KNOWLEDGE]: knowledgeCount,
           [CONVERSATION_VECTOR_COLLECTION]: conversationsCount,
         },
-        role: "recherche vectorielle (mémoires, connaissances, historique des conversations — repli : Firestore cosine)",
+        role: "réseau mnésique local gen3 — index vectoriel embarqué dans le réseau neuronal (mémoires, connaissances, historique des conversations — repli : Firestore cosine)",
       },
       sandbox: {
         deployed: isSandboxConfigured(),

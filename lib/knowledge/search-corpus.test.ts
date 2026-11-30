@@ -27,7 +27,7 @@ vi.mock("@/lib/memory/similarity", () => ({
 vi.mock("@/lib/firebase/admin", () => ({
   adminDb: {
     collection: vi.fn(() => {
-      throw new Error("Firestore ne doit PAS être atteint sur le chemin Qdrant");
+      throw new Error("Firestore ne doit PAS être atteint sur le chemin réseau mnésique local");
     }),
   },
 }));
@@ -45,7 +45,7 @@ function hit(id: string, score: number, texte: string) {
   };
 }
 
-function hitQdrantBrut(id: string, score: number, texte: string) {
+function hitréseau mnésique localBrut(id: string, score: number, texte: string) {
   return hit(id, score, texte);
 }
 
@@ -73,7 +73,7 @@ describe("searchKnowledge — fusion corpus global", () => {
     expect(filtreCorpus.userId).toBe("gen3ia-corpus");
   });
 
-  it("déduplique par id Qdrant et conserve l'ordre par score", async () => {
+  it("déduplique par id réseau mnésique local et conserve l'ordre par score", async () => {
     mockedVectorConfigured.mockReturnValue(true);
     mockedSearchVectorPoints
       .mockResolvedValueOnce([hit("u1", 0.7, "perso")])
@@ -99,7 +99,7 @@ describe("searchKnowledge — fusion corpus global", () => {
     mockedVectorConfigured.mockReturnValue(true);
     mockedSearchVectorPoints
       .mockResolvedValueOnce([hit("u1", 0.5, "perso")])
-      .mockRejectedValueOnce(new Error("qdrant corpus down"));
+      .mockRejectedValueOnce(new Error("memory network corpus down"));
 
     const resultats = await search(4);
     expect(resultats.map((r) => r.id)).toEqual(["u1"]);
@@ -119,7 +119,7 @@ describe("searchKnowledge — fusion corpus global", () => {
     mockedVectorConfigured.mockReturnValue(true);
     mockedSearchVectorPoints
       .mockResolvedValueOnce([])
-      .mockResolvedValueOnce([hitQdrantBrut("c9", 0.55, "fragment corpus")]);
+      .mockResolvedValueOnce([hitréseau mnésique localBrut("c9", 0.55, "fragment corpus")]);
 
     const resultats = await search(4);
     expect(resultats[0]).toMatchObject({

@@ -29,11 +29,11 @@ export interface MemorySearchResult {
 /**
  * Recherche sémantique des mémoires d'un projet.
  *
- * Chemin rapide (Qdrant configuré) : requête kNN filtrée par userId +
+ * Chemin rapide (réseau mnésique local configuré) : requête kNN filtrée par userId +
  * projectId, puis rechargement des documents complets depuis Firestore
  * (source de vérité) pour garantir des données à jour.
  *
- * Chemin de repli (Qdrant absent/en erreur) : parcours Firestore historique
+ * Chemin de repli (réseau mnésique indisponible/en erreur) : parcours Firestore historique
  * (≤ 200 mémoires) + classement cosinus en mémoire.
  */
 export async function searchMemories(

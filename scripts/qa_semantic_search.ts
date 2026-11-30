@@ -1,5 +1,5 @@
 /**
- * QA réel bout-en-bout : embedding HuggingFace + upsert Qdrant + recherche
+ * QA réel bout-en-bout : embedding HuggingFace + mémorisation réseau mnésique local + recherche
  * sémantique par le SENS (les mots de la requête n'existent pas dans le
  * message indexé). Usage : npx tsx --env-file=.env.runtime.local scripts/qa_semantic_search.ts
  */

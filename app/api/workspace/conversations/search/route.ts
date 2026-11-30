@@ -1,19 +1,19 @@
 /**
- * Recherche de conversations — sémantique (Qdrant) avec repli textuel.
+ * Recherche de conversations — sémantique (réseau mnésique local) avec repli textuel.
  *
  * Deux modes de réponse :
  *  - mode "semantic" : la requête est encodée en vecteur (HuggingFace) et
  *    comparée aux messages indexés de l'utilisateur. Les résultats portent
  *    un extrait du message retrouvé — on retrouve une conversation par le
  *    SENS de son contenu, pas seulement par son titre.
- *  - mode "text" (repli) : Qdrant/embeddings indisponibles, requête trop
+ *  - mode "text" (repli) : réseau mnésique local/embeddings indisponibles, requête trop
  *    courte, ou aucun hit — correspondance littérale historique sur les
  *    titres via la couche R2 (mémoire par utilisateur).
  *
- * Sécurité : le filtre userId est OBLIGATOIRE côté Qdrant (aucune traversée
+ * Sécurité : le filtre userId est OBLIGATOIRE côté réseau mnésique local (aucune traversée
  * multi-tenant possible) et chaque conversation retournée est re-vérifiée
  * via getConversation (clés R2 scopées par utilisateur, Task 109) comme
- * appartenant à l'utilisateur (défense en profondeur : un payload Qdrant
+ * appartenant à l'utilisateur (défense en profondeur : un payload réseau mnésique local
  * falsifié ne peut jamais exposer la conversation d'un autre compte).
  */
 
@@ -126,7 +126,7 @@ export async function GET(request: NextRequest) {
     let mode: "semantic" | "text" = "text";
     let results: SearchConversationResult[] = [];
 
-    // Chemin sémantique : embedding + kNN Qdrant filtré par utilisateur.
+    // Chemin sémantique : embedding + kNN réseau mnésique local filtré par utilisateur.
     if (query.length >= MIN_SEMANTIC_QUERY_LENGTH) {
       const hits = await searchConversationMessages(user.uid, query, {
         limit: 20,
@@ -165,7 +165,7 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // Repli textuel : Qdrant indisponible, aucun hit, ou requête courte.
+    // Repli textuel : réseau mnésique local indisponible, aucun hit, ou requête courte.
     // On conserve le comportement historique (titres correspondants).
     // Task 109 : le repli passe par la couche R2 (listConversations) — scan
     // du préfixe utilisateurs, tri updatedAt desc en mémoire, puis filtre

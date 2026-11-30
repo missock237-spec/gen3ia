@@ -25,7 +25,7 @@ Date : 2026-09-24 · Base : commit `b69121d` · 444 tests verts · tsc/eslint/bu
 1. **Critic + Evaluator + auto-healing écrits mais NON branchés** (zéro appelant) — `lib/agents/critic/`, `lib/agents/evaluation/`.
 2. **Evals** : aucun test set, aucune persistance de scores d'exécutions.
 3. **Workflows : 2 systèmes** — `lib/workflows/` (validator graphe visuel SANS exécuteur) + `lib/engines/workflow-engine.ts` (automatisation métier séquentielle réelle). Le format graphe (agent/tool/condition/parallel/approval) n'est jamais exécuté.
-4. **Knowledge/RAG : ingestion inexistante** — retrieval réel (Qdrant + repli Firestore cosinus) mais `indexKnowledgeDocument` sans appelant : zéro route, zéro UI, zéro parsing.
+4. **Knowledge/RAG : ingestion inexistante** — retrieval réel (base vectorielle externe (supprimée du projet) + repli Firestore cosinus) mais `indexKnowledgeDocument` sans appelant : zéro route, zéro UI, zéro parsing.
 5. **Skills backend réels, zéro UI** — pas de @Skills dans le composer, `/api/skills` jamais appelé côté client.
 6. **Multi-agent** : supervisor à 5 rôles figés par mots-clés ; `autonomous/run` = agents LLM sans outils ; pas de sous-agents dans la config agent.
 7. **Research v2** pipeline complet orphelin (pas de route).
@@ -65,7 +65,7 @@ Date : 2026-09-24 · Base : commit `b69121d` · 444 tests verts · tsc/eslint/bu
 - LOT 1 : Design tokens Gen3ia (sombre #080A0F par défaut + clair), primitives ui/, thème persistant, re-pointage shells/chats majeurs.
 - LOT 3 : Agent Builder à onglets branché sur PATCH /api/agents/[id] + génération par langage naturel (réelle via LLM).
 - LOT 4 : Branchage Critic/auto-healing dans le runner (borné, budgeté).
-- LOT 6 : Ingestion Knowledge (route + parsing + UI) branchée sur le pipeline Qdrant existant.
+- LOT 6 : Ingestion Knowledge (route + parsing + UI) branchée sur le pipeline base vectorielle externe (supprimée du projet) existant.
 - LOT 8 : Evals (collections + runner + judge critic + routes + UI).
 - LOT 2 (partiel) : rendu markdown + code + tool cards dans le chat agent.
 - LOT 7 (noyau) : exécuteur de graphe workflows sur AgentRuntime + API + éditeur fonctionnel (nodes configurables, connexions, validation, test run).

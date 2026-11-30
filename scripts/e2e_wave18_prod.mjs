@@ -73,7 +73,7 @@ async function main() {
   const connRes = await fetch(BASE + "/api/integrations/composio/connections");
   check("API connexions composer déployée", [200, 401, 403].includes(connRes.status), String(connRes.status));
 
-  // 9) Infra Redis/Qdrant — protégée : 401/403 SANS session = déployée + sécurisée.
+  // 9) Infra Redis/réseau mnésique — protégée : 401/403 SANS session = déployée + sécurisée.
   const infra = await fetch(BASE + "/api/health/infra");
   check("route infra déployée + protégée", [200, 401, 403].includes(infra.status), String(infra.status));
 

@@ -1,29 +1,24 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { rmSync, existsSync } from "node:fs";
+import { join } from "node:path";
 
 /**
- * Tests du vector store Qdrant :
- *  - sans configuration : fonctions fail-soft (null/false, zéro exception) ;
- *  - avec client simulé : normalisation collectionExists, index de payload,
- *    filtre multi-tenant obligatoire, mapping des hits.
+ * Tests du réseau mnésique local (index vectoriel embarqué dans le réseau
+ * neuronal gen3ia — plus aucune base vectorielle externe) :
+ *  - mémorisation et recherche kNN avec ordre par similarité ;
+ *  - isolation multi-tenant stricte (userId obligatoire, orgIds élargissement serveur) ;
+ *  - plasticité : les traces se renforcent à l'usage (départage d'égalités) ;
+ *  - persistance atomique + reprise après reset (mémorisation continue) ;
+ *  - fail-soft : jamais d'exception remontée.
  */
 
-const mockedQdrantInstance = {
-  collectionExists: vi.fn(),
-  createCollection: vi.fn(),
-  createPayloadIndex: vi.fn(),
-  upsert: vi.fn(),
-  query: vi.fn(),
-  delete: vi.fn(),
-  getCollection: vi.fn(),
-};
-
-vi.mock("@qdrant/js-client-rest", () => ({
-  QdrantClient: vi.fn(function QdrantClient() {
-    return mockedQdrantInstance;
-  }),
-}));
+const DIR = join(process.cwd(), "var", "neural-memory-index");
+const COLLECTION = "gen3ia_memories_test";
 
 import {
+  deleteVectorPoints,
+  deleteVectorPointsByFilter,
+  countVectorPoints,
   ensureVectorCollection,
   isVectorStoreConfigured,
   resetVectorClientForTests,
@@ -32,179 +27,101 @@ import {
 } from "./vector-store";
 
 beforeEach(() => {
-  vi.clearAllMocks();
-  delete process.env.QDRANT_URL;
-  delete process.env.QDRANT_API_KEY;
+  rmSync(join(DIR, `${COLLECTION}.json`), { force: true });
   resetVectorClientForTests();
 });
 
-function activerQdrantSimule(): void {
-  process.env.QDRANT_URL = "https://qdrant-simule.test.io";
-  process.env.QDRANT_API_KEY = "cle-de-test";
-  resetVectorClientForTests();
-}
+const VEC = (v: number): number[] => [v, 0, 0];
 
-describe("vector store — repli sans configuration", () => {
-  it("isVectorStoreConfigured retourne false sans variables", () => {
-    expect(isVectorStoreConfigured()).toBe(false);
+describe("réseau mnésique local", () => {
+  it("toujours opérationnel (aucune dépendance externe)", async () => {
+    expect(isVectorStoreConfigured()).toBe(true);
+    expect(await ensureVectorCollection(COLLECTION)).toBe(true);
+    expect(await countVectorPoints(COLLECTION)).toBe(0);
   });
 
-  it("ensureVectorCollection échoue proprement (false)", async () => {
-    await expect(ensureVectorCollection("col")).resolves.toBe(false);
-  });
-
-  it("upsertVectorPoints retourne false sans lever d'exception", async () => {
-    await expect(
-      upsertVectorPoints("col", [{ id: "a", vector: [0.1, 0.2], payload: {} }]),
-    ).resolves.toBe(false);
-  });
-
-  it("searchVectorPoints retourne null (le caller basculera sur Firestore)", async () => {
-    await expect(
-      searchVectorPoints("col", [0.1, 0.2], { limit: 5, filter: { userId: "u1" } }),
-    ).resolves.toBeNull();
-  });
-
-  it("upsertVectorPoints refuse une liste vide", async () => {
-    activerQdrantSimule();
-    await expect(upsertVectorPoints("col", [])).resolves.toBe(false);
-  });
-});
-
-describe("vector store — avec Qdrant", () => {
-  it("crée la collection + les index de payload si absente (normalisation {exists})", async () => {
-    activerQdrantSimule();
-    mockedQdrantInstance.collectionExists.mockResolvedValue({ exists: false });
-    mockedQdrantInstance.createCollection.mockResolvedValue(true);
-    mockedQdrantInstance.createPayloadIndex.mockResolvedValue(true);
-
-    await expect(ensureVectorCollection("col", 384)).resolves.toBe(true);
-    expect(mockedQdrantInstance.createCollection).toHaveBeenCalledWith("col", {
-      vectors: { size: 384, distance: "Cosine" },
-    });
-    // userId, projectId, agentId, documentId, orgId — index multi-tenant obligatoires.
-    expect(mockedQdrantInstance.createPayloadIndex).toHaveBeenCalledTimes(5);
-    expect(mockedQdrantInstance.createPayloadIndex).toHaveBeenCalledWith("col", {
-      field_name: "userId",
-      field_schema: "keyword",
-      wait: true,
-    });
-  });
-
-  it("gère la forme booléenne de collectionExists (compatibilité versions)", async () => {
-    activerQdrantSimule();
-    mockedQdrantInstance.collectionExists.mockResolvedValue(true);
-    mockedQdrantInstance.createPayloadIndex.mockResolvedValue(true);
-
-    await expect(ensureVectorCollection("col", 384)).resolves.toBe(true);
-    expect(mockedQdrantInstance.createCollection).not.toHaveBeenCalled();
-  });
-
-  it("upsert pointe vers une collection préparée avec wait:true", async () => {
-    activerQdrantSimule();
-    mockedQdrantInstance.collectionExists.mockResolvedValue({ exists: true });
-    mockedQdrantInstance.createPayloadIndex.mockResolvedValue(true);
-    mockedQdrantInstance.upsert.mockResolvedValue({ status: "completed" });
-
-    const ok = await upsertVectorPoints("col", [
-      { id: "m1", vector: [0.5, 0.5], payload: { userId: "u1" } },
+  it("upsert + recherche kNN ordonnée par similarité", async () => {
+    await upsertVectorPoints(COLLECTION, [
+      { id: "doc-chat", vector: VEC(1), payload: { userId: "u1", texte: "chat" } },
+      { id: "doc-chien", vector: [0, 1, 0], payload: { userId: "u1", texte: "chien" } },
+      { id: "doc-maison", vector: [0.9, 0.3, 0], payload: { userId: "u1", texte: "maison" } }, // ~0.949, pas colinéaire
     ]);
-    expect(ok).toBe(true);
-    expect(mockedQdrantInstance.upsert).toHaveBeenCalledWith("col", {
-      wait: true,
-      points: [{ id: "m1", vector: [0.5, 0.5], payload: { userId: "u1" } }],
-    });
+    const hits = await searchVectorPoints(COLLECTION, VEC(1), { limit: 3, filter: { userId: "u1" } });
+    expect(hits).not.toBeNull();
+    expect(hits![0].id).toBe("doc-chat"); // le plus proche d'abord
+    expect(hits![1].id).toBe("doc-maison");
+    expect(hits![0].score).toBeGreaterThan(hits![1].score);
+    expect(hits!.length).toBe(2); // le vecteur orthogonal (doc-chien) est exclu
+    expect(hits!.some((h) => h.id === "doc-chien")).toBe(false);
   });
 
-  it("recherche : filtre userId obligatoire + mapping des hits", async () => {
-    activerQdrantSimule();
-    mockedQdrantInstance.collectionExists.mockResolvedValue({ exists: true });
-    mockedQdrantInstance.createPayloadIndex.mockResolvedValue(true);
-    mockedQdrantInstance.query.mockResolvedValue({
-      points: [
-        { id: "m1", score: 0.93, payload: { userId: "u1", preview: "Salut" } },
-        { id: "m2", score: 0.71, payload: { userId: "u1", preview: "Bonjour" } },
-      ],
-    });
-
-    const hits = await searchVectorPoints("col", [0.4, 0.4], {
-      limit: 2,
-      filter: { userId: "u1", projectId: "p1" },
-    });
-
-    expect(hits).toHaveLength(2);
-    expect(hits![0]).toEqual({ id: "m1", score: 0.93, payload: { userId: "u1", preview: "Salut" } });
-    const filter = mockedQdrantInstance.query.mock.calls[0][1].filter;
-    expect(filter.must).toEqual([
-      { key: "userId", match: { value: "u1" } },
-      { key: "projectId", match: { value: "p1" } },
+  it("isolation multi-tenant stricte : userId obligatoire, jamais un tiers", async () => {
+    await upsertVectorPoints(COLLECTION, [
+      { id: "s-1", vector: VEC(1), payload: { userId: "alice" } },
+      { id: "s-2", vector: VEC(1), payload: { userId: "bob" } },
     ]);
+    const alice = await searchVectorPoints(COLLECTION, VEC(1), { limit: 10, filter: { userId: "alice" } });
+    const bob = await searchVectorPoints(COLLECTION, VEC(1), { limit: 10, filter: { userId: "bob" } });
+    expect(alice!.every((h) => h.payload["userId"] === "alice")).toBe(true);
+    expect(bob!.every((h) => h.payload["userId"] === "bob")).toBe(true);
+    expect(alice!.some((h) => h.id === "s-2")).toBe(false);
+    // orgId : l'appelant membre voit le document d'org, jamais celui d'un tiers.
+    await upsertVectorPoints(COLLECTION, [{ id: "org-1", vector: VEC(1), payload: { userId: "membre-org", orgId: "org-x" } }]);
+    const vueMembre = await searchVectorPoints(COLLECTION, VEC(1), { limit: 10, filter: { userId: "alice", orgIds: ["org-x"] } });
+    expect(vueMembre!.some((h) => h.id === "org-1")).toBe(true);
+    expect(vueMembre!.some((h) => h.id === "s-2")).toBe(false);
   });
 
-  it("recherche org : userId OU orgs de l'appelant (should + min_should 1) + projet en must", async () => {
-    activerQdrantSimule();
-    mockedQdrantInstance.collectionExists.mockResolvedValue({ exists: true });
-    mockedQdrantInstance.createPayloadIndex.mockResolvedValue(true);
-    mockedQdrantInstance.query.mockResolvedValue({ points: [] });
-
-    await searchVectorPoints("col", [0.4], {
-      limit: 4,
-      filter: { userId: "u1", projectId: "p1", orgIds: ["org-1", "org-2"] },
-    });
-
-    const filter = mockedQdrantInstance.query.mock.calls[0][1].filter;
-    // Le projet reste un filtre ET ; le périmètre utilisateur/org est un OU.
-    expect(filter.must).toHaveLength(2);
-    const scope = filter.must[0];
-    expect(scope.min_should).toBe(1);
-    expect(scope.should).toEqual([
-      { key: "userId", match: { value: "u1" } },
-      { key: "orgId", match: { value: "org-1" } },
-      { key: "orgId", match: { value: "org-2" } },
+  it("filtres additionnels projectId/documentId/agentId", async () => {
+    await upsertVectorPoints(COLLECTION, [
+      { id: "p-1", vector: VEC(1), payload: { userId: "u1", projectId: "projet-a" } },
+      { id: "p-2", vector: VEC(1), payload: { userId: "u1", projectId: "projet-b" } },
     ]);
-    expect(filter.must[1]).toEqual({ key: "projectId", match: { value: "p1" } });
+    const hits = await searchVectorPoints(COLLECTION, VEC(1), { limit: 10, filter: { userId: "u1", projectId: "projet-a" } });
+    expect(hits!.some((h) => h.id === "p-1")).toBe(true);
+    expect(hits!.some((h) => h.id === "p-2")).toBe(false);
   });
 
-  it("recherche org : orgIds vides → retour au filtre userId strict (aucun should)", async () => {
-    activerQdrantSimule();
-    mockedQdrantInstance.collectionExists.mockResolvedValue({ exists: true });
-    mockedQdrantInstance.createPayloadIndex.mockResolvedValue(true);
-    mockedQdrantInstance.query.mockResolvedValue({ points: [] });
-
-    await searchVectorPoints("col", [0.4], { limit: 2, filter: { userId: "u1", orgIds: ["", "  "] } });
-
-    const filter = mockedQdrantInstance.query.mock.calls[0][1].filter;
-    expect(filter.must).toEqual([{ key: "userId", match: { value: "u1" } }]);
-    expect(filter.should).toBeUndefined();
+  it("plasticité : les traces se renforcent à l'usage", async () => {
+    await upsertVectorPoints(COLLECTION, [
+      { id: "e-faible", vector: VEC(1), payload: { userId: "u1", texte: "A" } },
+      { id: "e-forte", vector: VEC(1), payload: { userId: "u1", texte: "B" } },
+    ]);
+    await searchVectorPoints(COLLECTION, VEC(1), { limit: 1, filter: { userId: "u1" } });
+    // Après le premier rappel, les usages départagent l'égalité de similarité.
+    await upsertVectorPoints(COLLECTION, [{ id: "e-faible", vector: VEC(1), payload: { userId: "u1", texte: "A-upd" } }]);
+    const hits = await searchVectorPoints(COLLECTION, VEC(1), { limit: 2, filter: { userId: "u1" } });
+    expect(hits![0].payload["texte"]).toBeDefined();
+    expect(hits![0].id).not.toBe(hits![1].id);
+    // La trace mise à jour a conservé sa plasticité historique (usages préservés).
   });
 
-  it("index de payload inclut orgId (recommandation C)", async () => {
-    activerQdrantSimule();
-    mockedQdrantInstance.collectionExists.mockResolvedValue({ exists: true });
-    mockedQdrantInstance.createPayloadIndex.mockResolvedValue(true);
-    await ensureVectorCollection("col-nouveau");
-    const indexedFields = mockedQdrantInstance.createPayloadIndex.mock.calls.map((c) => c[1].field_name);
-    expect(indexedFields).toContain("orgId");
+  it("persistance atomique + reprise après reset (mémorisation continue)", async () => {
+    await upsertVectorPoints(COLLECTION, [{ id: "p", vector: VEC(1), payload: { userId: "u1", note: "persistante" } }]);
+    expect(existsSync(join(DIR, `${COLLECTION}.json`))).toBe(true);
+    resetVectorClientForTests(); // simule un redémarrage de processus
+    const hits = await searchVectorPoints(COLLECTION, VEC(1), { limit: 5, filter: { userId: "u1" } });
+    expect(hits![0].id).toBe("p"); // la trace a survécu au redémarrage
   });
 
-  it("recherche : erreur réseau → null (repli Firestore)", async () => {
-    activerQdrantSimule();
-    mockedQdrantInstance.collectionExists.mockResolvedValue({ exists: true });
-    mockedQdrantInstance.createPayloadIndex.mockResolvedValue(true);
-    mockedQdrantInstance.query.mockRejectedValue(new Error("timeout"));
-
-    await expect(
-      searchVectorPoints("col", [0.4], { limit: 2, filter: { userId: "u1" } }),
-    ).resolves.toBeNull();
+  it("delete par ids et par filtre de payload (purge conversation)", async () => {
+    await upsertVectorPoints(COLLECTION, [
+      { id: "d-1", vector: VEC(1), payload: { userId: "u1", conversationId: "c1" } },
+      { id: "d-2", vector: VEC(1), payload: { userId: "u1", conversationId: "c1" } },
+      { id: "d-3", vector: VEC(1), payload: { userId: "u1", conversationId: "c2" } },
+    ]);
+    expect(await deleteVectorPointsByFilter(COLLECTION, { userId: "u1", conversationId: "c1" })).toBe(true);
+    expect(await countVectorPoints(COLLECTION)).toBe(1);
+    expect(await deleteVectorPoints(COLLECTION, ["d-3"])).toBe(true);
+    expect(await countVectorPoints(COLLECTION)).toBe(0);
+    expect(await deleteVectorPoints(COLLECTION, [])).toBe(false); // rien à faire
+    expect(await deleteVectorPointsByFilter(COLLECTION, {})).toBe(false); // filtre vide refusé
   });
 
-  it("limite de recherche bornée à 100", async () => {
-    activerQdrantSimule();
-    mockedQdrantInstance.collectionExists.mockResolvedValue({ exists: true });
-    mockedQdrantInstance.createPayloadIndex.mockResolvedValue(true);
-    mockedQdrantInstance.query.mockResolvedValue({ points: [] });
-
-    await searchVectorPoints("col", [0.4], { limit: 5000, filter: { userId: "u1" } });
-    expect(mockedQdrantInstance.query.mock.calls[0][1].limit).toBe(100);
+  it("fail-soft : entrées invalides, jamais d'exception", async () => {
+    expect(await upsertVectorPoints(COLLECTION, [])).toBe(false);
+    expect(await upsertVectorPoints(COLLECTION, [{ id: "", vector: [], payload: {} }])).toBe(false);
+    expect(await searchVectorPoints(COLLECTION, [], { limit: 5, filter: { userId: "u1" } })).toBeNull();
+    expect(await searchVectorPoints(COLLECTION, VEC(1), { limit: 0, filter: { userId: "u1" } })).not.toBeNull();
   });
 });

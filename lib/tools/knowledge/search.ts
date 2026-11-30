@@ -12,7 +12,7 @@ import {
 /**
  * Outil knowledge.search — recherche dans la base de connaissances du
  * projet (documents indexés par l'utilisateur). Recherche vectorielle
- * Qdrant lorsque le vector store est configuré, repli Firestore cosinus.
+ * réseau mnésique local lorsque le vector store est configuré, repli Firestore cosinus.
  * Filtrage multi-tenant strict : userId (et projectId si fourni) sont
  * imposés côté serveur, jamais lus depuis l'entrée de l'agent.
  */

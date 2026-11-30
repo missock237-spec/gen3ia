@@ -13,7 +13,7 @@ Système autonome de collecte de données web + entraînement incrémental, **d�
 │  1. config/targets.json (déclaratif)│      │  · route /api/cron/knowledge-ingest  │
 │  2. scraping (fetch OU Puppeteer)   │      │    (CRON_SECRET) :                   │
 │  3. nettoyage + SHA-256 + append    │─────▶│    - lit output.jsonl PAR OFFSET     │
-│     atomique output.jsonl           │ JSONL│    - Firestore + index Qdrant        │
+│     atomique output.jsonl           │ JSONL│    - Firestore + réseau mnésique local        │
 │  4. Queue & Batching :              │ partagé   - périmètre global gen3ia-corpus │
 │     seuil 1 000 docs OU 60 min      │      │  · searchKnowledge FUSIONNE le corpus│
 │     → POST knowledge-ingest         │      │    (fail-soft, kill-switch env)      │
@@ -67,7 +67,7 @@ Sur le VPS, `deploy.sh` synchronise automatiquement `CRON_SECRET` depuis `.env.p
 ## Côté serveur (dans le dépôt principal)
 
 - `app/api/cron/knowledge-ingest` — POST/GET Bearer `CRON_SECRET` : consomme le JSONL
-  par offset → `ingestKnowledgeDocument` (Firestore + Qdrant) sous `gen3ia-corpus`.
+  par offset → `ingestKnowledgeDocument` (Firestore + réseau mnésique local) sous `gen3ia-corpus`.
   Deux déclencheurs équivalents (daemon OU cron externe), mutex interne.
 - `lib/pipeline/corpus.ts` — protocole pur (format, qualité ≥ 100 mots, dédup).
 - `lib/pipeline/ingest.ts` — orchestration (offset octets, état atomique, cap, timebox).
@@ -87,6 +87,6 @@ pm2 logs gen3ia-pipeline --lines 20
 curl -s -X POST -H "Authorization: Bearer $CRON_SECRET" https://gen3ia.online/api/cron/knowledge-ingest
 # → {"ok":true,"offset":…,"ingested":…,"duplicates":…,"skipped":…,"failures":[…]}
 
-# 4. Corpus indexé (log Firestore/Qdrant côté serveur) :
+# 4. Corpus indexé (log Firestore/réseau mnésique côté serveur) :
 tail -f /opt/gen3ia/pipeline/logs/combined.log
 ```

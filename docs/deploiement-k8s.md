@@ -85,11 +85,11 @@ kustomize edit set image \
 cd ../..
 # (sans binaire kustomize : éditer newTag de infra/k8s/overlays/prod/kustomization.yaml)
 
-# 4) Application — déploie namespace, qdrant, app, ingress, hpa, pdb
+# 4) Application — déploie namespace, app, ingress, hpa, pdb
 kubectl apply -k infra/k8s/overlays/prod
 
 # 5) Vérifications
-kubectl -n gen3ia get pods -w                      # gen3ia-app-x2 + gen3ia-qdrant-0 Ready
+kubectl -n gen3ia get pods -w                      # gen3ia-app-x2 Ready
 kubectl -n gen3ia rollout status deployment/gen3ia-app
 kubectl -n gen3ia get ingress gen3ia-ingress       # attendre l'adresse
 kubectl -n gen3ia describe certificate gen3ia-tls  # cert-manager : Ready=True
@@ -119,7 +119,7 @@ rejoue l'image précédente = le rollback `.next.old`.
   (cf. en-tête de `deploy-vps.yml`). **Un changement de `NEXT_PUBLIC_*` = un
   rebuild + push d'image**, point final.
 - Le Secret `gen3ia-app-secrets` ne contient que les variables **runtime**
-  (Firebase Admin, R2, Qdrant, tokens…) :
+  (Firebase Admin, R2, tokens…) :
 
   ```bash
   grep -vE '^(NEXT_PUBLIC_|#|$)' .env.production > /tmp/runtime.env
@@ -134,37 +134,25 @@ rejoue l'image précédente = le rollback `.next.old`.
 - Phase 3 aboutie : migrer vers **Secret Manager + Workload Identity**
   (feuille de route §6) et geler les secrets k8s comme source secondaire.
 
-## 6. Migration des données Qdrant (snapshot)
+## 6. Réseau mnésique local gen3 — plus aucune base vectorielle externe
 
-Le StatefulSet `gen3ia-qdrant` démarre **vide** (PVC 10 Gi). Les
-collections (mémoires, connaissances) vivent aujourd'hui sur le VPS :
+L'index vectoriel (mémoires, connaissances, conversations) est **embarqué
+dans l'application** (`lib/memory/vector-store.ts` : réseau mnésique local,
+plasticité à l'usage, persistance atomique sous `var/neural-memory-index/`).
+Aucun service externe (ancien base vectorielle externe (supprimée du projet) supprimé du projet), aucune clé requise.
 
-1. **Exporter depuis le VPS/actuel** — API snapshot (port 6333, localhost) :
+Conséquences d'exploitation :
 
-   ```bash
-   curl -X POST "http://127.0.0.1:6333/collections/<collection>/snapshots"
-   curl -f "http://127.0.0.1:6333/collections/<collection>/snapshots/<nom>" -o <nom>.snapshot
-   ```
-
-2. **Restaurer sur le StatefulSet** (ou Qdrant Cloud — alternative managée
-   prévue par la feuille de route §6 ; dans ce cas supprimer
-   `qdrant/` des `resources` de la base et pointer `QDRANT_URL` sur l'URL
-   Cloud) :
-
-   ```bash
-   kubectl -n gen3ia cp <nom>.snapshot gen3ia-qdrant-0:/qdrant/snapshots/
-   # puis POST /collections/<collection>/snapshots/upload (API REST 6333)
-   ```
-
-3. **Vérifier le compte de vecteurs** (`GET /collections/<collection>`)
-   avant de basculer `QDRANT_URL` de l'app sur
-   `http://gen3ia-qdrant.gen3ia.svc.cluster.local:6333`
-   (cf. `lib/memory/vector-store.ts` : `QDRANT_URL` + `QDRANT_API_KEY`).
-4. La bascule applicative se fait par mise à jour du **Secret** +
-   `rollout restart` — pas de rebuild d'image (variable runtime).
-5. Snapshot **régulier après bascule** : tant qu'il n'y a qu'1 replica, le
-   PVC n'est pas une sauvegarde — job Cron k8s ou snapshot API planifié
-   vers Cloud Storage.
+1. **Le PVC de l'application** porte désormais aussi l'index mnésique —
+   augmenter la taille du PVC de `gen3ia-app` en conséquence.
+2. **Sauvegarde** : inclure `var/neural-memory-index/` dans les jobs de
+   sauvegarde habituels (fichiers JSON versionnés, atomicité tmp→rename).
+3. **Migration depuis un ancien déploiement base vectorielle externe (supprimée du projet)** : plus nécessaire —
+   les collections étaient des INDEX dérivés de Firestore (source de vérité
+   conservée) ; les données sont reconstruites par réindexation naturelle
+   à l'usage de l'application.
+4. **Santé** : le groupe `vector-neural-local` du rapport de configuration
+   est toujours présent (aucune variable d'environnement requise).
 
 ## 7. Correspondance nginx-VPS ↔ Ingress
 
@@ -191,9 +179,8 @@ collections (mémoires, connaissances) vivent aujourd'hui sur le VPS :
 - **Budget pods app (Autopilot, facturation aux `requests`)** :
   2 pods × (250m + 512Mi) ≈ **0,5 vCPU / 1 Gi** au repos, jusqu'à
   6 pods ≈ **1,5 vCPU / 3 Gi** à pleine charge (plafond = `maxReplicas`).
-- **Qdrant** : 250m / 512Mi request + PVC 10 Gi.
 - **Ordre de grandeur mensuel** (tarifs GKE publics, à re-coter au jour J) :
-  Autopilot app+qdrant au repos **~35–60 USD/mois**, ~90–150 USD/mois en
+  Autopilot app au repos **~30–55 USD/mois** (estimation, sans le composant base vectorielle externe (supprimée du projet) retiré), ~90–150 USD/mois en
   trafic soutenu (HPA à 4–6 pods), disques/egress en sus — contre ~10–20
   USD/mois pour le VPS actuel. **C'est le §6 qui tranche** : le coût
   RETARDE la migration tant que la charge suit ; c'est l'incidents de
@@ -227,8 +214,7 @@ collections (mémoires, connaissances) vivent aujourd'hui sur le VPS :
 - Les ClusterIssuers cert-manager, ingress-nginx, DNS et les quotas
   Let's Encrypt sont à installer/configurer sur le cluster cible (§3) —
   hors périmètre de ce dépôt.
-- L'image officielle `qdrant/qdrant` tourne en root (durcissement image
-  à évaluer si Qdrant Cloud n'est pas retenu).
+  à évaluer si base vectorielle externe (supprimée du projet) Cloud n'est pas retenu).
 - NetworkPolicy deny-by-default : volontairement hors base (§ commentaires
   de `deployment-app.yaml`) — à activer après la topologie de trafic
   validée en staging.

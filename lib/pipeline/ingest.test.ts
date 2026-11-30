@@ -128,7 +128,7 @@ describe("runPipelineIngest", () => {
   it("un échec d'ingestion n'arrête pas le lot et n' bloque pas l'offset", async () => {
     const { runPipelineIngest } = await import("./ingest");
     ingesterMock.mockImplementation((input: { name: string }) => {
-      if (input.name.includes(SHA_B.slice(0, 8))) throw new Error("qdrant down");
+      if (input.name.includes(SHA_B.slice(0, 8))) throw new Error("memory network down");
       return Promise.resolve(undefined);
     });
     await ecrireJsonl([record(SHA_A), record(SHA_B), record(SHA_C)]);
@@ -137,7 +137,7 @@ describe("runPipelineIngest", () => {
     expect(result.ok).toBe(true);
     expect(result.ingested).toBe(2);
     expect(result.failures).toEqual([
-      expect.objectContaining({ reason: "qdrant down" }),
+      expect.objectContaining({ reason: "memory network down" }),
     ]);
     const etat = await lireEtat();
     // Tous les documents consommés : pas de boucle d'échec infinie.

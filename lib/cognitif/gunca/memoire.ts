@@ -159,7 +159,9 @@ export function recuperer(m: MemoireCognitive, question: string, vecteurQ: Map<n
       const associatif = s.associations.length / 10;
       const oscillatoire = resonanceOndes({ modalite: "texte", vecteur: vecteurQ, confiance: 1, onde: ondeQ }, { modalite: s.modalites[0] ?? "texte", vecteur: s.vecteur, confiance: 1, onde: s.onde });
       const score = 0.24 * vectoriel + 0.42 * semantique + 0.12 * temporel + 0.08 * Math.min(1, relationnel) + 0.06 * Math.min(1, associatif) + 0.08 * oscillatoire;
-      if (score > 0.1) candidats.push({ souvenir: s, score, canaux: { vectoriel, semantique, temporel, relationnel, associatif, oscillatoire } });
+      // Une récupération exige une CORRESPONDANCE DE CONTENU (vectoriel ou
+      // sémantique) : la fraîcheur seule ne fait jamais remonter un souvenir.
+      if (score > 0.1 && vectoriel + semantique >= 0.15) candidats.push({ souvenir: s, score, canaux: { vectoriel, semantique, temporel, relationnel, associatif, oscillatoire } });
     }
   }
   candidats.sort((a, b) => b.score - a.score);

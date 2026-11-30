@@ -26,7 +26,7 @@ export const maxDuration = 60;
  * GET    /api/knowledge?projectId=…         : liste des documents indexés.
  * POST   /api/knowledge (multipart)         : fichiers TXT/MD/CSV/JSON/HTML/DOCX.
  * POST   /api/knowledge (JSON {url, …})     : page web (SSRF-guard) → texte.
- * DELETE /api/knowledge?id=…                : document + fragments + miroir Qdrant.
+ * DELETE /api/knowledge?id=…                : document + fragments + miroir réseau mnésique local.
  *
  * Les documents sont scopés par utilisateur ET par projet : l'outil
  * `knowledge.search` ne retrouve que les documents du projet courant de

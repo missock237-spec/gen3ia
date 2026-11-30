@@ -17,7 +17,7 @@ import { pdfToText } from "@/lib/files/pdf-text";
  *
  * Pipeline réel : source (fichier téléversé ou URL) → extraction texte →
  * enregistrement `knowledgeDocuments` → chunking + embeddings + index
- * Firestore/Qdrant via `indexKnowledgeDocument`. La recherche s'appuie sur
+ * Firestore/réseau mnésique local via `indexKnowledgeDocument`. La recherche s'appuie sur
  * l'index existant (lib/knowledge/search.ts, tool knowledge.search).
  */
 
@@ -240,7 +240,7 @@ export async function extractTextFromUrl(rawUrl: string): Promise<{ text: string
 }
 
 /**
- * Enregistre le document puis l'indexe (chunks + embeddings + Qdrant).
+ * Enregistre le document puis l'indexe (chunks + embeddings + réseau mnésique local).
  * Le document est créé AVANT l'indexation : un échec d'indexation laisse
  * une trace consultable (status + erreur) au lieu d'un upload fantôme.
  */
@@ -317,7 +317,7 @@ export async function ingestKnowledgeDocument(input: {
 }
 
 /**
- * Supprime un document et tous ses fragments (Firestore + Qdrant
+ * Supprime un document et tous ses fragments (Firestore + réseau mnésique local
  * best-effort). Sémantique org-aware (recommandation C) : accès en
  * écriture = propriétaire OU owner/admin de l'organisation du document ;
  * la politique centralisée tranche, la dénégation reste indiscernable
@@ -357,7 +357,7 @@ export async function deleteKnowledgeDocument(userId: string, documentId: string
   await ref.delete();
 
   // Miroir vectoriel : suppression best-effort (la recherche retombe sur
-  // Firestore, donc un point Qdrant résiduel n'est jamais servi comme vérité).
+  // Firestore, donc un point réseau mnésique local résiduel n'est jamais servi comme vérité).
   if (chunkIds.length > 0) {
     try {
       const { deleteVectorPoints, VECTOR_COLLECTION_KNOWLEDGE } = await import("@/lib/memory/vector-store");

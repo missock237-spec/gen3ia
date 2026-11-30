@@ -1,14 +1,14 @@
 /**
- * Backfill : indexe dans Qdrant les messages de conversation existants
+ * Backfill : mémorise dans le réseau mnésique local les messages de conversation existants
  * (écrits AVANT l'activation de l'index vectoriel), pour que la recherche
  * sémantique couvre tout l'historique et pas seulement les nouveaux tours.
  *
- * Idempotent : les points Qdrant portent un UUID v5 dérivé du messageId —
+ * Idempotent : les traces mnésiques portent un UUID v5 dérivé du messageId —
  * rejouer le script met à jour les points au lieu de créer des doublons.
  *
  * Usage :
  *   # 1. Récupérer les variables d'environnement Vercel (Firebase admin,
- *   #     QDRANT_URL, QDRANT_API_KEY, HF_TOKEN, HF_EMBEDDING_MODEL) :
+ *   #     HF_TOKEN, HF_EMBEDDING_MODEL) :
  *   vercel env pull .env.production.local --environment=production
  *   # 2. Lancer (dry-run d'abord pour estimer le volume) :
  *   npx tsx --env-file=.env.production.local scripts/backfill_conversation_index.ts --dry-run
