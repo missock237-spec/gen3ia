@@ -134,14 +134,35 @@ export function predireBruit(params: DitParams, xT: readonly number[], pas: numb
   return Array.from(predireBruitTenseur(params, x, pas, cond).data);
 }
 
-/** Échantillonnage complet : bruit pur → latent débruité sous condition. */
+/**
+ * Échantillonnage DDIM DÉTERMINISTE (amélioration maintenance) : aucun
+ * bruit réinjecté pendant la chaîne — le conditionnement texte s'exprime
+ * pleinement et la génération est reproductible (même condition → même
+ * latent). L'option bruit reste disponible via genererLatentStochastique.
+ */
 export function genererLatent(params: DitParams, conditionTexte: readonly number[], pasMax: number, graine = 99): number[] {
   const alea = prng(graine);
   let x = Array.from({ length: params.dimLatent }, () => alea() * 2 - 1);
   for (let t = pasMax; t >= 1; t--) {
     const eps = predireBruit(params, x, t, conditionTexte);
-    const bruit = alea() * 2 - 1;
-    x = denoiserUnPas(x, eps, t, pasMax, bruit);
+    const abT = alphaBarCosinus(t, pasMax);
+    const abT1 = alphaBarCosinus(t - 1, pasMax);
+    // x̂₀ puis saut déterministe : x_{t−1} = √α̅_{t−1}·x̂₀
+    x = x.map((v, i) => {
+      const x0Est = (v - Math.sqrt(1 - abT) * eps[i]) / Math.sqrt(Math.max(1e-9, abT));
+      return Math.sqrt(abT1) * x0Est;
+    });
+  }
+  return x;
+}
+
+/** Variante stochastique (conservée pour la diversité créative). */
+export function genererLatentStochastique(params: DitParams, conditionTexte: readonly number[], pasMax: number, graine = 99): number[] {
+  const alea = prng(graine);
+  let x = Array.from({ length: params.dimLatent }, () => alea() * 2 - 1);
+  for (let t = pasMax; t >= 1; t--) {
+    const eps = predireBruit(params, x, t, conditionTexte);
+    x = denoiserUnPas(x, eps, t, pasMax, alea() * 2 - 1);
   }
   return x;
 }

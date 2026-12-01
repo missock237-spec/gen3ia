@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { clientIp, enforceRateLimit } from "@/lib/security/rate-limit";
 import { logger } from "@/lib/observability/logger";
-import { genererImageNative, type Gen3VisionModeles } from "@/lib/neural/multimodal/generators/image/gen3-vision";
+import { genererImageNative, entrainerDecorLatent, decorVersLatent, type Gen3VisionModeles } from "@/lib/neural/multimodal/generators/image/gen3-vision";
 import { creerDit, creerVae, type DitParams, type VaeParams } from "@/lib/neural/multimodal/generators/image/diffusion-dit";
 import { creerEspaceLatent, type EspaceLatentPartage } from "@/lib/neural/multimodal/latent/shared-latent-space";
 import { imageSynthetique, featurizerImage, VOCABULAIRE_SCENES } from "@/lib/neural/multimodal/perception/featurizers";
@@ -27,7 +27,7 @@ const schema = z.object({
 
 interface CacheModèles {
   espace: EspaceLatentPartage;
-  vision: { vae: VaeParams; dit: DitParams; dCondition: number; pasMax: number };
+  vision: Gen3VisionModeles;
 }
 
 let cache: CacheModèles | null = null;
@@ -51,7 +51,9 @@ function modèles(): Promise<CacheModèles> {
         };
       });
       entrainerDit(dit, echantillons, { epochs: 100, lr: 0.02 });
-      cache = { espace, vision: { vae, dit, dCondition: 32, pasMax: 16 } };
+      // Décodeur direct APPRIS (voie primaire de génération à l'échelle pilote).
+      const decor = entrainerDecorLatent(echantillons, { epochs: 400, lr: 0.04 });
+      cache = { espace, vision: { vae, dit, decorLatent: decor.decor, dCondition: 32, pasMax: 16 } };
       logger.info({ event: "gen3-vision-bootstrap", duréeMs: Date.now() - début });
       return cache;
     })();

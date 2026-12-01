@@ -260,6 +260,7 @@ export function entrainerTransformer(
   const opt = new Adam(collecterParametres(poids.embedding, poids.normFinale, poids.teteSortie, poids.bSortie, ...poids.couches.flatMap((c) => [c.wq, c.bq, c.wk, c.bk, c.wv, c.bv, c.wo, c.bo, c.w1, c.b1, c.w3, c.b3, c.w2, c.b2])), options.lr ?? 0.01);
   const historique: number[] = [];
   let perteInitiale = 0;
+  let precedente = Infinity;
   const fenetres = Math.max(1, corpusIds.length - fenetre);
   for (let epoch = 0; epoch < epochs; epoch++) {
     opt.zeroGrads();
@@ -270,6 +271,9 @@ export function entrainerTransformer(
     const perte = logits.entropieCroisee(ids.slice(1));
     if (epoch === 0) perteInitiale = perte.data[0];
     if (epoch % Math.max(1, Math.floor(epochs / 8)) === 0) historique.push(perte.data[0]);
+    // LR ADAPTATIF (amélioration maintenance) : divergence → demi-tour de lr.
+    if (perte.data[0] > precedente * 1.02) opt.diviserLr(2);
+    precedente = perte.data[0];
     perte.reculer();
     opt.pas();
   }

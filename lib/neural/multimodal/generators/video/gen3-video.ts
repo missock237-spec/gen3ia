@@ -17,42 +17,12 @@ import "server-only";
 import { mkdir, writeFile } from "node:fs/promises";
 import { logger } from "@/lib/observability/logger";
 import type { GenerationRequest, GenerationResult } from "../../runtime/generation-contracts";
-import { creerModeleTemporel, predireFrameSuivante, resumerScene, type ModeleTemporel } from "./temporal";
+import { creerModeleTemporel, predireFrameSuivante, resumerScene, planifierDocumentaire, type ModeleTemporel, type PlanDocumentaire } from "./temporal";
+
+export { planifierDocumentaire, type PlanDocumentaire };
 import { ecrirePng } from "../image/png-writer";
 import { decoderVae, type VaeParams } from "../image/diffusion-dit";
 
-export interface PlanDocumentaire {
-  readonly titre: string;
-  readonly dureeSecondes: number;
-  readonly sequences: Array<{
-    readonly index: number;
-    readonly dureeSecondes: number;
-    readonly scenes: Array<{ index: number; dureeSecondes: number; prompt: string; condition: readonly number[] }>;
-  }>;
-}
-
-/** Décomposition hiérarchique (plan : 10 min → 20 séquences → scènes 4-8 s). */
-export function planifierDocumentaire(titre: string, dureeSecondes: number, conditions: readonly (readonly number[])[], prompts: readonly string[]): PlanDocumentaire {
-  const nombreSequences = Math.max(1, Math.round(dureeSecondes / 30));
-  const dureeSequence = dureeSecondes / nombreSequences;
-  const sequences = [];
-  let indexCondition = 0;
-  for (let s = 0; s < nombreSequences; s++) {
-    const scenes = [];
-    const nombreScenes = Math.max(1, Math.round(dureeSequence / 6)); // scènes ≈ 4-8 s
-    for (let c = 0; c < nombreScenes; c++) {
-      scenes.push({
-        index: c,
-        dureeSecondes: dureeSequence / nombreScenes,
-        prompt: prompts[indexCondition % prompts.length],
-        condition: conditions[indexCondition % conditions.length],
-      });
-      indexCondition += 1;
-    }
-    sequences.push({ index: s, dureeSecondes: dureeSequence, scenes });
-  }
-  return { titre, dureeSecondes, sequences };
-}
 
 /** Rendu d'une scène : keyframe décodée du conditionnement + propagation temporelle. */
 export async function rendreScene(

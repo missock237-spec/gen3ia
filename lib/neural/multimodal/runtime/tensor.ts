@@ -462,7 +462,7 @@ export class Adam {
 
   constructor(
     private readonly parametres: readonly Tensor[],
-    private readonly lr = 0.01,
+    private lr = 0.01,
     private readonly beta1 = 0.9,
     private readonly beta2 = 0.999,
     private readonly epsilon = 1e-8,
@@ -498,6 +498,11 @@ export class Adam {
   /** Remise à zéro des gradients avant chaque passe avant. */
   zeroGrads(): void {
     for (const p of this.parametres) p.grad?.fill(0);
+  }
+
+  /** LR ADAPTATIF : divise le taux d'apprentissage (anti-divergence). */
+  diviserLr(facteur: number): void {
+    this.lr /= facteur;
   }
 }
 

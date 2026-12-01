@@ -152,3 +152,39 @@ export function sequencesSynthetiques(dimLatent = 24, nombreSequences = 6, longu
 
 void zeros;
 void initHe;
+
+/* --------------------- PLANIFICATION HIÉRARCHIQUE (ex-gen3-video, pur) --------------------- */
+
+export interface PlanDocumentaire {
+  readonly titre: string;
+  readonly dureeSecondes: number;
+  readonly sequences: Array<{
+    readonly index: number;
+    readonly dureeSecondes: number;
+    readonly scenes: Array<{ index: number; dureeSecondes: number; prompt: string; condition: readonly number[] }>;
+  }>;
+}
+
+/** Décomposition hiérarchique (plan : 10 min → 20 séquences → scènes 4-8 s). */
+export function planifierDocumentaire(titre: string, dureeSecondes: number, conditions: readonly (readonly number[])[], prompts: readonly string[]): PlanDocumentaire {
+  const nombreSequences = Math.max(1, Math.round(dureeSecondes / 30));
+  const dureeSequence = dureeSecondes / nombreSequences;
+  const sequences = [];
+  let indexCondition = 0;
+  for (let s = 0; s < nombreSequences; s++) {
+    const scenes = [];
+    const nombreScenes = Math.max(1, Math.round(dureeSequence / 6)); // scènes ≈ 4-8 s
+    for (let c = 0; c < nombreScenes; c++) {
+      scenes.push({
+        index: c,
+        dureeSecondes: dureeSequence / nombreScenes,
+        prompt: prompts[indexCondition % prompts.length],
+        condition: conditions[indexCondition % conditions.length],
+      });
+      indexCondition += 1;
+    }
+    sequences.push({ index: s, dureeSecondes: dureeSequence, scenes });
+  }
+  return { titre, dureeSecondes, sequences };
+}
+
