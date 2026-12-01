@@ -36,11 +36,14 @@ export function entrainerBpe(corpus: readonly string[], nombreFusions: number): 
     return ids;
   });
 
+  const speciaux = new Set([vocabulaire.indexOf(JETON_BOS), vocabulaire.indexOf(JETON_EOS), vocabulaire.indexOf(JETON_PAD)]);
   for (let n = 0; n < nombreFusions; n++) {
-    // Compter les paires adjacentes.
+    // Compter les paires adjacentes (JAMAIS avec un jeton spécial : les
+    // fusions <bos>l, l<bos>… rendraient le décodage ambigu).
     const compteur = new Map<string, number>();
     for (const seq of sequences) {
       for (let i = 0; i < seq.length - 1; i++) {
+        if (speciaux.has(seq[i]) || speciaux.has(seq[i + 1])) continue;
         const cle = `${seq[i]},${seq[i + 1]}`;
         compteur.set(cle, (compteur.get(cle) ?? 0) + 1);
       }

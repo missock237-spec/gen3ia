@@ -92,12 +92,15 @@ export function crossAttention(params: CrossAttentionParams, requetes: Tensor, c
         let dot = 0;
         for (let k2 = 0; k2 < Tk; k2++) dot += dP[k2] * s[i * Tk + k2];
         for (let j = 0; j < Tk; j++) {
+          // dv ne dépend PAS de dS — accumulé systématiquement.
+          for (let d = 0; d < t; d++) {
+            dv[j * D + h * t + d] += s[i * Tk + j] * out.grad![i * D + h * t + d];
+          }
           const dS = s[i * Tk + j] * (dP[j] - dot);
           if (dS === 0) continue;
           for (let d = 0; d < t; d++) {
             dq[i * D + h * t + d] += (dS / Math.sqrt(t)) * k.data[j * D + h * t + d];
             dk[j * D + h * t + d] += (dS / Math.sqrt(t)) * q.data[i * D + h * t + d];
-            dv[j * D + h * t + d] += s[i * Tk + j] * out.grad![i * D + h * t + d];
           }
         }
       }

@@ -237,16 +237,18 @@ export class Tensor {
     return sortie;
   }
 
-  /** Produit de Hadamard — porte SwiGLU (x ⊙ s), masques. */
+  /** Produit de Hadamard — porte SwiGLU (x ⊙ s), masques. Broadcast si b est 1×c (échelle de ligne). */
   hadamard(b: Tensor): Tensor {
     const [r, c] = this.shape;
+    const broadcast = b.data.length === c && b.rows === 1;
     const data = new Float64Array(r * c);
-    for (let i = 0; i < data.length; i++) data[i] = this.data[i] * b.data[i];
+    for (let i = 0; i < data.length; i++) data[i] = this.data[i] * b.data[broadcast ? i % c : i];
     let sortie: Tensor;
     sortie = new Tensor(data, [r, c], [this, b], (out) => {
       for (let i = 0; i < data.length; i++) {
-        this.grad![i] += out.grad![i] * b.data[i];
-        b.grad![i] += out.grad![i] * this.data[i];
+        const jb = broadcast ? i % c : i;
+        this.grad![i] += out.grad![i] * b.data[jb];
+        b.grad![jb] += out.grad![i] * this.data[i];
       }
     });
     return sortie;

@@ -274,8 +274,9 @@ export function entrainerTransformer(
     opt.pas();
   }
   void fenetres;
-  const fin = transformerAvant(poids, corpusIds.slice(0, Math.min(fenetre, corpusIds.length - 1)));
-  const perteFinale = fin.entropieCroisee(corpusIds.slice(1, Math.min(fenetre, corpusIds.length))).data[0];
+  const longueur = Math.min(fenetre, corpusIds.length);
+  const fin = transformerAvant(poids, corpusIds.slice(0, longueur - 1));
+  const perteFinale = fin.entropieCroisee(corpusIds.slice(1, longueur)).data[0];
   return { perteInitiale, perteFinale, historique };
 }
 
