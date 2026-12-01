@@ -100,6 +100,21 @@ export async function register(): Promise<void> {
         erreur instanceof Error ? erreur.message : String(erreur),
       );
     }
+
+    // G-AKAE (acquisition autonome de connaissances) : le cœur autonome est
+    // enregistré ICI au boot — opt-in explicite (GAKAE=1) pour respecter la
+    // contrainte mémoire 2 Go : sans la variable, AUCUN module n'est chargé.
+    // Import dynamique + non fatal, même contrat que l'auto-apprentissage.
+    try {
+      const { demarrerGakae } = await import("./lib/autonomous");
+      const etatGakae = await demarrerGakae();
+      console.log("[INSTRUMENTATION] G-AKAE :", etatGakae.motif);
+    } catch (erreur) {
+      console.warn(
+        "[INSTRUMENTATION] G-AKAE non armé (non fatal) :",
+        erreur instanceof Error ? erreur.message : String(erreur),
+      );
+    }
   }
 
   if (process.env.NEXT_RUNTIME === "edge") {
