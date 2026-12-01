@@ -83,11 +83,11 @@ function Harnais(): ReactElement {
           <h2 className="sub">Enrôlement — règle mentale en 3 briques</h2>
           <div className="grid3">
             <label className="field"><span>Brique 1 — critère principal</span>
-              <select readOnly><option>Vitesse de déplacement — le moins (le plus lent)</option></select></label>
+              <select disabled><option>Vitesse de déplacement — le moins (le plus lent)</option></select></label>
             <label className="field"><span>Brique 2 — critère secondaire</span>
-              <select readOnly><option>Forme géométrique — le plus (angularité)</option></select></label>
+              <select disabled><option>Forme géométrique — le plus (angularité)</option></select></label>
             <label className="field"><span>Brique 3 — modificateur gestuel</span>
-              <select readOnly><option>Appui long (700 ms) sur le premier</option></select></label>
+              <select disabled><option>Appui long (700 ms) sur le premier</option></select></label>
           </div>
           <p className="hint">Vecteur canonique chiffré côté serveur : ATTR_SPEED_MIN -&gt; ATTR_SHAPE_ANGULAR_MAX + HOLD_FIRST_700MS</p>
           <p className="hint warn">Convention du clic leurre : en tête de séquence si la règle est directe, en fin si elle est inversée — la parité d'état pilote les deux (invisible pour un observateur).</p>
