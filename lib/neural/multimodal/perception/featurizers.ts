@@ -84,9 +84,11 @@ export const VOCABULAIRE_SCENES = [
 ] as const;
 
 export type SceneSynthetique = (typeof VOCABULAIRE_SCENES)[number];
+/** Scène dérivée (dérive temporelle) : mêmes champs, valeurs libres. */
+export interface SceneDerivee { id: string; mots: readonly string[]; teinte: number; forme: number; freq: number; mouvement: number; }
 
 /** Image synthétique du concept (grille 16×16 RGB déterministe). */
-export function imageSynthetique(scene: SceneSynthetique, graine = 7): { pixels: number[]; largeur: number; hauteur: number } {
+export function imageSynthetique(scene: SceneSynthetique | SceneDerivee, graine = 7): { pixels: number[]; largeur: number; hauteur: number } {
   const taille = 16;
   const alea = prng(graine + scene.teinte);
   const pixels: number[] = [];
@@ -104,7 +106,7 @@ export function imageSynthetique(scene: SceneSynthetique, graine = 7): { pixels:
 }
 
 /** Audio synthétique du concept (spectre mélo 128 bandes déterministe). */
-export function audioSynthetique(scene: SceneSynthetique, graine = 11): number[] {
+export function audioSynthetique(scene: SceneSynthetique | SceneDerivee, graine = 11): number[] {
   const alea = prng(graine + Math.round(scene.freq));
   const bandes: number[] = [];
   for (let i = 0; i < 128; i++) {
@@ -120,7 +122,7 @@ export function audioSynthetique(scene: SceneSynthetique, graine = 11): number[]
 export function videoSynthetique(scene: SceneSynthetique): number[][] {
   const frames: number[][] = [];
   for (let t = 0; t < 6; t++) {
-    const derivee: SceneSynthetique = { ...scene, teinte: (scene.teinte + t * 6) % 360 };
+    const derivee: SceneDerivee = { ...scene, teinte: (scene.teinte + t * 6) % 360 };
     frames.push(imageSynthetique(derivee, 7 + t).pixels.map((v) => v * 255));
   }
   return frames;

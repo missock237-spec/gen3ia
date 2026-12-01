@@ -23,7 +23,7 @@ interface Clic { objetId: number; x: number; y: number; tMs: number; dureeAppuiM
 async function post(chemin: string, corps: unknown, cookie?: string): Promise<{ status: number; json: any; setCookie?: string }> {
   const rep = await fetch(`${BASE}${chemin}`, {
     method: "POST",
-    headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) },
+    headers: Object.assign({ "content-type": "application/json" }, cookie ? { cookie } : {}) as HeadersInit,
     body: JSON.stringify(corps),
   });
   const json = await rep.json().catch(() => ({}));
@@ -120,7 +120,7 @@ async function main(): Promise<void> {
 
   // 7) Sonde de session avec le cookie posé → AUTHENTIFIÉ.
   const cookie = validation.setCookie?.split(";")[0];
-  const sonde = await fetch(`${BASE}/api/auth/session`, { headers: { cookie } });
+  const sonde = await fetch(`${BASE}/api/auth/session`, { headers: Object.assign({}, cookie ? { cookie } : {}) as HeadersInit });
   const sondeJson = (await sonde.json()) as { authenticated: boolean; user?: { uid: string; name: string | null } };
   console.log(`[7] SONDE /api/auth/session (cookie cognitif): HTTP ${sonde.status} authenticated=${sondeJson.authenticated} user=${JSON.stringify(sondeJson.user)}`);
   preuves.session = sondeJson;

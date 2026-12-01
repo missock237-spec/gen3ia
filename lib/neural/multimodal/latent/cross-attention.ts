@@ -73,7 +73,7 @@ export function crossAttention(params: CrossAttentionParams, requetes: Tensor, c
   }
 
   let sortie: Tensor;
-  sortie = new Tensor(data, [Tq, D], [requetes, cles, valeurs, params.wq, params.wk, params.wv], (out) => {
+  sortie = Tensor.operation(data, [Tq, D], [requetes, cles, valeurs, params.wq, params.wk, params.wv], (out) => {
     // Gradients par tête.
     const dq = new Float64Array(Tq * D);
     const dk = new Float64Array(Tk * D);

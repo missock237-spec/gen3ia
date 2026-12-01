@@ -18,12 +18,12 @@ export class Tensor {
   readonly data: Float64Array;
   readonly shape: readonly [number, number];
   grad: Float64Array | null;
-  private readonly parents: readonly Tensor[];
+  readonly parents: readonly Tensor[];
   private readonly arriere: ((sortie: Tensor) => void) | null;
   readonly id: number;
   exigeGrad: boolean;
 
-  private constructor(data: Float64Array, shape: [number, number], parents: readonly Tensor[], arriere: ((sortie: Tensor) => void) | null, exigeGrad: boolean) {
+  private constructor(data: Float64Array, shape: [number, number], parents: readonly Tensor[], arriere: ((sortie: Tensor) => void) | null, exigeGrad = false) {
     this.data = data;
     this.shape = shape;
     this.parents = parents;
@@ -36,6 +36,11 @@ export class Tensor {
   /** Feuille (paramètre, entrée) : aucune dépendance. */
   static feuille(data: Float64Array, shape: [number, number], exigeGrad = false): Tensor {
     return new Tensor(data, shape, [], null, exigeGrad);
+  }
+
+  /** Fabrique d'opérations personnalisées (backward → accumule dans les parents). */
+  static operation(data: Float64Array, shape: [number, number], parents: readonly Tensor[], arriere: (sortie: Tensor) => void): Tensor {
+    return new Tensor(data, shape, parents, arriere, false);
   }
 
   get rows(): number { return this.shape[0]; }

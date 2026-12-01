@@ -25,7 +25,7 @@ const schema = z.object({
 });
 
 /** La 4e scène d'entraînement enseigne le signal LPN (1 sur 4 ici, 1 sur 3 en production). */
-export const INDEX_SCENE_LPN = 3;
+const INDEX_SCENE_LPN = 3;
 
 export async function POST(request: Request): Promise<NextResponse> {
   const limite = await enforceRateLimit(`conn-cog-scene:${clientIp(request)}`, { limit: 30, windowMs: 600_000 });
