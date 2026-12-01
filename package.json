@@ -55,7 +55,7 @@
     "hyparquet": "^1.31.5",
     "hyparquet-compressors": "^1.1.2",
     "kokoro-js": "^1.2.1",
-    "next": "15.5.28",
+    "next": "15.5.29",
     "onnxruntime-web": "^1.30.0",
     "pdf-lib": "^1.17.1",
     "pino": "^9.0.0",
@@ -100,7 +100,9 @@
     "undici": "7.30.1",
     "dompurify": "^3.4.16",
     "@grpc/grpc-js": "^1.14.5",
-    "sharp": "^0.35.5"
+    "sharp": "^0.35.5",
+    "minimatch": "^11.0.10",
+    "glob": "^14.0.6"
   },
   "allowScripts": {
     "@sentry/cli@2.58.6": true
