@@ -21,7 +21,7 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import type { CleAttribut } from "./attributs";
 import { genererScene, type EtatScene, type SceneCognitive } from "./moteur-scene";
-import { chiffrerRegle, dechiffrerRegle, genererCodeSecours, hacherCodeSecours, type RegleChiffree } from "./regle";
+import { chiffrerRegle, dechiffrerRegle, genererCodeSecours, type RegleChiffree } from "./regle";
 import { selectionAvecRotation, variantePourC, type RegleCognitive } from "./selection";
 
 /* --------------------------- Types de compte --------------------------- */
