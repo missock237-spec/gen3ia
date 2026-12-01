@@ -215,7 +215,10 @@
       }
     ]
   },
-  "disqueGithub": null,
+  "disqueGithub": {
+    "statut": "ECHEC",
+    "detail": "Error: Command failed: node scripts/disque-github/synchroniser.mjs\nfatal: The current branch feat/connexion-cognitive has no upstream branch.\nTo push the current branch and set the remote as upstream, use\n\n    git push --set-upstream origin feat/connexion-cognitive\n\nTo have this happen automatically"
+  },
   "refus": [
     {
       "phase": "stage1-alignment-8gpu",
