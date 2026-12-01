@@ -1,5 +1,5 @@
 {
-  "genere": "2026-12-01T20:46:57.230Z",
+  "genere": "2026-12-01T20:47:28.537Z",
   "artefacts": {
     "maintenance/preuve-boucle.json": {
       "sha256": "f0e2736e4d9674eff339f58857478f779fcfb24fdd8ed82459c60698dbf9b65c",
@@ -11,10 +11,15 @@
       "octets": 22564,
       "horodatage": "2026-12-01T20:46:48.854Z"
     },
+    "infra/manifeste-consolidation.json": {
+      "sha256": "052c38adca88b160c370272f1454d3bb6fda212901e4c7ca414e3b2311f5cf44",
+      "octets": 1144,
+      "horodatage": "2026-12-01T20:47:20.268Z"
+    },
     "infra/ressources.json": {
-      "sha256": "069f2b6485243e02c91c94ee794b6bae50a670d476ddf6dc09a65dd644970c26",
+      "sha256": "3adaa028cff946654f7dd6738b6f14f23530a40e8084761ffa28029d93bfea25",
       "octets": 3274,
-      "horodatage": "2026-12-01T20:46:39.133Z"
+      "horodatage": "2026-12-01T20:47:20.228Z"
     },
     "infra/session-orchestrateur.json": {
       "sha256": "3fd5ad5f48ec64bf4808e684b5e913fe6145f67c9f7c1edf9ab7a6049348bb94",
