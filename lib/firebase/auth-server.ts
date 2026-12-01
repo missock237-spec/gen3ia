@@ -1,217 +1,108 @@
-import { createPublicKey, createVerify, type KeyObject } from "node:crypto";
-
-import type { DecodedIdToken } from "firebase-admin/auth";
+import { createHmac, timingSafeEqual } from "node:crypto";
 
 import { readSessionCookie } from "@/lib/server/session-cookie";
 
 /**
- * Vérification serveur des Firebase ID tokens.
+ * CONNEXION COGNITIVE — Vérification serveur des requêtes (remplace
+ * DÉFINITIVEMENT l'authentification Firebase).
  *
- * Production: validation JWT RS256 contre les certificats publics Google.
- * Emulator: Firebase Admin verifyIdToken() est utilisé uniquement lorsque
- * FIREBASE_AUTH_EMULATOR_HOST est présent, afin que l'E2E local reproduise
- * réellement le flux Auth -> API -> Firestore sans contourner l'authentification.
+ * L'ancien système (inscription/connexion e-mail+mot de passe, OAuth
+ * Google/GitHub, ID tokens RS256 Google) a été SUPPRIMÉ du projet.
+ * La seule manière d'obtenir une session est désormais le DÉFI
+ * COGNITIF (lib/connexion-cognitive) :
+ *  1. Bearer : jeton d'accès `cog.` émis après un défi réussi
+ *     (HMAC serveur, 1 h) ;
+ *  2. Cookie `gen3ia_session` : même émetteur (provider « cognitif »).
+ *
+ * Les deux fonctions gardent leur signature d'origine : les 30 surfaces
+ * API qui les consomment restent protégées à l'identique.
  */
 
-const GOOGLE_CERTS_URL =
-  "https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com";
-
-interface TokenHeader {
-  alg: string;
-  typ?: string;
-  kid?: string;
-}
-
-interface TokenPayload {
-  iss?: string;
-  aud?: string | string[];
-  sub?: string;
-  exp?: number;
-  iat?: number;
-  auth_time?: number;
+/** Compatibilité d'objet avec l'ancien DecodedIdToken (consommateurs inchangés). */
+export interface DecodedIdTokenCompat {
+  uid: string;
+  sub: string;
   email?: string;
   email_verified?: boolean;
   name?: string;
   picture?: string;
-  phone_number?: string;
-  firebase?: {
-    identities?: Record<string, unknown>;
-    sign_in_provider?: string;
-    tenant?: string;
-  };
+  firebase: { identities: Record<string, unknown>; sign_in_provider: string };
   [key: string]: unknown;
 }
 
-let certCache: {
-  keys: Record<string, KeyObject>;
-  fetchedAt: number;
-  maxAgeMs: number;
-} | undefined;
+/* --------------------------- Jetons cognitifs --------------------------- */
 
-async function fetchGooglePublicKeys(
-  force = false,
-): Promise<Record<string, KeyObject>> {
-  if (
-    !force &&
-    certCache &&
-    Date.now() < certCache.fetchedAt + certCache.maxAgeMs
-  ) {
-    return certCache.keys;
+const PREFIXE_JETON = "cog.";
+const DUREE_JETON_S = 3600; // 1 h — le défi cognitif se rejoue bien plus souvent qu'un mot de passe.
+
+function cleJeton(): Buffer {
+  // Même dérivation que le cookie de session (une seule source de vérité).
+  const explicite = process.env.SESSION_SECRET?.trim();
+  if (explicite) {
+    return createHmac("sha256", `gen3ia-session-secret|${explicite}`).update("jeton-cognitif").digest();
   }
+  const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, "\n") ?? "";
+  const clientEmail = process.env.FIREBASE_CLIENT_EMAIL ?? "";
+  const projectId = process.env.FIREBASE_PROJECT_ID?.trim() || process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim() || "demo-gen3ia";
+  return createHmac("sha256", `${projectId}|${clientEmail}|${privateKey}`).update("jeton-cognitif").digest();
+}
 
-  const response = await fetch(GOOGLE_CERTS_URL, { cache: "no-store" });
-  if (!response.ok) {
-    throw new Error(
-      `Impossible de récupérer les certificats publics Google (HTTP ${response.status}).`,
-    );
-  }
+/** Émet un jeton d'accès cognitif (après défi réussi uniquement). */
+export function emettreJetonCognitif(uid: string, etiquete: string): { jeton: string; exp: number } {
+  const exp = Math.floor(Date.now() / 1000) + DUREE_JETON_S;
+  const corps = Buffer.from(
+    JSON.stringify({ uid, sub: uid, email: null, name: etiquete, provider: "cognitif", exp }),
+  ).toString("base64url");
+  const signature = createHmac("sha256", cleJeton()).update(corps).digest("base64url");
+  return { jeton: `${PREFIXE_JETON}${corps}.${signature}`, exp };
+}
 
-  const cacheControl = response.headers.get("cache-control") ?? "";
-  const maxAgeSeconds = Number(/max-age=(\d+)/.exec(cacheControl)?.[1] ?? 3600);
-  const certificates = (await response.json()) as Record<string, string>;
-  const keys: Record<string, KeyObject> = {};
-
-  for (const [kid, pem] of Object.entries(certificates)) {
-    keys[kid] = createPublicKey(pem);
-  }
-
-  certCache = {
-    keys,
-    fetchedAt: Date.now(),
-    maxAgeMs: Math.max(60, maxAgeSeconds) * 1000,
+function verifierJetonInterne(token: string): DecodedIdTokenCompat {
+  if (!token.startsWith(PREFIXE_JETON)) throw new Error("Format de jeton inconnu (jetons Firebase supprimés du projet).");
+  const [corps, signature] = token.slice(PREFIXE_JETON.length).split(".");
+  if (!corps || !signature) throw new Error("Jeton malformé.");
+  const attendu = createHmac("sha256", cleJeton()).update(corps).digest("base64url");
+  const fourni = Buffer.from(signature, "base64url");
+  const valide = Buffer.from(attendu, "base64url");
+  if (fourni.length !== valide.length || !timingSafeEqual(fourni, valide)) throw new Error("Signature de jeton invalide.");
+  const payload = JSON.parse(Buffer.from(corps, "base64url").toString("utf8")) as { uid: string; sub: string; email: string | null; name: string | null; provider: string; exp: number };
+  if (payload.exp <= Math.floor(Date.now() / 1000)) throw new Error("Jeton expiré.");
+  return {
+    uid: payload.uid,
+    sub: payload.sub,
+    email: payload.email ?? undefined,
+    name: payload.name ?? undefined,
+    firebase: { identities: {}, sign_in_provider: payload.provider },
   };
-  return keys;
-}
-
-function decodeSegment(segment: string): unknown {
-  return JSON.parse(Buffer.from(segment, "base64url").toString("utf8"));
-}
-
-function expectedProjectId(): string {
-  return (
-    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim() ||
-    process.env.FIREBASE_PROJECT_ID?.trim() ||
-    ""
-  );
-}
-
-async function verifyWithEmulator(token: string): Promise<DecodedIdToken> {
-  const { getApps } = await import("firebase-admin/app");
-  const { getAuth } = await import("firebase-admin/auth");
-  const { getAdminApp } = await import("./admin");
-
-  if (getApps().length === 0) getAdminApp();
-  return getAuth().verifyIdToken(token, true);
-}
-
-export async function verifyFirebaseToken(
-  authorizationHeader: string | null,
-): Promise<DecodedIdToken> {
-  if (!authorizationHeader) throw new Error("Missing authorization header.");
-  if (!authorizationHeader.startsWith("Bearer ")) {
-    throw new Error("Invalid authorization scheme.");
-  }
-
-  const token = authorizationHeader.slice(7).trim();
-  if (!token) throw new Error("Missing Firebase ID token.");
-
-  try {
-    if (process.env.FIREBASE_AUTH_EMULATOR_HOST?.trim()) {
-      return await verifyWithEmulator(token);
-    }
-
-    const projectId = expectedProjectId();
-    if (!projectId) {
-      throw new Error(
-        "Firebase project id is not configured (NEXT_PUBLIC_FIREBASE_PROJECT_ID).",
-      );
-    }
-
-    const segments = token.split(".");
-    if (segments.length !== 3) throw new Error("Malformed JWT.");
-
-    const header = decodeSegment(segments[0]!) as TokenHeader;
-    const payload = decodeSegment(segments[1]!) as TokenPayload;
-    const signature = Buffer.from(segments[2]!, "base64url");
-
-    if (header.alg !== "RS256") {
-      throw new Error(`Unexpected JWT alg: ${String(header.alg)}.`);
-    }
-    const kid = header.kid;
-    if (!kid) throw new Error("Missing JWT kid.");
-
-    const now = Math.floor(Date.now() / 1000);
-    if (typeof payload.exp !== "number" || payload.exp <= now) {
-      throw new Error("Token expired.");
-    }
-    if (typeof payload.iat !== "number" || payload.iat > now + 300) {
-      throw new Error("Token issued in the future.");
-    }
-    if (typeof payload.auth_time === "number" && payload.auth_time > now + 300) {
-      throw new Error("Token auth_time in the future.");
-    }
-    if (typeof payload.sub !== "string" || payload.sub.length === 0) {
-      throw new Error("Token subject is empty.");
-    }
-    if (payload.iss !== `https://securetoken.google.com/${projectId}`) {
-      throw new Error(`Token issuer mismatch: ${String(payload.iss)}.`);
-    }
-    if (payload.aud !== projectId) {
-      throw new Error(`Token audience mismatch: ${String(payload.aud)}.`);
-    }
-
-    let keys = await fetchGooglePublicKeys();
-    let publicKey = keys[kid];
-    if (!publicKey) {
-      keys = await fetchGooglePublicKeys(true);
-      publicKey = keys[kid];
-    }
-    if (!publicKey) throw new Error(`Unknown JWT kid: ${kid}.`);
-
-    const signatureValid = createVerify("RSA-SHA256")
-      .update(`${segments[0]}.${segments[1]}`)
-      .verify(publicKey, signature);
-    if (!signatureValid) throw new Error("Invalid JWT signature.");
-
-    return {
-      ...payload,
-      uid: payload.sub,
-      firebase: {
-        identities: payload.firebase?.identities ?? {},
-        sign_in_provider: payload.firebase?.sign_in_provider ?? "unknown",
-        ...(payload.firebase?.tenant ? { tenant: payload.firebase.tenant } : {}),
-      },
-    } as unknown as DecodedIdToken;
-  } catch (error) {
-    console.warn(
-      "[auth-server] ID token verification failed:",
-      error instanceof Error ? error.message : error,
-    );
-    throw new Error("Invalid or revoked Firebase ID token.");
-  }
 }
 
 /**
- * Authentification de requete par Bearer Firebase OU cookie de session signe.
- *
- * 1. Bearer : ID token Firebase (signature RS256 Google).
- * 2. Cookie `gen3ia_session` (HMAC serveur) : sauvegarde quand l'etat du SDK
- *    Firebase client a ete perdu (webviews mobiles, stockage bloque) — sans
- *    cela, l'utilisateur authentifie se verrait refuser toutes les
- *    fonctionnalites de la plateforme.
- *
- * L'objet retourne imite DecodedIdToken ; le cookie ne transporte pas de
- * custom claims (admin etc.), qui restent reserves au chemin Bearer.
+ * Vérifie un jeton Bearer — DÉSORMAIS COGNITIF UNIQUEMENT.
+ * (Signature inchangée : anciens appelants non modifiés.)
+ */
+export async function verifyFirebaseToken(authorizationHeader: string | null): Promise<DecodedIdTokenCompat> {
+  if (!authorizationHeader) throw new Error("Missing authorization header.");
+  if (!authorizationHeader.startsWith("Bearer ")) throw new Error("Invalid authorization scheme.");
+  const token = authorizationHeader.slice(7).trim();
+  if (!token) throw new Error("Missing authorization token.");
+  return verifierJetonInterne(token);
+}
+
+/* --------------------------- Porte d'entrée des routes --------------------------- */
+
+/**
+ * Authentification de requête par Bearer cognitif OU cookie de session
+ * signé. (Signature inchangée : 30 surfaces API protégées à l'identique.)
  */
 export async function verifyFirebaseAuth(
   request: Request | { headers: { get(name: string): string | null } },
-): Promise<DecodedIdToken> {
+): Promise<DecodedIdTokenCompat> {
   const authorization = request.headers.get("authorization");
   if (authorization && authorization.toLowerCase().startsWith("bearer ")) {
     try {
       return await verifyFirebaseToken(authorization);
     } catch {
-      // Token absent/invalide : on tente le cookie avant d'echouer.
+      // Jeton absent/invalide : on tente le cookie avant d'échouer.
     }
   }
 
@@ -224,7 +115,7 @@ export async function verifyFirebaseAuth(
       name: session.name ?? undefined,
       picture: session.picture ?? undefined,
       firebase: { identities: {}, sign_in_provider: session.provider },
-    } as unknown as DecodedIdToken;
+    } as DecodedIdTokenCompat;
   }
 
   throw new Error("Missing authorization header.");

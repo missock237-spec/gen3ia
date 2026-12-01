@@ -43,7 +43,6 @@ vi.mock("@/lib/storage/r2", () => ({
 }));
 
 vi.mock("@/lib/firebase/auth-server", () => ({
-  verifyFirebaseToken: vi.fn(),
 }));
 
 vi.mock("@/lib/security/rate-limit", () => ({
@@ -75,11 +74,10 @@ vi.mock("@/lib/observability/logger", () => ({
   logger: { warn: vi.fn(), info: vi.fn(), error: vi.fn(), child: vi.fn() },
 }));
 
-import { verifyFirebaseToken } from "@/lib/firebase/auth-server";
 import { readSessionCookie } from "@/lib/server/session-cookie";
 import { getIdentity } from "@/lib/identity/r2-identity-store";
 
-import { DELETE, GET, POST } from "./session/route";
+import { DELETE, GET } from "./session/route";
 
 const UID = "uid-session-1";
 
@@ -104,57 +102,7 @@ beforeEach(() => {
   r2State.uploads.length = 0;
   r2State.failUpload = false;
   r2State.failDownload = false;
-  vi.mocked(verifyFirebaseToken).mockResolvedValue(jetonValide() as never);
   vi.mocked(readSessionCookie).mockReturnValue(null);
-});
-
-describe("POST /api/auth/session — provisioning identité R2", () => {
-  it("jeton valide + R2 OK → identity créée, pas de degraded, user.theme présent", async () => {
-    const response = await POST(postRequest());
-    expect(response.status).toBe(200);
-    const body = (await response.json()) as Record<string, unknown>;
-    expect(body.authenticated).toBe(true);
-    expect(body.degraded).toBeUndefined();
-    expect(body.wallet).not.toBeNull();
-    expect((body.user as Record<string, unknown>).theme).toBe("dark");
-    // La base R2 contient bien l'identité provisionnée.
-    const identity = await getIdentity(UID);
-    expect(identity?.email).toBe("user@example.com");
-    // Jeton vérifié → emailVerified autorité serveur.
-    expect(identity?.emailVerified).toBe(true);
-    expect(identity?.providers).toEqual(["password"]);
-    // Cookie de session signé posé.
-    expect(response.headers.get("set-cookie")).toContain("gen3ia_session=");
-  });
-
-  it("R2 indisponible → degraded:true MAIS session établie + wallet OK", async () => {
-    r2State.failUpload = true;
-    r2State.failDownload = true;
-    const response = await POST(postRequest());
-    expect(response.status).toBe(200);
-    const body = (await response.json()) as Record<string, unknown>;
-    expect(body.authenticated).toBe(true);
-    expect(body.degraded).toBe(true);
-    expect(body.wallet).not.toBeNull();
-    expect(response.headers.get("set-cookie")).toContain("gen3ia_session=");
-    // Aucune identité n'a pu être écrite.
-    expect(r2State.uploads).toHaveLength(0);
-  });
-
-  it("idempotent : deux sessions → un seul document, une seule écriture", async () => {
-    await POST(postRequest());
-    await POST(postRequest());
-    expect(r2State.uploads).toHaveLength(1);
-    expect(r2State.store.size).toBe(1);
-  });
-
-  it("jeton invalide → 401 (seul chemin vers 401)", async () => {
-    vi.mocked(verifyFirebaseToken).mockRejectedValue(new Error("Invalid or revoked Firebase ID token."));
-    const response = await POST(postRequest());
-    expect(response.status).toBe(401);
-    const body = (await response.json()) as Record<string, unknown>;
-    expect(body.authenticated).toBe(false);
-  });
 });
 
 describe("GET /api/auth/session — version cookie", () => {

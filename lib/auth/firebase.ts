@@ -1,4 +1,4 @@
-import type { DecodedIdToken } from "firebase-admin/auth";
+import type { DecodedIdTokenCompat } from "@/lib/firebase/auth-server";
 
 import {
   verifyFirebaseAuth,
@@ -21,6 +21,6 @@ import {
  */
 export async function verifyFirebaseRequest(
   request: Request,
-): Promise<DecodedIdToken> {
+): Promise<DecodedIdTokenCompat> {
   return verifyFirebaseAuth(request);
 }

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { FeatureAuthGate } from "@/components/auth/feature-auth-gate";
+import { FeatureAuthGate } from "@/components/connexion/gate-cognitif";
 import { OrganizationsPanel } from "@/components/team/OrganizationsPanel";
 import { useTeam, type Team } from "@/lib/team/useTeam";
 

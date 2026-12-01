@@ -1,15 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyFirebaseToken } from "@/lib/firebase/auth-server";
-import { clientIp, enforceRateLimit } from "@/lib/security/rate-limit";
+
 import { ensureIdentity, publicIdentity } from "@/lib/identity/service";
 import { getWallet } from "@/lib/billing/wallet";
-import {
-  clearSessionCookieHeader,
-  readSessionCookie,
-  sessionCookieHeader,
-} from "@/lib/server/session-cookie";
+import { clearSessionCookieHeader, readSessionCookie } from "@/lib/server/session-cookie";
 import { logger } from "@/lib/observability/logger";
-import { mfaStatusFromToken } from "@/lib/security/mfa";
+
+/**
+ * SONDE DE SESSION — CONNEXION COGNITIVE.
+ *
+ * GET    : répond à partir du cookie de session signé `gen3ia_session`,
+ *          posé par POST /api/connexion/valider après un défi réussi
+ *          (provider « cognitif »). Chaque étape de provisioning est
+ *          isolée : une panne de la base d'identités ou du wallet NE DOIT
+ *          PAS invalider une session par ailleurs valide (bug historique :
+ *          "database was deleted" rendait la connexion impossible pour
+ *          TOUS les utilisateurs). En mode dégradé, la session est établie,
+ *          l'identité/wallet seront provisionnés à la prochaine opportunité.
+ * DELETE : efface le cookie (déconnexion).
+ *
+ * L'ancien POST (vérification d'un ID token Firebase) a été SUPPRIMÉ avec
+ * le reste du système d'authentification classique — la session ne se pose
+ * plus que par le défi cognitif (lib/connexion-cognitive).
+ */
 
 interface SessionWallet {
   currency: string;
@@ -21,10 +33,8 @@ interface SessionWallet {
 
 interface SessionResponseBody {
   authenticated: boolean;
-  /** true : jeton valide mais provisioning indisponible (mode dégradé). */
+  /** true : session valide mais provisioning indisponible (mode dégradé). */
   degraded?: boolean;
-  /** true : session établie après un second facteur MFA vérifié (Task 63). */
-  mfa?: boolean;
   user: {
     uid: string;
     email: string | null;
@@ -39,22 +49,17 @@ interface SessionResponseBody {
 
 /**
  * Provisionne identité (base R2) + wallet. Chaque étape est isolée : une panne
- * de la base d'identités ou du wallet NE DOIT PAS invalider une authentification
- * Firebase par ailleurs valide (bug historique : "database was deleted" rendait
- * la connexion impossible pour TOUS les utilisateurs). En mode dégradé la
- * session est établie, l'identité/wallet seront provisionnés à la prochaine
- * opportunité.
+ * de la base d'identités ou du wallet NE DOIT PAS invalider une session par
+ * ailleurs valide. En mode dégradé la session est établie, l'identité/wallet
+ * seront provisionnés à la prochaine opportunité.
  */
 async function provisionnerUtilisateur(token: {
   uid: string;
   email?: string;
-  /** Claim Firebase email_verified : autorité serveur pour l'email. */
-  email_verified?: boolean;
   name?: string;
   picture?: string;
-  firebase?: { sign_in_provider?: string };
+  provider?: string;
 }): Promise<{ wallet: SessionWallet | null; degraded: boolean; theme?: string }> {
-  const provider = token.firebase?.sign_in_provider || "unknown";
   let degraded = false;
   let wallet: SessionWallet | null = null;
   let theme: string | undefined;
@@ -63,12 +68,9 @@ async function provisionnerUtilisateur(token: {
     const identity = await ensureIdentity({
       uid: token.uid,
       email: token.email ?? null,
-      // Jeton portant un email vérifié → mutation serveur autorisée
-      // (l'email fait autorité, il écrase un email non vérifié antérieur).
-      emailVerified: token.email_verified === true,
       displayName: token.name ?? null,
       photoURL: token.picture ?? null,
-      provider,
+      provider: token.provider || "cognitif",
     });
     theme = publicIdentity(identity).theme;
   } catch (error) {
@@ -87,75 +89,12 @@ async function provisionnerUtilisateur(token: {
     };
   } catch (error) {
     degraded = true;
-    logger.warn({ err: error, uid: token.uid }, "auth.session.wallet_read_failed_degraded");
+    logger.warn({ err: error, uid: token.uid }, "auth.session.wallet_provision_failed_degraded");
   }
 
   return { wallet, degraded, theme };
 }
 
-export async function POST(request: NextRequest) {
-  try {
-    const ipLimit = await enforceRateLimit(`auth-session:${clientIp(request)}`, { limit: 30, windowMs: 5 * 60 * 1000 });
-    if (!ipLimit.allowed) {
-      return NextResponse.json({ authenticated: false, error: "Trop de tentatives de session. Reessayez plus tard." }, { status: 429, headers: { "retry-after": String(Math.max(1, Math.ceil(ipLimit.retryAfterMs / 1000))) } });
-    }
-  } catch {
-    // le limiteur ne doit jamais bloquer la connexion
-  }
-
-  try {
-    const token = await verifyFirebaseToken(request.headers.get("authorization"));
-    const provider = token.firebase?.sign_in_provider || "unknown";
-    // Preuve MFA (Task 63) : recopiée dans le cookie de session signé — les
-    // surfaces sensibles (assertStrongAuth) s'y fient pour les sessions cookie.
-    const mfaStatus = mfaStatusFromToken(token);
-
-    const { wallet, degraded, theme } = await provisionnerUtilisateur(token);
-
-    const body: SessionResponseBody = {
-      authenticated: true,
-      ...(degraded ? { degraded: true } : {}),
-      mfa: mfaStatus.secondFactorUsed,
-      user: {
-        uid: token.uid,
-        email: token.email ?? null,
-        name: token.name ?? null,
-        picture: token.picture ?? null,
-        ...(theme ? { theme } : {}),
-      },
-      wallet,
-    };
-
-    // Cookie de session signe : garde-fou si l'etat Firebase client disparait
-    // (navigateurs mobiles, webviews, stockage partitionne). Pose DES QUE le
-    // jeton est valide — même en mode dégradé.
-    return NextResponse.json(body, {
-      headers: {
-        "Set-Cookie": sessionCookieHeader({
-          uid: token.uid,
-          email: token.email ?? null,
-          name: token.name ?? null,
-          picture: token.picture ?? null,
-          provider,
-          ...(mfaStatus.secondFactorUsed ? { mfa: true } : {}),
-        }),
-      },
-    });
-  } catch (error) {
-    // Ici on ne passe que si le JETON Firebase lui-même est invalide :
-    // 401 est sémantiquement correct.
-    return NextResponse.json({ authenticated: false, error: error instanceof Error ? error.message : "Authentication failed." }, { status: 401 });
-  }
-}
-
-/**
- * Version cookie : repond a partir du cookie de session signe pose par POST.
- * Utilisee par les pages protegees lorsque l'etat Firebase client est
- * indisponible, afin que l'utilisateur authentifie accede quand meme au
- * tableau de bord. Une panne de la base d'identités/wallet renvoie
- * 200 + wallet:null (mode dégradé) au lieu d'un 401 qui déconnecterait
- * l'utilisateur.
- */
 export async function GET(request: NextRequest) {
   const session = readSessionCookie(request.headers.get("cookie"));
   if (!session) {
@@ -167,7 +106,7 @@ export async function GET(request: NextRequest) {
     email: session.email ?? undefined,
     name: session.name ?? undefined,
     picture: session.picture ?? undefined,
-    firebase: { sign_in_provider: session.provider },
+    provider: session.provider,
   });
 
   const body: SessionResponseBody = {

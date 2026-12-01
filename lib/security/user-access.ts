@@ -115,6 +115,9 @@ const PUBLIC_API_EXACT: Readonly<Record<string, RouteFamily>> = {
  *    le module ads reste interdit aux utilisateurs standard).
  */
 const PUBLIC_API_PREFIXES: ReadonlyArray<readonly [string, RouteFamily]> = [
+  // CONNEXION COGNITIVE : défi, validation, enrôlement, secours — le flux
+  // d'authentification lui-même doit rester accessible sans session.
+  ["/api/connexion", "auth-compte"],
   ["/api/auth", "auth-compte"],
   ["/api/public", "public"],
   ["/api/webhooks", "systeme"],
@@ -252,8 +255,11 @@ const RESTRICTED_API_PREFIXES: ReadonlyArray<readonly [string, RouteFamily]> = [
 
 const PUBLIC_PAGE_EXACT: Readonly<Record<string, RouteFamily>> = {
   "/": "public",
-  "/login": "public",
-  "/signup": "public",
+  // CONNEXION COGNITIVE : le défi cognitif EST la porte d'entrée (plus de
+  // login/signup classiques — l'ancien système a été supprimé).
+  "/connexion": "public",
+  "/connexion/secours": "public",
+  "/enrolement": "public",
   "/faq": "public",
   "/privacy": "public",
   "/en": "public",

@@ -3,7 +3,7 @@
 import { useCallback, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useSessionAvailable, authFetch } from '@/lib/firebase/auth-client';
-import { FeatureAuthGate } from '@/components/auth/feature-auth-gate';
+import { FeatureAuthGate } from '@/components/connexion/gate-cognitif';
 
 const MAX_OBJECTIVE_LENGTH = 20000;
 const ALLOWED_PATHS = new Set(['orchestrator', 'memory', 'prediction']);

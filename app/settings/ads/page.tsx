@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { FeatureAuthGate } from "@/components/auth/feature-auth-gate";
+import { FeatureAuthGate } from "@/components/connexion/gate-cognitif";
 import { SettingsAdsGallery } from "@/components/settings/settings-ads-gallery";
 import { UserAdsManager } from "@/components/settings/user-ads-manager";
 import { authFetch } from "@/lib/firebase/auth-client";

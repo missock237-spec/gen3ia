@@ -11,20 +11,27 @@ import { describe, expect, it } from "vitest";
 
 const read = (file: string) => readFileSync(path.join(process.cwd(), file), "utf8");
 
-describe("D1 — Formulaire auth : libellé pending fidèle au mode", () => {
-  const form = read("components/auth/EmailAuthForm.tsx");
+describe("D1 — Connexion cognitive : scène accessible + renvois honnêtes", () => {
+  const scene = read("components/connexion/scene-cognitive.tsx");
+  const gate = read("components/connexion/gate-cognitif.tsx");
+  const page = read("app/connexion/page.tsx");
 
-  it("une CONNEXION n'affiche jamais « Création du profil… » (libellé conditionnel au mode)", () => {
-    // Task 151 : trois modes (connexion / inscription / reset) — le libellé
-    // pending Suit le mode : « Connexion… » pour une connexion, jamais la
-    // création de profil.
-    expect(form).toContain('mode === "connexion" ? "Connexion…"');
-    expect(form).toContain('mode === "inscription" ? "Création du profil…"');
-    // Le libellé « Connexion… » précède toute mention de création :
-    const connexion = form.indexOf('mode === "connexion" ? "Connexion…"');
-    const creation = form.indexOf('mode === "inscription" ? "Création du profil…"');
-    expect(connexion).toBeGreaterThan(-1);
-    expect(creation).toBeGreaterThan(connexion);
+  it("la scène interactive est étiquetée pour les lecteurs d'écran (aria-label)", () => {
+    expect(scene).toContain('aria-label="Scène du défi cognitif"');
+    expect(scene).toContain("onPointerDown");
+    expect(scene).toContain("onPointerUp");
+  });
+
+  it("la porte d'accès renvoie vers le DÉFI COGNITIF — plus aucun lien login/signup", () => {
+    expect(gate).toContain('href="/connexion"');
+    expect(gate).toContain('href="/enrolement"');
+    expect(gate).not.toContain('"/login"');
+    expect(gate).not.toContain('"/signup"');
+  });
+
+  it("la page de connexion expose la convention du clic leurre (honnêteté utilisateur)", () => {
+    expect(page).toContain("clic leurre");
+    expect(page).toContain("pulse");
   });
 });
 

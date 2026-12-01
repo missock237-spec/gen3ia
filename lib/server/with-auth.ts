@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { DecodedIdToken } from "firebase-admin/auth";
+import type { DecodedIdTokenCompat } from "@/lib/firebase/auth-server";
 import type { NextRequest } from "next/server";
 
 import { verifyFirebaseRequest } from "@/lib/auth/firebase";
@@ -63,11 +63,11 @@ export function withAuth<Contexte = unknown>(
   handler: (
     request: Request,
     contexte: Contexte,
-    utilisateur: DecodedIdToken,
+    utilisateur: DecodedIdTokenCompat,
   ) => Promise<Response>,
 ): (request: Request, contexte: Contexte) => Promise<Response> {
   return async (request: Request, contexte: Contexte): Promise<Response> => {
-    let utilisateur: DecodedIdToken;
+    let utilisateur: DecodedIdTokenCompat;
     try {
       utilisateur = await verifyFirebaseRequest(request);
     } catch {

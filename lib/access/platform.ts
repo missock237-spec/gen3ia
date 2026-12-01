@@ -1,4 +1,4 @@
-import type { DecodedIdToken } from "firebase-admin/auth";
+import type { DecodedIdTokenCompat } from "@/lib/firebase/auth-server";
 
 import { adminDb } from "@/lib/firebase/admin";
 import { verifyFirebaseAuth } from "@/lib/firebase/auth-server";
@@ -13,13 +13,13 @@ export interface PlatformAccess {
   userId: string;
 }
 
-function claimIsTrue(token: DecodedIdToken, name: string): boolean {
+function claimIsTrue(token: DecodedIdTokenCompat, name: string): boolean {
   return (token as unknown as Record<string, unknown>)[name] === true;
 }
 
 export async function getPlatformRole(
   userId: string,
-  token?: DecodedIdToken,
+  token?: DecodedIdTokenCompat,
 ): Promise<PlatformRole> {
   if (token && (claimIsTrue(token, "admin") || claimIsTrue(token, "developer"))) {
     return claimIsTrue(token, "admin") ? "admin" : "developer";
@@ -65,7 +65,7 @@ export async function getPlatformAccess(
 
 export async function requireDeveloperAccess(
   request: Request | { headers: { get(name: string): string | null } },
-): Promise<DecodedIdToken> {
+): Promise<DecodedIdTokenCompat> {
   const token = await verifyFirebaseAuth(request);
   await assertDeveloperRole(token.uid);
   return token;
@@ -73,7 +73,7 @@ export async function requireDeveloperAccess(
 
 export async function requireAdminAccess(
   request: Request | { headers: { get(name: string): string | null } },
-): Promise<DecodedIdToken> {
+): Promise<DecodedIdTokenCompat> {
   const token = await verifyFirebaseAuth(request);
   await assertAdminRole(token.uid);
   return token;

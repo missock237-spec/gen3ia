@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { useAuth } from "@/lib/firebase/auth-client";
 
 interface FeatureAuthGateProps {
   children: ReactNode;
@@ -20,28 +19,25 @@ interface ServerSessionUser {
 const ServerSessionUserContext = createContext<ServerSessionUser | null>(null);
 
 /**
- * Utilisateur issu du cookie de session serveur : disponible meme lorsque
- * l'etat Firebase client n'a pas pu etre restaure (webviews mobiles,
- * stockage bloque). Rendu null si aucune session serveur n'existe.
+ * CONNEXION COGNITIVE — porte d'accès protégé (remplace FeatureAuthGate).
+ *
+ * Vérifie la session serveur via le cookie signé posé par POST
+ * /api/connexion/valider après un défi réussi. Sans session : renvoi vers
+ * /connexion (défi cognitif) ou /enrolement — PLUS AUCUNE page de login
+ * classique (e-mail, mot de passe, OAuth supprimés du projet).
  */
 export function useServerSessionUser(): ServerSessionUser | null {
   return useContext(ServerSessionUserContext);
 }
 
-/**
- * Verifie la session serveur via le cookie signe (GET /api/auth/session).
- * Retourne null tant que la reponse n'est pas connue.
- */
-function useServerSession(enabled: boolean): { user: ServerSessionUser | null; checking: boolean } {
+function useServerSession(): { user: ServerSessionUser | null; checking: boolean } {
   const [state, setState] = useState<{ user: ServerSessionUser | null; checking: boolean }>({
     user: null,
-    checking: enabled,
+    checking: true,
   });
 
   useEffect(() => {
-    if (!enabled) return;
     let cancelled = false;
-
     (async () => {
       try {
         const response = await fetch("/api/auth/session", { cache: "no-store" });
@@ -51,25 +47,23 @@ function useServerSession(enabled: boolean): { user: ServerSessionUser | null; c
           setState({ user: body.user, checking: false });
         }
       } catch {
-        /* pas de session serveur : la page protegee affichera le portail */
+        /* pas de session serveur : la page protégée affichera le défi */
       } finally {
         if (!cancelled) setState((previous) => ({ ...previous, checking: false }));
       }
     })();
-
     return () => {
       cancelled = true;
     };
-  }, [enabled]);
+  }, []);
 
   return state;
 }
 
 export function FeatureAuthGate({ children, feature, description }: FeatureAuthGateProps) {
-  const { user, loading } = useAuth();
-  const { user: serverUser, checking } = useServerSession(!loading && !user);
+  const { user: serverUser, checking } = useServerSession();
 
-  if (loading || checking) {
+  if (checking) {
     return (
       <div className="min-h-full bg-[var(--g3-bg)] p-8 text-[var(--g3-text)]">
         <div className="mx-auto flex min-h-[60vh] max-w-md items-center justify-center">
@@ -82,7 +76,7 @@ export function FeatureAuthGate({ children, feature, description }: FeatureAuthG
     );
   }
 
-  if (!user && !serverUser) {
+  if (!serverUser) {
     return (
       <div className="min-h-full bg-[var(--g3-bg)] p-5 text-[var(--g3-text)] md:p-8">
         <div className="mx-auto flex min-h-[70vh] max-w-lg items-center justify-center">
@@ -92,10 +86,10 @@ export function FeatureAuthGate({ children, feature, description }: FeatureAuthG
             <h1 className="mt-3 font-serif text-2xl font-semibold">{feature}</h1>
             <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-[var(--g3-muted)]">{description}</p>
             <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
-              <Link href="/login" className="g3-btn g3-btn-primary rounded-full">Se connecter</Link>
-              <Link href="/signup" className="g3-btn g3-btn-ghost rounded-full">Créer un compte</Link>
+              <Link href="/connexion" className="g3-btn g3-btn-primary rounded-full">Résoudre le défi cognitif</Link>
+              <Link href="/enrolement" className="g3-btn g3-btn-ghost rounded-full">Créer une règle mentale</Link>
             </div>
-            <p className="mt-5 text-xs text-[var(--g3-faint)]">Vos agents, extensions, sessions Live et données d’équipe restent associées à votre compte.</p>
+            <p className="mt-5 text-xs text-[var(--g3-faint)]">Votre identité est prouvée par votre règle mentale — aucun mot de passe n&apos;existe plus sur la plateforme.</p>
           </section>
         </div>
       </div>
@@ -103,7 +97,7 @@ export function FeatureAuthGate({ children, feature, description }: FeatureAuthG
   }
 
   return (
-    <ServerSessionUserContext.Provider value={user ? null : serverUser}>
+    <ServerSessionUserContext.Provider value={serverUser}>
       {children}
     </ServerSessionUserContext.Provider>
   );

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 
-import { FeatureAuthGate } from "@/components/auth/feature-auth-gate";
+import { FeatureAuthGate } from "@/components/connexion/gate-cognitif";
 import { ApiKeysSection } from "@/components/settings/api-keys-section";
 import { PwaInstallSection } from "@/components/settings/pwa-install-section";
 import { SettingsAdSpace } from "@/components/settings/settings-ad-space";

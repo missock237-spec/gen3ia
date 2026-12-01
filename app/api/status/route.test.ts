@@ -68,18 +68,19 @@ describe("GET /api/status", () => {
     expect(body.services.ticks.reason).toBe("not_configured");
   });
 
-  it("auth suit la panne R2 : la connexion e-mail (comptes scrypt R2) devient indisponible", async () => {
-    // Correctif Job 478451 : la sonde auth mesure la VRAIE voie de connexion
-    // (comptes R2 + cookie signé), plus le compte de service Firebase Admin.
+  it("auth reste OK même si R2 tombe : la connexion cognitive ne dépend plus de R2", async () => {
+    // CONNEXION COGNITIVE (remplacement de l'auth e-mail/mot de passe R2) :
+    // la voie unique est le défi cognitif, dont les comptes vivent dans le
+    // store LOCAL (var/connexion-cognitive, écritures atomiques) — une
+    // panne R2 n'empêche plus la connexion, elle ne dégrade que les
+    // services R2 eux-mêmes (stockage de fichiers).
     pingR2Mock.mockResolvedValue({ ok: false, reason: "timeout" });
     const response = await GET();
-    expect(response.status).toBe(503);
     const body = (await response.json()) as {
-      services: { auth: { ok: boolean; reason: string }; r2: { ok: boolean } };
+      services: { auth: { ok: boolean }; r2: { ok: boolean } };
     };
-    expect(body.services.auth.ok).toBe(false);
-    expect(body.services.auth.reason).toBe("timeout");
     expect(body.services.r2.ok).toBe(false);
+    expect(body.services.auth.ok).toBe(true); // défi cognitif local : insensible à R2
   });
 
   it("auth reste OK sans compte de service Firebase Admin (dépendance legacy hors flux utilisateur)", async () => {
