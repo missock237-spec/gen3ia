@@ -3,10 +3,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/security/authenticated-request";
 import { errorStatus } from "@/lib/security/http-errors";
 
-import { getGakae, executerCycleGakae } from "@/lib/autonomous";
+import { getGakae, executerCycleGakae, executerBoucleGakae } from "@/lib/autonomous";
 import { mesurerRessources, LIMITE_RAM_MO } from "@/lib/autonomous/resources/controleur-ressources";
 import { benchmarkerOndes } from "@/lib/autonomous/ondes/indexation-decouvertes";
 import { CHEMIN_RAPPORTS } from "@/lib/autonomous/core/orchestrator";
+import { calculerIndicateurs } from "@/lib/autonomous/observabilite/indicateurs";
+import { suiteBenchmarks } from "@/lib/autonomous/benchmarks/bench-perf";
+import { lireHistoriqueAB } from "@/lib/autonomous/discovery/evolution/experience-ab";
 import { readFile } from "node:fs/promises";
 
 /**
@@ -49,6 +52,15 @@ export async function GET(request: NextRequest) {
 
     const mesure = mesurerRessources();
     const exps = gakae.historiqueExperiences.lister();
+    const indicateurs = calculerIndicateurs({
+      memoire: gakae.memoire,
+      experiences: exps,
+      rapportsCycles: cycles as ReadonlyArray<Record<string, unknown>>,
+      fileRestante: gakae.file.taille,
+      tachesSuspendues: 0,
+    });
+    const benchmarks = suiteBenchmarks();
+    const historiqueAB = await lireHistoriqueAB();
 
     return NextResponse.json({
       coeur: gakae.orchestrateur.etatSupervision(),
@@ -61,6 +73,9 @@ export async function GET(request: NextRequest) {
         terminees: exps.filter((e) => e.statut === "terminee").length,
         verdicts: exps.map((e) => ({ id: e.id, protocole: e.protocole, graine: e.graine, conclusion: e.rapport?.conclusion ?? null, reproductible: e.rapport?.reproductible ?? false })),
       },
+      indicateurs,
+      benchmarks,
+      historiqueAB: historiqueAB.slice(-10),
       ressources: {
         ramMo: mesure.ramUtiliseeMo,
         limiteMo: LIMITE_RAM_MO,
@@ -101,8 +116,17 @@ export async function POST(request: NextRequest) {
         const rapport = await executerCycleGakae();
         return NextResponse.json({ ok: true, rapport, etat: gakae.orchestrateur.etatSupervision() });
       }
+      case "boucle": {
+        // CYCLE DE DÉCOUVERTE COMPLET : curiosité→…→consolidation→évaluation.
+        const trace = await executerBoucleGakae();
+        return NextResponse.json({ ok: true, trace, etat: gakae.orchestrateur.etatSupervision() });
+      }
+      case "arret-urgence": {
+        await gakae.boucle.arretUrgence();
+        return NextResponse.json({ ok: true, motif: "arrêt d'urgence armé sur la boucle de découverte", etat: gakae.orchestrateur.etatSupervision() });
+      }
       default:
-        return NextResponse.json({ erreur: "action inconnue (pause|reprise|arret|cycle|budget)" }, { status: 400 });
+        return NextResponse.json({ erreur: "action inconnue (pause|reprise|arret|cycle|boucle|arret-urgence|budget)" }, { status: 400 });
     }
   } catch (erreur) {
     return NextResponse.json({ erreur: errorStatus(erreur) }, { status: errorStatus(erreur) });

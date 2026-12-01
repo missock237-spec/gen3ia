@@ -52,14 +52,14 @@ export interface Connaissance {
   readonly provenance: string;
   /** Méthode de découverte (ex : "masked_prediction", "experience-A/B", "sympy-simplify"). */
   readonly methode: string;
-  readonly preuves: PreuveConnaissance[];
+  readonly preuves: readonly PreuveConnaissance[];
   /** Confiance calibrée [0,1] — fournie par le validateur, jamais inventée. */
   readonly confiance: number;
-  readonly relations: Array<{ readonly cible: string; readonly type: string }>;
+  readonly relations: ReadonlyArray<{ readonly cible: string; readonly type: string }>;
   readonly version: number;
   readonly creeLe: string;
   readonly valideLe: string | null;
-  readonly limites: string[];
+  readonly limites: readonly string[];
   /** Anciennes versions conservées (jamais écrasées). */
   readonly historiqueVersions: Array<{
     readonly version: number;
@@ -120,7 +120,7 @@ export interface Experience {
   readonly variableDep: string;
   readonly budgetMs: number;
   readonly statut: "concue" | "en_cours" | "terminee" | "echec" | "annulee";
-  readonly essais: EssaiExperience[];
+  readonly essais: readonly EssaiExperience[];
   readonly rapport: RapportExperience | null;
   readonly creeLe: string;
 }

@@ -102,7 +102,11 @@ export class MoteurHypotheses implements ModuleAgent {
     const sources = this.memoire.lister({}).filter(
       (c) => c.categorie === "OBSERVATION" || c.categorie === "EXPERIMENTAL" || c.categorie === "SYNTHETIC",
     );
-    const candidats = relationsCandidates(sources, max * 2);
+    // RÉCENTES D'ABORD : les observations fraîches sont les plus riches en
+    // hypothèses inédites — une exploration ancienne-d'abord épuise son
+    // quota de candidats sur des paires déjà formulées et ne découvre rien.
+    const sourcesRecentes = [...sources].reverse();
+    const candidats = relationsCandidates(sourcesRecentes, max * 4);
     // Éviter les doublons de formulation déjà connus.
     const existantes = new Set(
       this.memoire

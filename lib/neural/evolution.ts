@@ -70,7 +70,7 @@ export interface OptionsEvolution {
 }
 
 /** Sources consolidables : uniquement les rappels du cortex langagier. */
-const SOURCES_CONSOLIDABLES = new Set(["cortex_corpus", "cortex_personnalisee", "cortex_contexte"]);
+const SOURCES_CONSOLIDABLES = new Set(["cortex_corpus", "cortex_personnalisee", "cortex_contexte", "gakae_validee"]);
 
 /** Valeurs par défaut des options. */
 const SEUIL_SCORE_DEFAUT = 0.5;

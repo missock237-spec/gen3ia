@@ -31,8 +31,8 @@ describe("intégration cœur G-AKAE", () => {
 
   it("getGakae construit les 10 modules et exécute un cycle complet réel", async () => {
     const gakae = await getGakae();
-    expect(gakae.modules).toHaveLength(10);
-    expect(gakae.modules.map((m) => m.id)).toEqual(["ressources", "curiosite", "hypotheses", "experiments", "validation", "simulation", "scientifique", "transfert", "self_supervised", "evolution"]);
+    expect(gakae.modules).toHaveLength(12);
+    expect(gakae.modules.map((m) => m.id)).toEqual(["ressources", "curiosite", "hypotheses", "experiments", "validation", "simulation", "scientifique", "causal", "transfert", "self_supervised", "evolution", "comparateur"]);
     const rapport = await executerCycleGakae();
     expect(rapport.modulesExecutes.length).toBeGreaterThan(0);
     expect(rapport.dureeMs).toBeGreaterThan(0);

@@ -61,8 +61,8 @@ export class MemoireConnaissances {
     preuves?: PreuveConnaissance[];
     confiance: number;
     valideLe?: string;
-    limites?: string[];
-    relations?: Array<{ cible: string; type: string }>;
+    limites?: readonly string[];
+    relations?: ReadonlyArray<{ cible: string; type: string }>;
   }): Promise<Connaissance> {
     const connaissance: Connaissance = {
       id: `c${randomUUID().slice(0, 12)}`,
