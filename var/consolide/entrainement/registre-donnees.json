@@ -1,0 +1,11 @@
+{
+  "horodatage": "2026-12-01T20:46:39.091Z",
+  "source": "collecte locale interne (aucun service externe — verrou d'autonomie)",
+  "gouvernance": {
+    "licencesVerifiees": true,
+    "deduplicationExacte": "sha256 (registre existant)",
+    "provenancePersistee": true,
+    "contaminationBenchmarks": "registre de décontamination actif"
+  },
+  "domainesCibles": 18
+}
