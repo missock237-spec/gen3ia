@@ -42,7 +42,7 @@ function rapportFactice(id: string): RapportCycleAuto {
     message: `cycle ${id}`,
     hubs: [
       {
-        provider: "huggingface",
+        provider: "local",
         configure: true,
         datasetsConsiderees: 6,
         datasetsIngestes: 1,

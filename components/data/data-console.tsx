@@ -65,9 +65,8 @@ interface HubResult {
 const SPLITS = ["train", "validation", "test", "unassigned"] as const;
 
 const SOURCE_LABEL: Record<string, string> = {
-  upload: "Téléversement",
-  huggingface: "Hugging Face",
-  kaggle: "Kaggle",
+  upload: "Import de fichiers locaux",
+  local: "Collecte locale interne",
 };
 
 const formatBytesFr = (bytes: number): string => {
@@ -110,7 +109,7 @@ export function DataConsole() {
   const [file, setFile] = useState<File | null>(null);
 
   // Recherche hub
-  const [provider, setProvider] = useState<"huggingface" | "kaggle">("huggingface");
+  const [provider, setProvider] = useState<"local" | "upload">("local");
   const [query, setQuery] = useState("");
   const [hubResults, setHubResults] = useState<HubResult[]>([]);
   const [hubBusy, setHubBusy] = useState(false);
@@ -384,11 +383,11 @@ export function DataConsole() {
                 Hub
                 <select
                   value={provider}
-                  onChange={(event) => setProvider(event.target.value as "huggingface" | "kaggle")}
+                  onChange={(event) => setProvider(event.target.value as "local" | "upload")}
                   className="mt-1.5 w-full min-h-11 rounded-xl border border-[var(--g3-border)] bg-[var(--g3-elevated)] px-3.5 py-2.5 text-sm text-[var(--g3-text)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--g3-primary)]"
                 >
-                  <option value="huggingface">Hugging Face</option>
-                  <option value="kaggle">Kaggle</option>
+                  <option value="local">Collecte locale interne</option>
+                  <option value="upload">Import de fichiers locaux</option>
                 </select>
               </label>
               <label className="text-sm font-medium text-[var(--g3-text-secondary)]">

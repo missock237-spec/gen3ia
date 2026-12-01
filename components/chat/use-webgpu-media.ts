@@ -183,18 +183,21 @@ export function useWebGpuMedia(options: {
           const { générerImageWebGpu } = await import("@/lib/neural/webgpu/image-engine");
           const res = await générerImageWebGpu({
             prompt: job.prompt,
-            ratio: job.ratio,
-            qualité: "haute",
-            onProgress: (i) => {
+            largeur: 64,
+            hauteur: 64,
+            progression: (i) => {
               onProgress?.({ jobId: job.jobId, étape: i.étape, pourcent: i.pourcent });
               onStatut?.(i.étape);
             },
           });
-          await compléter(job, res.blob, {
-            moteur: "sd-webgpu",
-            adaptateur: res.adaptateur,
-            pas: res.pas,
-            seed: res.seed,
+          // Le blob est reconstruit localement depuis le base64 first-party.
+          const octets = Uint8Array.from(atob(res.imageBase64), (c) => c.charCodeAt(0));
+          const blob = new Blob([octets], { type: "image/png" });
+          await compléter(job, blob, {
+            moteur: res.modèle,
+            adaptateur: "gen3-native",
+            pas: 0,
+            seed: 0,
             largeur: res.largeur,
             hauteur: res.hauteur,
             duréeMs: res.duréeMs,

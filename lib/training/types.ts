@@ -59,10 +59,10 @@ export type DatasetFormat = (typeof DATASET_FORMATS)[number];
 /**
  * Origine d'un dataset (v1.1 — import depuis les hubs) :
  *  - "upload" : fichier téléversé par l'utilisateur ;
- *  - "huggingface" / "kaggle" : fichier réellement téléchargé depuis le hub
+ *  - "import-local" : fichier fourni localement par l'utilisateur (aucun hub)
  *    du même nom, puis validé par le MÊME pipeline (stats, doublons, PII).
  */
-export const DATASET_SOURCES = ["upload", "huggingface", "kaggle"] as const;
+export const DATASET_SOURCES = ["upload", "import-local"] as const;
 export type DatasetSource = (typeof DATASET_SOURCES)[number];
 
 /** Machine à états d'un job — les transitions sont validées par l'orchestrateur. */
@@ -144,7 +144,7 @@ export type DatasetStats = z.infer<typeof datasetStatsSchema>;
  * pu être téléchargé sous les plafonds).
  */
 export const datasetOriginMetadataSchema = z.object({
-  provider: z.enum(["huggingface", "kaggle"]).nullish(),
+  provider: z.literal("local").nullish(),
   /** Référence hub d'origine (owner/dataset). */
   hubRef: z.string().max(240).nullish(),
   /** Lignes TOTALES déclarées par le hub (toutes splits confondues), si exposées. */
@@ -171,7 +171,7 @@ export const datasetAssetSchema = z.object({
   format: z.enum(DATASET_FORMATS),
   /** Origine du fichier (v1.1) : téléversement ou hub Hugging Face / Kaggle. */
   source: z.enum(DATASET_SOURCES).default("upload"),
-  /** Référence hub (owner/dataset) quand source = "huggingface" | "kaggle". */
+  /** Référence hub historique (conservée en lecture, plus de téléchargement). */
   hubRef: z.string().max(240).nullish(),
   /** Métadonnées réelles du hub au moment de l'import (v1.1). */
   originMetadata: datasetOriginMetadataSchema.optional(),

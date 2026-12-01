@@ -325,29 +325,6 @@ function écouterPrécachage(sw: ServiceWorker): void {
  * Worker /gen3-agent/ (Cache API) : les générations suivantes démarrent à
  * froid sans réseau. Non bloquant, honnête (progression cachés/total).
  */
-async function précacherPoidsAgent(): Promise<void> {
-  try {
-    const reg = await navigator.serviceWorker.ready;
-    if (!reg.active) return;
-    const [{ chargerManifeste }, { dirSd, dirKokoro }] = await Promise.all([
-      import("@/lib/neural/webgpu/manifest"),
-      import("@/lib/neural/webgpu/manifest"),
-    ]);
-    const [sd, kokoro] = await Promise.all([dirSd(), dirKokoro()]);
-    // Le manifeste peut être absent (poids non publiés) — on précache quand
-    // même les répertoires par défaut : le SW tolère les 404 individuels.
-    void chargerManifeste().catch(() => null);
-    const urls = urlsPoidsPourPrécachage(sd, kokoro).map(
-      (u) => new URL(u, `https://huggingface.co/Kings237/gen3ia-media-engine/resolve/main/`).toString(),
-    );
-    état.poids = { cachés: 0, total: urls.length, prêt: false };
-    notifier();
-    écouterPrécachage(reg.active);
-    reg.active.postMessage({ type: "gen3-agent:précache", urls });
-  } catch {
-    /* précachage impossible (SW inactif…) : non bloquant */
-  }
-}
 
 /**
  * LE SIGNAL D'ONDE SE MET AU CHAUD — loi d'architecture (CONTRAINTE-ONDES) :
@@ -357,22 +334,6 @@ async function précacherPoidsAgent(): Promise<void> {
  * Non bloquant : un artefact non encore publié est simplement raté,
  * le prochain registre retentera.
  */
-async function précacherSignalOnde(): Promise<void> {
-  try {
-    const reg = await navigator.serviceWorker.ready;
-    if (!reg.active) return;
-    const racine = "https://huggingface.co/Kings237/gen3ia-media-engine/resolve/main/";
-    const urls = [
-      new URL("MANIFEST.json", racine).toString(),
-      ...["knowledge", "code", "business", "writing", "security", "music"].map(
-        (d) => new URL(`v4/ondes/ondes-${d}.json`, racine).toString(),
-      ),
-    ];
-    reg.active.postMessage({ type: "gen3-agent:précache", urls });
-  } catch {
-    /* SW inactif ou cache indisponible : non bloquant */
-  }
-}
 
 /* ------------------------------------------------------------- installer -- */
 
@@ -412,10 +373,8 @@ export function installerAgentGen3(): Promise<ÉtatAgentGen3> {
       if (cap.disponible) {
         syntoniser();
         // 5. LES POIDS SE METTENT AU CHAUD DANS LE CACHE DE L'AGENT.
-        void précacherPoidsAgent();
       }
       // 6. LE SIGNAL D'ONDE PERMANENT (v4/ondes) AU CHAUD AUSSI.
-      void précacherSignalOnde();
       battementTimer = setInterval(() => {
         void battre().then(() => {
           if (état.statut !== "actif") {

@@ -57,7 +57,7 @@ export interface DomaineMaitrise {
   /** Ce que le domaine entraîne : cortex langagier ou SNN supervisé. */
   objectif: Extract<ObjectifAuto, "langage" | "intention">;
   /** Requêtes de recherche par hub (≤ 80 caractères, FR + EN). */
-  requetes: { huggingface: string[]; kaggle: string[] };
+  requetes: { local: string[] };
   /** Datasets distincts minimum ingérés pour être évaluable. */
   minDatasets: number;
   /** Unités minimum ingérées (paires OU échantillons selon l'objectif). */
@@ -100,8 +100,11 @@ export const CATALOGUE_MAITRISE: readonly DomaineMaitrise[] = [
     label: "Conversation & dialogue",
     objectif: "langage",
     requetes: {
-      huggingface: ["dialogue dataset", "conversation dataset"],
-      kaggle: ["chatbot dialogue dataset", "conversation dataset"],
+      local: [
+      "dialogue dataset",
+      "conversation dataset",
+      "chatbot dialogue dataset"
+    ],
     },
     minDatasets: 1,
     minUnites: 150,
@@ -113,8 +116,12 @@ export const CATALOGUE_MAITRISE: readonly DomaineMaitrise[] = [
     label: "Question-réponse",
     objectif: "langage",
     requetes: {
-      huggingface: ["question answering dataset", "question answer pairs"],
-      kaggle: ["question answering", "qa dataset"],
+      local: [
+      "question answering dataset",
+      "question answer pairs",
+      "question answering",
+      "qa dataset"
+    ],
     },
     minDatasets: 1,
     minUnites: 150,
@@ -126,8 +133,12 @@ export const CATALOGUE_MAITRISE: readonly DomaineMaitrise[] = [
     label: "Suivi d'instructions",
     objectif: "langage",
     requetes: {
-      huggingface: ["instruction following dataset", "instruction tuning"],
-      kaggle: ["instruction dataset", "alpaca instructions"],
+      local: [
+      "instruction following dataset",
+      "instruction tuning",
+      "instruction dataset",
+      "alpaca instructions"
+    ],
     },
     minDatasets: 1,
     minUnites: 150,
@@ -139,8 +150,11 @@ export const CATALOGUE_MAITRISE: readonly DomaineMaitrise[] = [
     label: "Connaissances générales",
     objectif: "langage",
     requetes: {
-      huggingface: ["general knowledge", "trivia dataset"],
-      kaggle: ["general knowledge", "facts dataset"],
+      local: [
+      "general knowledge",
+      "trivia dataset",
+      "facts dataset"
+    ],
     },
     minDatasets: 1,
     minUnites: 150,
@@ -152,8 +166,11 @@ export const CATALOGUE_MAITRISE: readonly DomaineMaitrise[] = [
     label: "Mathématiques & logique",
     objectif: "langage",
     requetes: {
-      huggingface: ["math word problems", "math dataset"],
-      kaggle: ["math dataset", "arithmetic problems"],
+      local: [
+      "math word problems",
+      "math dataset",
+      "arithmetic problems"
+    ],
     },
     minDatasets: 1,
     minUnites: 120,
@@ -179,8 +196,14 @@ export const CATALOGUE_MAITRISE: readonly DomaineMaitrise[] = [
     //    int8 → rejeté par REPONSE_MIN=2 → repli échantillons non comptés
     //    pour un domaine langage). Zéro budget gaspillé.
     requetes: {
-      huggingface: ["medical meadow", "physics qa", "biology qa"],
-      kaggle: ["science questions", "science exam", "science facts"],
+      local: [
+      "medical meadow",
+      "physics qa",
+      "biology qa",
+      "science questions",
+      "science exam",
+      "science facts"
+    ],
     },
     minDatasets: 1,
     minUnites: 120,
@@ -201,8 +224,14 @@ export const CATALOGUE_MAITRISE: readonly DomaineMaitrise[] = [
     // repli échantillons, matière secondaire non comptée). « history
     // dataset » (0 matière dans le top 6) écarté.
     requetes: {
-      huggingface: ["history qa", "wikipedia question", "french history"],
-      kaggle: ["history facts", "world history", "geography facts"],
+      local: [
+      "history qa",
+      "wikipedia question",
+      "french history",
+      "history facts",
+      "world history",
+      "geography facts"
+    ],
     },
     minDatasets: 1,
     minUnites: 120,
@@ -222,8 +251,14 @@ export const CATALOGUE_MAITRISE: readonly DomaineMaitrise[] = [
     // (échantillons secondaires). « french english translation » et
     // « translation dataset » (top 6 parquet-only ou méta-fichiers) écartés.
     requetes: {
-      huggingface: ["translation instructions", "french translation", "english french"],
-      kaggle: ["english french translation", "translation dataset", "french english"],
+      local: [
+      "translation instructions",
+      "french translation",
+      "english french",
+      "english french translation",
+      "translation dataset",
+      "french english"
+    ],
     },
     minDatasets: 1,
     minUnites: 120,
@@ -235,8 +270,12 @@ export const CATALOGUE_MAITRISE: readonly DomaineMaitrise[] = [
     label: "Intentions & commandes",
     objectif: "intention",
     requetes: {
-      huggingface: ["intent classification dataset", "intent detection"],
-      kaggle: ["intent classification", "chatbot intent dataset"],
+      local: [
+      "intent classification dataset",
+      "intent detection",
+      "intent classification",
+      "chatbot intent dataset"
+    ],
     },
     minDatasets: 1,
     minUnites: 100,
@@ -248,8 +287,12 @@ export const CATALOGUE_MAITRISE: readonly DomaineMaitrise[] = [
     label: "Émotions & sentiments",
     objectif: "intention",
     requetes: {
-      huggingface: ["emotion classification dataset", "sentiment analysis dataset"],
-      kaggle: ["sentiment analysis", "emotion dataset"],
+      local: [
+      "emotion classification dataset",
+      "sentiment analysis dataset",
+      "sentiment analysis",
+      "emotion dataset"
+    ],
     },
     minDatasets: 1,
     minUnites: 100,
@@ -268,8 +311,13 @@ export const CATALOGUE_MAITRISE: readonly DomaineMaitrise[] = [
     // ; topic classification dataset → 2/6 ingérables (tanaos + donajui
     // data/train_data.csv text,labels). Ordre = richesse mesurée.
     requetes: {
-      huggingface: ["news classification dataset", "text classification", "topic classification dataset"],
-      kaggle: ["news classification", "topic classification", "text classification"],
+      local: [
+      "news classification dataset",
+      "text classification",
+      "topic classification dataset",
+      "news classification",
+      "topic classification"
+    ],
     },
     minDatasets: 1,
     minUnites: 100,
@@ -281,8 +329,11 @@ export const CATALOGUE_MAITRISE: readonly DomaineMaitrise[] = [
     label: "Sécurité & toxicité",
     objectif: "intention",
     requetes: {
-      huggingface: ["toxicity classification dataset", "toxic comments"],
-      kaggle: ["toxic comments", "toxicity dataset"],
+      local: [
+      "toxicity classification dataset",
+      "toxic comments",
+      "toxicity dataset"
+    ],
     },
     minDatasets: 1,
     minUnites: 100,

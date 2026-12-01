@@ -79,8 +79,7 @@ interface IntegrationHub {
 }
 
 const LABELS_HUB: Record<string, string> = {
-  huggingface: "Hugging Face",
-  kaggle: "Kaggle",
+  local: "Collecte locale interne",
 };
 
 /** Compte à rebours lisible (h:mm:ss) — rafraîchi chaque seconde. */

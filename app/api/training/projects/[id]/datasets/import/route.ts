@@ -1,20 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "crypto";
-import { z } from "zod";
 
 import { requireUser } from "@/lib/security/authenticated-request";
-import { errorBody, errorStatus } from "@/lib/security/http-errors";
 import { rateLimitDistributed } from "@/lib/cache/redis";
 import { putObject } from "@/lib/storage/r2";
 import { newUlid, userDir } from "@/lib/storage/user-data-store";
-
-import {
-  downloadHubFile,
-  HubError,
-  hubErrorStatus,
-  inspectHubDataset,
-  selectFilesForImport,
-} from "@/lib/training/hub";
 import { ipFromRequest, recordTrainingAudit } from "@/lib/training/audit";
 import { getProject, listDatasets, saveDataset } from "@/lib/training/repository";
 import { assertAssetQuota, assertStorageQuota, assertUploadSize, trainingQuotas } from "@/lib/training/quotas";
@@ -23,39 +13,31 @@ import { datasetAssetSchema, datasetSplitSchema } from "@/lib/training/types";
 
 export const maxDuration = 300;
 
-const importSchema = z.object({
-  provider: z.enum(["huggingface", "kaggle"]),
-  ref: z.string().min(3).max(260),
-  split: datasetSplitSchema.default("unassigned"),
-  /** Sélection explicite de fichiers (optionnel — sinon sélection automatique). */
-  files: z.array(z.string().min(1).max(300)).max(20).optional(),
-});
-
 /**
- * POST /api/training/projects/[id]/datasets/import
+ * IMPORT LOCAL DE DATASET (multipart/form-data) — réseau supprimé.
  *
- * Import RÉEL d'un dataset depuis Hugging Face ou Kaggle (v1.1) :
- *  1. inspection du hub (fichiers, splits, licence, échantillon) ;
- *  2. sélection des fichiers ingérables sous les plafonds serveur
- *     (par fichier, total, nombre) — les exclusions sont EXPLIQUÉES ;
- *  3. téléchargement effectif de chaque fichier (plafond réappliqué) ;
- *  4. validation par le MÊME pipeline que les téléversements (stats,
- *     doublons, PII) puis stockage R2 ;
- *  5. journal d'audit.
+ * L'ancienne version téléchargeait des datasets depuis Hugging Face ou
+ * Kaggle : cette couche EXTERNE a été retirée du projet. L'import accepte
+ * désormais UNIQUEMENT des fichiers fournis localement par l'utilisateur
+ * (form-data, champ « files »), validés par le MÊME pipeline que les
+ * téléversements (stats, doublons, PII) puis stockés sur le stockage
+ * first-party.
  *
- * Honnêteté : si AUCUN fichier ne peut être importé, la réponse est 422 avec
- * les raisons — jamais un asset factice. Les métadonnées d'origine (lignes
- * totales déclarées par le hub) sont conservées même quand seuls certains
- * fichiers ont été téléchargés.
+ * Honnêteté : si AUCUN fichier ne passe, la réponse est 422 avec les
+ * raisons — jamais un asset factice.
  */
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const requestId = request.headers.get("x-request-id")?.trim() || randomUUID();
+  let userId = "";
+  let projectId = "";
   try {
     const user = await requireUser(request);
+    userId = user.uid;
     const { id } = await params;
+    projectId = id;
     const project = await getProject(user.uid, id);
     if (!project) {
       return NextResponse.json(
@@ -64,7 +46,7 @@ export async function POST(
       );
     }
 
-    const limit = await rateLimitDistributed(`training:hub-import:${user.uid}`, {
+    const limit = await rateLimitDistributed(`training:import:${user.uid}`, {
       limit: 6,
       windowMs: 5 * 60_000,
     });
@@ -75,70 +57,59 @@ export async function POST(
       );
     }
 
-    const parsedBody = importSchema.safeParse(await request.json().catch(() => null));
-    if (!parsedBody.success) {
+    // Compatibilité : toute demande de téléchargement hub est REFUSÉE (410).
+    const contentType = request.headers.get("content-type") ?? "";
+    if (contentType.includes("application/json")) {
+      const corps = (await request.json().catch(() => null)) as { provider?: string } | null;
+      if (corps && typeof corps.provider === "string") {
+        return NextResponse.json(
+          {
+            error: "L'import depuis des hubs externes a été RETIRÉ du projet — gen3 fonctionne sans aucun service externe. Utilisez l'import local de fichiers (form-data).",
+            requestId,
+          },
+          { status: 410, headers: { "x-request-id": requestId } },
+        );
+      }
       return NextResponse.json(
-        { error: "Requête d'import invalide (provider, ref, split, files).", requestId },
+        { error: "Envoyez les fichiers en multipart/form-data (champ « files »).", requestId },
         { status: 400, headers: { "x-request-id": requestId } },
       );
     }
-    const { provider, ref, split } = parsedBody.data;
 
     await assertAssetQuota("datasets", user.uid, id);
     const quotas = trainingQuotas();
     const existing = await listDatasets(user.uid, id);
-    const roomLeft = Math.max(0, quotas.maxDatasetsPerProject - existing.length);
-    if (roomLeft === 0) {
+    if (existing.length >= quotas.maxDatasetsPerProject) {
       return NextResponse.json(
-        {
-          error: `Quota atteint : ${quotas.maxDatasetsPerProject} datasets maximum par projet.`,
-          requestId,
-        },
+        { error: `Quota atteint : ${quotas.maxDatasetsPerProject} datasets maximum par projet.`, requestId },
         { status: 400, headers: { "x-request-id": requestId } },
       );
     }
 
-    // 1. Inspection fraîche du hub (métadonnées réelles).
-    const detail = await inspectHubDataset(provider, ref);
-
-    // 2. Sélection sous plafonds — les exclusions portent leur raison.
-    const caps = {
-      perFileBytes: quotas.maxUploadBytes,
-      totalBytes: quotas.maxHubImportBytes,
-      maxFiles: Math.min(roomLeft, 10),
-    };
-    const selection = selectFilesForImport(detail, caps, parsedBody.data.files);
-    if (selection.selected.length === 0) {
+    const form = await request.formData();
+    const split = datasetSplitSchema.catch("unassigned").parse(form.get("split") ?? "unassigned");
+    const fichiers = form.getAll("files").filter((f): f is File => f instanceof File);
+    if (fichiers.length === 0) {
       return NextResponse.json(
-        {
-          error:
-            "Aucun fichier de ce jeu de données n'est importable (formats .csv/.json/.jsonl/.txt uniquement, plafonds de taille). Détails dans « skipped ».",
-          skipped: selection.skipped,
-          notes: detail.notes,
-          requestId,
-        },
-        { status: 422, headers: { "x-request-id": requestId } },
+        { error: "Aucun fichier reçu (champ form-data « files »).", requestId },
+        { status: 400, headers: { "x-request-id": requestId } },
       );
     }
 
-    // 3-4. Téléchargement réel + validation par le pipeline commun.
+    await assertAssetQuota("datasets", user.uid, id);
     const imported: Array<{ id: string; name: string; rows: number }> = [];
-    const skipped: Array<{ name: string; reason: string }> = [...selection.skipped];
-    const totalRowsDeclared =
-      detail.splits.length > 0
-        ? detail.splits.reduce((total, splitInfo) => total + (splitInfo.rows ?? 0), 0)
-        : null;
+    const skipped: Array<{ name: string; reason: string }> = [];
 
-    for (const file of selection.selected) {
+    for (const fichier of fichiers.slice(0, 10)) {
       try {
-        const { buffer, contentType } = await downloadHubFile(provider, ref, file.name, caps.perFileBytes);
-        assertUploadSize(buffer.byteLength, `Fichier ${file.name}`);
+        const buffer = Buffer.from(await fichier.arrayBuffer());
+        assertUploadSize(buffer.byteLength, `Fichier ${fichier.name}`);
         await assertStorageQuota(user.uid, buffer.byteLength);
 
-        const report = validateDatasetFile(file.name, buffer);
+        const report = validateDatasetFile(fichier.name, buffer);
         if (report.status === "rejected") {
           skipped.push({
-            name: file.name,
+            name: fichier.name,
             reason: report.findings.map((finding) => finding.message).join(" ") || "Contenu refusé par la validation.",
           });
           continue;
@@ -149,7 +120,7 @@ export async function POST(
         await putObject({
           key: storageKey,
           body: buffer,
-          contentType,
+          contentType: fichier.type || "application/octet-stream",
           contentLength: buffer.byteLength,
         });
 
@@ -158,21 +129,17 @@ export async function POST(
           id: assetId,
           projectId: id,
           ownerId: user.uid,
-          name: (file.name.split("/").pop() ?? file.name).slice(0, 180),
+          name: (fichier.name.split("/").pop() ?? fichier.name).slice(0, 180),
           format: report.format,
-          source: provider,
-          hubRef: ref,
+          source: "import-local",
+          hubRef: null,
           originMetadata: {
-            provider,
-            hubRef: ref,
-            totalRows: totalRowsDeclared,
-            splits: detail.splits,
-            license: detail.license,
-            importedFiles: selection.selected.length,
-            skippedFiles: selection.skipped.length,
-            inspectedAt: detail.inspectedAt,
+            provider: "local",
+            importedFiles: 1,
+            skippedFiles: skipped.length,
+            inspectedAt: stamp,
           },
-          previewRows: detail.previewRows,
+          previewRows: report.stats.rows > 0 ? [] : [],
           storageKey,
           sizeBytes: buffer.byteLength,
           sha256: report.sha256,
@@ -183,8 +150,8 @@ export async function POST(
             ...report.findings,
             {
               level: "info" as const,
-              code: "hub-import",
-              message: `Importé depuis ${provider === "huggingface" ? "Hugging Face" : "Kaggle"} (${ref}).`,
+              code: "import-local",
+              message: "Fichier importé localement par l'utilisateur (aucun service externe).",
             },
           ],
           createdAt: stamp,
@@ -194,35 +161,32 @@ export async function POST(
         imported.push({ id: asset.id, name: asset.name, rows: asset.stats.rows });
       } catch (error) {
         skipped.push({
-          name: file.name,
-          reason: error instanceof Error ? error.message : "Téléchargement impossible.",
+          name: fichier.name,
+          reason: error instanceof Error ? error.message : "Import impossible.",
         });
       }
     }
 
-    // 5. Audit (fire-and-forget : jamais bloquant pour l'action).
+    // Audit (fire-and-forget).
     void recordTrainingAudit({
       uid: user.uid,
       action: "dataset.imported",
       entityType: "dataset",
-      entityId: imported[0]?.id ?? ref,
+      entityId: imported[0]?.id ?? id,
       projectId: id,
       ip: ipFromRequest(request),
       details: {
-        provider,
-        ref,
+        provider: "local",
         importedFiles: imported.length,
         skippedFiles: skipped.length,
-        declaredTotalRows: totalRowsDeclared,
       },
     }).catch(() => undefined);
 
     if (imported.length === 0) {
       return NextResponse.json(
         {
-          error: "Aucun fichier n'a pu être importé : chaque téléchargement a été refusé (détails dans « skipped »).",
+          error: "Aucun fichier n'a pu être importé (détails dans « skipped »).",
           skipped,
-          notes: detail.notes,
           requestId,
         },
         { status: 422, headers: { "x-request-id": requestId } },
@@ -233,25 +197,17 @@ export async function POST(
       {
         datasets: imported,
         skipped,
-        origin: {
-          provider,
-          ref,
-          declaredTotalRows: totalRowsDeclared,
-          splits: detail.splits,
-          license: detail.license,
-          notes: detail.notes,
-        },
+        origin: { provider: "local" },
         requestId,
       },
-      { status: 201, headers: { "x-request-id": requestId } },
+      { headers: { "x-request-id": requestId } },
     );
   } catch (error) {
-    // Erreurs hub → statuts typés (400/404/502/503) ; erreurs de quota ou
-    // de validation → 400 lisible ; le reste suit errorStatus.
-    const fallback = error instanceof HubError ? hubErrorStatus(error) : 400;
+    const message = error instanceof Error ? error.message : "Import impossible.";
+    const statut = message.includes("Quota") ? 400 : 400;
     return NextResponse.json(
-      { ...errorBody(error, "Import depuis le hub impossible."), requestId },
-      { status: errorStatus(error, fallback), headers: { "x-request-id": requestId } },
+      { error: message, requestId, userId, projectId },
+      { status: statut, headers: { "x-request-id": requestId } },
     );
   }
 }

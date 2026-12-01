@@ -96,7 +96,8 @@ export async function createJobFromPlan(
 
   // DATA LINEAGE — snapshot figé au moment de la création : chaque job reste
   // rattachable aux données EXACTES qui l'ont produit (sha256, taille, origine
-  // upload / huggingface / kaggle + référence hub). Reproductibilité + audit.
+  // upload / import-local (référence hub historique en lecture seule).
+  // Reproductibilité + audit.
   const dataLineage = datasetsUtilises.map((d) => ({
     assetId: d.id,
     name: d.name,
@@ -104,7 +105,7 @@ export async function createJobFromPlan(
     sha256: d.sha256,
     sizeBytes: d.sizeBytes,
     origin:
-      d.source === "huggingface" || d.source === "kaggle"
+      d.source === "import-local"
         ? `${d.source}${d.hubRef ? `:${d.hubRef}` : ""}`
         : d.source,
   }));

@@ -154,7 +154,7 @@ const CSV_INTENTION = [
 ].join("\n");
 
 function choixFictif(objectif: "langage" | "intention", ref = "org/jeu-de-donnees"): DatasetChoisi {
-  return { provider: "huggingface", ref, titre: ref, objectif };
+  return { provider: "local", ref, titre: ref, objectif };
 }
 
 function clientFictif(contenus: Record<string, string>): ClientHubAuto {
@@ -185,7 +185,7 @@ describe("ingesterDataset", () => {
     );
     expect(apport.paires).toHaveLength(3);
     expect(apport.echantillons).toHaveLength(0);
-    expect(apport.paires[0]?.theme).toBe("hub:huggingface:Dialogues");
+    expect(apport.paires[0]?.theme).toBe("hub:local:Dialogues");
     expect(apport.octetsTelecharges).toBeGreaterThan(0);
     expect(apport.erreurs).toEqual([]);
   });
@@ -270,7 +270,7 @@ describe("ingesterDataset", () => {
     expect(apport.paires[0]).toEqual({
       motif: "Comment fonctionne le réseau Gen3 ?",
       reponse: "Un SNN à spikes entraîné par résonance.",
-      theme: "hub:huggingface:ScienceQA",
+      theme: "hub:local:ScienceQA",
     });
     expect(apport.echantillons).toHaveLength(0);
     expect(apport.erreurs).toEqual([]);

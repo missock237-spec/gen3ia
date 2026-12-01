@@ -87,7 +87,7 @@ const WORKSPACE_PRIMARY: NavRoute[] = [
     description: "Centre de données : datasets, import fichier et hubs HF/Kaggle, validation",
     contexts: ["workspace"],
     section: "primary",
-    keywords: ["données", "donnees", "dataset", "datasets", "centre", "import", "huggingface", "kaggle", "csv", "jsonl", "corpus"],
+    keywords: ["données", "donnees", "dataset", "datasets", "centre", "import", "collecte", "locale", "csv", "jsonl", "corpus"],
   },
   {
     id: "automations",

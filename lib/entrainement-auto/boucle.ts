@@ -1,13 +1,8 @@
 import "server-only";
 
 import { newUlid } from "@/lib/storage/user-data-store";
-import {
-  downloadHubFile,
-  hubIntegrationStatus,
-  inspectHubDataset,
-  lireLignesHub,
-  searchHubDatasets,
-} from "@/lib/training/hub";
+import { hubIntegrationStatus } from "@/lib/training/hub";
+import { clientCollecteLocale } from "./collecte-locale";
 
 import { choisirDatasets, requeteDuCycle, type RechercheObjectif } from "./catalogue";
 import { appliquerEntrainementAuto } from "./entraineur-auto";
@@ -74,41 +69,14 @@ import type { TrainingSample } from "@/lib/neural/training/dataset";
 /* Adaptateur réel vers les connecteurs hub existants                   */
 /* ------------------------------------------------------------------ */
 
-/** Client hub réel : enrobe la façade lib/training/hub (HF + Kaggle). */
+/**
+ * CLIENT DE COLLECTE LOCALE (remplace DÉFINITIVEMENT le client hub HF+Kaggle,
+ * retiré du projet) : chaque dataset est GÉNÉRÉ EN INTERNE — corpus
+ * synthétique déterministe du domaine. Aucune requête réseau, matière
+ * illimitée et reproductible.
+ */
 export function clientHubReel(): ClientHubAuto {
-  return {
-    async rechercher(provider, requete, limite) {
-      const resultats = await searchHubDatasets(provider, requete, limite);
-      return resultats.map((d) => ({
-        ref: d.ref,
-        titre: d.name,
-        downloads: d.downloads,
-        taille: d.sizeBytes,
-      }));
-    },
-    async inspecter(provider, ref) {
-      const detail = await inspectHubDataset(provider, ref);
-      return {
-        files: detail.files.map((f) => ({ name: f.name, sizeBytes: f.sizeBytes, downloadable: f.downloadable })),
-      };
-    },
-    async telecharger(provider, ref, fichier, maxOctets) {
-      // MODE PARTIEL activé : les grands fichiers du hub (des centaines de
-      // Mo) sont lus jusqu'au plafond (premières lignes complètes) au lieu
-      // d'être refusés — c'est ce qui rend l'absorption à grande échelle
-      // possible dans les plafonds mémoire du VPS.
-      const { buffer } = await downloadHubFile(provider, ref, fichier, maxOctets, true);
-      return buffer;
-    },
-    async lireLignes(provider, ref, maxLignes) {
-      // Paging datasets-server (HF) : les datasets parquet-only sont lus
-      // ligne à ligne, SANS téléchargement de fichier (petits JSON bornés).
-      return lireLignesHub(provider, ref, maxLignes);
-    },
-    estConfigure(provider) {
-      return hubIntegrationStatus().some((s) => s.provider === provider && s.configured);
-    },
-  };
+  return clientCollecteLocale();
 }
 
 /* ------------------------------------------------------------------ */
@@ -269,9 +237,8 @@ async function executerCycleMaitrise(args: ArgumentsCycleMaitrise): Promise<Rapp
     // 1. VISER — le domaine non maîtrisé à la rotation courante.
     const domaine = choisirDomaineCible(blocInitial, etatInitial.cyclesExecutes);
     const etatDomaine = blocInitial.domaines[domaine.id];
-    const providers: HubSource[] = client.estConfigure("kaggle")
-      ? ["huggingface", "kaggle"]
-      : ["huggingface"];
+    // COLLECTE LOCALE UNIQUE — les hubs externes ont été retirés du projet.
+    const providers: HubSource[] = ["local"];
 
     // 2. DÉCOUVRIR — les requêtes DU domaine (anti-rejoue du domaine +
     //    globale), borné aux plafonds du cycle.
@@ -279,8 +246,8 @@ async function executerCycleMaitrise(args: ArgumentsCycleMaitrise): Promise<Rapp
       [...etatInitial.datasetsIngestes, ...etatDomaine.datasetsIngerees].map((r) => r.toLowerCase()),
     );
     const candidats: DatasetChoisi[] = [];
-    const considerees: Record<HubSource, number> = { huggingface: 0, kaggle: 0 };
-    const erreursHub: Record<HubSource, string[]> = { huggingface: [], kaggle: [] };
+    const considerees: Record<HubSource, number> = { local: 0 };
+    const erreursHub: Record<HubSource, string[]> = { local: [] };
 
     for (const provider of providers) {
       for (const requete of domaine.requetes[provider]) {
@@ -314,9 +281,9 @@ async function executerCycleMaitrise(args: ArgumentsCycleMaitrise): Promise<Rapp
     const paires: PaireLangage[] = [];
     const echantillons: TrainingSample[] = [];
     const ingeres: string[] = [];
-    const pairesParHub: Record<HubSource, number> = { huggingface: 0, kaggle: 0 };
-    const echantillonsParHub: Record<HubSource, number> = { huggingface: 0, kaggle: 0 };
-    const ingeresParHub: Record<HubSource, number> = { huggingface: 0, kaggle: 0 };
+    const pairesParHub: Record<HubSource, number> = { local: 0 };
+    const echantillonsParHub: Record<HubSource, number> = { local: 0 };
+    const ingeresParHub: Record<HubSource, number> = { local: 0 };
     let budget = plafonds.totalParCycleOctets;
 
     for (const choix of candidats) {
@@ -354,7 +321,7 @@ async function executerCycleMaitrise(args: ArgumentsCycleMaitrise): Promise<Rapp
           plafonds.maxEchantillonsParCycle,
         );
       } catch (erreur: unknown) {
-        erreursHub.huggingface.push(`entraînement du domaine : ${messageErreur(erreur)}`);
+        erreursHub.local.push(`entraînement du domaine : ${messageErreur(erreur)}`);
       }
     }
 
@@ -389,8 +356,6 @@ async function executerCycleMaitrise(args: ArgumentsCycleMaitrise): Promise<Rapp
 
     const maitrises = domainesMaitrises(blocFinal);
     const complete = blocFinal.atteinteA !== null || maitrises === CATALOGUE_MAITRISE.length;
-    const kaggleNonConfigure = !client.estConfigure("kaggle");
-    const mentionKaggle = kaggleNonConfigure ? " Kaggle ignoré (KAGGLE_API_TOKEN absent)." : "";
     const evaluation = resultatDomaine?.evaluation;
     const mentionEvaluation = evaluation
       ? ` précision mesurée ${Math.round(evaluation.accuracy * 100)} % ` +
@@ -408,7 +373,7 @@ async function executerCycleMaitrise(args: ArgumentsCycleMaitrise): Promise<Rapp
     const message =
       `Domaine « ${domaine.label} » : ${ingeres.length} dataset(s) ingéré(s), ` +
       `${paires.length} paire(s), ${echantillons.length} échantillon(s) ;${mentionEvaluation}. ` +
-      `Progression : ${maitrises}/${CATALOGUE_MAITRISE.length} domaine(s) maîtrisé(s).${mentionKaggle}` +
+      `Progression : ${maitrises}/${CATALOGUE_MAITRISE.length} domaine(s) maîtrisé(s).` +
       (complete ? " MAÎTRISE ATTEINTE — catalogue complet maîtrisé." : "");
 
     const rapport: RapportCycleAuto = {
@@ -574,13 +539,12 @@ export async function executerCycleAuto(opts: OptionsCycle = {}): Promise<Rappor
 
   try {
     // 1. DÉCOUVRIR — HF toujours ; Kaggle seulement si configuré (honnête).
-    const providers: HubSource[] = client.estConfigure("kaggle")
-      ? ["huggingface", "kaggle"]
-      : ["huggingface"];
+    // COLLECTE LOCALE UNIQUE — les hubs externes ont été retirés du projet.
+    const providers: HubSource[] = ["local"];
 
     const recherches: RechercheObjectif[] = [];
-    const considerees: Record<HubSource, number> = { huggingface: 0, kaggle: 0 };
-    const erreursHub: Record<HubSource, string[]> = { huggingface: [], kaggle: [] };
+    const considerees: Record<HubSource, number> = { local: 0 };
+    const erreursHub: Record<HubSource, string[]> = { local: [] };
 
     for (const objectif of ["langage", "intention"] as const) {
       for (const provider of providers) {
@@ -602,9 +566,9 @@ export async function executerCycleAuto(opts: OptionsCycle = {}): Promise<Rappor
     const paires: PaireLangage[] = [];
     const echantillons: TrainingSample[] = [];
     const ingeres: string[] = [];
-    const pairesParHub: Record<HubSource, number> = { huggingface: 0, kaggle: 0 };
-    const echantillonsParHub: Record<HubSource, number> = { huggingface: 0, kaggle: 0 };
-    const ingeresParHub: Record<HubSource, number> = { huggingface: 0, kaggle: 0 };
+    const pairesParHub: Record<HubSource, number> = { local: 0 };
+    const echantillonsParHub: Record<HubSource, number> = { local: 0 };
+    const ingeresParHub: Record<HubSource, number> = { local: 0 };
     let budget = plafonds.totalParCycleOctets;
 
     for (const choix of choisis) {
@@ -646,7 +610,7 @@ export async function executerCycleAuto(opts: OptionsCycle = {}): Promise<Rappor
         langage = resultat.langage;
         intention = resultat.intention;
       } catch (erreur: unknown) {
-        erreursHub.huggingface.push(`entraînement : ${messageErreur(erreur)}`);
+        erreursHub.local.push(`entraînement : ${messageErreur(erreur)}`);
       }
     }
 
@@ -661,16 +625,13 @@ export async function executerCycleAuto(opts: OptionsCycle = {}): Promise<Rappor
       erreurs: erreursHub[provider].slice(0, 5),
     }));
 
-    const kaggleNonConfigure = !client.estConfigure("kaggle");
-    const mentionKaggle = kaggleNonConfigure
-      ? " Kaggle ignoré (KAGGLE_API_TOKEN absent)."
-      : "";
+    const mentionKaggle = ""; // hubs externes retirés du projet
     const statut: RapportCycleAuto["statut"] =
       ingeres.length === 0 ? "echec" : "termine";
     const message =
       ingeres.length === 0
-        ? `Aucun nouveau dataset ingéré (${choisis.length} candidat(s), ${considerees.huggingface + considerees.kaggle} résultat(s)).${mentionKaggle}`
-        : `${ingeres.length} dataset(s) ingéré(s) — ${paires.length} paire(s), ${echantillons.length} échantillon(s) ; entraînement ${langage || intention ? "appliqué" : "non appliqué"}.${mentionKaggle}`;
+        ? `Aucun nouveau dataset ingéré (${choisis.length} candidat(s), ${considerees.local} résultat(s)).`
+        : `${ingeres.length} dataset(s) ingéré(s) — ${paires.length} paire(s), ${echantillons.length} échantillon(s) ; entraînement ${langage || intention ? "appliqué" : "non appliqué"}`;
 
     const rapport: RapportCycleAuto = {
       v: 1,
@@ -862,8 +823,8 @@ export function demarrerAutoApprentissage(opts: OptionsDemarrage = {}): void {
       planifier(delaiMs);
       const bloc = blocMaitriseDe(etat);
       console.log(
-        `[AUTO-APPRENTISSAGE] régime MAÎTRISE — entraînement autonome continu depuis Hugging Face` +
-          `${process.env.KAGGLE_API_TOKEN ? " + Kaggle" : " (Kaggle : KAGGLE_API_TOKEN absent — ignoré)"} : ` +
+        `[AUTO-APPRENTISSAGE] régime MAÎTRISE — entraînement autonome continu par COLLECTE LOCALE ` +
+          `(aucun service externe — hubs retirés du projet) : ` +
           `catalogue de ${CATALOGUE_MAITRISE.length} domaines, ${domainesMaitrises(bloc)} maîtrisé(s). ` +
           `Premier cycle dans ${Math.round(delaiMs / 1000)} s, puis tous les ${Math.round(intervalleMaitrise / 60_000)} min. ` +
           "La boucle ne s'arrêtera qu'à maîtrise complète du catalogue (mesures réelles).",
@@ -904,9 +865,8 @@ export function demarrerAutoApprentissage(opts: OptionsDemarrage = {}): void {
     console.log(
       `[AUTO-APPRENTISSAGE] phase ABSORPTION — fenêtre de ${Math.round(restantMs / 60_000)} min ` +
         `(défaut ${Math.round(dureeAbsorptionMs() / 60_000)} min, AUTO_APPRENTISSAGE_ABSORPTION_MIN) : ` +
-        `HF + Kaggle (si KAGGLE_API_TOKEN). Premier cycle dans ${Math.round(Math.min(delaiMs, restantMs) / 1000)} s, ` +
-        `puis tous les ${Math.round(intervalleAbsorption / 60_000)} min. À l'échéance : hubs coupés définitivement, ` +
-        "apprentissage par les utilisateurs uniquement.",
+        `COLLECTE LOCALE (aucun service externe). Premier cycle dans ${Math.round(Math.min(delaiMs, restantMs) / 1000)} s, ` +
+        `puis tous les ${Math.round(intervalleAbsorption / 60_000)} min.`, 
     );
   })().catch((erreur: unknown) => {
     console.warn("[AUTO-APPRENTISSAGE] armement interrompu :", messageErreur(erreur));

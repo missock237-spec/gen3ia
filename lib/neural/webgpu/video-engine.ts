@@ -92,7 +92,7 @@ export async function générerVidéoWebGpu(opts: OptionsVidéoWebGpu): Promise<
       ratio: opts.ratio ?? "16:9",
       seed: graineBase + k * 17,
       qualité: opts.qualité ?? "haute",
-      onProgress: (info) =>
+      onProgress: (info: { étape: string; pourcent: number }) =>
         opts.onProgress?.({
           étape: `Keyframe ${k + 1}/${nbKeyframes} — ${info.étape}`,
           pourcent: Math.round(((k + (info.pourcent / 100)) / nbKeyframes) * 80),

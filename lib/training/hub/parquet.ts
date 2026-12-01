@@ -139,7 +139,7 @@ export async function lignesDepuisParquet(buffer: Buffer, nomFichier: string, ma
     const message = erreur instanceof Error ? erreur.message : String(erreur ?? "erreur inconnue");
     const tronque = /footer|parquet file invalid|magic/i.test(message);
     throw new HubError(
-      "upstream",
+      "fichier_invalide",
       tronque
         ? `Fichier parquet illisible (tronqué par le plafond de téléchargement ou corrompu). Seul l'API de paging du hub peut lire ce fichier.`
         : `Fichier parquet illisible : ${message.slice(0, 150)}`,

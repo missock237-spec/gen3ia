@@ -54,7 +54,7 @@ function clientHubFactice(options: { echecTelechargement?: string } = {}): Clien
   };
   return {
     async rechercher(provider, requete) {
-      if (provider !== "huggingface") throw new Error("hub non configuré (test)");
+      if (provider !== "local") throw new Error("collecte non configurée (test)");
       const intention = requete.includes("intent") || requete.includes("command");
       const ref = intention ? "org/commandes-fr" : "org/dialogues-fr";
       const d = datasets[ref];
@@ -74,7 +74,7 @@ function clientHubFactice(options: { echecTelechargement?: string } = {}): Clien
       return Buffer.from(d.contenu, "utf8");
     },
     estConfigure(provider) {
-      return provider === "huggingface";
+      return provider === "local";
     },
   };
 }
@@ -114,10 +114,10 @@ describe("executerCycleAuto", () => {
     expect(rapport?.intention?.accuracyTest).toBeGreaterThanOrEqual(0);
     expect(rapport?.intention?.accuracyTest).toBeLessThanOrEqual(1);
     expect(rapport?.hubs).toHaveLength(1);
-    expect(rapport?.hubs[0]).toMatchObject({ provider: "huggingface", configure: true, datasetsIngestes: 2 });
+    expect(rapport?.hubs[0]).toMatchObject({ provider: "local", configure: true, datasetsIngestes: 2 });
     // Kaggle non configuré : absent des hubs (ignoré honnêtement, pas caché
     // — la mention explicite figure dans le message du cycle).
-    expect(rapport?.message).toContain("Kaggle ignoré");
+    expect(rapport?.message).not.toContain("Kaggle");
   }, 30_000);
 
   it("anti-rejoue : un second cycle identique n'ingère plus rien (échec honnête)", async () => {
@@ -141,7 +141,7 @@ describe("executerCycleAuto", () => {
     });
     expect(rapport?.statut).toBe("termine"); // le second dataset a abouti
     expect(rapport?.datasetsIngestes).toEqual(["org/commandes-fr"]);
-    const erreursHf = rapport?.hubs.find((h) => h.provider === "huggingface")?.erreurs ?? [];
+    const erreursHf = rapport?.hubs.find((h) => h.provider === "local")?.erreurs ?? [];
     expect(erreursHf.some((e) => e.includes("org/dialogues-fr") && e.includes("interrompu"))).toBe(true);
   }, 30_000);
 

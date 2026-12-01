@@ -101,14 +101,8 @@ describe("backoffReconnexion (pur)", () => {
   });
 });
 
-describe("urlsPoidsPourPrécachage (pur)", () => {
-  it("liste les poids SD + Kokoro, plafonnée à 12", () => {
-    const urls = urlsPoidsPourPrécachage("sd-photoreal", "kokoro");
-    expect(urls).toContain("sd-photoreal/text_encoder.onnx");
-    expect(urls).toContain("sd-photoreal/unet.onnx");
-    expect(urls).toContain("sd-photoreal/vae_decoder.onnx");
-    expect(urls).toContain("kokoro/kokoro-v1.0.onnx");
-    expect(urls.every((u) => !u.startsWith("http"))).toBe(true);
-    expect(urls.length).toBeLessThanOrEqual(12);
+describe("urlsPoidsPourPrécachage (autonomie)", () => {
+  it("AUCUN poids distant : la liste est vide (services externes retirés)", () => {
+    expect(urlsPoidsPourPrécachage("sd-v1", "kokoro-v1")).toEqual([]);
   });
 });

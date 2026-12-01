@@ -111,7 +111,7 @@ async function blocAutoApprentissagePublic() {
       pairesCumulees: etat.pairesCumulees,
       echantillonsCumules: etat.echantillonsCumules,
       datasetsIngestes: etat.datasetsIngestes.length,
-      hubs: { huggingface: true, kaggle: Boolean(process.env.KAGGLE_API_TOKEN) },
+      collecte: { locale: true, hubsExternes: false },
       maitrise: {
         complete: maitriseComplete(etat),
         atteinteA: bloc?.atteinteA ?? null,

@@ -9,7 +9,7 @@ import { choisirDatasets, REQUETES_OBJECTIF, requeteDuCycle, type RechercheObjec
 function recherche(
   objectif: "langage" | "intention",
   refs: Array<[string, number]>,
-  provider: "huggingface" | "kaggle" = "huggingface",
+  provider: "local" = "local",
 ): RechercheObjectif {
   return {
     objectif,
@@ -75,18 +75,18 @@ describe("choisirDatasets", () => {
 
 describe("requeteDuCycle", () => {
   it("fait tourner les requêtes du catalogue selon le numéro de cycle", () => {
-    const requetes = REQUETES_OBJECTIF.langage.huggingface;
-    expect(requeteDuCycle("langage", "huggingface", 0)).toBe(requetes[0]);
-    expect(requeteDuCycle("langage", "huggingface", 1)).toBe(requetes[1]);
+    const requetes = REQUETES_OBJECTIF.langage.local;
+    expect(requeteDuCycle("langage", "local", 0)).toBe(requetes[0]);
+    expect(requeteDuCycle("langage", "local", 1)).toBe(requetes[1]);
     // Modulo : au-delà du catalogue, retour à la première requête.
-    expect(requeteDuCycle("langage", "huggingface", requetes.length)).toBe(requetes[0]);
+    expect(requeteDuCycle("langage", "local", requetes.length)).toBe(requetes[0]);
   });
 });
 
 describe("REQUETES_OBJECTIF", () => {
   it("toutes les requêtes respectent le contrat assertHubQuery (1..80 caractères)", () => {
     for (const objectif of ["langage", "intention"] as const) {
-      for (const hub of ["huggingface", "kaggle"] as const) {
+      for (const hub of ["local"] as const) {
         for (const requete of REQUETES_OBJECTIF[objectif][hub]) {
           expect(requete.trim()).toBe(requete);
           expect(requete.length).toBeGreaterThan(0);
@@ -99,17 +99,17 @@ describe("REQUETES_OBJECTIF", () => {
   it("élargissement des domaines vides : requêtes à évidence HF présentes", () => {
     // Mêmes requêtes validées par extraction de matière réelle que le
     // catalogue de maîtrise (sciences, culture-histoire, langues, sujets).
-    expect(REQUETES_OBJECTIF.langage.huggingface).toEqual(
+    expect(REQUETES_OBJECTIF.langage.local).toEqual(
       expect.arrayContaining(["medical meadow", "physics qa", "history qa", "translation instructions", "french translation"]),
     );
-    expect(REQUETES_OBJECTIF.intention.huggingface).toEqual(
+    expect(REQUETES_OBJECTIF.intention.local).toEqual(
       expect.arrayContaining(["news classification dataset", "text classification"]),
     );
   });
 
   it("aucun doublon dans une même liste objectif/hub", () => {
     for (const objectif of ["langage", "intention"] as const) {
-      for (const hub of ["huggingface", "kaggle"] as const) {
+      for (const hub of ["local"] as const) {
         const requetes = REQUETES_OBJECTIF[objectif][hub];
         expect(new Set(requetes.map((r) => r.toLowerCase())).size).toBe(requetes.length);
       }

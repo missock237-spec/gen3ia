@@ -322,17 +322,13 @@ export function backoffReconnexion(essais: number): number {
  *  l'inscription, dérivée des répertoires publiés par le manifeste.
  *  Les noms de fichiers sont ceux des exports ONNX du notebook (cellule 8)
  *  et du bundle Kokoro (kokoro-js). Plafonné à la borne du SW (12 URLs). */
-export function urlsPoidsPourPrécachage(dirSd: string, dirKokoro: string): string[] {
-  const urls = [
-    `${dirSd}/text_encoder.onnx`,
-    `${dirSd}/unet.onnx`,
-    `${dirSd}/vae_decoder.onnx`,
-    `${dirSd}/scheduler_config.json`,
-    `${dirKokoro}/kokoro-v1.0.onnx`,
-    `${dirKokoro}/voices.json`,
-  ];
-  return urls.slice(0, 12);
+export function urlsPoidsPourPrécachage(_dirSd: string, _dirKokoro: string): string[] {
+  // SERVICES EXTERNES RETIRÉS du projet : plus aucun poids téléchargé
+  // depuis un hub (Hugging Face supprimé). Le cache de l'agent ne garde
+  // que les ressources first-party locales.
+  return [];
 }
+
 
 /** Géométrie de couture d'une mosaïque de tuiles (pur — testé).
  *

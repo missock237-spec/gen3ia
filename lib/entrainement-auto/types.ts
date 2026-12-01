@@ -4,12 +4,11 @@ import "server-only";
  * TYPES DE L'AUTO-APPRENTISSAGE — Gen3ia s'entraîne SEULE dès son lancement.
  *
  * Au démarrage du serveur (instrumentation.ts → register()), une boucle
- * autonome interroge les HUBS DE DATASETS configurés dans l'ancien env —
- * Hugging Face (HF_TOKEN optionnel) et Kaggle (KAGGLE_API_TOKEN) — choisit
- * des jeux de données pertinents, les télécharge dans des plafonds stricts,
- * les convertit en matière d'entraînement (paires conversationnelles pour le
- * cortex langagier, échantillons étiquetés pour la plasticité supervisée du
- * SNN) puis applique l'entraînement RÉEL au runtime neuronal.
+ * autonome génère sa matière d'entraînement EN INTERNE (collecte locale :
+ * lib/entrainement-auto/collecte-locale.ts — corpus synthétique
+ * déterministe par domaine ; les hubs externes Hugging Face et Kaggle ont
+ * été RETIRÉS du projet). Chaque cycle : viser → collecter (local) →
+ * entraîner RÉELLEMENT le runtime neuronal → persister → rapporter.
  *
  * HONNÊTETÉ (règle du projet) : chaque rapport reflète ce qui s'est réellement
  * passé — sans jeton Kaggle, Kaggle est « non configuré » et ignoré ; sans
@@ -17,8 +16,8 @@ import "server-only";
  * simulée.
  */
 
-/** Sources de données connectées (connecteurs réels de lib/training/hub). */
-export type HubSource = "huggingface" | "kaggle";
+/** Source de données : COLLECTE LOCALE UNIQUE (hubs externes retirés). */
+export type HubSource = "local";
 
 /**
  * LES TROIS PHASES DE VIE DE L'IA :

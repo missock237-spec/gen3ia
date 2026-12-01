@@ -23,7 +23,7 @@ import type { DatasetChoisi, HubSource, ObjectifAuto } from "./types";
  *  translation), sujets (news classification). */
 export const REQUETES_OBJECTIF: Record<ObjectifAuto, Record<HubSource, string[]>> = {
   langage: {
-    huggingface: [
+    local: [
       "french conversation dialogue",
       "french question answering",
       "instruction following dialogue",
@@ -33,30 +33,21 @@ export const REQUETES_OBJECTIF: Record<ObjectifAuto, Record<HubSource, string[]>
       "history qa",
       "translation instructions",
       "french translation",
-    ],
-    kaggle: [
-      "french conversation",
-      "chatbot dialogue dataset",
-      "customer support conversations",
-      "science questions",
-      "history facts",
-      "english french translation",
-    ],
+      "french conversation"
+    ].filter((v, i, t) => t.indexOf(v) === i),
   },
   intention: {
-    huggingface: [
+    local: [
       "intent classification",
       "command classification dataset",
       "user utterance intent",
       "text classification commands",
       "news classification dataset",
       "text classification",
-    ],
-    kaggle: [
       "intent classification",
       "chatbot intent dataset",
-      "news classification",
-    ],
+      "news classification"
+    ].filter((v, i, t) => t.indexOf(v) === i),
   },
 };
 
