@@ -1,8 +1,13 @@
 {
+  "maintenance/baseline.json": {
+    "sha256": "b402026f71b754542e4a47c01a375ae57cf38d867f6112249ed789bc629cd487",
+    "octets": 22522,
+    "horodatage": "2026-12-01T22:28:08.730Z"
+  },
   "maintenance/preuve-boucle.json": {
-    "sha256": "f0e2736e4d9674eff339f58857478f779fcfb24fdd8ed82459c60698dbf9b65c",
-    "octets": 1828,
-    "horodatage": "2026-12-01T20:46:40.000Z"
+    "sha256": "d0c704a514ab2ee81f60df679dd0e642f61550aa5af0d1937181006a8174edda",
+    "octets": 1827,
+    "horodatage": "2026-12-01T22:28:08.978Z"
   },
   "maintenance/session-2026-12-01-20-46-40.json": {
     "sha256": "1cc60e1539f503139ae736600f8bce877a0005ed62eb661603226a3592982129",
@@ -10,9 +15,9 @@
     "horodatage": "2026-12-01T20:46:48.854Z"
   },
   "infra/ressources.json": {
-    "sha256": "3adaa028cff946654f7dd6738b6f14f23530a40e8084761ffa28029d93bfea25",
+    "sha256": "c17f986012f986685cb12d8c7d065b70ffebe30c5086dddbb6d53a9d23354b35",
     "octets": 3274,
-    "horodatage": "2026-12-01T20:47:20.228Z"
+    "horodatage": "2026-12-01T22:28:09.125Z"
   },
   "infra/session-orchestrateur.json": {
     "sha256": "3fd5ad5f48ec64bf4808e684b5e913fe6145f67c9f7c1edf9ab7a6049348bb94",
@@ -23,6 +28,11 @@
     "sha256": "e7b215db5b9dd5fd35cd945810abe3b6281c0cb1f3fd0a982e5cd179b751c2ec",
     "octets": 1273,
     "horodatage": "2026-12-01T20:46:48.925Z"
+  },
+  "entrainement/entrainement-corpus.json": {
+    "sha256": "d215a45e87ddacbb4c03be4815f3e9f4968e302b171be0db21e018b8a737bfc6",
+    "octets": 2519,
+    "horodatage": "2026-12-01T22:28:00.720Z"
   },
   "entrainement/registre-donnees.json": {
     "sha256": "1c155f40228a374b09041869252b037d7ffa662f88c0921fdf64f61f863aca02",

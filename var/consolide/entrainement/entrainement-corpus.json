@@ -1,0 +1,105 @@
+{
+  "horodatage": "2026-12-01T22:28:00.721Z",
+  "corpus": {
+    "fichiers": 12,
+    "octets": 629145600,
+    "documents": 1928818,
+    "moParFichier": 50,
+    "fichierExact": true
+  },
+  "echelleProjet": {
+    "fichiersRequis": 1000000,
+    "to": 47.68,
+    "verdict": "infaisable sur ce disque — plan d'escalade stockage objet + génération distribuée"
+  },
+  "mlpConnaissances": {
+    "domaines": [
+      "mathematiques",
+      "logique",
+      "algorithmique",
+      "statistiques",
+      "langage",
+      "sciences-fondamentales"
+    ],
+    "exemplesTrain": 16090,
+    "exemplesVal": 3208,
+    "cycles": [
+      {
+        "cycle": 0,
+        "mse": 0.48570797920725,
+        "precision": 0.12998753117206982,
+        "unites": 16090
+      },
+      {
+        "cycle": 1,
+        "mse": 0.012797646409910685,
+        "precision": 1,
+        "unites": 16090,
+        "dureeMs": 1794
+      },
+      {
+        "cycle": 2,
+        "mse": 0.004689006999553916,
+        "precision": 1,
+        "unites": 16090,
+        "dureeMs": 1749
+      },
+      {
+        "cycle": 3,
+        "mse": 0.004754447525471632,
+        "precision": 1,
+        "unites": 16090,
+        "dureeMs": 1740
+      }
+    ],
+    "gainPrecision": 0.8700124688279302,
+    "gainMse": 0.9902113044689288
+  },
+  "snnRoutage": {
+    "exemplesTrain": 240,
+    "exemplesVal": 48,
+    "labelsVal": [
+      "DOM_MULTIMODAL",
+      "DOM_RECHERCHE_SCIENTIFIQUE",
+      "DOM_REDACTION_DOCUMENTS",
+      "DOM_ANALYSE_DONNEES",
+      "DOM_SCIENCES_HUMAINES",
+      "DOM_DEVELOPPEMENT_WEB"
+    ],
+    "cycles": [
+      {
+        "cycle": 0,
+        "precision": 0,
+        "unites": 240
+      },
+      {
+        "cycle": 1,
+        "precision": 0,
+        "unites": 240,
+        "dureeMs": 53
+      },
+      {
+        "cycle": 2,
+        "precision": 0,
+        "unites": 240,
+        "dureeMs": 43
+      },
+      {
+        "cycle": 3,
+        "precision": 0,
+        "unites": 240,
+        "dureeMs": 43
+      }
+    ],
+    "gainPrecision": 0,
+    "diagnostic": {
+      "constat": "routage de domaine (trainDomaines/DOM_*) : 0 % sur textes du corpus",
+      "controle": "train() pools d'ACTION + phrases canoniques : 0 % → 39 % (reproduit) ; trainDomaines() MÊMES phrases + labels DOM_* : 0 % → 0 % — la couche de domaine v3 ne transfère pas en l'état : échec documenté, jamais masqué",
+      "scripts": [
+        "scripts/entrainement/diagnostic-snn.ts",
+        "scripts/entrainement/controle-snn.ts"
+      ]
+    }
+  },
+  "comparaisonGeants": null
+}

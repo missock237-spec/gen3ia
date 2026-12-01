@@ -7,7 +7,7 @@
           "cycle": 0,
           "score": 0,
           "unites": 18,
-          "dureeMs": 5
+          "dureeMs": 6
         },
         {
           "cycle": 1,
@@ -25,13 +25,13 @@
           "cycle": 3,
           "score": 0.3888888888888889,
           "unites": 17,
-          "dureeMs": 11
+          "dureeMs": 6
         },
         {
           "cycle": 4,
           "score": 0.3888888888888889,
           "unites": 17,
-          "dureeMs": 5
+          "dureeMs": 6
         }
       ],
       "gain": 0.3888888888888889,
@@ -47,25 +47,25 @@
           "cycle": 1,
           "score": 0.003506293378669255,
           "unites": 30,
-          "dureeMs": 19
+          "dureeMs": 18
         },
         {
           "cycle": 2,
           "score": 0.00028650240139842877,
           "unites": 30,
-          "dureeMs": 16
+          "dureeMs": 12
         },
         {
           "cycle": 3,
           "score": 0.00006228058135290934,
           "unites": 30,
-          "dureeMs": 8
+          "dureeMs": 18
         },
         {
           "cycle": 4,
           "score": 0.0000425112387602537,
           "unites": 30,
-          "dureeMs": 16
+          "dureeMs": 8
         }
       ],
       "gain": 0.9999556105237674,
