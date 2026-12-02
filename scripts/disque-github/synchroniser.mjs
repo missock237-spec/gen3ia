@@ -33,6 +33,7 @@ const ARTEFACTS = [
   "var/maintenance",
   "var/infra",
   "var/entrainement",
+  "var/worker",
 ];
 const PLAFOND_MO = 256; // garde-fou de taille totale
 const EXCLUSIONS = [".lock", "*.tmp"];
