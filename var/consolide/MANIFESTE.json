@@ -1,5 +1,5 @@
 {
-  "genere": "2026-12-02T06:06:10.962Z",
+  "genere": "2026-12-02T06:07:43.901Z",
   "artefacts": {
     "maintenance/baseline.json": {
       "sha256": "247b7dd9fb24d4d4dd6fa0d9f088d0610860008dd0d770c58250cfaa7707d750",
@@ -25,6 +25,131 @@
       "sha256": "1d162b8533ebf573721c7585d2d5f0b68f9d50b9131d2d523dcab307cdafe3c6",
       "octets": 2519,
       "horodatage": "2026-12-02T06:05:50.545Z"
+    },
+    "worker/cycle-2026-12-02-05-37-57.json": {
+      "sha256": "f65319786775e690460f5ec6b411d4bb924d9e7daa7e4912b92b13a563640af7",
+      "octets": 2562,
+      "horodatage": "2026-12-02T05:37:57.971Z"
+    },
+    "worker/cycle-2026-12-02-05-39-47.json": {
+      "sha256": "8f973d0165119e066f36e011c3eef34b3e0b782de96ada7ec19fa69cddf030fe",
+      "octets": 2247,
+      "horodatage": "2026-12-02T05:39:47.816Z"
+    },
+    "worker/cycle-2026-12-02-05-44-45.json": {
+      "sha256": "ffd5af55c03a0bb3d41fe2a56c737dcfcc495a8555e7f36bb2e876d87db4622e",
+      "octets": 2562,
+      "horodatage": "2026-12-02T05:44:45.379Z"
+    },
+    "worker/cycle-2026-12-02-05-45-28.json": {
+      "sha256": "ca04e3fe892b88005a0d07c9cdaaa8bff71953f5fd7f796e135ab4a5ec349012",
+      "octets": 2535,
+      "horodatage": "2026-12-02T05:45:28.685Z"
+    },
+    "worker/cycle-2026-12-02-05-49-31.json": {
+      "sha256": "877faec74caedda75290018a040c063f43aea72c5f6c584d6db885859deb9817",
+      "octets": 2562,
+      "horodatage": "2026-12-02T05:49:31.444Z"
+    },
+    "worker/cycle-2026-12-02-05-50-15.json": {
+      "sha256": "01565595ce2e88ee5828e7a9dda5f31497dbc798152cf53e025a6e767c8915ef",
+      "octets": 2535,
+      "horodatage": "2026-12-02T05:50:15.603Z"
+    },
+    "worker/cycle-2026-12-02-05-51-11.json": {
+      "sha256": "970d8dcc6dc6f27371f3c981bb68957f9265a5ded79f95ebdb4b9802c64f5c6d",
+      "octets": 2562,
+      "horodatage": "2026-12-02T05:51:11.520Z"
+    },
+    "worker/cycle-2026-12-02-05-51-55.json": {
+      "sha256": "e140a3b638ad369cadbf1c37d8b2f4fcf64447a7258d3abc618c8c8e2c346351",
+      "octets": 2535,
+      "horodatage": "2026-12-02T05:51:55.453Z"
+    },
+    "worker/cycle-2026-12-02-05-53-26.json": {
+      "sha256": "615e1eee49ce4ae7ea667342731d1e54ed22ffe877bd96250929082d284817f8",
+      "octets": 2535,
+      "horodatage": "2026-12-02T05:53:26.595Z"
+    },
+    "worker/cycle-2026-12-02-05-54-09.json": {
+      "sha256": "a8ec4942fbbbdaf609ac34f27280c26c77a13c2c3034e54a301bf7aefc0f369f",
+      "octets": 2535,
+      "horodatage": "2026-12-02T05:54:09.759Z"
+    },
+    "worker/cycle-2026-12-02-05-55-02.json": {
+      "sha256": "f21ecd2eeb82899d973d77b42d4e77b3c98f0522a23cbc5c46f8558afb4215ba",
+      "octets": 2202,
+      "horodatage": "2026-12-02T05:55:02.928Z"
+    },
+    "worker/cycle-2026-12-02-05-55-46.json": {
+      "sha256": "bc8776ed9b95a5d2048b1ca925112eab6007e6e0b0f1cfc28b2799a7003112a2",
+      "octets": 2533,
+      "horodatage": "2026-12-02T05:55:46.652Z"
+    },
+    "worker/cycle-2026-12-02-05-56-45.json": {
+      "sha256": "4860f01dc221c8409de159b157b352b4b5365e6452b29f0f7994ff717b2cf024",
+      "octets": 2533,
+      "horodatage": "2026-12-02T05:56:45.704Z"
+    },
+    "worker/cycle-2026-12-02-05-57-28.json": {
+      "sha256": "3549e1818cccd118a149c904f4245960406491e8b6dd026d42f4979672c7b5f6",
+      "octets": 2533,
+      "horodatage": "2026-12-02T05:57:28.308Z"
+    },
+    "worker/cycle-2026-12-02-05-58-16.json": {
+      "sha256": "8fac603800f45453109e862e273b81837f3af146b948a03c291a318151ac35b1",
+      "octets": 2533,
+      "horodatage": "2026-12-02T05:58:16.569Z"
+    },
+    "worker/cycle-2026-12-02-05-58-58.json": {
+      "sha256": "ec56bc576a56cee2919490b218557c2c2c006935abfaca9414420eebd8718e5b",
+      "octets": 2533,
+      "horodatage": "2026-12-02T05:58:58.833Z"
+    },
+    "worker/cycle-2026-12-02-05-59-34.json": {
+      "sha256": "850740f4ad50d8447839784d926367ddee355b2abc26a1f84cd028e5458fbc20",
+      "octets": 2174,
+      "horodatage": "2026-12-02T05:59:34.728Z"
+    },
+    "worker/cycle-2026-12-02-06-00-17.json": {
+      "sha256": "88d8ca4c5a3869ff7bf825f93ca608daf7303a9d73e4ae4928c184e35223bff0",
+      "octets": 2533,
+      "horodatage": "2026-12-02T06:00:17.100Z"
+    },
+    "worker/cycle-2026-12-02-06-01-18.json": {
+      "sha256": "b3e0042175ead74a7f4482723ae9332b5d792b166d0be0ec7d0d415913d187e2",
+      "octets": 2174,
+      "horodatage": "2026-12-02T06:01:18.457Z"
+    },
+    "worker/cycle-2026-12-02-06-02-01.json": {
+      "sha256": "b95e0bf0a7f027db9a1b58e3d9c2f364b1116f2dca218b4d7636bc985c04b2f4",
+      "octets": 2533,
+      "horodatage": "2026-12-02T06:02:01.858Z"
+    },
+    "worker/cycle-2026-12-02-06-02-50.json": {
+      "sha256": "16cb06d27cd09855ba229036addc9ff85dfdb3b534ea93088d22f1740a821fa1",
+      "octets": 2174,
+      "horodatage": "2026-12-02T06:02:50.914Z"
+    },
+    "worker/cycle-2026-12-02-06-03-33.json": {
+      "sha256": "11ccbc68b844244c7b3a1da2afe712cd40825140a31dac9d67e89c88f9883539",
+      "octets": 2533,
+      "horodatage": "2026-12-02T06:03:33.276Z"
+    },
+    "worker/cycle-2026-12-02-06-04-03.json": {
+      "sha256": "57297925745d7e157707d089c44e759889a44c7ff2dcada1f884143a9eec049f",
+      "octets": 2174,
+      "horodatage": "2026-12-02T06:04:03.086Z"
+    },
+    "worker/cycle-2026-12-02-06-04-45.json": {
+      "sha256": "1ae589c67c6b1bd39e13ce1aade17badeb182d0aadee24dc1f1b97e65d869f31",
+      "octets": 2533,
+      "horodatage": "2026-12-02T06:04:45.884Z"
+    },
+    "worker/heartbeat.json": {
+      "sha256": "764c2c2a085ffd18580e45191961d7c4e0ebacc2ea5735545e647032036ddfce",
+      "octets": 144,
+      "horodatage": "2026-12-02T06:04:45.884Z"
     }
   }
 }

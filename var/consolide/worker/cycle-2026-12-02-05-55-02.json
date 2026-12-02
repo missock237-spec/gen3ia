@@ -1,0 +1,93 @@
+{
+  "horodatage": "2026-12-02T05:54:41.810Z",
+  "cycle": 1,
+  "acquisition": {
+    "docsNouveaux": 2,
+    "replaisCorpusCommis": false,
+    "rejetsQualite": 0,
+    "rejetsInjection": 0,
+    "doublons": 0
+  },
+  "analyse": {
+    "domaines": {
+      "DOM_SON": 1,
+      "DOM_GENERATION_IMAGES": 1
+    }
+  },
+  "entrainement": {
+    "empreinteAvant": "d18ae957fb4a22c885387ef71a8cc59a11b13cc75d9e2778b79965129fdaad91",
+    "empreinteApres": "d13587bfa9fa62b666b50f60d5272116fc7c916671dd681d2bff702e3d137ac1",
+    "modifie": true,
+    "action": {
+      "avant": 0.16666666666666666,
+      "apres": 0,
+      "ech": {
+        "epochs": 4,
+        "samples": 150,
+        "accuracyTrain": 0.16666666666666666,
+        "accuracyTest": 0,
+        "history": [
+          {
+            "epoch": 1,
+            "accuracy": 0.16666666666666666
+          },
+          {
+            "epoch": 2,
+            "accuracy": 0.16666666666666666
+          },
+          {
+            "epoch": 3,
+            "accuracy": 0.16666666666666666
+          },
+          {
+            "epoch": 4,
+            "accuracy": 0.16666666666666666
+          }
+        ],
+        "dureeMs": 8926,
+        "startedAt": "2026-12-02T05:54:44.420Z"
+      }
+    },
+    "domaines": {
+      "avant": 0.07784431137724551,
+      "apres": 0.0658682634730539,
+      "rapport": {
+        "epochs": 3,
+        "samples": 161,
+        "accuracyTrain": 0.2422360248447205,
+        "accuracyTest": 0,
+        "history": [
+          {
+            "epoch": 1,
+            "accuracy": 0.2670807453416149
+          },
+          {
+            "epoch": 2,
+            "accuracy": 0.2422360248447205
+          },
+          {
+            "epoch": 3,
+            "accuracy": 0.2422360248447205
+          }
+        ],
+        "parDomaine": {
+          "developpement_web": 11,
+          "video": 37,
+          "clips_musicaux": 38,
+          "generation_images": 37,
+          "son": 38
+        },
+        "dureeMs": 7149,
+        "startedAt": "2026-12-02T05:54:53.346Z"
+      }
+    }
+  },
+  "consolidation": {
+    "sauvegardeOk": true,
+    "checkpoint": "brain-2026-12-02-05-55-00.json"
+  },
+  "evaluation": {
+    "regression": false,
+    "restauration": false
+  }
+}

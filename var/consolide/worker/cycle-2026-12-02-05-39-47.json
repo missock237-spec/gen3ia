@@ -1,0 +1,94 @@
+{
+  "horodatage": "2026-12-02T05:39:26.965Z",
+  "cycle": 1,
+  "acquisition": {
+    "docsNouveaux": 3,
+    "replaisCorpusCommis": false,
+    "rejetsQualite": 0,
+    "rejetsInjection": 0,
+    "doublons": 0
+  },
+  "analyse": {
+    "domaines": {
+      "DOM_VIDEO": 2,
+      "DOM_CONSEILLER_COMMERCIAL": 1
+    }
+  },
+  "entrainement": {
+    "empreinteAvant": "d18ae957fb4a22c885387ef71a8cc59a11b13cc75d9e2778b79965129fdaad91",
+    "empreinteApres": "bd8f3ce377556ac967dd85f0c768d7da6470b96a9903e6e5c274086dc8b3f58f",
+    "modifie": true,
+    "action": {
+      "avant": 0.16666666666666666,
+      "apres": 0,
+      "ech": {
+        "epochs": 4,
+        "samples": 150,
+        "accuracyTrain": 0.16666666666666666,
+        "accuracyTest": 0,
+        "history": [
+          {
+            "epoch": 1,
+            "accuracy": 0.16666666666666666
+          },
+          {
+            "epoch": 2,
+            "accuracy": 0.16666666666666666
+          },
+          {
+            "epoch": 3,
+            "accuracy": 0.16666666666666666
+          },
+          {
+            "epoch": 4,
+            "accuracy": 0.16666666666666666
+          }
+        ],
+        "dureeMs": 8770,
+        "startedAt": "2026-12-02T05:39:29.662Z"
+      }
+    },
+    "domaines": {
+      "avant": 0.07784431137724551,
+      "apres": 0.0658682634730539,
+      "rapport": {
+        "epochs": 3,
+        "samples": 162,
+        "accuracyTrain": 0.2345679012345679,
+        "accuracyTest": 0,
+        "history": [
+          {
+            "epoch": 1,
+            "accuracy": 0.25308641975308643
+          },
+          {
+            "epoch": 2,
+            "accuracy": 0.2345679012345679
+          },
+          {
+            "epoch": 3,
+            "accuracy": 0.2345679012345679
+          }
+        ],
+        "parDomaine": {
+          "clips_musicaux": 38,
+          "son": 37,
+          "video": 39,
+          "generation_images": 36,
+          "developpement_web": 11,
+          "conseiller_commercial": 1
+        },
+        "dureeMs": 6941,
+        "startedAt": "2026-12-02T05:39:38.433Z"
+      }
+    }
+  },
+  "consolidation": {
+    "sauvegardeOk": true,
+    "checkpoint": "brain-2026-12-02-05-39-45.json"
+  },
+  "evaluation": {
+    "regression": false,
+    "restauration": false
+  }
+}

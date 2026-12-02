@@ -1,0 +1,103 @@
+{
+  "horodatage": "2026-12-02T06:02:50.921Z",
+  "cycle": 2,
+  "acquisition": {
+    "docsNouveaux": 0,
+    "replaisCorpusCommis": true,
+    "rejetsQualite": 0,
+    "rejetsInjection": 0,
+    "doublons": 0
+  },
+  "analyse": {
+    "domaines": {}
+  },
+  "entrainement": {
+    "empreinteAvant": "d13587bfa9fa62b666b50f60d5272116fc7c916671dd681d2bff702e3d137ac1",
+    "empreinteApres": "d13587bfa9fa62b666b50f60d5272116fc7c916671dd681d2bff702e3d137ac1",
+    "modifie": false,
+    "action": {
+      "avant": 0.16666666666666666,
+      "apres": 0,
+      "ech": {
+        "epochs": 4,
+        "samples": 150,
+        "accuracyTrain": 0.16666666666666666,
+        "accuracyTest": 0,
+        "history": [
+          {
+            "epoch": 1,
+            "accuracy": 0.16666666666666666
+          },
+          {
+            "epoch": 2,
+            "accuracy": 0.16666666666666666
+          },
+          {
+            "epoch": 3,
+            "accuracy": 0.16666666666666666
+          },
+          {
+            "epoch": 4,
+            "accuracy": 0.16666666666666666
+          }
+        ],
+        "dureeMs": 9033,
+        "startedAt": "2026-12-02T06:02:53.312Z"
+      }
+    },
+    "domaines": {
+      "avant": 0.0658682634730539,
+      "apres": 0.0658682634730539,
+      "rapport": {
+        "epochs": 3,
+        "samples": 665,
+        "accuracyTrain": 0.05714285714285714,
+        "accuracyTest": 0,
+        "history": [
+          {
+            "epoch": 1,
+            "accuracy": 0.05714285714285714
+          },
+          {
+            "epoch": 2,
+            "accuracy": 0.05714285714285714
+          },
+          {
+            "epoch": 3,
+            "accuracy": 0.05714285714285714
+          }
+        ],
+        "parDomaine": {
+          "construction_machines": 37,
+          "vente": 35,
+          "video": 37,
+          "cybersecurite": 39,
+          "test": 37,
+          "conseiller_commercial": 36,
+          "generation_images": 36,
+          "redaction_documents": 36,
+          "hacker": 36,
+          "recherche_scientifique": 36,
+          "multimodal": 39,
+          "clips_musicaux": 39,
+          "sciences_humaines": 39,
+          "analyse_donnees": 36,
+          "developpement_web": 38,
+          "sante_medical": 36,
+          "recherche_web": 36,
+          "son": 37
+        },
+        "dureeMs": 28506,
+        "startedAt": "2026-12-02T06:03:02.345Z"
+      }
+    }
+  },
+  "consolidation": {
+    "sauvegardeOk": true,
+    "checkpoint": null
+  },
+  "evaluation": {
+    "regression": false,
+    "restauration": false
+  }
+}
