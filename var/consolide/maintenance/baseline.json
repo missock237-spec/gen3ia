@@ -1,6 +1,6 @@
 {
   "nom": "baseline",
-  "horodatage": "2026-12-01T22:28:08.730Z",
+  "horodatage": "2026-12-02T06:05:58.615Z",
   "domaines": [
     {
       "domaine": "langage",
@@ -15,7 +15,7 @@
             "generalisation": 4.159,
             "vocabulaireAppris": 51
           },
-          "latenceMs": 1275.08,
+          "latenceMs": 1257.69,
           "detail": "perte 4.07→3.69 · vocab 51 · généralisation 4.16",
           "reussi": false
         },
@@ -29,7 +29,7 @@
             "generalisation": 4.744,
             "vocabulaireAppris": 47
           },
-          "latenceMs": 1216.34,
+          "latenceMs": 1230.5,
           "detail": "perte 4.16→3.66 · vocab 47 · généralisation 4.74",
           "reussi": true
         },
@@ -43,7 +43,7 @@
             "generalisation": 4.503,
             "vocabulaireAppris": 48
           },
-          "latenceMs": 1221.31,
+          "latenceMs": 1235.78,
           "detail": "perte 4.14→3.64 · vocab 48 · généralisation 4.50",
           "reussi": true
         },
@@ -57,7 +57,7 @@
             "generalisation": 4.171,
             "vocabulaireAppris": 48
           },
-          "latenceMs": 1218.85,
+          "latenceMs": 1247.41,
           "detail": "perte 4.17→4.19 · vocab 48 · généralisation 4.17",
           "reussi": false
         },
@@ -71,13 +71,13 @@
             "generalisation": 4.481,
             "vocabulaireAppris": 44
           },
-          "latenceMs": 1221.62,
+          "latenceMs": 1233.09,
           "detail": "perte 4.23→3.31 · vocab 44 · généralisation 4.48",
           "reussi": true
         }
       ],
       "reussitePct": 60,
-      "latenceMoyenneMs": 1230.6399999999999
+      "latenceMoyenneMs": 1240.894
     },
     {
       "domaine": "vision",
@@ -93,7 +93,7 @@
             "similariteCible": 0.9999887680732753,
             "decorConvergence": 0.9999993161825211
           },
-          "latenceMs": 2.02,
+          "latenceMs": 1.95,
           "detail": "décodeur direct · argmax 0 (cible 0) · sim 1.000 · PNG 257 o",
           "reussi": true
         },
@@ -108,7 +108,7 @@
             "similariteCible": 0.999987837780355,
             "decorConvergence": 0.9999993161825211
           },
-          "latenceMs": 0.26,
+          "latenceMs": 0.25,
           "detail": "décodeur direct · argmax 1 (cible 1) · sim 1.000 · PNG 268 o",
           "reussi": true
         },
@@ -123,7 +123,7 @@
             "similariteCible": 0.9999849447476507,
             "decorConvergence": 0.9999993161825211
           },
-          "latenceMs": 0.32,
+          "latenceMs": 0.3,
           "detail": "décodeur direct · argmax 2 (cible 2) · sim 1.000 · PNG 239 o",
           "reussi": true
         },
@@ -153,7 +153,7 @@
             "similariteCible": 0.9999993399720133,
             "decorConvergence": 0.9999993161825211
           },
-          "latenceMs": 0.17,
+          "latenceMs": 0.21,
           "detail": "décodeur direct · argmax 4 (cible 4) · sim 1.000 · PNG 268 o",
           "reussi": true
         },
@@ -174,7 +174,7 @@
         }
       ],
       "reussitePct": 100,
-      "latenceMoyenneMs": 0.53
+      "latenceMoyenneMs": 0.52
     },
     {
       "domaine": "audio",
@@ -190,7 +190,7 @@
             "musiqueStructure": 0,
             "artefactOctets": 26206
           },
-          "latenceMs": 7.71,
+          "latenceMs": 6.79,
           "detail": "phonèmes 9/9 · WAV 26206 o",
           "reussi": true
         },
@@ -205,7 +205,7 @@
             "musiqueStructure": 0,
             "artefactOctets": 24946
           },
-          "latenceMs": 3.02,
+          "latenceMs": 2.5,
           "detail": "phonèmes 10/10 · WAV 24946 o",
           "reussi": true
         },
@@ -220,7 +220,7 @@
             "musiqueStructure": 0,
             "artefactOctets": 21470
           },
-          "latenceMs": 1.88,
+          "latenceMs": 1.97,
           "detail": "phonèmes 9/9 · WAV 21470 o",
           "reussi": true
         },
@@ -235,7 +235,7 @@
             "musiqueStructure": 0,
             "artefactOctets": 20438
           },
-          "latenceMs": 1.65,
+          "latenceMs": 1.67,
           "detail": "phonèmes 7/7 · WAV 20438 o",
           "reussi": true
         },
@@ -250,7 +250,7 @@
             "musiqueStructure": 0,
             "artefactOctets": 14758
           },
-          "latenceMs": 1.24,
+          "latenceMs": 0.97,
           "detail": "phonèmes 6/6 · WAV 14758 o",
           "reussi": true
         },
@@ -265,7 +265,7 @@
             "musiqueStructure": 0,
             "varianceSon": 0.03734392648956332
           },
-          "latenceMs": 5.78,
+          "latenceMs": 4.9,
           "detail": "variance 0.0373",
           "reussi": true
         },
@@ -280,7 +280,7 @@
             "musiqueStructure": 0,
             "varianceSon": 0.02628421999530343
           },
-          "latenceMs": 2.85,
+          "latenceMs": 2.95,
           "detail": "variance 0.0263",
           "reussi": true
         },
@@ -295,7 +295,7 @@
             "musiqueStructure": 0,
             "varianceSon": 0.04083325879142502
           },
-          "latenceMs": 2.02,
+          "latenceMs": 2.04,
           "detail": "variance 0.0408",
           "reussi": true
         },
@@ -310,7 +310,7 @@
             "musiqueStructure": 0,
             "varianceSon": 0.05395927507265209
           },
-          "latenceMs": 1.64,
+          "latenceMs": 1.66,
           "detail": "variance 0.0540",
           "reussi": true
         },
@@ -325,7 +325,7 @@
             "musiqueStructure": 0,
             "varianceSon": 0.05935900610113697
           },
-          "latenceMs": 1.52,
+          "latenceMs": 1.47,
           "detail": "variance 0.0594",
           "reussi": true
         },
@@ -339,7 +339,7 @@
             "perceptionPrecision": 0.8888888888888888,
             "musiqueStructure": 0
           },
-          "latenceMs": 482.26,
+          "latenceMs": 484.65,
           "detail": "précision 89 % · « vent » → vent",
           "reussi": true
         },
@@ -354,13 +354,13 @@
             "musiqueStructure": 1.0000000000000002,
             "dureeS": 1
           },
-          "latenceMs": 3.06,
+          "latenceMs": 3.21,
           "detail": "transitions C = 1.00 · 1.00 s",
           "reussi": true
         }
       ],
       "reussitePct": 100,
-      "latenceMoyenneMs": 42.88583333333333
+      "latenceMoyenneMs": 42.89833333333333
     },
     {
       "domaine": "video",
@@ -374,7 +374,7 @@
             "planificationConforme": 1,
             "mouvementMoyen": 0.38428151153365186
           },
-          "latenceMs": 0.61,
+          "latenceMs": 0.62,
           "detail": "continuité 0.985 · cosinus 1.000 · plan conforme",
           "reussi": true
         },
@@ -387,7 +387,7 @@
             "planificationConforme": 1,
             "mouvementMoyen": 0.3302562413359948
           },
-          "latenceMs": 0.13,
+          "latenceMs": 0.12,
           "detail": "continuité 0.981 · cosinus 1.000 · plan conforme",
           "reussi": true
         },
@@ -413,7 +413,7 @@
             "planificationConforme": 1,
             "mouvementMoyen": 0.35693094867231473
           },
-          "latenceMs": 0.1,
+          "latenceMs": 0.09,
           "detail": "continuité 0.985 · cosinus 1.000 · plan conforme",
           "reussi": true
         },
@@ -426,13 +426,13 @@
             "planificationConforme": 1,
             "mouvementMoyen": 0.37349512952361297
           },
-          "latenceMs": 0.1,
+          "latenceMs": 0.09,
           "detail": "continuité 0.990 · cosinus 1.000 · plan conforme",
           "reussi": true
         }
       ],
       "reussitePct": 100,
-      "latenceMoyenneMs": 0.20800000000000002
+      "latenceMoyenneMs": 0.20400000000000001
     },
     {
       "domaine": "memoire",
@@ -446,7 +446,7 @@
             "contexteFormate": 1,
             "toursMemorises": 5
           },
-          "latenceMs": 0.16,
+          "latenceMs": 0.24,
           "detail": "fenêtre 5/5 · rappel OUI",
           "reussi": true
         },
@@ -459,7 +459,7 @@
             "contexteFormate": 1,
             "toursMemorises": 5
           },
-          "latenceMs": 0.02,
+          "latenceMs": 0.03,
           "detail": "fenêtre 5/5 · rappel OUI",
           "reussi": true
         },
@@ -504,7 +504,7 @@
         }
       ],
       "reussitePct": 100,
-      "latenceMoyenneMs": 0.044
+      "latenceMoyenneMs": 0.06200000000000001
     },
     {
       "domaine": "raisonnement",
@@ -516,9 +516,9 @@
             "accuracySnn": 0.6666666666666666,
             "gainApprentissage": -0.11111111111111105,
             "cycles": 12,
-            "latenceMs": 14
+            "latenceMs": 13
           },
-          "latenceMs": 16.13,
+          "latenceMs": 14.99,
           "detail": "train 56 % · test 67 % · 12 époques",
           "reussi": true
         },
@@ -529,9 +529,9 @@
             "accuracySnn": 0.25,
             "gainApprentissage": 0.38636363636363635,
             "cycles": 12,
-            "latenceMs": 9
+            "latenceMs": 12
           },
-          "latenceMs": 10.48,
+          "latenceMs": 13.25,
           "detail": "train 64 % · test 25 % · 12 époques",
           "reussi": false
         },
@@ -544,7 +544,7 @@
             "cycles": 12,
             "latenceMs": 4
           },
-          "latenceMs": 4.52,
+          "latenceMs": 4.79,
           "detail": "train 100 % · test 100 % · 12 époques",
           "reussi": true
         },
@@ -557,7 +557,7 @@
             "cycles": 12,
             "latenceMs": 6
           },
-          "latenceMs": 5.79,
+          "latenceMs": 5.53,
           "detail": "train 64 % · test 0 % · 12 époques",
           "reussi": false
         },
@@ -568,15 +568,15 @@
             "accuracySnn": 0.3333333333333333,
             "gainApprentissage": 0.6666666666666667,
             "cycles": 12,
-            "latenceMs": 3
+            "latenceMs": 4
           },
-          "latenceMs": 3.72,
+          "latenceMs": 4.19,
           "detail": "train 100 % · test 33 % · 12 époques",
           "reussi": true
         }
       ],
       "reussitePct": 60,
-      "latenceMoyenneMs": 8.128
+      "latenceMoyenneMs": 8.55
     },
     {
       "domaine": "apprentissage",
@@ -589,7 +589,7 @@
             "perteFinale": 0.000006558467704033579,
             "epoques": 250
           },
-          "latenceMs": 29.22,
+          "latenceMs": 28.53,
           "detail": "perte 0.4369→0.0000",
           "reussi": true
         },
@@ -601,7 +601,7 @@
             "perteFinale": 1.8534162975952978e-12,
             "epoques": 250
           },
-          "latenceMs": 21.76,
+          "latenceMs": 21.83,
           "detail": "perte 0.6289→0.0000",
           "reussi": true
         },
@@ -613,7 +613,7 @@
             "perteFinale": 0.1278985102419054,
             "epoques": 250
           },
-          "latenceMs": 23.18,
+          "latenceMs": 23,
           "detail": "perte 7.0939→0.1279",
           "reussi": true
         },
@@ -625,7 +625,7 @@
             "perteFinale": 3.4637625661009224e-7,
             "epoques": 250
           },
-          "latenceMs": 22.55,
+          "latenceMs": 23.61,
           "detail": "perte 0.1799→0.0000",
           "reussi": true
         },
@@ -637,13 +637,13 @@
             "perteFinale": 0.0034990106580085186,
             "epoques": 250
           },
-          "latenceMs": 33.28,
+          "latenceMs": 32.5,
           "detail": "perte 2.4055→0.0035",
           "reussi": true
         }
       ],
       "reussitePct": 100,
-      "latenceMoyenneMs": 25.998
+      "latenceMoyenneMs": 25.894
     },
     {
       "domaine": "multimodal",
@@ -657,7 +657,7 @@
             "fusionNorme": 0.9999999994244112,
             "coherenceSemantique": 0.9998863685050189
           },
-          "latenceMs": 0.95,
+          "latenceMs": 0.89,
           "detail": "« astronaute-mars » (1.00) · sim 1.000",
           "reussi": true
         },
@@ -670,7 +670,7 @@
             "fusionNorme": 0.9999999991684322,
             "coherenceSemantique": 0.999902093839028
           },
-          "latenceMs": 0.31,
+          "latenceMs": 0.33,
           "detail": "« foret-pluie » (1.00) · sim 1.000",
           "reussi": true
         },
@@ -683,7 +683,7 @@
             "fusionNorme": 0.9999999990891735,
             "coherenceSemantique": 0.9998757764553436
           },
-          "latenceMs": 0.27,
+          "latenceMs": 0.23,
           "detail": "« ocean-tempete » (1.00) · sim 1.000",
           "reussi": true
         },
@@ -696,7 +696,7 @@
             "fusionNorme": 0.9999999996731956,
             "coherenceSemantique": 0.9996720963014251
           },
-          "latenceMs": 0.26,
+          "latenceMs": 0.22,
           "detail": "« desert-nuit » (1.00) · sim 1.000",
           "reussi": true
         },
@@ -709,7 +709,7 @@
             "fusionNorme": 0.9999999989493458,
             "coherenceSemantique": 0.9998916905945676
           },
-          "latenceMs": 0.25,
+          "latenceMs": 0.26,
           "detail": "« ville-nuit » (1.00) · sim 1.000",
           "reussi": true
         },
@@ -722,15 +722,15 @@
             "fusionNorme": 0.9999999990987491,
             "coherenceSemantique": 0.9998339228915128
           },
-          "latenceMs": 0.23,
+          "latenceMs": 0.25,
           "detail": "« champ-ete » (1.00) · sim 1.000",
           "reussi": true
         }
       ],
       "reussitePct": 100,
-      "latenceMoyenneMs": 0.37833333333333335
+      "latenceMoyenneMs": 0.3633333333333333
     }
   ],
   "reussiteGlobalePct": 91.83673469387756,
-  "dureeTotaleMs": 7809.349688
+  "dureeTotaleMs": 7860.224497
 }

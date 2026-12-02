@@ -1,5 +1,5 @@
 {
-  "horodatage": "2026-12-01T22:28:00.721Z",
+  "horodatage": "2026-12-02T06:05:50.544Z",
   "corpus": {
     "fichiers": 12,
     "octets": 629145600,
@@ -35,21 +35,21 @@
         "mse": 0.012797646409910685,
         "precision": 1,
         "unites": 16090,
-        "dureeMs": 1794
+        "dureeMs": 1773
       },
       {
         "cycle": 2,
         "mse": 0.004689006999553916,
         "precision": 1,
         "unites": 16090,
-        "dureeMs": 1749
+        "dureeMs": 1714
       },
       {
         "cycle": 3,
         "mse": 0.004754447525471632,
         "precision": 1,
         "unites": 16090,
-        "dureeMs": 1740
+        "dureeMs": 1752
       }
     ],
     "gainPrecision": 0.8700124688279302,
@@ -76,19 +76,19 @@
         "cycle": 1,
         "precision": 0,
         "unites": 240,
-        "dureeMs": 53
+        "dureeMs": 54
       },
       {
         "cycle": 2,
         "precision": 0,
         "unites": 240,
-        "dureeMs": 43
+        "dureeMs": 44
       },
       {
         "cycle": 3,
         "precision": 0,
         "unites": 240,
-        "dureeMs": 43
+        "dureeMs": 42
       }
     ],
     "gainPrecision": 0,

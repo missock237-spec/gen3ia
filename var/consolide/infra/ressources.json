@@ -1,10 +1,10 @@
 {
-  "horodatage": "2026-12-01T22:28:09.114Z",
+  "horodatage": "2026-12-02T06:05:25.939Z",
   "machine": {
     "cpuCores": 2,
     "cpuModel": "Intel(R) Xeon(R) Processor",
     "ramGo": 3.95,
-    "disqueGo": 2.36,
+    "disqueGo": 3.2,
     "gpu": [
       "aucun"
     ]
@@ -103,6 +103,6 @@
       "stage1-alignment-8gpu",
       "stage2-pretrain-256gpu"
     ],
-    "message": "Machine : 2 vCPU, 3.9 Go RAM, 2.4 Go disque, GPU : aucun. Exécutable ici : preparation-donnees-pilote, entrainement-continu-pilote, evaluation-harnais. Les phases GPU (stage1-alignment-8gpu, stage2-pretrain-256gpu) exigent un cluster distant budgété — voir phase1-protocole §3.6."
+    "message": "Machine : 2 vCPU, 3.9 Go RAM, 3.2 Go disque, GPU : aucun. Exécutable ici : preparation-donnees-pilote, entrainement-continu-pilote, evaluation-harnais. Les phases GPU (stage1-alignment-8gpu, stage2-pretrain-256gpu) exigent un cluster distant budgété — voir phase1-protocole §3.6."
   }
 }
