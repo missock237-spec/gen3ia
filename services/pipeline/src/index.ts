@@ -52,7 +52,17 @@ async function main(): Promise<void> {
   const cwd = process.cwd();
   chargerEnvLocal(cwd);
 
-  const dataDir = join(cwd, "data");
+  // CONFIG CENTRALE DES CHEMINS (défaut corrigé par l'audit 2026-12) :
+  // le daemon écrit DÉSORMAIS dans le même répertoire que celui que
+  // l'ingestion serveur consomme — var/pipeline à la racine du dépôt
+  // (PIPELINE_DATA_DIR prioritaire, fixé aussi dans ecosystem.config.js).
+  // Historique : <cwd>/data isolait les documents dans services/pipeline/data
+  // — jamais consommés par l'ingestion (var/pipeline).
+  const dataDir = process.env.PIPELINE_DATA_DIR?.trim()
+    ? process.env.PIPELINE_DATA_DIR.trim()
+    : cwd.endsWith("services/pipeline") || cwd.endsWith("services/pipeline/")
+      ? join(cwd, "..", "..", "var", "pipeline")
+      : join(cwd, "var", "pipeline");
   const logsDir = join(cwd, "logs");
   const uneFois = process.argv.includes("--once");
 

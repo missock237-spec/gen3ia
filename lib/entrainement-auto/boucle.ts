@@ -1,4 +1,3 @@
-import "server-only";
 
 import { newUlid } from "@/lib/storage/user-data-store";
 import { hubIntegrationStatus } from "@/lib/training/hub";

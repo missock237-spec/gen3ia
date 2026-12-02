@@ -1,4 +1,3 @@
-import "server-only";
 
 import type { BilanAutonomie, EtatAutoApprentissage, PhaseVie } from "./types";
 import { dureeAbsorptionMs } from "./plafonds";

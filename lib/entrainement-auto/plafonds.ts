@@ -1,4 +1,3 @@
-import "server-only";
 
 /**
  * PLAFONDS DE L'AUTO-APPRENTISSAGE — tous ajustables par variables d'env,

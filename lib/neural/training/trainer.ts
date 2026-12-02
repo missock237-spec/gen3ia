@@ -1,4 +1,3 @@
-import "server-only";
 
 import { Synapse } from "../core/synapse";
 import { createRng } from "../core/rng";

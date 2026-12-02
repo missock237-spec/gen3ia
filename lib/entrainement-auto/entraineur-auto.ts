@@ -1,4 +1,3 @@
-import "server-only";
 
 import type { PaireLangage } from "@/lib/neural/generation/corpus";
 import type { TrainingSample } from "@/lib/neural/training/dataset";

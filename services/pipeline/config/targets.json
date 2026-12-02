@@ -1,20 +1,56 @@
 [
   {
+    "url": "http://127.0.0.1:8734/neurones",
+    "customSelector": "#mw-content-text",
+    "selectorsToRemove": [],
+    "rateLimitMs": 100
+  },
+  {
+    "url": "http://127.0.0.1:8734/apprentissage",
+    "customSelector": "#mw-content-text",
+    "selectorsToRemove": [],
+    "rateLimitMs": 100
+  },
+  {
+    "url": "http://127.0.0.1:8734/memoire",
+    "customSelector": "#mw-content-text",
+    "selectorsToRemove": [],
+    "rateLimitMs": 100
+  },
+  {
     "url": "https://fr.wikipedia.org/wiki/Intelligence_artificielle",
     "customSelector": "#mw-content-text",
-    "selectorsToRemove": [".mw-editsection", ".reflist", ".navbox", ".infobox", "#toc"],
+    "selectorsToRemove": [
+      ".mw-editsection",
+      ".reflist",
+      ".navbox",
+      ".infobox",
+      "#toc"
+    ],
     "rateLimitMs": 2000
   },
   {
     "url": "https://fr.wikipedia.org/wiki/Apprentissage_automatique",
     "customSelector": "#mw-content-text",
-    "selectorsToRemove": [".mw-editsection", ".reflist", ".navbox", ".infobox", "#toc"],
+    "selectorsToRemove": [
+      ".mw-editsection",
+      ".reflist",
+      ".navbox",
+      ".infobox",
+      "#toc"
+    ],
     "rateLimitMs": 2000
   },
   {
     "url": "https://fr.wikipedia.org/wiki/R%C3%A9seaux_de_neurones_artificiels",
     "customSelector": "#mw-content-text",
-    "selectorsToRemove": [".mw-editsection", ".reflist", ".navbox", ".infobox", "#toc"],
+    "selectorsToRemove": [
+      ".mw-editsection",
+      ".reflist",
+      ".navbox",
+      ".infobox",
+      "#toc"
+    ],
     "rateLimitMs": 2000
   }
 ]

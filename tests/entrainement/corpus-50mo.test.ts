@@ -91,6 +91,13 @@ async function collecter(fichiers: number[], mode: "mlp" | "texte") {
 describe("entraînement GEN3 sur corpus synthétique 50 Mo/fichier", () => {
   it("les cycles d'entraînement sur le corpus RÉEL améliorent validation MLP + routage SNN", async () => {
     // ---------- Vérification du corpus (registre) ----------
+    // Auto-suffisance : le sandbox peut être recyclé (var/corpus perdu) —
+    // le corpus est régénéré par le générateur réel si absent (10 s, RNG
+    // seedé → contenu identique).
+    if (!existsSync("var/corpus/registre.json")) {
+      const { execFileSync } = await import("node:child_process");
+      execFileSync("node", ["scripts/entrainement/generateur-corpus.mjs", "--fichiers", "12"], { stdio: "pipe", timeout: 300_000 });
+    }
     const registre = JSON.parse(readFileSync("var/corpus/registre.json", "utf8")) as {
       total: { fichiers: number; octets: number; documents: number };
       fichiers: Array<{ octets: number; exact: boolean }>;

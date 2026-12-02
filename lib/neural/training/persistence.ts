@@ -1,4 +1,3 @@
-import "server-only";
 
 import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";

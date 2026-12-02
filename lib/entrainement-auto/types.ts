@@ -1,4 +1,3 @@
-import "server-only";
 
 /**
  * TYPES DE L'AUTO-APPRENTISSAGE — Gen3ia s'entraîne SEULE dès son lancement.

@@ -1,4 +1,3 @@
-import "server-only";
 
 import { randomUUID } from "node:crypto";
 import { promises as fsp } from "node:fs";

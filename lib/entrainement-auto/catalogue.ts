@@ -1,4 +1,3 @@
-import "server-only";
 
 import type { DatasetChoisi, HubSource, ObjectifAuto } from "./types";
 

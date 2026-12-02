@@ -1,4 +1,3 @@
-import "server-only";
 
 /**
  * FAÇADE DE L'AUTO-APPRENTISSAGE — un seul point d'entrée :

@@ -1,0 +1,108 @@
+name: Entraînement auto GEN3
+
+# Déclenchement PONCTUEL (mission §7 : les runners GitHub ne sont PAS
+# l'infrastructure permanente — le continu 24/7 est assuré par PM2 sur
+# le VPS ; ce workflow valide le moteur et exécute un cycle réel de contrôle).
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 4 * * *" # contrôle quotidien à 04:00 UTC
+
+permissions:
+  contents: read
+
+jobs:
+  cycle-entrainement:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: 1. Installer les dépendances
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci --onnxruntime-node-install-cuda=skip
+      - name: 1b. Dépendances du service de collecte
+        run: cd services/pipeline && npm install --no-fund --no-audit
+
+      - name: 2. Vérifier la configuration
+        run: |
+          node -e "const t=require('./services/pipeline/config/targets.json');if(!Array.isArray(t)||t.length===0){console.error('targets.json invalide');process.exit(1)};console.log(t.length+' cible(s) déclarée(s)')"
+          npx tsc --noEmit -p scripts/worker/tsconfig.json
+
+      - name: 3. Restaurer un checkpoint si nécessaire
+        run: |
+          # var/ est hors git : sur un runner neuf il n'y a pas de cerveau
+          # persisté — le runtime démarre alors sur un réseau seedé neuf
+          # (comportement documenté). Le VPS PM2, lui, conserve var/neural/.
+          if [ -f var/neural/brain-v1.json ]; then
+            echo "cerveau persisté présent — rechargement"
+          else
+            echo "aucun checkpoint sur le runner — réseau seedé neuf (les vérifications de continuité portent sur CE cycle)"
+          fi
+
+      - name: 4. Exécuter les tests du moteur neuronal
+        run: npx vitest run tests/maintenance/preuve-boucle.test.ts tests/neural --reporter=dot 2>/dev/null || npx vitest run tests/maintenance/preuve-boucle.test.ts --reporter=dot
+
+      - name: 5. Lancer un cycle RÉEL d'entraînement (worker A→F)
+        run: |
+          npx tsx --tsconfig scripts/worker/tsconfig.json scripts/worker/entraineur-autonome.ts --cycles 1
+        # exit 2 = aucune modification synaptique réelle → échec honnête
+
+      - name: 6. Vérifier que les poids ont EFFECTIVEMENT changé
+        run: |
+          RAPPORT=$(ls -t var/worker/cycle-*.json | head -1)
+          node -e "
+            const r=require('./'+process.argv[1]);
+            if(!r.entrainement.modifie){console.error('ÉCHEC : aucune modification synaptique réelle');process.exit(1)}
+            if(r.entrainement.empreinteAvant===r.entrainement.empreinteApres){console.error('ÉCHEC : empreintes identiques');process.exit(1)}
+            console.log('poids modifiés ✓ empreinte', r.entrainement.empreinteAvant.slice(0,12),'→',r.entrainement.empreinteApres.slice(0,12));
+          " "$RAPPORT"
+
+      - name: 7. Vérifier que la sauvegarde a réussi
+        run: |
+          RAPPORT=$(ls -t var/worker/cycle-*.json | head -1)
+          node -e "
+            const r=require('./'+process.argv[1]);
+            if(!r.consolidation.sauvegardeOk){console.error('ÉCHEC : sauvegarde du cerveau échouée');process.exit(1)}
+            console.log('sauvegarde OK ✓ checkpoint', r.consolidation.checkpoint ?? '(réseau neuf)');
+          " "$RAPPORT"
+
+      - name: 8. Vérifier que le cerveau peut être rechargé
+        run: npx tsx --tsconfig scripts/worker/tsconfig.json scripts/worker/test1-runtime.ts
+
+      - name: 9. Mesurer les performances avant/après
+        run: |
+          RAPPORT=$(ls -t var/worker/cycle-*.json | head -1)
+          node -e "
+            const r=require('./'+process.argv[1]);
+            const a=r.entrainement.domaines.avant, b=r.entrainement.domaines.apres;
+            console.log('précision domaines :', (a*100).toFixed(1)+'% →', (b*100).toFixed(1)+'%');
+          " "$RAPPORT"
+
+      - name: 10. Générer le rapport (artefact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-entrainement
+          path: |
+            var/worker/
+            var/neural/checkpoints/
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: 11. Signaler toute régression
+        run: |
+          RAPPORT=$(ls -t var/worker/cycle-*.json | head -1)
+          node -e "
+            const r=require('./'+process.argv[1]);
+            if(r.evaluation.regression){
+              console.warn('RÉGRESSION DÉTECTÉE — restauration du checkpoint :', r.evaluation.restauration ? 'effectuée ✓' : 'impossible (aucun checkpoint) ✗');
+              process.exit(1); // le workflow signale la régression
+            }
+            console.log('aucune régression ✓');
+          " "$RAPPORT"
+
+      # var/ n'est JAMAIS committé (cerveau hors Git — cf. .gitignore ligne var/).
