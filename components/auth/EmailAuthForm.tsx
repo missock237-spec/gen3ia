@@ -9,6 +9,7 @@ import {
   signInWithR2,
   signUpWithR2,
 } from "@/lib/auth/r2-auth-client";
+import Link from "next/link";
 
 /**
  * Task 151 — formulaire e-mail / mot de passe sur les COMPTES NATIFS R2.
@@ -62,6 +63,10 @@ export default function EmailAuthForm() {
   const [info, setInfo] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [nextPath, setNextPath] = useState<string | null>(null);
+  // CONFORMITÉ (CGU §2) : l'inscription exige une acceptation EXPLICITE des
+  // conditions générales d'utilisation et de la politique de confidentialité
+  // — validation bloquante côté client avant tout appel au serveur.
+  const [cguAcceptees, setCguAcceptees] = useState(false);
 
   useEffect(() => {
     setNextPath(readNextRedirect());
@@ -79,6 +84,7 @@ export default function EmailAuthForm() {
       if (!firstName.trim() || !lastName.trim()) return "Le prénom et le nom sont obligatoires.";
       if (!/^[a-zA-Z0-9._-]{3,32}$/.test(username.trim())) return "Choisissez un nom d'utilisateur de 3 à 32 caractères.";
       if (password !== confirmPassword) return "Les deux mots de passe ne correspondent pas.";
+      if (!cguAcceptees) return "Veuillez accepter les conditions générales d'utilisation et la politique de confidentialité.";
     }
     if (mode === "reset" && password !== confirmPassword) return "Les deux mots de passe ne correspondent pas.";
     return null;
@@ -160,6 +166,25 @@ export default function EmailAuthForm() {
       )}
       <input type="password" placeholder={mode === "reset" ? "Nouveau mot de passe" : "Mot de passe"} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "connexion" ? "current-password" : "new-password"} required minLength={MIN_PASSWORD} className={inputClasses} />
       {(mode === "inscription" || mode === "reset") && <input type="password" placeholder="Confirmer le mot de passe" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} autoComplete="new-password" required minLength={MIN_PASSWORD} className={inputClasses} />}
+      {mode === "inscription" && (
+        <label className="flex items-start gap-2.5 text-xs leading-5 text-[var(--g3-muted)]" htmlFor="cgu-acceptation">
+          <input
+            id="cgu-acceptation"
+            type="checkbox"
+            checked={cguAcceptees}
+            onChange={(e) => setCguAcceptees(e.target.checked)}
+            required
+            className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--g3-primary)]"
+          />
+          <span>
+            J&apos;accepte les{" "}
+            <Link href="/cgu" target="_blank" className="font-semibold underline underline-offset-2">conditions générales d&apos;utilisation</Link>
+            {" "}et la{" "}
+            <Link href="/privacy" target="_blank" className="font-semibold underline underline-offset-2">politique de confidentialité</Link>
+            .
+          </span>
+        </label>
+      )}
       {error && <p role="alert" className="rounded-xl border border-[var(--g3-danger-soft)] bg-[var(--g3-danger-soft)] px-4 py-3 text-sm text-[var(--g3-danger-strong)]">{error}</p>}
       {info && <p role="status" className="rounded-xl border border-[var(--g3-success-soft)] bg-[var(--g3-success-soft)] px-4 py-3 text-sm text-[var(--g3-success-strong)]">{info}</p>}
       {/* Libellé conditionnel au mode : une CONNEXION n'a jamais « créé de profil » (audit UX 2-c). */}
