@@ -275,6 +275,11 @@ const PUBLIC_PAGE_EXACT: Readonly<Record<string, RouteFamily>> = {
   "/signup": "public",
   "/faq": "public",
   "/privacy": "public",
+  // CGU (conformité de commercialisation — roadmap) : les conditions
+  // générales d'utilisation sont une page publique obligatoire, citée
+  // depuis la case d'acceptation de l'inscription, le pied de page vitrine
+  // et le sitemap. Statique, aucune donnée utilisateur.
+  "/cgu": "public",
   "/en": "public",
   "/monitoring": "public",
   // it.62 — LA CHARTE DE VOCATION DE GEN3 est une promesse publique :
