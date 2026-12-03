@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-03 — Mise en œuvre des recommandations de l'audit de plateforme (P0)
+
+- **Multimodalité (P0 ASR)** : transcription vocale 100 % locale (Whisper ONNX q8, WAV PCM 16 mono) — rééchantillonnage 16 kHz déclaré, plafond de durée déclarant la troncature, refus honnêtes (`lib/neural/multimodal/transcription-voix.ts`).
+- **Multimodalité (P0 OCR)** : lecture locale de documents (Tesseract WASM, pré-traitement sharp gris + normalisation, fra+eng) — confiance reportée, `aucunTexte` au lieu de contenu inventé (`lib/neural/multimodal/lecture-document.ts`).
+- **Multimodalité (P1 anticipé)** : vision sémantique locale CLIP zero-shot contre une grille bilingue de 28 scènes déclarées — seuil de fiabilité, refus d'inventer (`lib/neural/multimodal/vision-semantique.ts`).
+- **Multimodalité (agrégateur)** : compréhension étendue 4 niveaux (mesures → OCR → transcription → sémantique), échec isolé par étape et rapporté honnêtement (`lib/neural/multimodal/comprehension-etendue.ts`) + route protégée `POST /api/media/comprendre` (session, rate limit 30/5 min, 25 Mo).
+- **Conformité (P0 légal)** : CGU complètes (12 sections : bêta, FCFA/Chariow/escrow, usage acceptable, PI, responsabilité plafonnée) et mention bêta structurée — pages indexables, liées au menu de compte et au sitemap (`app/legal/*`).
+- **Exploitation (P0 TLS)** : runbook certificat (diagnostic openssl, causes racines de `ERR_TLS_CERT_ALTNAME_INVALID`, 5 pièges connus) + script idempotent `renew-ssl.sh` (émission apex+www, contrôle fullchain, auto-vérification SAN, alarme si DNS divergent).
+- **Dépendances** : `@huggingface/transformers` 3.8.1 (déjà dans l'arbre via kokoro-js, désormais directe) et `tesseract.js` 6.0.1 — lock régénéré, packages externes au bundle serveur.
+- **Vérifications** : `tsc --noEmit` 0 erreur ; suite multimodale 80/80 verte (4 nouvelles suites, médias réels, injections sans réseau).
+
 ## 2026-11-29 — Programme 10 axes (viser 9,5/10 par preuve mesurée)
 
 - **Raisonnement** : raisonneur déductif (4 règles, chaînes auditées), prime de déduction ×0.85, H-R1 validée — 100 % ± 0 (n=5).

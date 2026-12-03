@@ -103,5 +103,20 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "yearly",
       priority: 0.3,
     },
+    // CONFORMITÉ (audit 2026-12 — P0 légal) : les pages légales sont
+    // indexables et citables — un service commercial sans CGU publiées
+    // n'est pas vendable.
+    {
+      url: `${BASE}/legal/cgu`,
+      lastModified: now,
+      changeFrequency: "yearly",
+      priority: 0.3,
+    },
+    {
+      url: `${BASE}/legal/mentions-beta`,
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.3,
+    },
   ];
 }

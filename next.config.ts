@@ -234,6 +234,11 @@ const nextConfig: NextConfig = {
     // doit ni les inliner ni casser leurs chemins node_modules).
     "ffmpeg-static",
     "ffprobe-static",
+    // MULTIMODAL LOCAL (audit 2026-12 — P0) : ASR Whisper, OCR Tesseract.
+    // Lourds, chargés dynamiquement à la demande depuis node_modules —
+    // jamais bundlés (même doctrine que kokoro-js / onnxruntime).
+    "@huggingface/transformers",
+    "tesseract.js",
   ],
   // NOTE (constat production 4 oct.) : PAS de outputFileTracingIncludes par
   // motifs — sur le plan Hobby (limite 12 fonctions serverless), ce réglage

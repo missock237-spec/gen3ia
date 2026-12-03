@@ -249,6 +249,12 @@ export function AppNav() {
                       <Link href="/privacy" onClick={() => setAccountOpen(false)} className="g3-account-item">
                         Politique de confidentialité
                       </Link>
+                      <Link href="/legal/cgu" onClick={() => setAccountOpen(false)} className="g3-account-item">
+                        Conditions d&apos;utilisation
+                      </Link>
+                      <Link href="/legal/mentions-beta" onClick={() => setAccountOpen(false)} className="g3-account-item">
+                        Mention bêta
+                      </Link>
                       <button
                         type="button"
                         className="g3-account-item danger"
