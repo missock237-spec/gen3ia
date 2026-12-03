@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /* Sonde ciblée : génération d'app artefact (runAppTurn) avec patience 240 s. */
 const BASE = process.env.BASE_URL || "https://gen3ia.online";
-const API_KEY = "AIzaSyCWeyTdWPj0HjIfo0EyLPldAeRrSIyBJbQ";
+const API_KEY = process.env.GEN3IA_E2E_FIREBASE_API_KEY || "";
 const EMAIL = `probe-app-${Date.now()}@gen3ia.test`;
 
 async function main() {
   const signUp = await (await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${API_KEY}`, {
     method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email: EMAIL, password: "AuditPass123!" }),
+    body: JSON.stringify({ email: EMAIL, password: process.env.GEN3IA_E2E_PASSWORD || "" }),
   })).json();
   const session = await fetch(`${BASE}/api/auth/session`, { method: "POST", headers: { Authorization: `Bearer ${signUp.idToken}` } });
   const cookie = (session.headers.get("set-cookie") || "").match(/gen3ia_session=[^;]+/)?.[0] || "";

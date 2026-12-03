@@ -27,9 +27,9 @@ import { chromium } from "playwright";
 import { cspAuthorizes, cspAuthorizesAny, cspHasToken, urlHasHost } from "./lib/csp-probe.mjs";
 
 const BASE = process.env.BASE_URL || "https://gen3ia.online";
-const API_KEY = "AIzaSyCWeyTdWPj0HjIfo0EyLPldAeRrSIyBJbQ";
+const API_KEY = process.env.GEN3IA_E2E_FIREBASE_API_KEY || "";
 const EMAIL = `e2e-audit-${Date.now()}@gen3ia.test`;
-const PASSWORD = "AuditPass123!";
+const PASSWORD = process.env.GEN3IA_E2E_PASSWORD || "";
 
 let pass = 0, fail = 0;
 function ok(name, cond, detail = "") {

@@ -4,13 +4,13 @@
  *  est livré par l'ARTEFACT audio (storagePath = clé R2 permanente) que le
  *  lecteur intégré du fil résout en URL signée à la demande. */
 const BASE = process.env.BASE_URL || "https://gen3ia.online";
-const API_KEY = "AIzaSyCWeyTdWPj0HjIfo0EyLPldAeRrSIyBJbQ";
+const API_KEY = process.env.GEN3IA_E2E_FIREBASE_API_KEY || "";
 const EMAIL = `check-audio-${Date.now()}@gen3ia.test`;
 
 (async () => {
   const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${API_KEY}`, {
     method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email: EMAIL, password: "Gen3iaE2E!2026", returnSecureToken: true }),
+    body: JSON.stringify({ email: EMAIL, password: process.env.GEN3IA_E2E_PASSWORD || "", returnSecureToken: true }),
   });
   const a = await r.json();
   const s = await fetch(`${BASE}/api/auth/session`, { method: "POST", headers: { authorization: `Bearer ${a.idToken}` } });

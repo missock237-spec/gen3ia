@@ -28,6 +28,7 @@ CE test reproduit le parcours EXACT de l'utilisateur dans un vrai Chromium :
        question demande ce code → si la reponse le cite, l'artefact a ete
        reellement televerse, importe et LU par le cerveau.
 """
+import os
 import json
 import sys
 import time
@@ -37,9 +38,9 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 BASE = "https://www.gen3ia.online"
-API_KEY = "AIzaSyCWeyTdWPj0HjIfo0EyLPldAeRrSIyBJbQ"
+API_KEY = os.environ.get("GEN3IA_E2E_FIREBASE_API_KEY", "")
 EMAIL = f"artefact-e2e-{int(time.time())}@gen3ia.test"
-PASSWORD = "Gen3iaE2E!2026"
+PASSWORD = os.environ.get("GEN3IA_E2E_PASSWORD", "")
 CODE_SECRET = "K7-ARKALIS"
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36")

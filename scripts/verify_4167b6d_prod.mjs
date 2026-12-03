@@ -20,9 +20,9 @@
  */
 
 const BASE = process.env.BASE_URL || "https://gen3ia.online";
-const API_KEY = "AIzaSyCWeyTdWPj0HjIfo0EyLPldAeRrSIyBJbQ";
+const API_KEY = process.env.GEN3IA_E2E_FIREBASE_API_KEY || "";
 const EMAIL = `e2e-mail-${Date.now()}@gen3ia.test`;
-const PASSWORD = "Gen3iaE2E!2026";
+const PASSWORD = process.env.GEN3IA_E2E_PASSWORD || "";
 const RESEND_API_KEY = process.env.RESEND_API_KEY || "bre_MqAHtznS_6UMmnK1MR5zfsv4ntVyqsCht";
 const TEST_TO = "delivered@resend.dev";
 

@@ -5,14 +5,14 @@
  * « completed » et si la livraison chat arrive. Enregistre chaque changement.
  */
 const BASE = process.env.BASE_URL || "https://gen3ia.online";
-const API_KEY = "AIzaSyCWeyTdWPj0HjIfo0EyLPldAeRrSIyBJbQ";
+const API_KEY = process.env.GEN3IA_E2E_FIREBASE_API_KEY || "";
 const EMAIL = `sticky-vid-${Date.now()}@gen3ia.test`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 (async () => {
   const a = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${API_KEY}`, {
     method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email: EMAIL, password: "Gen3iaE2E!2026", returnSecureToken: true }),
+    body: JSON.stringify({ email: EMAIL, password: process.env.GEN3IA_E2E_PASSWORD || "", returnSecureToken: true }),
   }).then((x) => x.json());
   const s = await fetch(`${BASE}/api/auth/session`, { method: "POST", headers: { authorization: `Bearer ${a.idToken}` } });
   const cookie = (s.headers.getSetCookie?.() ?? []).map((c) => c.split(";")[0]).join("; ");

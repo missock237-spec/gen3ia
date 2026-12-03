@@ -15,9 +15,9 @@
  */
 
 const BASE = process.env.BASE_URL || "https://gen3ia.online";
-const API_KEY = "AIzaSyCWeyTdWPj0HjIfo0EyLPldAeRrSIyBJbQ";
+const API_KEY = process.env.GEN3IA_E2E_FIREBASE_API_KEY || "";
 const EMAIL = `e2e-wave17-${Date.now()}@gen3ia.test`;
-const PASSWORD = "Gen3iaE2E!2026";
+const PASSWORD = process.env.GEN3IA_E2E_PASSWORD || "";
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 let failures = 0;

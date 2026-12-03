@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /** Debug : comment le moteur route une demande de POST API (web.api.write). */
 const BASE = "https://gen3ia.online";
-const API_KEY = "AIzaSyCWeyTdWPj0HjIfo0EyLPldAeRrSIyBJbQ";
+const API_KEY = process.env.GEN3IA_E2E_FIREBASE_API_KEY || "";
 const EMAIL = `e2e-dbg-${Date.now()}@gen3ia.test`;
-const PASSWORD = "Gen3iaE2E!2026";
+const PASSWORD = process.env.GEN3IA_E2E_PASSWORD || "";
 
 async function main() {
   const signUpRes = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${API_KEY}`, {

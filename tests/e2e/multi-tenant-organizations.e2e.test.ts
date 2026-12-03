@@ -45,7 +45,7 @@ async function createEmuUser(email: string): Promise<EmuUser> {
   const res = await fetch(`http://${AUTH_EMULATOR}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=e2e`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email, password: "Gen3iaE2E!2026", returnSecureToken: true }),
+    body: JSON.stringify({ email, password: process.env.GEN3IA_E2E_PASSWORD || "Local-Emulator-Pw!2026", returnSecureToken: true }),
   });
   if (res.ok) {
     const body = (await res.json()) as { localId: string };
@@ -54,7 +54,7 @@ async function createEmuUser(email: string): Promise<EmuUser> {
   const signIn = await fetch(`http://${AUTH_EMULATOR}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=e2e`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email, password: "Gen3iaE2E!2026", returnSecureToken: true }),
+    body: JSON.stringify({ email, password: process.env.GEN3IA_E2E_PASSWORD || "Local-Emulator-Pw!2026", returnSecureToken: true }),
   });
   expect(signIn.ok).toBe(true);
   const body = (await signIn.json()) as { localId: string };

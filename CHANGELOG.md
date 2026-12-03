@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-03 — Capacités innovatrices multimodales + durcissement sécurité
+
+- **Photoréalisme** : nouveau moteur `lib/neural/generation/rendu-photorealiste.ts` — calques de réalisme photographique (atmosphère motivée par scène, lumière volumétrique, bokeh d'ouverture, ombres douces, film grain, vignette, aberration chromatique, tone mapping) injectés automatiquement quand la demande est réaliste ; jamais bloquant, déterministe, 12 tests.
+- **Voix adaptative** : nouveau `lib/multimodal/voix-adaptative.ts` — détection FR/EN pondérée (remplace la détection naïve), registre de voix par thème/registre, voix STABLE par personnage (cohérence inter-scènes), transcription segmentée datée + export `.transcription.txt`, 12 tests.
+- **Lip-sync morphologique** : nouveau `lib/video/lipsync.ts` — comble le manque documenté dans voice-sync.ts (« présence/pouls, pas lip-sync ») : visèmes FR/EN (digraphes gérés), timeline normalisée à la durée réelle, sorties SMIL (`keyTimes`/`values`) + expression FFmpeg, indication de scène avec locuteur, 12 tests.
+- **Sous-agents généraux** : nouveau `lib/agents/sous-agents/factory.ts` — décomposition déterministe de missions longues en tâches dépendantes (analyse → générations parallèles → transcription → assemblage → qc), exécution en vagues à concurrence bornée, cascades honnêtes, budget temps, journalisation sommaire, aucune écriture Firestore, 11 tests.
+- **Sécurité (correctif massif)** : clé API Firebase web + mots de passe E2E fixes retirés de 38 fichiers (`scripts/*` e2e/prod, sondes Python) → variables d'environnement `GEN3IA_E2E_FIREBASE_API_KEY` / `GEN3IA_E2E_PASSWORD` (les tests émulateur gardent un mot de passe LOCAL distinct). La clé restant présente dans l'HISTORIQUE git et l'allowlist `.gitleaks.toml`, sa ROTATION côté console Firebase reste requise.
+- **Hygiène** : `.env.example` — 2 lignes de commentaires corrompues réparées (NOTION, NEXT_PUBLIC_APP_URL).
+
+
 ## 2026-11-29 — Programme 10 axes (viser 9,5/10 par preuve mesurée)
 
 - **Raisonnement** : raisonneur déductif (4 règles, chaînes auditées), prime de déduction ×0.85, H-R1 validée — 100 % ± 0 (n=5).

@@ -16,9 +16,9 @@
  */
 
 const BASE = process.env.BASE_URL || "https://gen3ia.online";
-const API_KEY = "AIzaSyCWeyTdWPj0HjIfo0EyLPldAeRrSIyBJbQ";
+const API_KEY = process.env.GEN3IA_E2E_FIREBASE_API_KEY || "";
 const EMAIL = `e2e-live-${Date.now()}@gen3ia.test`;
-const PASSWORD = "Gen3iaE2E!2026";
+const PASSWORD = process.env.GEN3IA_E2E_PASSWORD || "";
 // Garde PC-only : le script se présente comme un navigateur d'ordinateur.
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
 const HEADERS = { "user-agent": UA };

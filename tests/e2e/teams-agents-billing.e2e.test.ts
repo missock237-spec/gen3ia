@@ -28,7 +28,7 @@ vi.mock("@/lib/storage/r2", () => mockR2);
 
 const PROJECT_ID = "demo-gen3ia";
 const AUTH_EMULATOR = "127.0.0.1:9099";
-const TEST_PASSWORD = "Gen3iaE2E!2026";
+const TEST_PASSWORD = process.env.GEN3IA_E2E_PASSWORD || "Local-Emulator-Pw!2026";
 
 process.env.FIREBASE_PROJECT_ID = PROJECT_ID;
 process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = PROJECT_ID;

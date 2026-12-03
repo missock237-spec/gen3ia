@@ -21,9 +21,9 @@
  */
 
 const BASE = process.env.BASE_URL || "https://gen3ia.online";
-const API_KEY = "AIzaSyCWeyTdWPj0HjIfo0EyLPldAeRrSIyBJbQ";
+const API_KEY = process.env.GEN3IA_E2E_FIREBASE_API_KEY || "";
 const EMAIL = `e2e-api-${Date.now()}@gen3ia.test`;
-const PASSWORD = "Gen3iaE2E!2026";
+const PASSWORD = process.env.GEN3IA_E2E_PASSWORD || "";
 
 const CSV_CONTENT = "produit,prix\nCafe Kivu,1500\nThe Vert,1000\nMiel D'Or,2500\nAvocat,800\nCacao,1200";
 

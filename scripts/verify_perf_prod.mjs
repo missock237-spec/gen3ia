@@ -25,9 +25,9 @@
 import { gzipSync } from "node:zlib";
 
 const BASE = process.env.BASE_URL || "https://gen3ia.online";
-const API_KEY = "AIzaSyCWeyTdWPj0HjIfo0EyLPldAeRrSIyBJbQ";
+const API_KEY = process.env.GEN3IA_E2E_FIREBASE_API_KEY || "";
 const EMAIL = `e2e-perf-${Date.now()}@gen3ia.test`;
-const PASSWORD = "PerfPass123!";
+const PASSWORD = process.env.GEN3IA_E2E_PASSWORD || "";
 
 let pass = 0, fail = 0;
 function ok(name, cond, detail = "") {

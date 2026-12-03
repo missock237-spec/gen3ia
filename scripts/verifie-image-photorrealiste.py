@@ -22,6 +22,7 @@ Parcours EXACT de l'utilisateur dans un vrai Chromium :
 
 Rapport : var-copie/verifie-image-photorrealiste.json + captures.
 """
+import os
 import base64
 import json
 import time
@@ -32,7 +33,7 @@ from playwright.sync_api import sync_playwright
 
 BASE = "https://www.gen3ia.online"
 EMAIL = f"image-e2e-{int(time.time())}@gen3ia.test"
-PASSWORD = "Gen3iaE2E!2026"
+PASSWORD = os.environ.get("GEN3IA_E2E_PASSWORD", "")
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36")
 PROMPT = ("Génère une image photoréaliste : un homme assis sur une branche "

@@ -2,9 +2,9 @@
 /** Diagnostic : déclenche un plan web.search en production et imprime
  * l'erreur réelle contenue dans l'output de l'étape échouée. */
 const BASE = process.env.BASE_URL || "https://gen3ia.online";
-const API_KEY = "AIzaSyCWeyTdWPj0HjIfo0EyLPldAeRrSIyBJbQ";
+const API_KEY = process.env.GEN3IA_E2E_FIREBASE_API_KEY || "";
 const EMAIL = `diag-search-${Date.now()}@gen3ia.test`;
-const PASSWORD = "Gen3iaE2E!2026";
+const PASSWORD = process.env.GEN3IA_E2E_PASSWORD || "";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function main() {
