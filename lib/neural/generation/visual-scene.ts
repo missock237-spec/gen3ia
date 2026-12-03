@@ -389,6 +389,64 @@ ${Array.from({ length: 6 }, (_, i) => `<circle cx="${(cx - S(85) + Math.cos((i /
           `<polygon points="${(tx + 12).toFixed(0)},${(ty - 40).toFixed(0)} ${(tx + 26).toFixed(0)},${(ty - 78).toFixed(0)} ${(tx + 36).toFixed(0)},${(ty - 36).toFixed(0)}" fill="${sombre}"/>`,
         "longue",
       );
+    // TEST 2 AUDIT — FAUNES AJOUTÉES (T2.2 : renard/loup/ours/lapin/cerf/
+    // souris/tortue tombaient en constellation v1, le sujet demandé n'était
+    // PAS dessiné). Chaque espèce réutilise le quadrupède paramétrique.
+    case "renard":
+      return quadrupede(
+        95,
+        62,
+        (tx, ty) =>
+          `<polygon points="${(tx - 16).toFixed(0)},${(ty - 28).toFixed(0)} ${(tx - 4).toFixed(0)},${(ty - 56).toFixed(0)} ${(tx + 8).toFixed(0)},${(ty - 26).toFixed(0)}" fill="${sombre}"/><polygon points="${(tx + 22).toFixed(0)},${(ty - 28).toFixed(0)} ${(tx + 34).toFixed(0)},${(ty - 54).toFixed(0)} ${(tx + 42).toFixed(0)},${(ty - 24).toFixed(0)}" fill="${sombre}"/>`,
+        "courbe",
+      );
+    case "loup":
+      return quadrupede(
+        155,
+        95,
+        (tx, ty) =>
+          `<polygon points="${(tx - 14).toFixed(0)},${(ty - 30).toFixed(0)} ${(tx - 6).toFixed(0)},${(ty - 52).toFixed(0)} ${(tx + 6).toFixed(0)},${(ty - 28).toFixed(0)}" fill="${sombre}"/><polygon points="${(tx + 22).toFixed(0)},${(ty - 30).toFixed(0)} ${(tx + 32).toFixed(0)},${(ty - 50).toFixed(0)} ${(tx + 40).toFixed(0)},${(ty - 26).toFixed(0)}" fill="${sombre}"/>`,
+        "brosse",
+      );
+    case "ours":
+      return quadrupede(
+        200,
+        78,
+        (tx, ty) =>
+          `<circle cx="${(tx - 8).toFixed(0)}" cy="${(ty - 34).toFixed(0)}" r="14" fill="${sombre}"/><circle cx="${(tx + 30).toFixed(0)}" cy="${(ty - 34).toFixed(0)}" r="14" fill="${sombre}"/>`,
+        "brosse",
+      );
+    case "lapin":
+      return quadrupede(
+        72,
+        52,
+        (tx, ty) =>
+          `<ellipse cx="${(tx - 4).toFixed(0)}" cy="${(ty - 52).toFixed(0)}" rx="10" ry="34" fill="${sombre}" transform="rotate(-10 ${(tx - 4).toFixed(0)} ${(ty - 52).toFixed(0)})"/><ellipse cx="${(tx + 22).toFixed(0)}" cy="${(ty - 52).toFixed(0)}" rx="10" ry="34" fill="${sombre}" transform="rotate(10 ${(tx + 22).toFixed(0)} ${(ty - 52).toFixed(0)})"/>`,
+        "courbe",
+      );
+    case "cerf":
+      return quadrupede(
+        165,
+        105,
+        (tx, ty) =>
+          `<path d="M ${(tx - 6).toFixed(0)} ${(ty - 36).toFixed(0)} L ${(tx - 14).toFixed(0)} ${(ty - 78).toFixed(0)} L ${(tx - 34).toFixed(0)} ${(ty - 96).toFixed(0)} M ${(tx - 14).toFixed(0)} ${(ty - 78).toFixed(0)} L ${(tx + 6).toFixed(0)} ${(ty - 100).toFixed(0)}" stroke="${sombre}" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M ${(tx + 28).toFixed(0)} ${(ty - 36).toFixed(0)} L ${(tx + 34).toFixed(0)} ${(ty - 78).toFixed(0)} L ${(tx + 16).toFixed(0)} ${(ty - 98).toFixed(0)} M ${(tx + 34).toFixed(0)} ${(ty - 78).toFixed(0)} L ${(tx + 52).toFixed(0)} ${(ty - 94).toFixed(0)}" stroke="${sombre}" stroke-width="7" fill="none" stroke-linecap="round"/>`,
+        "brosse",
+      );
+    case "souris":
+      return quadrupede(
+        52,
+        38,
+        (tx, ty) =>
+          `<circle cx="${(tx - 6).toFixed(0)}" cy="${(ty - 26).toFixed(0)}" r="12" fill="${sombre}"/><circle cx="${(tx + 18).toFixed(0)}" cy="${(ty - 26).toFixed(0)}" r="12" fill="${sombre}"/>`,
+        "courbe",
+      );
+    case "tortue": {
+      const coquilleY = ySol - S(46);
+      return `<g><ellipse cx="${cx.toFixed(0)}" cy="${(coquilleY + S(20)).toFixed(0)}" rx="${S(110).toFixed(0)}" ry="${S(34).toFixed(0)}" fill="${sombre}"/>
+<path d="M ${(cx - S(96)).toFixed(0)} ${(coquilleY + S(22)).toFixed(0)} Q ${cx.toFixed(0)} ${(coquilleY - S(64)).toFixed(0)} ${(cx + S(96)).toFixed(0)} ${(coquilleY + S(22)).toFixed(0)} Z" fill="${sombre}" fill-opacity="0.9"/>
+<circle cx="${(cx + S(128)).toFixed(0)}" cy="${(coquilleY + S(10)).toFixed(0)}" r="${S(22).toFixed(0)}" fill="${sombre}"/>
+${[-64, -14, 52, 92].map((dx) => `<rect x="${(cx + S(dx)).toFixed(0)}" y="${(coquilleY + S(38)).toFixed(0)}" width="${S(18).toFixed(0)}" height="${S(34).toFixed(0)}" rx="8" fill="${sombre}"/>`).join("")}</g>`;
+    }
     case "dragon":
       return `<g fill="${sombre}"><ellipse cx="${cx.toFixed(0)}" cy="${(ySol - S(160)).toFixed(0)}" rx="${S(150).toFixed(0)}" ry="${S(60).toFixed(0)}"/>
 <path d="M ${(cx + S(120)).toFixed(0)} ${(ySol - S(190)).toFixed(0)} Q ${(cx + S(260)).toFixed(0)} ${(ySol - S(230)).toFixed(0)} ${(cx + S(320)).toFixed(0)} ${(ySol - S(170)).toFixed(0)} L ${(cx + S(290)).toFixed(0)} ${(ySol - S(150)).toFixed(0)} Z"/>

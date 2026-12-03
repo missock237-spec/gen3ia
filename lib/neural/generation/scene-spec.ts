@@ -52,6 +52,13 @@ export type AmbianceScene = "calme" | "melancolique" | "joyeux" | "epique" | "my
 export type SujetScene =
   | "chat"
   | "chien"
+  | "renard"
+  | "loup"
+  | "ours"
+  | "lapin"
+  | "cerf"
+  | "souris"
+  | "tortue"
   | "oiseau"
   | "papillon"
   | "arbre"
@@ -154,6 +161,12 @@ const LOCUTIONS: ReadonlyArray<{ phrase: string; categorie: CategorieLexique; va
   { phrase: "golden hour", categorie: "moment", valeur: "crepuscule" },
   { phrase: "voie lactee", categorie: "cadre", valeur: "espace" },
   { phrase: "voie lactée", categorie: "cadre", valeur: "espace" },
+  // TEST 3 AUDIT (T3.6) : « chant d'oiseaux » restait muet — aucune
+  // locution ni son ne reliait le chant des oiseaux à la couche SFX.
+  { phrase: "chant d'oiseaux", categorie: "son", valeur: "oiseaux" },
+  { phrase: "chant des oiseaux", categorie: "son", valeur: "oiseaux" },
+  { phrase: "chants d'oiseaux", categorie: "son", valeur: "oiseaux" },
+  { phrase: "cri des goélands", categorie: "son", valeur: "oiseaux" },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -171,6 +184,18 @@ interface EntreeIntegree {
 const SUJETS: ReadonlyArray<readonly [string, SujetScene]> = [
   ["chat", "chat"], ["chaton", "chat"], ["felin", "chat"], ["cat", "chat"],
   ["chien", "chien"], ["chiot", "chien"], ["dog", "chien"],
+  // TEST 2 AUDIT — FAUNES MANQUANTES (T2.2 : « un renard roux dans la
+  // neige » tombait en constellation v1 : aucun animal sauvage connu).
+  ["renard", "renard"], ["goupil", "renard"], ["fox", "renard"],
+  ["loup", "loup"], ["louve", "loup"], ["wolf", "loup"],
+  ["ours", "ours"], ["ourson", "ours"], ["bear", "ours"],
+  ["lapin", "lapin"], ["lievre", "lapin"], ["rabbit", "lapin"], ["hare", "lapin"],
+  ["cerf", "cerf"], ["biche", "cerf"], ["daim", "cerf"], ["deer", "cerf"],
+  ["souris", "souris"], ["rat", "souris"], ["mouse", "souris"],
+  ["tortue", "tortue"], ["turtle", "tortue"],
+  ["perroquet", "oiseau"], ["canari", "oiseau"], ["pigeon", "oiseau"],
+  ["faucon", "oiseau"], ["chouette", "oiseau"], ["hirondelle", "oiseau"],
+  ["truite", "poisson"], ["carpe", "poisson"], ["saumon", "poisson"], ["thon", "poisson"],
   ["oiseau", "oiseau"], ["mouette", "oiseau"], ["corbeau", "oiseau"],
   ["hibou", "oiseau"], ["aigle", "oiseau"], ["colibri", "oiseau"], ["bird", "oiseau"],
   ["papillon", "papillon"], ["butterfly", "papillon"],
@@ -295,6 +320,11 @@ const COULEURS: ReadonlyArray<readonly [string, string]> = [
 
 const SONS: ReadonlyArray<readonly [string, string]> = [
   ["vague", "vagues"], ["maree", "vagues"], ["wave", "vagues"],
+  // TEST 3 AUDIT (T3.6) : « oiseaux » déclenche désormais la couche SFX
+  // réelle (coucheOiseaux) — jamais une nappe muette. NB : seuls les sons
+  // disposant d'une COUCHE RÉELLE dans audio-composition.ts sont listés —
+  // un son sans couche resterait honnêtement sur la nappe v1.
+  ["oiseaux", "oiseaux"], ["gazoulli", "oiseaux"],
   ["vent", "vent"], ["brise", "vent"], ["wind", "vent"], ["windy", "vent"],
   ["feu", "feu"], ["flamme", "feu"], ["cheminee", "feu"], ["brasier", "feu"], ["fire", "feu"],
   ["ruisseau", "ruisseau"], ["torrent", "ruisseau"], ["grotte", "ruisseau"],
@@ -444,8 +474,17 @@ const CADRES_IMPLICITES: Partial<Record<SujetScene, CadreScene>> = {
   phare: "ocean",
   voilier: "ocean",
   poisson: "ocean",
+  tortue: "ocean",
   vache: "campagne",
   mouton: "campagne",
+  // TEST 2 AUDIT — la faune sauvage porte sa forêt par défaut (comme la
+  // vache porte sa campagne) : « un renard » sans cadre se dessine en forêt,
+  // pas sur un fond vide.
+  renard: "foret",
+  loup: "foret",
+  ours: "foret",
+  cerf: "foret",
+  lapin: "campagne",
 };
 
 /**
@@ -483,12 +522,29 @@ export function analyserScene(
   // 2. Tokens un par un (ordre d'apparition = priorité).
   const tokens = tokenizer(prompt);
   let porteurs = 0;
+  let precedent = "";
   for (const token of tokens) {
-    if (MOTS_VIDES.has(token)) continue;
+    if (MOTS_VIDES.has(token)) {
+      // « en bois », « de bois » : le MOT PRÉCÉDENT sert au garde-fou du
+      // faux ami matériau — on le garde en mémoire même s'il est vide.
+      precedent = token;
+      continue;
+    }
     porteurs++;
+    // TEST 2 AUDIT — FAUX AMI MATÉRIAU (T2.2 : « une montre de luxe posée
+    // sur un bureau en bois » recevait une FORÊT comme cadre) : « bois »
+    // précédé de « en/de/du » est un MATÉRIAU, pas un cadre sylvestre.
+    if (token === "bois" && (precedent === "en" || precedent === "de" || precedent === "du")) {
+      precedent = token;
+      continue;
+    }
     const classification = classifier(token, lexique);
-    if (!classification) continue;
+    if (!classification) {
+      precedent = token;
+      continue;
+    }
     appliquer(spec, classification.categorie, classification.valeur, token);
+    precedent = token;
   }
 
   // 3. Couverture honnête : reconnus / mots porteurs de sens.

@@ -1,15 +1,21 @@
 {
-  "entrainements": 134,
-  "enseignementsRefuses": 5,
+  "entrainements": 128,
+  "enseignementsRefuses": 11,
   "raisonsRefus": [
     "déjà couvert par l'intégré : « etang »",
     "déjà couvert par l'intégré : « eclaircies »",
     "déjà couvert par l'intégré : « douceur »",
     "déjà couvert par l'intégré : « marine »",
+    "déjà couvert par l'intégré : « perroquet »",
+    "déjà couvert par l'intégré : « pigeon »",
+    "déjà couvert par l'intégré : « truite »",
+    "déjà couvert par l'intégré : « carpe »",
+    "déjà couvert par l'intégré : « saumon »",
+    "déjà couvert par l'intégré : « thon »",
     "doublon d'enseignement : « port » (cadre)"
   ],
   "avant": {
-    "precisionTrain": 0.913,
+    "precisionTrain": 0.9217,
     "precisionTest": 1
   },
   "apres": {
@@ -20,7 +26,7 @@
   "corpusTaille": 48,
   "environnement": "pré-entraînement multimodal HORS PRODUCTION (sandbox de développement)",
   "artefact": "assets/neural-pretrained/multimodal-lexique-v1.json",
-  "demarreA": "2026-10-22T03:03:53.587Z",
-  "dureeMs": 9,
+  "demarreA": "2026-12-03T19:11:41.237Z",
+  "dureeMs": 15,
   "note": "Artefact chargé par la production au premier appel (lexique-serveur.ts) — l'entraînement reste HORS PRODUCTION ; la production charge, elle ne s'entraîne pas."
 }

@@ -382,17 +382,7 @@
       "valeur": "oiseau"
     },
     {
-      "terme": "perroquet",
-      "categorie": "sujet",
-      "valeur": "oiseau"
-    },
-    {
       "terme": "colombe",
-      "categorie": "sujet",
-      "valeur": "oiseau"
-    },
-    {
-      "terme": "pigeon",
       "categorie": "sujet",
       "valeur": "oiseau"
     },
@@ -618,26 +608,6 @@
     },
     {
       "terme": "sardine",
-      "categorie": "sujet",
-      "valeur": "poisson"
-    },
-    {
-      "terme": "truite",
-      "categorie": "sujet",
-      "valeur": "poisson"
-    },
-    {
-      "terme": "carpe",
-      "categorie": "sujet",
-      "valeur": "poisson"
-    },
-    {
-      "terme": "saumon",
-      "categorie": "sujet",
-      "valeur": "poisson"
-    },
-    {
-      "terme": "thon",
       "categorie": "sujet",
       "valeur": "poisson"
     },

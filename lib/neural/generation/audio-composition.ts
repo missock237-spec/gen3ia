@@ -60,7 +60,15 @@ const FONDAMENTALES = [130.81, 146.83, 164.81, 174.61, 196];
 
 /** La scène appelle-t-elle le moteur v2 (sonore) ? */
 export function sceneSonore(scene: SceneSpec): boolean {
-  return scene.sons.length > 0 || scene.meteo.length > 0 || scene.cadre !== null;
+  // TEST 3 AUDIT (T3.6) : un SUJET qui déclenche une couche SFX réelle
+  // (« oiseau » → couche oiseaux) rend la scène sonore — sinon « le chant
+  // d'un oiseau » restait sur la nappe v1 malgré une couche disponible.
+  return (
+    scene.sons.length > 0 ||
+    scene.meteo.length > 0 ||
+    scene.cadre !== null ||
+    scene.sujet?.type === "oiseau"
+  );
 }
 
 /* ------------------------------------------------------------------ */
@@ -312,7 +320,7 @@ export function genererAudioScene(
   if (scene.sons.includes("cloche")) ajouterSfx("cloche", 0.45, () => coucheCloche(rng));
   if (scene.sons.includes("foule") || scene.cadre === "ville") ajouterSfx("foule", 0.3, () => coucheFoule(rng));
   if (scene.sons.includes("pas")) ajouterSfx("pas", 0.35, () => couchePas(bpm));
-  if (scene.cadre === "foret" || scene.sujet?.type === "oiseau") ajouterSfx("oiseaux", 0.4, () => coucheOiseaux(rng));
+  if (scene.cadre === "foret" || scene.sujet?.type === "oiseau" || scene.sons.includes("oiseaux")) ajouterSfx("oiseaux", 0.4, () => coucheOiseaux(rng));
   if (scene.cadre === "lac") ajouterSfx("clapotis", 0.3, () => coucheClapotis(rng));
   if (scene.meteo.includes("neige") || scene.meteo.includes("brouillard")) ajouterSfx("brume", 0.22, () => coucheVent(rng));
   if (fabriques.length === 0) {
