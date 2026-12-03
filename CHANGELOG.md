@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-03 — Conformité de commercialisation (P0-1)
+
+- **CGU** : nouvelle page publique `/cgu` (15 sections : éditeur, acceptation, version bêta, compte, engagements, agents IA, portefeuille/Chariow, propriété intellectuelle, responsabilité, résiliation, droit applicable) — desservie en liste blanche (`lib/security/user-access.ts`), sitemap, menu de compte et pied de page vitrine.
+- **RGPD** : la politique de confidentialité (`/privacy`) porte désormais une section « Version bêta et vos données », croise la CGU et corrige les couleurs de paragraphe pour le thème sombre.
+- **Mention bêta** : composant réutilisable `components/legal/beta-notice.tsx` (bandeau complet + badge compact) affiché sur la vitrine, la CGU, la politique de confidentialité et la page d'inscription.
+- **Inscription** : case d'acceptation explicite des CGU + politique de confidentialité (bloquante) dans `EmailAuthForm` — exigence RGPD du consentement documenté.
+- **Accès** : `/cgu` ajouté aux pages publiques testées (`lib/security/user-access.test.ts`).
+
 ## 2026-11-29 — Programme 10 axes (viser 9,5/10 par preuve mesurée)
 
 - **Raisonnement** : raisonneur déductif (4 règles, chaînes auditées), prime de déduction ×0.85, H-R1 validée — 100 % ± 0 (n=5).

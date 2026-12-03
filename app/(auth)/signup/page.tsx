@@ -1,6 +1,7 @@
 import AuthButtons from "@/components/auth/AuthButtons";
 import EmailAuthForm from "@/components/auth/EmailAuthForm";
 import { AuthAuroraAside } from "@/components/auth/auth-aurora-aside";
+import Link from "next/link";
 
 /**
  * Route /signup : alias de /login pour les liens "Creer un compte".
@@ -42,6 +43,20 @@ export default function SignupPage() {
             Gratuit · Facturation à l&apos;usage (XAF / EUR) · Actions sensibles
             toujours validées par un humain.
           </p>
+
+          <div className="mt-3 space-y-1.5 text-center text-xs text-[var(--g3-faint)]">
+            <p>
+              Gen3ia est en version bêta : fonctionnalités en évolution
+              continue, conservez une copie de vos artefacts importants.
+            </p>
+            <p>
+              En créant votre compte, vous acceptez les{" "}
+              <Link href="/cgu" className="underline underline-offset-2 hover:text-[var(--g3-muted)]">conditions d&apos;utilisation</Link>
+              {" "}et la{" "}
+              <Link href="/privacy" className="underline underline-offset-2 hover:text-[var(--g3-muted)]">politique de confidentialité</Link>
+              .
+            </p>
+          </div>
         </section>
       </div>
     </div>
