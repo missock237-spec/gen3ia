@@ -105,6 +105,14 @@ const VERBES_COMMUNS = new Set([
   // Verbes courts FR : sans cette liste, « le sais un dis » plaçait des
   // CONJUGUÉS dans des slots de NOMS (défaut des domaines détecté au banc).
   "sais", "sait", "connais", "connait", "vois", "voit", "veux", "vient", "pars", "dors", "sors", "dis", "dit", "pris", "appris", "compris", "perdu", "tendu", "entendu", "montre", "montrent", "explique", "expliquent", "décris", "decris", "décrivent", "decrivent",
+  // TEST 1 AUDIT (T1.3) : formes conjuguées DU DIALOGUE (1re/2e personne)
+  // courantes dans les réponses d'identité et de conversation — sans elles,
+  // « je m'appelle Gen3ia » extrayait le fait « appelle est gen3ia » et la
+  // construction livrait « De plus l'appelle un gen3ia » (charabia mesuré).
+  "appelle", "appelles", "appel", "nomme", "nommes", "collectionne", "collectionnes",
+  "aime", "aimes", "parle", "parles", "habite", "habites", "réside", "reside",
+  "adores", "adore", "utilises", "penses", "pense", "souhaite", "souhaites",
+  "cherche", "cherches", "préfère", "prefere", "refuse", "refuses", "essaie",
 ]);
 
 /** Connectives de surface de Gen3 — VOCABULAIRE FERMÉ DÉCLARÉ : elles font

@@ -52,7 +52,8 @@ interface EntreeCache {
       | "recherche_web"
       | "repli_honnete"
       | "moteur_couleurs"
-      | "moteur_calcul";
+      | "moteur_calcul"
+      | "profil_utilisateur";
     theme?: string;
     scoreAppariement?: number;
     clePair?: string;

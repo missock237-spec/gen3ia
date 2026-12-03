@@ -79,6 +79,15 @@ import { predireDomaineLexical } from "./training/domaines";
 // raisonnement — plus la passerelle à IA utilisatrices. Injection de
 // dépendance : absent (tests, intégrations minimales) → comportement inchangé.
 import type { CompartimentsGen3 } from "./compartiments/compartiments";
+// TEST 1 AUDIT — PROFIL UTILISATEUR : mémoire conversationnelle du PRÉNOM
+// (déclaration « je m'appelle X » → rappel « quel est mon prénom ? ») et
+// salutation d'ouverture. Module pur — le stockage LRU est câblé ici.
+import {
+  composerReponsePrenom,
+  extrairePrenom,
+  estQuestionPrenom,
+  ouvertureSalutation,
+} from "./generation/profil-utilisateur";
 
 /** Nombre d'époques de résonance RPIA par tour de chat (latence bornée : chaque époque = O(100) ops). */
 export const EPOQUES_RPIA_CHAT = 12;
@@ -101,7 +110,8 @@ export type SourceLangage =
   | "recherche_web"
   | "repli_honnete"
   | "moteur_couleurs"
-  | "moteur_calcul";
+  | "moteur_calcul"
+  | "profil_utilisateur";
 
 /** Résultat de consultation de la mémoire utilisateur (Studio) — le texte
  * servi et son score d'appariement réels. */
@@ -313,6 +323,15 @@ export class NeuralEngine {
    * du cortex. Scopé par compte/conversation (voir cleMemoirePour).
    */
   private readonly cacheReponses = creerCacheReponses();
+
+  /**
+   * TEST 1 AUDIT — PROFIL UTILISATEUR : prénom déclaré par conversation
+   * (clé = cleMemoirePour — même isolation que le cache d'inférence). LRU
+   * bornée (256 conversations) : au-delà, la conversation la plus ancienne
+   * est oubliée (jamais de croissance non bornée).
+   */
+  private readonly prenomsParConversation = new Map<string, string>();
+  private static readonly PLAFOND_PRENOMS = 256;
 
   /**
    * it.73 — PROFIL D'ÉNERGIE (GEN3_PROFIL_ENERGIE=eco|telephone|plein).
@@ -648,6 +667,34 @@ export class NeuralEngine {
     const motsCles = selectionnerMotsCles(encodage.tokens);
     const messageUtilisateur = extraireDernierMessageUtilisateur(options);
 
+    // TEST 1 AUDIT — PROFIL UTILISATEUR : la déclaration de prénom est
+    // mémorisée AVANT tout (le rappel dans le MÊME tour doit réussir :
+    // « je m'appelle Karim … quel est mon prénom ? »). La QUESTION de rappel
+    // reçoit une réponse dédiée SANS fenêtre neuronale (coût zéro, même
+    // philosophie que le court-circuit énergétique : méta honnête).
+    const compositionProfil = this.compositionProfil(messageUtilisateur, options);
+    if (compositionProfil) {
+      const decodeVide: NeuralDecodedResponse = {
+        texte: compositionProfil.texte,
+        intention: "INTENTION_GENERALE",
+        scoreResonance: 0,
+        resonances: {},
+        motsCles: [],
+      };
+      const reponseProfil = this.construireReponse(
+        prompt,
+        compositionProfil,
+        decodeVide,
+        Date.now() - debut,
+        undefined,
+        null,
+        null,
+      );
+      this.memoriser(messageUtilisateur, compositionProfil.texte, this.memoirePour(options), this.cleMemoirePour(options));
+      this.evoluer(messageUtilisateur, compositionProfil);
+      return reponseProfil;
+    }
+
     // it.73 — COURT-CIRCUIT ÉNERGÉTIQUE (profils eco/telephone) : la
     // composition pilotage → connaissances → pont vocation est testée
     // AVANT la fenêtre neuronale. Si elle répond : réponse directe, même
@@ -769,7 +816,10 @@ export class NeuralEngine {
     // décodeur) — ce filet n'existe que pour satisfaire le contrat non-nul.
     const compositionBrute = resultatOrganes ?? this.composer(messageUtilisateur, decode, memoire, cleOndes, domaine, resonanceMemoire ?? undefined, permanents);
     // GARANTIE DE RÉPONSE : savoir insuffisant → recherche web auto / repli honnête.
-    const composition = await this.garantirReponse(messageUtilisateur, compositionBrute);
+    const composition = this.appliquerSalutation(
+      messageUtilisateur,
+      await this.garantirReponse(messageUtilisateur, compositionBrute),
+    );
     // P1-5 — VÉRIFICATION COMMUNE AVANT LIVRAISON (TOUS organes) : grammaire
     // pour tous ; contradictions internes seulement quand les faits sont
     // structurés (construction) ; traçabilité RÉELLE (justification pour la
@@ -945,7 +995,10 @@ export class NeuralEngine {
       this.composer(messageUtilisateur, decode, memoire, cleOndes, domaine, resonanceMemoire ?? undefined, permanents);
 
     // GARANTIE DE RÉPONSE : savoir insuffisant → recherche web auto / repli honnête.
-    const composition = await this.garantirReponse(messageUtilisateur, compositionBrute);
+    const composition = this.appliquerSalutation(
+      messageUtilisateur,
+      await this.garantirReponse(messageUtilisateur, compositionBrute),
+    );
 
     // La réponse composée est émise par segments (phrases réelles). Les
     // télémétries de cycles restent disponibles dans raw (plus de bruit de
@@ -1063,7 +1116,10 @@ export class NeuralEngine {
       this.composer(messageUtilisateur, decode, memoire, cleOndes, domaine, resonanceMemoire ?? undefined, permanents);
 
     // GARANTIE DE RÉPONSE : savoir insuffisant → recherche web auto / repli honnête.
-    const composition = await this.garantirReponse(messageUtilisateur, compositionBrute);
+    const composition = this.appliquerSalutation(
+      messageUtilisateur,
+      await this.garantirReponse(messageUtilisateur, compositionBrute),
+    );
 
     for (const segment of segmenterTexte(composition.texte)) {
       yield segment;
@@ -1749,6 +1805,60 @@ export class NeuralEngine {
    * exécutés comme dans le chemin complet. Retourne null si aucune ne
    * répond → l'appelant exécute le chemin historique complet.
    */
+  /**
+   * TEST 1 AUDIT — COMPOSITION PROFIL UTILISATEUR (coût zéro, hors fenêtre) :
+   *   1. Toute DÉCLARATION de prénom du tour est mémorisée (LRU par
+   *      conversation — le rappel dans le même tour doit réussir) ;
+   *   2. Une QUESTION de rappel (« quel est mon prénom ? ») reçoit la
+   *      réponse honnête : prénom connu → rappel ; inconnu → demande
+   *      explicite (jamais une invention).
+   * Retourne null quand le tour n'est ni l'un ni l'autre → cascade normale.
+   */
+  private compositionProfil(
+    messageUtilisateur: string,
+    options: AIRequest,
+  ): CompositionReponse | null {
+    const cle = this.cleMemoirePour(options);
+    const declare = extrairePrenom(messageUtilisateur);
+    if (declare) {
+      // LRU : réinsertion à la fin (Map garde l'ordre d'insertion).
+      this.prenomsParConversation.delete(cle);
+      this.prenomsParConversation.set(cle, declare);
+      if (this.prenomsParConversation.size > NeuralEngine.PLAFOND_PRENOMS) {
+        const plusAncienne = this.prenomsParConversation.keys().next().value;
+        if (plusAncienne !== undefined) this.prenomsParConversation.delete(plusAncienne);
+      }
+    }
+    if (!estQuestionPrenom(messageUtilisateur)) return null;
+    return {
+      texte: composerReponsePrenom(this.prenomsParConversation.get(cle) ?? null),
+      source: "profil_utilisateur",
+      theme: "profil",
+    };
+  }
+
+  /**
+   * TEST 1 AUDIT — SALUTATION D'OUVERTURE (préfixe composé) : quand le tour
+   * S'OUVRE par une salutation (« Salut 🚀 — … »), la salutation est ACOLÉE à
+   * la composition (jamais substituée) — l'utilisateur est accueilli SANS
+   * écraser la matière de réponse. Déterministe, déclaré dans la méta.
+   */
+  private appliquerSalutation(
+    messageUtilisateur: string,
+    composition: CompositionReponse,
+  ): CompositionReponse {
+    const salutation = ouvertureSalutation(messageUtilisateur);
+    if (!salutation) return composition;
+    // GARDE ANTI-DOUBLON : la composition elle-même s'ouvre déjà par une
+    // salutation (paires « bonjour » / « me dire bonjour »…) → on n'accolé
+    // PAS une seconde salutation (« Salut ! Bonjour, … » était maladroit).
+    if (/^(?:bonjour|salut|bonsoir|hello|coucou|hey)\b/i.test(composition.texte)) {
+      return composition;
+    }
+    if (composition.texte.startsWith(salutation)) return composition;
+    return { ...composition, texte: `${salutation} ${composition.texte}` };
+  }
+
   private async tenterCourtCircuitEnergie(
     options: AIRequest,
     messageUtilisateur: string,
@@ -1774,7 +1884,10 @@ export class NeuralEngine {
 
     // GARANTIE DE RÉPONSE : savoir insuffisant → recherche web auto / repli
     // honnête (le court-circuit ne court-circuite PAS la garantie).
-    const composition = await this.garantirReponse(messageUtilisateur, compositionBrute);
+    const composition = this.appliquerSalutation(
+      messageUtilisateur,
+      await this.garantirReponse(messageUtilisateur, compositionBrute),
+    );
 
     const memoire = this.memoirePour(options);
     const domaine = detecterDomaine(messageUtilisateur);

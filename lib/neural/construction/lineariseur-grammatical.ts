@@ -19,7 +19,16 @@ import type { VocabulaireFerme } from "./extraction-construction";
 /** Noms masculins fréquents terminés par -e (liste figée, déclarée) —
  *  « le sucre », « le glucose », « le texte » : la règle du -e final seule
  *  les rangerait à tort au féminin. */
-const MASCULINS_EN_E = new Set(["sucre", "glucose", "fructose", "texte", "titre", "style", "livre", "chapitre", "probleme", "problème", "theatre", "théâtre", "centre", "metre", "mètre", "systeme", "système", "gene", "gène"]);
+const MASCULINS_EN_E = new Set(["sucre", "glucose", "fructose", "texte", "titre", "style", "livre", "chapitre", "probleme", "problème", "theatre", "théâtre", "centre", "metre", "mètre", "systeme", "système", "gene", "gène", "paragraphe", "theme", "thème", "programme", "phoneme", "phonème", "symptome", "symptôme", "contexte", "prelude", "prélude", "monologue", "dialogue", "prologue", "epilogue", "épilogue", "catalogue", "diplome", "diplôme", "anagramme", "diagramme", "spectacle", "article", "cercle", "litre", "temple", "bouteille", "motcle", "squelette", "genre", "peuple", "univers", "mystere", "mystère", "outil", "arbre"]);
+
+/** (TEST 1 AUDIT — T1.6a) Les féminins en -ose FRÉQUENTS : la règle
+ *  « -ose → masculin » donnait « le chose / le dose » ; les masculins
+ *  réels (glucose, fructose…) sont dans MASCULINS_EN_E. */
+const FEMININS_OSE = new Set(["chose", "dose", "pose", "rose", "cause", "pause", "phrase"]);
+
+function estFemininOse(n: string): boolean {
+  return FEMININS_OSE.has(n) || /(?:chose|dose|pose|rose|cause|pause)$/.test(n);
+}
 
 /** Genre/nombre heuristique d'un nom (déterministe, déclarée) — les
  *  exceptions masculines FR fréquentes (-age, -isme, -eau, -ose, -scope,
@@ -28,7 +37,9 @@ export function genreNombre(nom: string): { genre: "m" | "f"; nombre: "s" | "p" 
   const n = nom.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/gu, "");
   const pluriel = n.length > 3 && n.endsWith("s") && !n.endsWith("us") && !n.endsWith("is");
   if (MASCULINS_EN_E.has(n)) return { genre: "m", nombre: pluriel ? "p" : "s" };
-  const masculinException = /(?:age|isme|eau|acle|ose|scope|phone|metre|theque)$/.test(n);
+  const masculinException =
+    !estFemininOse(n) &&
+    /(?:age|isme|eau|acle|ose|scope|phone|metre|theque)$/.test(n);
   const feminin = !masculinException && (/(?:tion|sion|té|te|ure|ance|ence|esse|ette|ise|ale|ole)$/.test(n) || (n.length > 3 && n.endsWith("e")));
   return { genre: feminin ? "f" : "m", nombre: pluriel ? "p" : "s" };
 }
@@ -41,13 +52,15 @@ export function articleDefini(nom: string): string {
   return /^[aeiouéèêàhy]/.test(nom.toLowerCase()) ? "l'" : "le";
 }
 
-/** Choix de l'article indéfini selon genre/nombre. */
+/** Choix de l'article indéfini selon genre/nombre.
+ *  TEST 1 AUDIT (T1.6a) : « une paragraphe » était livré au chat — l'ancienne
+ *  heuristique locale divergeait de genreNombre (finales accentuées « allée »
+ *  non reconnues féminines → « un allée »). DÉLÉGATION : articleIndefini
+ *  réutilise genreNombre — UNE SEULE source de vérité grammaticale. */
 export function articleIndefini(mot: string): string {
-  // Exceptions masculines courantes (fin -e) : sinon « une arbre ».
-  const masculinsException = new Set(["arbre", "livre", "spectacle", "article", "cercle", "metre", "mètre", "litre", "temple", "centre", "bouteille", "motcle", "squelette", "genre", "peuple", "univers", "mystere", "mystère", "outil"]);
-  if (masculinsException.has(mot)) return "un";
-  const feminin = /(?:tion|té|ete|ête|esse|ette|ure|ale|ule|ance|ence|ise|ose|ude|elle|aine|oire|ande|onde|ure)$/u.test(mot) || /[a-z]e$/u.test(mot);
-  return feminin ? "une" : "un";
+  const { genre, nombre } = genreNombre(mot);
+  if (nombre === "p") return "des";
+  return genre === "f" ? "une" : "un";
 }
 
 
