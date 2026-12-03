@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { BetaNotice } from "@/components/legal/beta-notice";
+
 export const metadata: Metadata = {
   title: "Politique de confidentialité",
   description:
@@ -68,6 +70,13 @@ const SECTIONS: Array<{ title: string; body: string[] }> = [
       "Gen3ia dépose un unique cookie strictement nécessaire : `gen3ia_session`, un cookie signé (HMAC, httpOnly) qui maintient votre session ouverte pendant 30 jours. Aucun cookie publicitaire ni de mesure d'audience tierce n'est déposé.",
     ],
   },
+  {
+    title: "9. Version bêta et vos données",
+    body: [
+      "La plateforme est proposée en version bêta : les traitements décrits dans cette politique s'appliquent intégralement pendant toute la phase bêta, sans dérogation. Les artefacts que vous produisez restent supprimés avec votre compte (section 7).",
+      "En phase bêta, conservez une copie des artefacts importants : la continuité de service n'est pas garantie contractuellement (voir les conditions générales d'utilisation, sections 3 et 10).",
+    ],
+  },
 ];
 
 export default function PrivacyPage() {
@@ -78,10 +87,14 @@ export default function PrivacyPage() {
         Politique de confidentialité
       </h1>
       <p className="mt-3 text-sm leading-6 text-[var(--g3-muted)]">
-        Dernière mise à jour : septembre 2026. La présente politique décrit
+        Dernière mise à jour : décembre 2026. La présente politique décrit
         comment vos données personnelles sont collectées, utilisées et
         protégées lorsque vous utilisez Gen3ia.
       </p>
+
+      <div className="mt-6">
+        <BetaNotice compact />
+      </div>
 
       <div className="mt-8 space-y-8">
         {SECTIONS.map((section) => (
@@ -91,7 +104,7 @@ export default function PrivacyPage() {
             </h2>
             <div className="mt-2 space-y-3">
               {section.body.map((paragraph, index) => (
-                <p key={index} className="text-sm leading-7 text-neutral-700">
+                <p key={index} className="text-sm leading-7 text-[var(--g3-muted)]">
                   {paragraph}
                 </p>
               ))}
@@ -104,6 +117,10 @@ export default function PrivacyPage() {
         Une question sur vos données ?{" "}
         <Link href="/dashboard" className="font-semibold text-[var(--gen3ia-sky)] underline underline-offset-2">
           Revenir à votre espace
+        </Link>
+        {" "}·{" "}
+        <Link href="/cgu" className="font-semibold text-[var(--gen3ia-sky)] underline underline-offset-2">
+          Lire les conditions générales d&apos;utilisation
         </Link>
         .
       </p>
