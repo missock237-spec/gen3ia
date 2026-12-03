@@ -103,5 +103,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "yearly",
       priority: 0.3,
     },
+    // CGU (conformité de commercialisation) : citées depuis la case
+    // d'acceptation de l'inscription — indexables et citables.
+    {
+      url: `${BASE}/cgu`,
+      lastModified: now,
+      changeFrequency: "yearly",
+      priority: 0.3,
+    },
   ];
 }
