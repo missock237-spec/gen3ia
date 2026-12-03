@@ -184,9 +184,34 @@ function generateMarkdown(plan: DocumentPlan): Buffer {
         break;
 
       case "paragraph":
-      case "quote":
-      case "code":
         output.push(block.text ?? "");
+        output.push("");
+        break;
+
+      // TEST 5 AUDIT — T5.2 : les blocs quote/code/image étaient rendus en
+      // texte brut (ou sautés) alors que docx/pdf/html les balisent — le
+      // markdown perdait la sémantique du rapport (citations, snippets).
+      case "quote":
+        output.push(
+          (block.text ?? "")
+            .split("\n")
+            .map((ligne) => `> ${ligne}`)
+            .join("\n"),
+        );
+        output.push("");
+        break;
+
+      case "code":
+        output.push(
+          "```" + (block.language ?? ""),
+          block.text ?? "",
+          "```",
+        );
+        output.push("");
+        break;
+
+      case "image":
+        output.push(`![${block.text ?? "image"}](${block.url ?? ""})`);
         output.push("");
         break;
 
