@@ -8,20 +8,22 @@ réels entraînés sur GPU Google Colab (demande propriétaire 2026-12-04).
 
 | Fichier | Rôle |
 |---|---|
-| `gen3-entrainement-colab.ipynb` | **Le notebook Colab complet** (23 cellules) : téléchargements HF + Kaggle, 4 entraînements supervisés, métriques honnêtes, export ONNX + bundle d'intégration |
+| `gen3-entrainement-colab.ipynb` | **Le notebook Colab complet** (28 cellules) : téléchargements HF + Kaggle (Secrets 🔑), ACTIVATION de l'entraînement, 4 entraînements supervisés, **VALIDATION FINALE** (quiz de rétention + générations testées par les modèles), export ONNX + bundle d'intégration |
 | `README.md` | ce guide |
 
 ## Utilisation (une seule fois par session)
 
 1. Ouvrir [colab.research.google.com](https://colab.research.google.com) → `Fichier → Importer le notebook` → choisir `gen3-entrainement-colab.ipynb`.
 2. `Exécution → Modifier le type d'exécution → T4 GPU` (obligatoire).
-3. `Exécution → Tout exécuter` (~2,5 h avec les 4 parties ; chaque partie se désactive
+3. Créer les 2 Secrets (icône 🔑) : `HF_TOKEN` et `KAGGLE_KEY` (voir Sécurité plus bas).
+4. `Exécution → Tout exécuter` (~2 h 15 ; chaque partie se désactive
    via les drapeaux `DRAPEAUX = {"image": True, "audio": True, "video": True, "texte": True}`).
-4. Le notebook télécharge automatiquement `gen3ia-modeles-colab.zip` contenant :
+5. Le notebook télécharge automatiquement `gen3ia-modeles-colab.zip` contenant :
    `modeles/*.onnx + *-etiquettes.json` (objets CIFAR-100, scènes Intel, animaux Oxford-Pets,
    personnes FairFace, familles ESC-50, genres GTZAN, **langues FLEURS 18**, actions UCF101,
    **intention CLINC150**), `corpus-multilingue/*.jsonl` (18 langues), `sources.json`
-   (URL vérifiables), `metriques.json` et le LISEZMOI d'intégration.
+   (URL vérifiables), `metriques.json`, **`validation-retention.json`** (quiz sur jamais vus),
+   **`validation-generations.json`** (cohérence rendu gen3 ↔ modèles entraînés) et le LISEZMOI d'intégration.
 
 ## Intégration dans gen3ia
 
