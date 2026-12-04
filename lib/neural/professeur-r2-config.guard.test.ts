@@ -207,7 +207,13 @@ describe("ÉCHELLE D'IMAGES — passerelle puis Hugging Face (réseau réel it.1
     expect(œuvre.meta["moteur"]).toBe("professeur-image-hf");
     expect(urlHf).toBe("https://router.huggingface.co/hf-inference/models/stabilityai/stable-diffusion-3-medium-diffusers");
     expect(String(corpsHf!["inputs"])).toContain("un homme sur un arbre");
-    expect((corpsHf!["parameters"] as Record<string, number>)).toEqual({ width: 1152, height: 864 });
+    // RÉALISME COMMERCIAL (2026-12-03) : le socle négatif anti-artefact
+    // accompagne la taille sur le moteur HF router (SD3 accepte negative_prompt).
+    expect(corpsHf!["parameters"]).toEqual({
+      width: 1152,
+      height: 864,
+      negative_prompt: expect.stringContaining("no watermark"),
+    });
     expect(œuvre.buffer.length).toBeGreaterThan(1024);
   });
 

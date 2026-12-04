@@ -394,20 +394,34 @@ export interface ŒuvreProfesseur {
 }
 
 /** Amélioration déterministe du prompt (sujet INTACT, rendu photo). Exporté
- *  pour la garde photoréaliste. */
+ *  pour la garde photoréaliste. Noyaux en ANGLAIS photographique — les
+ *  moteurs d'image (FLUX, SD3.x) sont entraînés sur des légendes anglaises :
+ *  le vocabulaire de studio (« photorealistic photograph, natural lighting… »)
+ *  est compris littéralement, alors que les noyaux français restaient
+ *  partiellement ignorés (constat réalisme commercial 2026-12-03). */
 export function durcirPromptImage(prompt: string): string {
   const bas = prompt.toLowerCase();
   const déjàPhoto = /(photograph|photoreal|photor[eé]aliste|hyper[- ]?r[eé]aliste|ultra[- ]?r[eé]aliste|r[eé]aliste)/.test(bas);
   const noyaux = [
     prompt,
-    déjàPhoto ? "" : "photographier, rendu photoréaliste",
-    "lumière naturelle",
-    "mise au point nette",
-    "profondeur de champ réaliste",
-    "haute définition",
+    déjàPhoto ? "" : "photorealistic photograph, true-to-life rendering",
+    "natural lighting, sharp focus, realistic depth of field",
+    "fine natural textures, high detail, professional photography",
   ].filter(Boolean);
   return noyaux.join(", ").slice(0, 1200);
 }
+
+/** SOCLE NÉGATIF IMAGE (réalisme commercial) — tout ce qui signale une
+ *  « fausse image » ou une image invendable (watermark, texte incrusté,
+ *  anatomie fautive, rendu cartoon). Consommé par les moteurs qui acceptent
+ *  un negative_prompt (HF router SD3, espace SD3.5-Large-Turbo). Exporté
+ *  pour la garde photoréaliste. */
+export const NEGATIF_IMAGE_REALISME = [
+  "no watermark, no text overlay, no logo",
+  "no deformed anatomy, no extra limbs, no distorted hands",
+  "no cartoonish or painterly rendering, no over-saturated colors",
+  "no duplicated subjects, no visible compression artifacts",
+].join(", ");
 
 /** Génère une image PHOTORÉALISTE via le professeur (échafaudage).
  *  ÉCHELLE DE MOTEURS (constat réseau it.144) : la passerelle interne
@@ -416,6 +430,34 @@ export function durcirPromptImage(prompt: string): string {
  *  de production ; la passerelle reste le chemin de l'environnement
  *  d'exécution intégré (sandbox/dev). */
 export async function professeurImage(params: {
+  prompt: string;
+  ratio?: string;
+}): Promise<ŒuvreProfesseur> {
+  const œuvre = await professeurImageCascade(params);
+  // POST-TRAITEMENT COMMERCIAL AUTOMATIQUE (demande 2026-12-03 : « génération
+  // réaliste prête à être commercialisée ») — même philosophie que le
+  // polissage voix : taille EXACTE du ratio, accentuation douce, JPEG 92.
+  // JAMAIS bloquant : image brute livrée si le polissage échoue.
+  const { polirImageRealiste, tailleCibleDepuisRatio } = await import("@/lib/neural/image-qualite");
+  const polie = await polirImageRealiste(
+    { buffer: œuvre.buffer, mime: œuvre.mime },
+    tailleCibleDepuisRatio(params.ratio),
+  );
+  return {
+    ...œuvre,
+    buffer: polie.buffer,
+    mime: polie.mime,
+    meta: {
+      ...œuvre.meta,
+      ...(polie.poli
+        ? { poli: true, livraison: "JPEG 92 progressif, taille exacte du ratio, accentuation douce" }
+        : { poli: false, ...(polie.detail ? { detailPolissage: polie.detail } : {}) }),
+    },
+  };
+}
+
+/** Cascade RÉELLE des moteurs d'image (avant post-traitement commercial). */
+async function professeurImageCascade(params: {
   prompt: string;
   ratio?: string;
 }): Promise<ŒuvreProfesseur> {
@@ -438,6 +480,16 @@ export async function professeurImage(params: {
       return await professeurImageHf(params, config);
     } catch (erreur) {
       erreurs.push(`hugging face : ${erreur instanceof Error ? erreur.message : String(erreur)}`);
+    }
+  }
+  // 2 ter) espace HF SD3.5-Large-Turbo (quota ZeroGPU du jeton — le seul
+  //  espace qui accepte un NEGATIVE PROMPT : le socle anti-artefact
+  //  NEGATIF_IMAGE_REALISME y est donc appliqué intégralement).
+  if (config.hfToken) {
+    try {
+      return await professeurImageEspaceSd35Turbo(params, config);
+    } catch (erreur) {
+      erreurs.push(`espace sd3.5-turbo : ${erreur instanceof Error ? erreur.message : String(erreur)}`);
     }
   }
   // 2 bis) espace HF gratuit (quota ZeroGPU du jeton — constat it.144 :
@@ -552,7 +604,14 @@ async function professeurImageHf(
       },
       body: JSON.stringify({
         inputs: prompt,
-        parameters: { width: largeur, height: hauteur },
+        parameters: {
+          width: largeur,
+          height: hauteur,
+          // Réalisme commercial : le socle anti-artefact (watermark, texte,
+          // anatomie fautive, cartoon) est interdit EXPLICITEMENT — jamais
+          // laissé au hasard du modèle.
+          negative_prompt: NEGATIF_IMAGE_REALISME,
+        },
       }),
     },
     150_000,
@@ -580,6 +639,80 @@ async function professeurImageHf(
 }
 
 /* ------------------------------------------------------------------ */
+/* ESPACE HF SD3.5-LARGE-TURBO (gradio API — negative prompt natif)     */
+/* ------------------------------------------------------------------ */
+
+/** Constat réalisme commercial (2026-12-03, sondes réelles) : l'espace
+ *  officiel stabilityai/stable-diffusion-3.5-large-turbo est vivant et
+ *  expose /infer avec un NEGATIVE_PROMPT natif — le seul espace image qui
+ *  applique le socle anti-artefact. Contrat sondé via /gradio_api/info :
+ *  POST /gradio_api/call/infer {data: [prompt, négatif, seed, randomize,
+ *  largeur, hauteur, guidance, pas]} → {event_id} ; GET …/call/infer/{id}
+ *  (SSE) → « event: complete » porte [0].url. Turbo = 4 pas, guidance 0.
+ *  Bornes sondées : largeur/hauteur 512..1024 px (le clamp 1536 de FLUX
+ *  y est REFUSÉ — « Value 1152 is greater than maximum value 1024 »). */
+const ESPACE_SD35_TURBO = "https://stabilityai-stable-diffusion-3-5-large-turbo.hf.space";
+
+/** Bornes de dimensions de l'espace SD3.5-Turbo (sonde /gradio_api/info).
+ *  Le ratio COMMERCIAL exact est restauré par polirImageRealiste (recadrage
+ *  couvrant à la taille du ratio) — ici on reste dans la fenêtre admise en
+ *  préservant au mieux les proportions, pas multiples de 8 (grille SD). */
+const BORNES_SD35 = { min: 512, max: 1024 } as const;
+
+function dimensionsSd35(ratio?: string): { largeur: number; hauteur: number } {
+  const taille = (TAILLES_IMAGE[ratio ?? "1:1"] ?? "1024x1024").split("x");
+  const demandee = {
+    largeur: Math.max(256, Number(taille[0]) || 1024),
+    hauteur: Math.max(256, Number(taille[1]) || 1024),
+  };
+  const echelle = Math.min(1, BORNES_SD35.max / Math.max(demandee.largeur, demandee.hauteur));
+  const aligner8 = (v: number): number => Math.round(v / 8) * 8;
+  const largeur = Math.min(BORNES_SD35.max, Math.max(BORNES_SD35.min, aligner8(demandee.largeur * echelle)));
+  const hauteur = Math.min(BORNES_SD35.max, Math.max(BORNES_SD35.min, aligner8(demandee.hauteur * echelle)));
+  return { largeur, hauteur };
+}
+
+async function professeurImageEspaceSd35Turbo(
+  params: { prompt: string; ratio?: string },
+  config: ConfigurationProfesseur,
+): Promise<ŒuvreProfesseur> {
+  const { largeur, hauteur } = dimensionsSd35(params.ratio);
+  const prompt = durcirPromptImage(params.prompt);
+
+  const lancement = await fetchAvecDélai(
+    `${ESPACE_SD35_TURBO}/gradio_api/call/infer`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${config.hfToken}`,
+      },
+      // contrat sondé : [prompt, négatif, seed, randomize, W, H, guidance, pas]
+      body: JSON.stringify({ data: [prompt, NEGATIF_IMAGE_REALISME, 0, true, largeur, hauteur, 0.0, 4] }),
+    },
+    60_000,
+  );
+  if (!lancement.ok) {
+    throw new Error(`espace gradio ${lancement.status} : ${(await lancement.text()).slice(0, 200)}`);
+  }
+  const jeton = config.hfToken;
+  if (!jeton) throw new Error("espace gradio : jeton HF absent (contrat professeur).");
+  const { event_id } = (await lancement.json()) as { event_id?: string };
+  if (!event_id) throw new Error("espace gradio : event_id absent.");
+
+  const œuvre = await téléchargerRésultatGradio({
+    espace: ESPACE_SD35_TURBO,
+    event_id,
+    jeton,
+    moteur: "professeur-image-espace-sd35-turbo",
+    espaceLabel: "stabilityai/stable-diffusion-3.5-large-turbo",
+    taille: `${largeur}x${hauteur}`,
+    note: "Œuvre du professeur temporaire (espace HF SD3.5-Large-Turbo avec negative prompt anti-artefact) — le signal d'onde gen3 prendra le relais après distillation.",
+  });
+  return { ...œuvre, mime: mimeDepuisOctets(œuvre.buffer, "image/jpeg") };
+}
+
+/* ------------------------------------------------------------------ */
 /* ESPACE HF GRATUIT (gradio API — quota ZeroGPU du jeton)              */
 /* ------------------------------------------------------------------ */
 
@@ -593,6 +726,72 @@ async function professeurImageHf(
  *  /gradio_api/call/infer/{event_id} (SSE) — « event: complete » porte le
  *  tableau de fichiers, [0].url est l'image générée. */
 const ESPACE_FLUX_SCHNELL = "https://black-forest-labs-flux-1-schnell.hf.space";
+
+/** Lecture SSE d'un appel gradio lancé : renvoie l'événement final
+ *  (« complete » attendu) et sa charge data[0]. Utilisée par les deux
+ *  espaces image — contrat unique, erreurs honnêtes. */
+async function résultatGradio(params: {
+  espace: string;
+  event_id: string;
+  jeton: string;
+}): Promise<{ fichiers: Array<{ url?: string }> }> {
+  const flux = await fetchAvecDélai(
+    `${params.espace}/gradio_api/call/infer/${encodeURIComponent(params.event_id)}`,
+    { headers: { Authorization: `Bearer ${params.jeton}` } },
+    150_000,
+  );
+  if (!flux.ok) throw new Error(`espace gradio flux ${flux.status}`);
+  const sse = await flux.text();
+  let issue = "";
+  let donnee = "";
+  for (const bloc of sse.split("\n\n")) {
+    const ev = /^event:\s*(.+)$/m.exec(bloc);
+    const da = /^data:\s*(.*)$/m.exec(bloc);
+    if (ev) issue = ev[1]!.trim();
+    if (da) donnee = da[1]!.trim();
+  }
+  if (issue !== "complete") {
+    const detail = donnee && donnee !== "null" ? ` — ${donnee.slice(0, 120)}` : "";
+    throw new Error(`espace gradio : file d'attente « ${issue || "inconnue"} »${detail}`);
+  }
+  const fichiers = JSON.parse(donnee || "[]") as Array<{ url?: string }>;
+  if (!fichiers[0]?.url) throw new Error("espace gradio : URL d'image absente du résultat.");
+  return { fichiers };
+}
+
+/** Télécharge le fichier d'un résultat gradio + métadonnées honnêtes. */
+async function téléchargerRésultatGradio(params: {
+  espace: string;
+  event_id: string;
+  jeton: string;
+  moteur: string;
+  espaceLabel: string;
+  taille: string;
+  note: string;
+}): Promise<ŒuvreProfesseur> {
+  const { fichiers } = await résultatGradio({ espace: params.espace, event_id: params.event_id, jeton: params.jeton });
+  const url = fichiers[0]!.url!;
+  // Le téléchargement du fichier généré est une URL publique (pas de Bearer
+  // requis — garde de contrat vérifiée dans les tests).
+  const téléchargement = await fetchAvecDélai(url, {}, 120_000);
+  if (!téléchargement.ok) throw new Error(`espace gradio : téléchargement ${téléchargement.status}`);
+  const buffer = Buffer.from(await téléchargement.arrayBuffer());
+  if (buffer.length < 1024) throw new Error("espace gradio : image trop petite.");
+  return {
+    buffer,
+    mime: mimeDepuisOctets(buffer, "image/jpeg"),
+    meta: {
+      moteur: params.moteur,
+      echafaudage: true,
+      loi: "CONTRAINTE-ONDES",
+      professeurSupprimable: true,
+      espace: params.espaceLabel,
+      taille: params.taille,
+      octets: buffer.length,
+      note: params.note,
+    },
+  };
+}
 
 async function professeurImageEspace(
   params: { prompt: string; ratio?: string },
@@ -612,7 +811,10 @@ async function professeurImageEspace(
         Authorization: `Bearer ${config.hfToken}`,
       },
       // contrat de la démo FLUX.1-schnell : [prompt, seed, randomize, largeur, hauteur, pas]
-      body: JSON.stringify({ data: [prompt, 0, true, largeur, hauteur, 4] }),
+      // Réalisme commercial (2026-12-03) : 8 PAS (au lieu de 4) — l'espace
+      // admet 1 à 50 pas (contrat /gradio_api/info sondé) ; doubler les pas
+      // affine textures et lumière sans changer le délai de façon notable.
+      body: JSON.stringify({ data: [prompt, 0, true, largeur, hauteur, 8] }),
     },
     60_000,
   );
@@ -622,46 +824,16 @@ async function professeurImageEspace(
   const { event_id } = (await lancement.json()) as { event_id?: string };
   if (!event_id) throw new Error("espace gradio : event_id absent.");
 
-  const flux = await fetchAvecDélai(
-    `${ESPACE_FLUX_SCHNELL}/gradio_api/call/infer/${encodeURIComponent(event_id)}`,
-    { headers: { Authorization: `Bearer ${config.hfToken}` } },
-    150_000,
-  );
-  if (!flux.ok) throw new Error(`espace gradio flux ${flux.status}`);
-  const sse = await flux.text();
-  let issue = "";
-  let donnee = "";
-  for (const bloc of sse.split("\n\n")) {
-    const ev = /^event:\s*(.+)$/m.exec(bloc);
-    const da = /^data:\s*(.*)$/m.exec(bloc);
-    if (ev) issue = ev[1]!.trim();
-    if (da) donnee = da[1]!.trim();
-  }
-  if (issue !== "complete") {
-    const detail = donnee && donnee !== "null" ? ` — ${donnee.slice(0, 120)}` : "";
-    throw new Error(`espace gradio : file d'attente « ${issue || "inconnue"} »${detail}`);
-  }
-  const fichiers = JSON.parse(donnee || "[]") as Array<{ url?: string }>;
-  const url = fichiers[0]?.url;
-  if (!url) throw new Error("espace gradio : URL d'image absente du résultat.");
-  const téléchargement = await fetchAvecDélai(url, {}, 120_000);
-  if (!téléchargement.ok) throw new Error(`espace gradio : téléchargement ${téléchargement.status}`);
-  const buffer = Buffer.from(await téléchargement.arrayBuffer());
-  if (buffer.length < 1024) throw new Error("espace gradio : image trop petite.");
-  return {
-    buffer,
-    mime: mimeDepuisOctets(buffer, "image/webp"),
-    meta: {
-      moteur: "professeur-image-espace-flux-schnell",
-      echafaudage: true,
-      loi: "CONTRAINTE-ONDES",
-      professeurSupprimable: true,
-      espace: "black-forest-labs/FLUX.1-schnell",
-      taille: `${largeur}x${hauteur}`,
-      octets: buffer.length,
-      note: "Œuvre du professeur temporaire (espace HF FLUX.1-schnell, quota ZeroGPU du jeton) — le signal d'onde gen3 prendra le relais après distillation.",
-    },
-  };
+  const œuvre = await téléchargerRésultatGradio({
+    espace: ESPACE_FLUX_SCHNELL,
+    event_id,
+    jeton: config.hfToken ?? "",
+    moteur: "professeur-image-espace-flux-schnell",
+    espaceLabel: "black-forest-labs/FLUX.1-schnell",
+    taille: `${largeur}x${hauteur}`,
+    note: "Œuvre du professeur temporaire (espace HF FLUX.1-schnell, quota ZeroGPU du jeton) — le signal d'onde gen3 prendra le relais après distillation.",
+  });
+  return { ...œuvre, mime: mimeDepuisOctets(œuvre.buffer, "image/webp") };
 }
 
 /* ------------------------------------------------------------------ */
