@@ -3,7 +3,7 @@ import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 
 import { getNeuralRuntime } from "./runtime";
-import { capturerSnapshot } from "./generation/snapshot";
+import { capturerSnapshot, hashTexte32 } from "./generation/snapshot";
 import { genererVisuelNeural, visuelVersDataUri } from "./generation/visual-engine";
 import { genererAudioNeural, audioVersDataUri } from "./generation/audio-engine";
 import { genererVideoNeural, videoVersDataUri } from "./generation/video-engine";
@@ -77,10 +77,10 @@ export interface MediaNeuralGenere {
 
 /** Résultat brut d'une génération visuelle (avant persistance). */
 export interface VisuelNeuralBrut {
-  /** Image rastérisée (PNG via sharp ; SVG vectoriel en repli). */
+  /** Image rastérisée (JPEG finition photo / PNG via sharp ; SVG en repli). */
   image: Buffer;
-  /** Type MIME effectif du contenu livré. */
-  mime: "image/png" | "image/svg+xml";
+  /** Type MIME effectif du contenu livré (JPEG 92 après post-photo). */
+  mime: "image/png" | "image/jpeg" | "image/svg+xml";
   /** Document SVG source (vectoriel, archivable). */
   svg: string;
   width: number;
@@ -212,12 +212,16 @@ function metaScene(scene: SceneSpec): Record<string, unknown> {
 
 /**
  * Génération visuelle brute : composition SVG calculée depuis l'état réel
- * du cerveau, rastérisée en PNG. Utilisée par le pipeline vidéo (assets de
- * scène) et par la persistance.
+ * du cerveau, rastérisée en PNG, puis FINITION PHOTORÉALISTE PIXELS
+ * (post-photo : bloom, étalonnage, vignette, grain, netteté — demande
+ * 2026-12-04 : les ressources locales doivent produire des résultats
+ * commercialisables). Utilisée par le pipeline vidéo (assets de scène) et
+ * par la persistance.
  *
  * MOTEUR V2 SCÉNIQUE : si l'analyse sémantique reconnaît un sujet ou un
  * cadre, l'illustration est composée en CALQUES (le sujet demandé est
  * DESSINÉ). Sinon, repli honnête sur la constellation neuronale v1.
+ * Dans les deux cas, la finition photo s'applique (fail-soft).
  */
 export async function genererVisuelNeuralBrut(params: {
   prompt: string;
@@ -227,14 +231,18 @@ export async function genererVisuelNeuralBrut(params: {
   const prompt = params.prompt.trim().slice(0, 2000) || "Fractale neuronale abstraite";
   const snapshot = capturerSnapshot(reseau, prompt);
   const scene = analyserPromptScene(prompt);
+  const { finitionPhotoRealiste } = await import("./generation/post-photo");
 
   if (sceneRendable(scene)) {
     const rendu = genererVisuelScene(prompt, ratioSur(params.ratio), snapshot, scene);
     const raster = await rasteriser(rendu.svg, rendu.width);
+    // FINITION PHOTO (pixels) : le calque SVG de réalisme (rendu-photorealiste,
+    // injecté dans rendu.svg) + bloom/étalonnage/vignette/grain sur les pixels.
+    const fini = await finitionPhotoRealiste({ buffer: raster.buffer, mime: raster.mime }, { seed: hashTexte32(prompt) });
     return {
       svg: rendu.svg,
-      image: raster.buffer,
-      mime: raster.mime,
+      image: fini.buffer,
+      mime: fini.mime as VisuelNeuralBrut["mime"],
       width: rendu.width,
       height: rendu.height,
       meta: {
@@ -244,17 +252,22 @@ export async function genererVisuelNeuralBrut(params: {
         hauteur: rendu.height,
         prompt,
         moteur: "gen3-snn-visuel-v2-scene",
+        postPhoto: fini.applique,
+        ...(fini.applique ? { livraison: "JPEG 92, bloom+étalonnage+vignette+grain+netteté" } : {}),
       },
     };
   }
 
   const rendu = genererVisuelNeural(prompt, ratioSur(params.ratio), snapshot);
   const raster = await rasteriser(rendu.svg, rendu.width);
+  // Même finition sur la constellation (les demandes abstraites aussi sont
+  // livrées au standard commercial — grain/étalonnage sans dénaturer).
+  const fini = await finitionPhotoRealiste({ buffer: raster.buffer, mime: raster.mime }, { seed: hashTexte32(prompt) });
 
   return {
     svg: rendu.svg,
-    image: raster.buffer,
-    mime: raster.mime,
+    image: fini.buffer,
+    mime: fini.mime as VisuelNeuralBrut["mime"],
     width: rendu.width,
     height: rendu.height,
     meta: {
@@ -264,6 +277,8 @@ export async function genererVisuelNeuralBrut(params: {
       hauteur: rendu.height,
       prompt,
       moteur: "gen3-snn-visuel-v1-constellation",
+      postPhoto: fini.applique,
+      ...(fini.applique ? { livraison: "JPEG 92, étalonnage+vignette+grain+netteté" } : {}),
     },
   };
 }

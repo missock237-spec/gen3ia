@@ -89,28 +89,28 @@ function enrichirParCortex(demande: string): { reponse: string; theme: string; p
 }
 
 // ─── TEXTE ─────────────────────────────────────────────────────────────
-/** TEXTE de qualité : réponse du cortex + développement ancré dans le
- *  corpus réel du thème (fluidité = assembleur, pas d'invention). */
+/** TEXTE DE QUALITÉ COMMERCIALE (demande 2026-12-04) : la réponse du cortex
+ *  et les ancres du corpus réel passent par la COUCHE ÉDITORIALE (structure
+ *  titre/chapeau/« À retenir », connecteurs discursifs, anti-répétition,
+ *  typographie) — la matière reste le corpus APPRIS (aucune invention),
+ *  la forme devient celle d'un livrable. */
 export async function genererTexte(demande: DemandeGenerative): Promise<OeuvreGeneree> {
   const traceId = demande.traceId ?? `txt-${Date.now()}`;
   const { reponse, theme, promptEnrichi } = enrichirParCortex(demande.demande);
   const paire = CORPUS_GEN3.filter((p) => p.theme === theme).slice(0, 3);
   const developpement = paire.map((p) => `- ${p.motif.slice(0, 120)} → ${p.reponse.slice(0, 180)}`).join("\n");
-  const contenu = [
-    `# ${demande.demande.slice(0, 90)}`,
-    "",
-    `**Réponse du cortex gen3** (thème réel : \`${theme}\`) :`,
-    "",
-    reponse || (paire[0]?.reponse ?? ""),
-    "",
-    "**Ancrage dans le corpus gen3 (extraits réels) :**",
-    "",
-    developpement || "- corpus du thème disponible",
-    "",
-    `*Généré par l'orchestrateur multimodal gen3 — traceId ${traceId}.*`,
-  ].join("\n");
+  const { composerDocumentCommercial } = await import("@/lib/neural/generation/qualite-editoriale");
+  const { texte: contenu } = composerDocumentCommercial({
+    demande: demande.demande,
+    corps: [
+      reponse || (paire[0]?.reponse ?? ""),
+      "**Ancrage dans le corpus gen3 (extraits réels) :**",
+      "",
+      developpement || "- corpus du thème disponible",
+    ].join("\n\n"),
+  });
   const { fichier, octets } = persister(`texte-${traceId}.md`, Buffer.from(contenu, "utf8"));
-  return { modalite: "texte", fichier, mime: "text/markdown", octets, moteur: "cortex+corpus (local, léger)", enrichissement: promptEnrichi, traceId };
+  return { modalite: "texte", fichier, mime: "text/markdown", octets, moteur: "cortex+corpus+qualité éditoriale (local, léger)", enrichissement: promptEnrichi, traceId };
 }
 
 // ─── IMAGE ─────────────────────────────────────────────────────────────
@@ -161,8 +161,13 @@ export async function genererAudio(demande: DemandeGenerative): Promise<OeuvreGe
   }
   const texte = demande.texteVoix ?? demande.demande;
   const cast = choisirVoixSelonPersonnage(texte);
+  // MICRO-PROSODIE AUTOMATIQUE (réalisme 2026-12-04) : un texte long se
+  // pose — −4 % de vitesse, le rythme naturel d'une narration posée (le
+  // débit constant à 100 % est le marqueur du robot). Prosodie motivée
+  // par la LONGUEUR réelle du texte, jamais aléatoire.
+  const vitesse = texte.length > 220 ? 0.96 : 1;
   try {
-    const voix = await professeurVoixEspace({ texte, voix: cast.voixEspace });
+    const voix = await professeurVoixEspace({ texte, voix: cast.voixEspace, vitesse });
     const { polirVoixRealiste } = await import("@/lib/neural/voix-realiste");
     const polie = await polirVoixRealiste({ buffer: voix.buffer, mime: voix.mime });
     const ext = polie.mime === "audio/mpeg" ? "mp3" : "wav";

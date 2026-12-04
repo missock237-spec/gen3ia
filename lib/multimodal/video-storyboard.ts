@@ -130,12 +130,30 @@ export async function genererVideoStoryboard(demande: DemandeVideo): Promise<Oeu
   // photoréaliste canonique + mouvements de caméra variés (zoom/pan)
   // → cohérence de scène et d'entité 100 % par construction. Le palier
   // avancé (I2V / éditeur d'image) activera les multi-keyframes.
+  //
+  // COHÉRENCE DE SCÈNE LOCALE (demande 2026-12-04) : sans professeur
+  // joignable, la keyframe est produite par le MOTEUR LOCAL (visual-scene
+  // + calque photoréaliste + post-photo pixels) avec LE MÊME prompt
+  // canonique — palette, lumière et entité restent identiques sur tous
+  // les plans (une seule keyframe), la vidéo reste livrable.
   const specBase = extraireSpec(demande.demande, ratio);
   const promptCanonique = compilerPromptPhoto({ ...specBase, action: plans[Math.floor(plans.length / 2)].description });
-  const œuvreKF = await professeurImage({ prompt: promptCanonique, ratio });
+  let œuvreKF: { buffer: Buffer; mime: string; moteur: string } | null = null;
+  try {
+    const œuvre = await professeurImage({ prompt: promptCanonique, ratio });
+    œuvreKF = { buffer: œuvre.buffer, mime: œuvre.mime, moteur: `professeur (${String(œuvre.meta.moteur ?? "espace HF")})` };
+    etapes.push(`keyframe canonique unique (${œuvre.mime}, ${œuvre.buffer.length} octets) — cohérence d'entité garantie`);
+  } catch {
+    // Repli LOCAL : même spec canonique → même scène, palette et lumière
+    // identiques (cohérence de scène par construction), finition photo.
+    const { genererVisuelNeuralBrut } = await import("@/lib/neural/media-service");
+    const brut = await genererVisuelNeuralBrut({ prompt: promptCanonique, ratio });
+    œuvreKF = { buffer: Buffer.from(brut.image), mime: brut.mime, moteur: String(brut.meta.moteur ?? "gen3-snn-visuel-local") };
+    etapes.push(`keyframe LOCALE photoréaliste post-photo (${œuvreKF.moteur}, ${œuvreKF.buffer.length} octets) — cohérence de scène par spec canonique unique`);
+  }
+  if (!œuvreKF) throw new Error("storyboard : aucune keyframe disponible");
   const extKF = œuvreKF.mime === "image/jpeg" ? "jpg" : "png";
   writeFileSync(join(dir, `kf0.${extKF}`), œuvreKF.buffer);
-  etapes.push(`keyframe canonique unique (${œuvreKF.mime}, ${œuvreKF.buffer.length} octets) — cohérence d'entité garantie`);
 
   // 2) VOIX synchronisée (FR → Edge-TTS réaliste).
   const voix = await genererVoix({ texte: demande.texteVoix ?? demande.demande, langue: "fr" });

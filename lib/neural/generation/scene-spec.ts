@@ -62,6 +62,7 @@ export type SujetScene =
   | "oiseau"
   | "papillon"
   | "arbre"
+  | "palmier"
   | "fleur"
   | "phare"
   | "voilier"
@@ -200,7 +201,12 @@ const SUJETS: ReadonlyArray<readonly [string, SujetScene]> = [
   ["hibou", "oiseau"], ["aigle", "oiseau"], ["colibri", "oiseau"], ["bird", "oiseau"],
   ["papillon", "papillon"], ["butterfly", "papillon"],
   ["arbre", "arbre"], ["sapin", "arbre"], ["chene", "arbre"], ["saule", "arbre"],
-  ["palmier", "arbre"], ["baobab", "arbre"], ["tree", "arbre"],
+  // RÉALISME LOCAL (2026-12-04) : le palmier n'est PLUS aliasé « arbre »
+  // (tronc rond + couronne sphérique sur une plage = invendable) — c'est un
+  // SUJET propre : silhouette de palmes rendue par visual-scene, cadre
+  // tropical implicite.
+  ["palmier", "palmier"], ["palme", "palmier"], ["cocotier", "palmier"], ["palm tree", "palmier"],
+  ["baobab", "arbre"], ["tree", "arbre"],
   ["fleur", "fleur"], ["tulipe", "fleur"], ["tournesol", "fleur"],
   ["orchidee", "fleur"], ["marguerite", "fleur"], ["flower", "fleur"],
   ["phare", "phare"], ["lighthouse", "phare"],
@@ -475,6 +481,9 @@ const CADRES_IMPLICITES: Partial<Record<SujetScene, CadreScene>> = {
   voilier: "ocean",
   poisson: "ocean",
   tortue: "ocean",
+  // Le palmier porte sa plage : « un palmier » sans cadre se dessine au
+  // bord de l'océan, pas sur un fond vide (même logique que le renard).
+  palmier: "ocean",
   vache: "campagne",
   mouton: "campagne",
   // TEST 2 AUDIT — la faune sauvage porte sa forêt par défaut (comme la
@@ -570,6 +579,12 @@ function appliquer(
     case "sujet":
       if (!spec.sujet) {
         spec.sujet = { type: valeur as SujetScene, label: mot };
+        spec.motsReconnus.push(mot);
+      } else if (spec.sujet.type !== valeur && !spec.motsReconnus.includes(mot)) {
+        // SUJET SECONDAIRE reconnu (ex. « soleil + palmiers ») : tracé dans
+        // les mots reconnus (couverture honnête) — le moteur visuel peut
+        // enrichir la scène (palmes au premier plan) sans remplacer le
+        // sujet principal (réalisme local 2026-12-04).
         spec.motsReconnus.push(mot);
       }
       break;

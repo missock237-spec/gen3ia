@@ -24,7 +24,8 @@ export interface DemandeVoix {
 
 export interface OeuvreVoix {
   readonly wav: Uint8Array;
-  readonly moteur: "kokoro-local-82M" | "edge-tts-remote";
+  /** Label honnête du moteur réellement utilisé (le polissage est nommé). */
+  readonly moteur: "kokoro-local-82M" | "kokoro-local-82M (voix polie)" | "edge-tts-remote";
   readonly seconde: number;
 }
 
@@ -45,7 +46,11 @@ export function langueDetectee(texte: string): "fr" | "en" {
   return "en";
 }
 
-/** Génère la voix : kokoro LOCAL (en) ou Edge-TTS réaliste (fr). */
+/** Génère la voix : kokoro LOCAL (en) ou Edge-TTS réaliste (fr).
+ *  RÉALISME COMMERCIAL (demande 2026-12-04) : le chemin kokoro LOCAL est
+ *  aussi POLI (voix-realiste : EQ, compression douce, salle discrète,
+ *  loudnorm −16 LUFS) — le réalisme est le défaut sur TOUTE voix, locale
+ *  comme professeur. Échec de polissage → voix brute (jamais bloquant). */
 export async function genererVoix(demande: DemandeVoix): Promise<OeuvreVoix> {
   const langue = demande.langue ?? langueDetectee(demande.texte);
   if (langue === "en") {
@@ -53,7 +58,16 @@ export async function genererVoix(demande: DemandeVoix): Promise<OeuvreVoix> {
       const tts = await chargerKokoro();
       const audio = await (tts as { generate: (t: string, o: { voice: string }) => Promise<{ audio: Float32Array; toWav: () => ArrayBuffer }> })
         .generate(demande.texte, { voice: demande.voixKokoro ?? "af_heart" });
-      return { wav: new Uint8Array(audio.toWav()), moteur: "kokoro-local-82M", seconde: audio.audio.length / 24000 };
+      const brut = new Uint8Array(audio.toWav());
+      const seconde = audio.audio.length / 24000;
+      try {
+        const { polirVoixRealiste } = await import("@/lib/neural/voix-realiste");
+        const polie = await polirVoixRealiste({ buffer: Buffer.from(brut), mime: "audio/wav" });
+        if (polie.poli) {
+          return { wav: new Uint8Array(polie.buffer), moteur: "kokoro-local-82M (voix polie)", seconde };
+        }
+      } catch { /* polissage indisponible : voix kokoro brute */ }
+      return { wav: brut, moteur: "kokoro-local-82M", seconde };
     } catch { /* secours Edge-TTS */ }
   }
   const { professeurVoixEspace, VOIX_ESPACE_DEFAUT } = await import("@/lib/neural/professeur-media");

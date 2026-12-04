@@ -95,14 +95,49 @@ function paletteScene(scene: SceneSpec, teinte: number): string[] {
 /* Aides SVG                                                            */
 /* ------------------------------------------------------------------ */
 
-function arrierePlanCiel(w: number, h: number, moment: string, rng: () => number): string {
+/** POSITION DÉTERMINISTE DE L'ASTRE — partagée par le ciel (lueur
+ *  d'horizon), l'astre et la mer (chemin de reflet) pour que la lumière
+ *  vienne TOUJOURS d'une seule source cohérente (constat photoréalisme
+ *  2026-12-04 : un reflet mal aligné = rendu invendable). */
+function positionAstre(w: number, h: number, scene: SceneSpec, rng: () => number): { cx: number; cy: number; rayon: number; crepuscule: boolean; nuit: boolean } {
+  const nuit = scene.moment === "nuit";
+  const crepuscule = scene.moment === "crepuscule" || scene.moment === "aube";
+  const sujetAstre = scene.sujet?.type === "astre";
+  const cx = sujetAstre ? w / 2 : w * (0.68 + rng() * 0.16);
+  const cy = sujetAstre
+    ? h * 0.34
+    : nuit
+      ? h * (0.14 + rng() * 0.1)
+      : crepuscule
+        ? h * (0.4 + rng() * 0.08)
+        : h * (0.12 + rng() * 0.1);
+  const rayon = sujetAstre ? Math.min(w, h) * 0.16 : Math.min(w, h) * (0.05 + rng() * 0.02);
+  return { cx, cy, rayon, crepuscule, nuit };
+}
+
+function arrierePlanCiel(w: number, h: number, moment: string, rng: () => number, posAstre?: { cx: number; cy: number; rayon: number; crepuscule: boolean }): string {
   const teintes = CIELS[moment] ?? CIELS.jour!;
   const stops = teintes
     .map((c, i) => `<stop offset="${Math.round((i / (teintes.length - 1)) * 100)}%" stop-color="${c}"/>`)
     .join("");
   const gradientId = `ciel-${Math.floor(rng() * 1e6)}`;
-  return `<defs><linearGradient id="${gradientId}" x1="0" y1="0" x2="0" y2="1">${stops}</linearGradient></defs>
-<rect width="${w}" height="${h}" fill="url(#${gradientId})"/>`;
+  // LUEUR D'HORIZON (photoréalisme 2026-12-04) : à l'aube/crépuscule le ciel
+  // n'est pas un dégradé linéaire uniforme — la lumière s'accumule AUTOUR
+  // du point où l'astre touche l'horizon (ellipse chaude centrée sur la
+  // position RÉELLE de l'astre, partagée avec le reflet marin).
+  const defsLueur = posAstre && posAstre.crepuscule
+    ? `<radialGradient id="${gradientId}-lueur" cx="50%" cy="50%" r="50%">
+<stop offset="0%" stop-color="#FFC27A" stop-opacity="0.5"/>
+<stop offset="55%" stop-color="#FF9E5E" stop-opacity="0.22"/>
+<stop offset="100%" stop-color="#FF9E5E" stop-opacity="0"/>
+</radialGradient>`
+    : "";
+  const ellipseLueur = posAstre && posAstre.crepuscule
+    ? `<ellipse cx="${posAstre.cx.toFixed(0)}" cy="${(h * 0.62).toFixed(0)}" rx="${(w * 0.52).toFixed(0)}" ry="${(h * 0.16).toFixed(0)}" fill="url(#${gradientId}-lueur)"/>`
+    : "";
+  return `<defs><linearGradient id="${gradientId}" x1="0" y1="0" x2="0" y2="1">${stops}</linearGradient>${defsLueur}</defs>
+<rect width="${w}" height="${h}" fill="url(#${gradientId})"/>
+${ellipseLueur}`;
 }
 
 /** Étoiles : densité liée aux poids APPRIS (cerveau plus entraîné → ciel plus peuplé). */
@@ -119,37 +154,46 @@ function calqueEtoiles(w: number, h: number, snapshot: NeuralSnapshot, rng: () =
   return `<g aria-label="étoiles">${etoiles}</g>`;
 }
 
-function calqueAstre(w: number, h: number, scene: SceneSpec, rng: () => number): string {
-  const nuit = scene.moment === "nuit";
-  const crepuscule = scene.moment === "crepuscule" || scene.moment === "aube";
-  const sujetAstre = scene.sujet?.type === "astre";
-  const cx = sujetAstre ? w / 2 : w * (0.68 + rng() * 0.16);
-  const cy = sujetAstre
-    ? h * 0.34
-    : nuit
-      ? h * (0.14 + rng() * 0.1)
-      : crepuscule
-        ? h * (0.4 + rng() * 0.08)
-        : h * (0.12 + rng() * 0.1);
-  const rayon = sujetAstre ? Math.min(w, h) * 0.16 : Math.min(w, h) * (0.05 + rng() * 0.02);
+function calqueAstre(w: number, h: number, scene: SceneSpec, rng: () => number, pos?: { cx: number; cy: number; rayon: number; crepuscule: boolean; nuit: boolean }): string {
+  const nuit = pos ? pos.nuit : scene.moment === "nuit";
+  const crepuscule = pos ? pos.crepuscule : scene.moment === "crepuscule" || scene.moment === "aube";
+  const posResolue = pos ?? positionAstre(w, h, scene, rng);
+  const { cx, cy } = posResolue;
+  const rayon = posResolue.rayon;
   const r = rayon.toFixed(1);
   if (nuit) {
-    return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="#F2EFE4" fill-opacity="0.92"/>
+    // LUNE — halo doux + cratères (aucun contour dur : un astre rayonne).
+    const id = `astre-${Math.floor(rng() * 1e6)}`;
+    return `<defs><radialGradient id="${id}" cx="50%" cy="50%" r="50%">
+<stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.5"/>
+<stop offset="55%" stop-color="#F2EFE4" stop-opacity="0.16"/>
+<stop offset="100%" stop-color="#F2EFE4" stop-opacity="0"/>
+</radialGradient></defs>
+<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(rayon * 2.6).toFixed(1)}" fill="url(#${id})"/>
+<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="#F2EFE4" fill-opacity="0.94"/>
 <circle cx="${(cx - rayon * 0.3).toFixed(1)}" cy="${(cy - rayon * 0.2).toFixed(1)}" r="${(rayon * 0.16).toFixed(1)}" fill="#D9D4C4" fill-opacity="0.7"/>
 <circle cx="${(cx + rayon * 0.25).toFixed(1)}" cy="${(cy + rayon * 0.3).toFixed(1)}" r="${(rayon * 0.11).toFixed(1)}" fill="#D9D4C4" fill-opacity="0.55"/>`;
   }
+  // SOLEIL PHOTORÉALISTE (2026-12-04) : cœur incandescent + halo atmosphérique
+  // large — les « rayons » en traits droits sont le marqueur du dessin
+  // infantile, remplacés par un dégradé radial qui rayonne naturellement.
   const couleur = crepuscule ? "#FFD27D" : "#FFF3B0";
-  const rayons = sujetAstre
-    ? Array.from({ length: 12 }, (_, i) => {
-        const angle = (i / 12) * Math.PI * 2;
-        const x1 = cx + Math.cos(angle) * Number(r) * 1.15;
-        const y1 = cy + Math.sin(angle) * Number(r) * 1.15;
-        const x2 = cx + Math.cos(angle) * Number(r) * 1.5;
-        const y2 = cy + Math.sin(angle) * Number(r) * 1.5;
-        return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${couleur}" stroke-width="3" stroke-opacity="0.5" stroke-linecap="round"/>`;
-      }).join("")
-    : "";
-  return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="${couleur}" fill-opacity="0.95"/>${rayons}`;
+  const id = `astre-${Math.floor(rng() * 1e6)}`;
+  return `<defs>
+<radialGradient id="${id}" cx="50%" cy="50%" r="50%">
+  <stop offset="0%" stop-color="#FFFDF5" stop-opacity="0.95"/>
+  <stop offset="42%" stop-color="${couleur}" stop-opacity="0.9"/>
+  <stop offset="70%" stop-color="${couleur}" stop-opacity="0.28"/>
+  <stop offset="100%" stop-color="${couleur}" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="${id}-disque" cx="50%" cy="42%" r="60%">
+  <stop offset="0%" stop-color="#FFFDF2"/>
+  <stop offset="78%" stop-color="${couleur}"/>
+  <stop offset="100%" stop-color="${crepuscule ? "#FFB25E" : "#FFE98F"}"/>
+</radialGradient>
+</defs>
+<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(rayon * 2.8).toFixed(1)}" fill="url(#${id})"/>
+<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="url(#${id}-disque)"/>`;
 }
 
 function calqueNuages(w: number, h: number, rng: () => number, scene: SceneSpec): string {
@@ -213,13 +257,42 @@ function calqueMeteo(w: number, h: number, scene: SceneSpec, rng: () => number):
 }
 
 /* CALQUE CADRE — arrière-plans par environnement. ySol = ligne de sol. */
-function calqueCadre(w: number, h: number, scene: SceneSpec, snapshot: NeuralSnapshot, rng: () => number): { svg: string; ySol: number; nom: string | null } {
+function calqueCadre(w: number, h: number, scene: SceneSpec, snapshot: NeuralSnapshot, rng: () => number, posAstre?: { cx: number; cy: number; rayon: number; crepuscule: boolean }): { svg: string; ySol: number; nom: string | null } {
   const yHorizon = h * (scene.cadre === "espace" ? 1.2 : 0.62 + rng() * 0.05);
   switch (scene.cadre) {
-    case "ocean":
+    case "ocean": {
+      // MER PHOTORÉALISTE (2026-12-04) : la mer n'est pas un rectangle plat —
+      // dégradé de profondeur (teinte du ciel à l'horizon → sombre au premier
+      // plan), brume d'horizon (la lumière diffuse à la jonction) et CHEMIN
+      // DE REFLET de l'astre : les ellipses chaudes alignées sous le soleil
+      // sont le marqueur n°1 du coucher de soleil photographié.
+      const id = `mer-${Math.floor(rng() * 1e6)}`;
+      const crepuscule = scene.moment === "crepuscule" || scene.moment === "aube";
+      const nuit = scene.moment === "nuit";
+      const cHorizon = nuit ? "#16324F" : crepuscule ? "#4E7FAE" : "#5D9BC9";
+      const cMilieu = nuit ? "#0E2540" : crepuscule ? "#2E5C8C" : "#2F6DA8";
+      const cProfond = nuit ? "#081A2E" : crepuscule ? "#1C3F66" : "#1F5788";
+      const reflet = posAstre && !nuit
+        ? Array.from({ length: 9 }, (_, i) => {
+            const t = i / 8;
+            const y = yHorizon + 6 + (h * 0.86 - yHorizon) * t * 0.58;
+            const rx = Math.max(8, posAstre.rayon * (1.6 - t * 0.95));
+            const jx = ((snapshot.echantillonSynapses[i]?.[0] ?? i * 53) % 17) - 8;
+            const op = 0.62 - t * 0.46;
+            return `<ellipse cx="${(posAstre.cx + jx).toFixed(0)}" cy="${y.toFixed(0)}" rx="${rx.toFixed(0)}" ry="${Math.max(1.4, 2.2 - t).toFixed(1)}" fill="${crepuscule ? "#FFC46B" : "#FFF3C4"}" fill-opacity="${op.toFixed(2)}"/>`;
+          }).join("\n")
+        : "";
+      const brume = `<ellipse cx="${(w / 2).toFixed(0)}" cy="${yHorizon.toFixed(0)}" rx="${(w * 0.6).toFixed(0)}" ry="${(h * 0.018).toFixed(0)}" fill="${crepuscule ? "#F6DFC0" : "#DDE9F2"}" fill-opacity="${nuit ? 0.12 : 0.3}"/>`;
       return { ySol: h * 0.86, nom: "ocean", svg: `
 <g>
-<rect x="0" y="${yHorizon.toFixed(0)}" width="${w}" height="${(h - yHorizon).toFixed(0)}" fill="${hslVersHex(208, 0.6, scene.moment === "nuit" ? 0.22 : 0.42)}"/>
+<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0%" stop-color="${cHorizon}"/>
+<stop offset="45%" stop-color="${cMilieu}"/>
+<stop offset="100%" stop-color="${cProfond}"/>
+</linearGradient></defs>
+<rect x="0" y="${yHorizon.toFixed(0)}" width="${w}" height="${(h - yHorizon).toFixed(0)}" fill="url(#${id})"/>
+${brume}
+${reflet}
 ${Array.from({ length: 7 }, (_, i) => {
   const y = yHorizon + (h - yHorizon) * ((i + 1) / 8);
   const largeur = 40 + ((snapshot.echantillonSynapses[i]?.[0] ?? i * 37) % 120);
@@ -227,6 +300,7 @@ ${Array.from({ length: 7 }, (_, i) => {
 }).join("\n")}
 <rect x="0" y="${(h * 0.86).toFixed(0)}" width="${w}" height="${(h * 0.14).toFixed(0)}" fill="${scene.moment === "nuit" ? "#5A6478" : "#E8D5A8"}"/>
 </g>` };
+    }
     case "montagne": {
       const couches = 3;
       let montagnes = "";
@@ -469,6 +543,39 @@ ${[-90, -30, 40, 100].map((dx) => `<rect x="${(cx + S(dx)).toFixed(0)}" y="${(yS
 <ellipse cx="${(cx - S(24)).toFixed(0)}" cy="${(y + S(22)).toFixed(0)}" rx="${S(20).toFixed(0)}" ry="${S(16).toFixed(0)}" fill="${palette[1]!}" fill-opacity="0.85"/>
 <ellipse cx="${(cx + S(24)).toFixed(0)}" cy="${(y + S(22)).toFixed(0)}" rx="${S(20).toFixed(0)}" ry="${S(16).toFixed(0)}" fill="${palette[1]!}" fill-opacity="0.85"/></g>`;
     }
+    case "palmier": {
+      // SILHOUETTE DE PALMIER (réalisme local 2026-12-04) : tronc incurvé +
+      // palmes retombantes — la signature du coucher de soleil tropical.
+      // Au crépuscule/nuit : silhouette sombre contrecadrée (photo) ; le jour :
+      // tronc brun, palmes vertes éclaircies par le ciel.
+      const hauteur = S(360);
+      const penche = (rng() - 0.5) * S(90);
+      const sommetX = cx + penche;
+      const sommetY = ySol - hauteur;
+      const silhouette = scene.moment === "crepuscule" || scene.moment === "aube" || scene.moment === "nuit";
+      const tronc = silhouette ? "#2A1B10" : "#7A5A3A";
+      const palmes = silhouette ? "#1D1208" : hslVersHex(130, 0.45, 0.3);
+      const palmesClair = silhouette ? "#241609" : hslVersHex(120, 0.42, 0.36);
+      // Palmes : 8 arcs quadratiques retombants autour du sommet.
+      const nbPalmes = 8;
+      const frondes = Array.from({ length: nbPalmes }, (_, i) => {
+        const angle = (-170 + (i / (nbPalmes - 1)) * 160) * (Math.PI / 180);
+        const longueur = S(130 + (i % 3) * 22);
+        const pointeX = sommetX + Math.cos(angle) * longueur;
+        const retombee = Math.abs(Math.sin(angle)) * S(46) + S(26);
+        const pointeY = sommetY + Math.sin(Math.abs(angle)) * longueur * 0.35 + retombee;
+        const courbeX = sommetX + Math.cos(angle) * longueur * 0.55;
+        const courbeY = sommetY + Math.sin(angle) * longueur * 0.42 - S(8);
+        const coul = i % 2 === 0 ? palmes : palmesClair;
+        return `<path d="M ${sommetX.toFixed(0)} ${sommetY.toFixed(0)} Q ${courbeX.toFixed(0)} ${courbeY.toFixed(0)} ${pointeX.toFixed(0)} ${pointeY.toFixed(0)}" stroke="${coul}" stroke-width="${S(9).toFixed(0)}" fill="none" stroke-linecap="round"/>`;
+      }).join("\n");
+      return `<g>
+<path d="M ${(cx - S(11)).toFixed(0)} ${ySol.toFixed(0)} Q ${(cx - S(4)).toFixed(0)} ${(ySol - hauteur * 0.55).toFixed(0)} ${sommetX.toFixed(0)} ${sommetY.toFixed(0)}" stroke="${tronc}" stroke-width="${S(16).toFixed(0)}" fill="none" stroke-linecap="round"/>
+${frondes}
+<circle cx="${(sommetX - S(10)).toFixed(0)}" cy="${(sommetY + S(14)).toFixed(0)}" r="${S(9).toFixed(0)}" fill="${tronc}"/>
+<circle cx="${(sommetX + S(12)).toFixed(0)}" cy="${(sommetY + S(16)).toFixed(0)}" r="${S(8).toFixed(0)}" fill="${tronc}"/>
+</g>`;
+    }
     case "arbre": {
       const hauteurArbre = S(300);
       return `<g><rect x="${(cx - S(18)).toFixed(0)}" y="${(ySol - hauteurArbre).toFixed(0)}" width="${S(36).toFixed(0)}" height="${hauteurArbre.toFixed(0)}" rx="8" fill="#6B4A2F"/>
@@ -538,10 +645,37 @@ ${[-160, -80, 0, 80, 160].map((dx) => `<line x1="${(cx + S(dx)).toFixed(0)}" y1=
 <path d="M ${S(-60)} ${S(-78)} q ${S(22)} ${S(-18)} ${S(44)} 0" stroke="${sombre}" stroke-width="${S(10)}" fill="none" stroke-linecap="round"/>
 <path d="M ${S(16)} ${S(-78)} q ${S(22)} ${S(-18)} ${S(44)} 0" stroke="${sombre}" stroke-width="${S(10)}" fill="none" stroke-linecap="round"/>
 <path d="M ${S(-44)} ${S(78)} q ${S(44)} ${S(34)} ${S(88)} 0" stroke="${sombre}" stroke-width="${S(9)}" fill="none" stroke-linecap="round"/></g>`;
-    case "astre":
+    case "astre": {
       // Rendu assuré par le calque d'astre central (calqueAstre) —
-      // pas de double sujet.
-      return "";
+      // pas de double sujet. MAIS (réalisme local 2026-12-04) : si la
+      // demande mentionne des palmiers/cocotiers en plus de l'astre, les
+      // silhouettes contrecadrées au premier plan sont dessinées ICI —
+      // « coucher de soleil avec des palmiers » sans palmes = invendable.
+      const palmesDemandees = scene.motsReconnus.some((m) => /palmier|cocotier|palme|palm/iu.test(m));
+      if (!palmesDemandees) return "";
+      const palmier = (px: number, echelle: number, penche: number): string => {
+        const hauteur = S(300 * echelle);
+        const sommetX = px + penche;
+        const sommetY = ySol - hauteur;
+        const palmes = scene.moment === "jour" ? hslVersHex(130, 0.45, 0.28) : "#1D1208";
+        const tronc = scene.moment === "jour" ? "#6B4A2F" : "#241609";
+        const frondes = Array.from({ length: 8 }, (_, i) => {
+          const angle = (-170 + (i / 7) * 160) * (Math.PI / 180);
+          const longueur = S(115 * echelle + (i % 3) * 18);
+          const pointeX = sommetX + Math.cos(angle) * longueur;
+          const retombee = Math.abs(Math.sin(angle)) * S(40) + S(22);
+          const pointeY = sommetY + Math.sin(Math.abs(angle)) * longueur * 0.35 + retombee;
+          const courbeX = sommetX + Math.cos(angle) * longueur * 0.55;
+          const courbeY = sommetY + Math.sin(angle) * longueur * 0.42 - S(7);
+          return `<path d="M ${sommetX.toFixed(0)} ${sommetY.toFixed(0)} Q ${courbeX.toFixed(0)} ${courbeY.toFixed(0)} ${pointeX.toFixed(0)} ${pointeY.toFixed(0)}" stroke="${palmes}" stroke-width="${S(8).toFixed(0)}" fill="none" stroke-linecap="round"/>`;
+        }).join("\n");
+        return `<g>
+<path d="M ${(px - S(10)).toFixed(0)} ${ySol.toFixed(0)} Q ${(px - S(3)).toFixed(0)} ${(ySol - hauteur * 0.55).toFixed(0)} ${sommetX.toFixed(0)} ${sommetY.toFixed(0)}" stroke="${tronc}" stroke-width="${S(14).toFixed(0)}" fill="none" stroke-linecap="round"/>
+${frondes}
+</g>`;
+      };
+      return `<g aria-label="palmiers au premier plan">${palmier(w * 0.2, 1, S(50))}${palmier(w * 0.84, 0.72, -S(44))}</g>`;
+    }
     case "vaisseau":
       return `<g transform="translate(${(cx).toFixed(0)} ${(ySol - h * 0.4).toFixed(0)})">
 <ellipse cx="0" cy="0" rx="${S(46)}" ry="${S(130)}" fill="#D9DDE4"/>
@@ -653,11 +787,14 @@ export function composerCorpsScene(
   const teinte = teinteDuPrompt(scene.sujet?.label ?? scene.cadre ?? "scene-gen3");
   const palette = paletteScene(scene, teinte);
   const calques: string[] = [];
-  const ciel = arrierePlanCiel(w, h, scene.moment, rng);
+  // POSITION DE L'ASTRE calculée UNE fois : ciel (lueur d'horizon), astre et
+  // reflet marin partagent la même source lumineuse (cohérence photo).
+  const posAstre = positionAstre(w, h, scene, rng);
+  const ciel = arrierePlanCiel(w, h, scene.moment, rng, posAstre);
   const etoiles = scene.moment === "nuit" || scene.cadre === "espace" ? calqueEtoiles(w, h * 0.62, snapshot, rng) : "";
-  const astre = calqueAstre(w, h, scene, rng);
+  const astre = calqueAstre(w, h, scene, rng, posAstre);
   const nuages = calqueNuages(w, h, rng, scene);
-  const cadre = calqueCadre(w, h, scene, snapshot, rng);
+  const cadre = calqueCadre(w, h, scene, snapshot, rng, posAstre);
   const meteo = opts.meteoAnimee ? { svg: "", nom: null } : calqueMeteo(w, h, scene, rng);
   const sujetBrut = calqueSujet(w, h, scene, cadre.ySol, palette, rng);
   const sujet =
@@ -665,8 +802,10 @@ export function composerCorpsScene(
       ? `<g><animateTransform attributeName="transform" type="translate" values="0 0; 0 ${(-(Math.min(w, h) * 0.008)).toFixed(1)}; 0 0" dur="${(2.4 + (snapshot.seed % 9) / 10).toFixed(2)}s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>${sujetBrut}</g>`
       : sujetBrut;
 
-  // Ombre portée du sujet (ancrage au sol, honnête visuellement).
-  const ombre = scene.sujet
+  // Ombre portée du sujet (ancrage au sol, honnête visuellement) — PAS pour
+  // l'astre : le soleil ne projette pas d'ombre sous lui-même (constat
+  // réalisme 2026-12-04 : l'ellipse sombre sous le soleil = incohérence).
+  const ombre = scene.sujet && scene.sujet.type !== "astre"
     ? `<ellipse cx="${(w * 0.5).toFixed(0)}" cy="${(cadre.ySol + 6).toFixed(0)}" rx="${(Math.min(w, h) * 0.14).toFixed(0)}" ry="${(Math.min(w, h) * 0.022).toFixed(0)}" fill="#000000" fill-opacity="0.22"/>`
     : "";
 
