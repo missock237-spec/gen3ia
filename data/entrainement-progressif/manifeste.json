@@ -1,0 +1,55 @@
+{
+  "date": "2026-12-04T16:08:00.759Z",
+  "lots": [
+    {
+      "lot": 1,
+      "categorie": "donnees-qualite",
+      "genere": 25,
+      "deduplique": 25,
+      "avant": 0.25,
+      "apres": 0.25,
+      "ms": 1252
+    },
+    {
+      "lot": 2,
+      "categorie": "exemples",
+      "genere": 25,
+      "deduplique": 25,
+      "avant": 0,
+      "apres": 0,
+      "ms": 1104
+    },
+    {
+      "lot": 4,
+      "categorie": "quizz",
+      "genere": 5000,
+      "deduplique": 5000,
+      "avant": 0.5,
+      "apres": 0.5,
+      "ms": 794
+    },
+    {
+      "lot": 8,
+      "categorie": "quizz",
+      "genere": 5000,
+      "deduplique": 5000,
+      "avant": 0.5,
+      "apres": 0.5,
+      "ms": 798
+    },
+    {
+      "lot": 12,
+      "categorie": "quizz",
+      "genere": 4083,
+      "deduplique": 4083,
+      "avant": 0.375,
+      "apres": 0.375,
+      "ms": 823
+    }
+  ],
+  "totalPairesEntrainees": 14133,
+  "tempsMs": 9586,
+  "rappelMoyenApres": 0.325,
+  "cibleParCategorie": 10000000,
+  "note": "Chaque lot est GÉNÉRÉ (4 catégories), FILTRÉ (qualité + dédup), puis ENTRAÎNÉ au cortex avant de passer au suivant — mesure avant/après réelle par composition."
+}
