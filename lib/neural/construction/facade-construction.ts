@@ -331,6 +331,28 @@ export function construireReponse(
   };
   const verdict = verifierSortie(texteFinal, faitsVerifies, justificationFinale !== null);
   if (!verdict.accepte) {
+    // DÉGRADATION GRACIEUSE (qualité de génération) : l'extension (« De plus,
+    // … ») peut casser la surface (article, accord) et rejeter la réponse
+    // ENTIÈRE — la phrase PRINCIPALE reste saine : elle est vérifiée SEULE
+    // avant d'abandonner la construction.
+    const phrasePrincipale = (texteFinal.split(/(?<=[.!?])\s/)[0] ?? "").trim();
+    if (phrasePrincipale.length > 0) {
+      const verdictPrincipal = verifierSortie(phrasePrincipale, faitsVerifies, justificationFinale !== null);
+      if (verdictPrincipal.accepte) {
+        return {
+          texte: phrasePrincipale,
+          construite: true,
+          plan,
+          justification: justificationFinale,
+          candidats: evaluations.length,
+          energieEvaluees: metaAdaptative.evaluees,
+          energieEvitees: metaAdaptative.evitees,
+          sortieAnticipee: metaAdaptative.sortieAnticipee,
+          raffinageVSA: { activee: raffinage.activee, propositions: propositionsVSA },
+          latenceMs: Math.round((performance.now() - debut) * 100) / 100,
+        };
+      }
+    }
     return null;
   }
   return {

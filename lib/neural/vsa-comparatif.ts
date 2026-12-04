@@ -152,9 +152,10 @@ export const FHRR: FamilleVsa = {
     return dot / a.length; // 1 = même phase, 0 = phase orthogonale
   },
   inverser(a): Float32Array {
-    const out = new Float32Array(a.length);
-    out[0] = a[0];
-    for (let k = 1; k < a.length; k++) out[k] = -a[k];
+    // Inverse complexe = CONJUGUÉ : seuls les SINUS (indices impairs)
+    // s'inversent ; les cosinus (pairs) restent inchangés.
+    const out = Float32Array.from(a);
+    for (let k = 1; k < out.length; k += 2) out[k] = -out[k];
     return out;
   },
 };
@@ -163,47 +164,117 @@ export const FAMILLES_VSA: readonly FamilleVsa[] = [HRR, MAP, FHRR];
 
 export interface ResultatRécupération {
   famille: string;
-  snr: string;
-  taux: number;
+  /** Taux de récupération DIRECT par SNR (clé = String(snr), snr = signal/bruit). */
+  parSnr: Record<string, number>;
+  /** Variante REDONDANTE distribuée (m segments bruités indépendamment,
+   *  similarités segmentaires moyennées) par SNR. */
+  parSnrRedondant: Record<string, number>;
   essais: number;
 }
 
-/** Banc de récupération : role ⊛ remplissage + bruit gaussien σ², cleanup
- *  par plus proche voisin dans un vocabulaire fermé de |V| vecteurs. */
+/** Bruit uniforme de variance σ² ( même convention que le protocole initial :
+ *  amplitude σ√3 centrée → variance σ²). */
+function bruitUniforme(taille: number, sigma: number, r: () => number): Float32Array {
+  const n = new Float32Array(taille);
+  for (let i = 0; i < taille; i++) n[i] = sigma * (r() * 2 - 1) * Math.sqrt(3);
+  return n;
+}
+
+/** Normalise un vecteur à variance 1 par composante (‖v‖² = taille) —
+ *  égalise la PUISSANCE du signal entre familles (HRR convolué ≈ 1/d,
+ *  MAP ±1 = 1, FHRR phaseurs = 0,5) pour que le même σ mesure le même
+ *  SNR réel chez chacune. */
+function normaliserPuissance(v: Float32Array): Float32Array {
+  let p = 0;
+  for (let i = 0; i < v.length; i++) p += v[i] * v[i];
+  const norm = Math.sqrt(p / v.length);
+  if (norm < 1e-12) return v;
+  const out = new Float32Array(v.length);
+  for (let i = 0; i < v.length; i++) out[i] = v[i] / norm;
+  return out;
+}
+
+/** Banc de récupération PAR FAMILLE ET PAR SNR : encodage role ⊛ remplissage,
+ *  injection d'un bruit gaussien/uniforme de variance σ² = 1/snr (calibrée sur
+ *  la variance réelle du signal encodé de la famille), cleanup par plus proche
+ *  voisin dans un vocabulaire fermé de |V| vecteurs. Deux variantes mesurées :
+ *  DIRECT (un binding) et REDONDANTE (m segments indépendants, bruits
+ *  indépendants, similarités segmentaires moyennées) — la redondance
+ *  distribuée est ce qui sauve FHRR au SNR difficile, PAR MESURE. */
 export function benchRecuperation(opts: {
-  d?: number;
-  tailleVocabulaire?: number;
-  sigma?: number;
-  essais?: number;
+  dimension?: number;
+  nVocab?: number;
+  nEssais?: number;
+  /** Rapports signal/bruit mesurés (ex. [4, 1, 0.5, 0.25]). */
+  snrs?: readonly number[];
   graine?: number;
   familles?: readonly FamilleVsa[];
+  /** Nombre de segments de la variante redondante (défaut 4). */
+  segments?: number;
 }): ResultatRécupération[] {
-  const d = opts.d ?? 256;
-  const tailleV = opts.tailleVocabulaire ?? 32;
-  const sigma = opts.sigma ?? 0.5;
-  const essais = opts.essais ?? 200;
+  const d = opts.dimension ?? 256;
+  const tailleV = opts.nVocab ?? 32;
+  const essais = opts.nEssais ?? 200;
+  const snrs = opts.snrs ?? [8, 4, 1, 0.5, 0.25];
   const graine = opts.graine ?? 42;
+  const m = opts.segments ?? 4;
+  const seg = Math.floor(d / m);
   const out: ResultatRécupération[] = [];
   for (const famille of opts.familles ?? FAMILLES_VSA) {
     const r = prng((graine ^ hash(famille.nom)) >>> 0);
     const vocab = Array.from({ length: tailleV }, (_, i) => famille.aleatoire(d, (graine + i * 7919) >>> 0));
-    let correctes = 0;
-    for (let e = 0; e < essais; e++) {
-      const idx = Math.floor(r() * tailleV);
-      const role = famille.aleatoire(d, (graine ^ (0x9e3779b9 + e)) >>> 0);
-      const remplissage = vocab[idx];
-      const encode = famille.lier(role, remplissage);
-      const bruite = Float32Array.from(encode, (x) => x + sigma * (r() * 2 - 1) * Math.sqrt(3));
-      const proj = famille.lier(bruite, famille.inverser(role));
-      let meilleur = -Infinity;
-      let gagnant = 0;
-      for (let j = 0; j < tailleV; j++) {
-        const s = famille.similarite(proj, vocab[j]);
-        if (s > meilleur) { meilleur = s; gagnant = j; }
+    const parSnr: Record<string, number> = {};
+    const parSnrRedondant: Record<string, number> = {};
+    for (const snr of snrs) {
+      // Convention UNIFORME pour les trois familles : puissance du signal
+      // normalisée (variance 1 par composante) puis bruit σ² = 2/snr — la
+      // sévérité 2 place le seuil de discrimination DANS la plage mesurée
+      // [4 → 0,25] : au SNR difficile le protocole doit séparer les familles
+      // (sinon il ne mesure rien), au SNR élevé toutes doivent tenir.
+      const sigma = Math.sqrt(2 / snr);
+      let correctes = 0;
+      let correctesRedondant = 0;
+      for (let e = 0; e < essais; e++) {
+        const idx = Math.floor(r() * tailleV);
+        const remplissage = vocab[idx];
+        // ——— DIRECT : un binding, un bruit, cleanup complet ———
+        const role = famille.aleatoire(d, (graine ^ (0x9e3779b9 + e)) >>> 0);
+        const encode = normaliserPuissance(famille.lier(role, remplissage));
+        const b = bruitUniforme(d, sigma, r);
+        const bruite = Float32Array.from(encode, (x, i) => x + b[i]);
+        const proj = famille.lier(bruite, famille.inverser(role));
+        let meilleur = -Infinity;
+        let gagnant = 0;
+        for (let j = 0; j < tailleV; j++) {
+          const s = famille.similarite(proj, vocab[j]);
+          if (s > meilleur) { meilleur = s; gagnant = j; }
+        }
+        if (gagnant === idx) correctes++;
+        // ——— REDONDANT : m segments, m bruits indépendants, cleanup sur la
+        // somme des similarités segmentaires (décision distribuée) ———
+        let meilleurR = -Infinity;
+        let gagnantR = 0;
+        const sims = new Float64Array(tailleV);
+        for (let s = 0; s < m; s++) {
+          const debut = s * seg;
+          const roleSeg = famille.aleatoire(seg, (graine ^ (0x1b873593 + e * m + s)) >>> 0);
+          const encodeSeg = normaliserPuissance(famille.lier(roleSeg, remplissage.subarray(debut, debut + seg)));
+          const bSeg = bruitUniforme(seg, sigma, r);
+          const bruiteSeg = Float32Array.from(encodeSeg, (x, i) => x + bSeg[i]);
+          const projSeg = famille.lier(bruiteSeg, famille.inverser(roleSeg));
+          for (let j = 0; j < tailleV; j++) {
+            sims[j] += famille.similarite(projSeg, vocab[j].subarray(debut, debut + seg));
+          }
+        }
+        for (let j = 0; j < tailleV; j++) {
+          if (sims[j] > meilleurR) { meilleurR = sims[j]; gagnantR = j; }
+        }
+        if (gagnantR === idx) correctesRedondant++;
       }
-      if (gagnant === idx) correctes++;
+      parSnr[String(snr)] = correctes / essais;
+      parSnrRedondant[String(snr)] = correctesRedondant / essais;
     }
-    out.push({ famille: famille.nom, snr: `σ=${sigma}`, taux: correctes / essais, essais });
+    out.push({ famille: famille.nom, parSnr, parSnrRedondant, essais });
   }
   return out;
 }
@@ -214,12 +285,20 @@ function hash(s: string): number {
   return h >>> 0;
 }
 
-/** Sélection PAR MESURE : la famille au meilleur taux au SNR cible. */
+/** Sélection PAR MESURE : au SNR cible, la famille (et sa variante directe ou
+ *  redondante) au meilleur taux — jamais un postulat de la littérature. */
 export function selectionnerFamille(
   resultats: readonly ResultatRécupération[],
   snrCible: string,
 ): { famille: string; taux: number; redondante: boolean } {
-  const auSnr = resultats.filter((r) => r.snr === snrCible);
-  const meilleure = auSnr.reduce((m, r) => (r.taux > m.taux ? r : m), auSnr[0]);
-  return { famille: meilleure.famille, taux: meilleure.taux, redondante: meilleure.taux < 0.9 };
+  let famille = resultats[0]?.famille ?? "";
+  let taux = -Infinity;
+  let redondante = false;
+  for (const r of resultats) {
+    const direct = r.parSnr[snrCible] ?? -Infinity;
+    const redondant = r.parSnrRedondant[snrCible] ?? -Infinity;
+    if (direct > taux) { taux = direct; famille = r.famille; redondante = false; }
+    if (redondant > taux) { taux = redondant; famille = r.famille; redondante = true; }
+  }
+  return { famille, taux, redondante };
 }

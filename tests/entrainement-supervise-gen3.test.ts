@@ -25,7 +25,8 @@ import { join } from "node:path";
 
 import { getNeuralRuntime } from "@/lib/neural/runtime";
 import { composerDepuisConstruction } from "@/lib/neural/construction/integration-moteur";
-import { DOMAINES, INCONNUES, SANS_ACCENTS, sondesDe, paireDe, singulier, TOTAL_PAIRES } from "@/scripts/corpus-supervise";
+import { DOMAINES, INCONNUES, SANS_ACCENTS, sondesDe, paireDe, TOTAL_PAIRES } from "@/scripts/corpus-supervise";
+import { singulier } from "@/lib/gen3/reponses-instantiees";
 
 const BUDGET_CYCLES_MIN = Number(process.env.BUDGET_CYCLES_MIN ?? 55);
 const BUDGET_TOTAL_MIN = Number(process.env.BUDGET_TOTAL_MIN ?? 60);

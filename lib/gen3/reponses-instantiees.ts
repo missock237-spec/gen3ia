@@ -51,7 +51,8 @@ export function nombresDe(texte: string): number[] {
 }
 
 /** Singulier naïf mais suffisant pour les gabarits français réguliers. */
-function singulier(mot: string): string {
+/** Singulier naïf des gabarits français réguliers — exporté pour les bancs. */
+export function singulier(mot: string): string {
   return mot.endsWith("s") && mot.length > 3 ? mot.slice(0, -1) : mot;
 }
 

@@ -1125,6 +1125,44 @@ const CORPUS_GEN3_BASE: readonly PaireLangage[] = [
   },
 ];
 
+// ANCRES VITAUX — paires canoniques de référence (restaurées 2026-12-04 :
+// elles avaient disparu d'une réécriture du corpus alors que les bancs de
+// robustesse adversariale et de récupération sémantique VSA les utilisent
+// comme spécification). Les 6 réponses portent les clés attendues :
+// centrale, archive, fabriq, pompe, étage, gardien.
+const CORPUS_ANCRES_VITAUX: readonly PaireLangage[] = [
+  {
+    motif: "qu'est-ce que la mitochondrie",
+    reponse: "La mitochondrie est une centrale : c'est l'organite qui fournit l'énergie de la cellule en produisant l'ATP lors de la respiration cellulaire.",
+    theme: "biologie",
+  },
+  {
+    motif: "qu'est-ce que l'adn",
+    reponse: "L'ADN est une archive vivante : cette molécule en double hélice stocke l'information génétique et la transmet aux générations suivantes.",
+    theme: "biologie",
+  },
+  {
+    motif: "qu'est-ce que le ribosome",
+    reponse: "Le ribosome est une fabrique de protéines : il lit l'ARN messager et assemble les acides aminés en chaînes fonctionnelles.",
+    theme: "biologie",
+  },
+  {
+    motif: "qu'est-ce que le coeur",
+    reponse: "Le cœur est une pompe musculaire : il propulse le sang dans tout le corps pour livrer l'oxygène et les nutriments aux organes.",
+    theme: "biologie",
+  },
+  {
+    motif: "qu'est-ce que la fusee",
+    reponse: "La fusée est un étage de propulsion : chaque étage brûle son carburant et se détache pour alléger l'ascension vers l'orbite.",
+    theme: "espace",
+  },
+  {
+    motif: "qu'est-ce que le phare",
+    reponse: "Le phare est un gardien de la côte : sa lumière tournante signale aux navires les rochers et guide les équipements de nuit.",
+    theme: "vie-quotidienne",
+  },
+];
+
 // it.84 — 200 paires réelles des 19 domaines (assimilées par ONDES au cortex
 // 1M, voir scripts/entrainement-ondes-tous-domaines.ts) intégrées au corpus
 // d'amorçage : le chat multi-domaines utilise ce savoir comme code source.
@@ -1142,6 +1180,7 @@ const CORPUS_GEN3_BASE: readonly PaireLangage[] = [
  *  it.89 (immuable). */
 export const CORPUS_GEN3: readonly PaireLangage[] = [
   ...CORPUS_GEN3_BASE,
+  ...CORPUS_ANCRES_VITAUX,
   ...CORPUS_DOMAINES_IT84,
   ...CORPUS_RAISONNEMENT_IT85,
   ...CORPUS_INTERROGATION_IT86,

@@ -32,6 +32,7 @@ import {
   type Enseignant,
 } from "@/lib/neural/cognition-etendue";
 import { construireEspaceVSA, cosinusHD } from "@/lib/neural/construction/vsa-creativite";
+import { racineLegere } from "@/lib/neural/generation/language";
 import { extraireVocabulaire } from "@/lib/neural/construction/extraction-construction";
 import { DOMAINES, paireDe, sondesDe, SANS_ACCENTS } from "@/scripts/corpus-supervise";
 
@@ -228,12 +229,12 @@ it("BANC D'ÉCARTS 2026 — Gen3 avant/après cognition étendue", { timeout: 60
   expect(cosAudioPomme).toBeGreaterThan(cosAudioCitron);
 
   // ── BRIQUE 3 : proposeur sous contraintes (écarts 2) ──
-  const faits = DOMAINES.flatMap((d) => d.entrees.slice(0, 4).map((e) => ({ sujet: e.x, relation: "est", cible: (e.a1.split(" ").pop() ?? e.a1) })));
+  const faits = DOMAINES.flatMap((d) => d.entrees.slice(0, 4).map((e) => ({ sujet: e.motif, relation: "est", cible: (e.reponse.split(" ").pop() ?? e.reponse) })));
   const candidates = proposerCandidates(espace, "Qu'est-ce que la mitochondrie ?", faits, 6);
   expect(candidates.length).toBe(6);
   expect(candidates[0].energieProxy).toBeGreaterThanOrEqual(candidates[candidates.length - 1].energieProxy);
   // Aucune candidate hors vocabulaire fermé (mots connus de V) :
-  const horsVocab = candidates.filter((c) => c.texte.split(/\s+/).some((m) => m.length > 4 && !espace.vecteurs.has(m.toLowerCase().replace(/[^\wéèêàçûôî]/g, "")) && !/^(?:sujet|cible|selon|savoir|lié|mais|plusieurs|bien|aussi|dont|leurs|celles|est|permet|cette|entre)$/i.test(m)));
+  const horsVocab = candidates.filter((c) => c.texte.split(/\s+/).some((m) => m.length > 4 && !espace.vecteurs.has(racineLegere(m.toLowerCase().replace(/[^\wéèêàçûôî]/g, "")) ?? m.toLowerCase().replace(/[^\wéèêàçûôî]/g, "")) && !/^(?:sujet|cible|selon|savoir|lié|mais|plusieurs|bien|aussi|dont|leurs|celles|est|permet|cette|entre)$/i.test(m)));
   console.log("PROPOSEUR:", JSON.stringify({ candidates: candidates.length, meilleure: candidates[0].energieProxy, horsVocab: horsVocab.length }));
   expect(horsVocab.length).toBe(0);
 

@@ -243,9 +243,18 @@ function teteDuFragment(fragment: string): string | null {
  *  (« une développé ») sont écartés au profit d'un nom réel. */
 function termesDuFragment(fragment: string, max: number, mode: "tous" | "concepts" | "concepts-dernier" = "tous"): string[] {
   const surfaces = tokeniserSurface(fragment).filter((t) => !estMotOutil(t) && t.length >= 3 && !/^\d+$/.test(t));
+  // CONTEXTE ARTICLE — « une centrale », « l'archive », « la fabrique » :
+  // l'article détermine le NOM mieux que la devinette par suffixe
+  // (devinerPOS classe ces noms féminins « adjectif » et les évince — la
+  // cible extraite devenait « organite » au lieu de « centrale »).
+  const apresArticle = new Set<string>();
+  const brutes = tokeniserSurface(fragment);
+  for (let i = 1; i < brutes.length; i++) {
+    if (/^(le|la|les|un|une|des|du|de|l)$/i.test(brutes[i - 1]) && !estMotOutil(brutes[i])) apresArticle.add(brutes[i]);
+  }
   if (mode === "tous") return surfaces.slice(0, max).map((t) => racineLegere(t) || t);
   const nonVerbes = surfaces.filter((t) => devinerPOS(t) !== "verbe");
-  const noms = nonVerbes.filter((t) => devinerPOS(t) === "nom" && !PARTICIPES_FILTRES.test(t));
+  const noms = nonVerbes.filter((t) => (devinerPOS(t) === "nom" || apresArticle.has(t)) && !PARTICIPES_FILTRES.test(t));
   const sansParticipes = nonVerbes.filter((t) => !PARTICIPES_FILTRES.test(t));
   const tetes = noms.length > 0 ? noms : sansParticipes.length > 0 ? sansParticipes : nonVerbes;
   // « concepts-dernier » : le SUJET grammatical est le nom le PLUS PROCHE

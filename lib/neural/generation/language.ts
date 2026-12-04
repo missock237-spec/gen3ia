@@ -213,6 +213,9 @@ function tokensInformatifs(tokens: string[]): string[] {
  * clés de motifs et poids d'usage déjà persistés restent valides.
  */
 export function racineLegere(token: string): string {
+  // Ligature française : « cœur » et « coeur » doivent converger vers la
+  // même racine (l'entité identifiée et le fait extrait se matchent).
+  token = token.replace(/œ/g, "oe").replace(/Œ/g, "OE");
   if (token.length >= 7 && token.endsWith("aux")) return token.slice(0, -2) + "l";
   if (token.length >= 5 && token.endsWith("x")) return token.slice(0, -1);
   if (token.length >= 4 && token.endsWith("s")) return token.slice(0, -1);
