@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-04 — Entraînement gen3 à GRANDE ÉCHELLE sur GPU (système Colab) + pont ONNX
+
+- **Système Colab** : nouveau `colab/gen3-entrainement-colab.ipynb` (23 cellules, T4 GPU, ~2,5 h, drapeaux par partie) — téléchargements Hugging Face + Kaggle (tokens via Secrets Colab 🔑 ou prompt, JAMAIS en clair — push-protection GitHub), 4 entraînements supervisés réels : IMAGE (CIFAR-100 objets, Intel scènes, Oxford-IIIT-Pet animaux, FairFace personnes — ResNet-18 transfert), AUDIO (ESC-50 familles, GTZAN genres, **FLEURS 18 langues** — CNN mel-spectrogrammes), VIDÉO (UCF101 actions, late fusion 16 trames), TEXTE (corpus multilingue 18 langues FLEURS+Wikipédia avec `sources.json` vérifiable + **classifier d'intention CLINC150** DistilBERT multilingue) ; métriques honnêtes sur données jamais vues, export ONNX + étiquettes + bundle `gen3ia-modeles-colab.zip` téléchargé automatiquement ; guide `colab/README.md`.
+- **Pont ONNX en production** : nouveau `lib/neural/entrainement-datasets/reconnaissance-onnx.ts` — charge les modèles GPU Colab via `onnxruntime-node` (dépendance ajoutée) avec le MÊME prétraitement qu'au training (ImageNet 224, mel 128×128 TS pur sur FFT, 16 trames ffmpeg) ; **fail-soft de bout en bout** (paquet/modèle absent → null, classifieurs CPU gen3 restent actifs) ; `reconnaissance.ts` passe PRIORITÉ ONNX puis repli CPU, bonus `langue` (FLEURS) dans la reconnaissance audio ; validé en intégration RÉELLE par modèle fantôme ONNX (`scripts/modele_onnx_fantome.py`, IR 13 — test gated `GEN3_TEST_ONNX_FANTOME=1`) + 4 gardes fail-soft.
+- **Note compatibilité** : onnxruntime-node 1.31 accepte IR ≤ 13 — le modèle fantôme est généré en `ir_version=13` ; les exports `torch.onnx` du notebook Colab utilisent des IR compatibles.
+
 ## 2026-12-03 — Capacités innovatrices multimodales + durcissement sécurité
 
 - **Photoréalisme** : nouveau moteur `lib/neural/generation/rendu-photorealiste.ts` — calques de réalisme photographique (atmosphère motivée par scène, lumière volumétrique, bokeh d'ouverture, ombres douces, film grain, vignette, aberration chromatique, tone mapping) injectés automatiquement quand la demande est réaliste ; jamais bloquant, déterministe, 12 tests.
