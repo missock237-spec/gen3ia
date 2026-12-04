@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 
 import { composerDepuisVocation, statsPontVocation } from "@/lib/neural/vocation-pont";
 import { enregistrerReponsePont, enregistrerRefusPont } from "@/lib/neural/compteur-pont-vocation";
+import { clientIp, enforceRateLimit } from "@/lib/security/rate-limit";
+import { errorBody, errorStatus } from "@/lib/security/http-errors";
 
 /**
  * QUESTIONS DANS LE CADRE D'APPRENTISSAGE DE GEN3 (it.66 — demande
@@ -25,6 +27,25 @@ interface CorpsQuestion {
 }
 
 export async function POST(request: Request) {
+  // DURCISSEMENT 2026-12-04 : l'endpoint reste PUBLIC (testeur de vocation),
+  // mais il écrit les compteurs du pont et consomme du CPU — une limite de
+  // débit par IP le protège du gonflage de statistiques et du spam (idiome
+  // de app/api/integrations/messaging/approvals).
+  try {
+    const verdict = await enforceRateLimit(`questions-vocation:${clientIp(request)}`, {
+      limit: 30,
+      windowMs: 10 * 60 * 1000,
+    });
+    if (!verdict.allowed) {
+      return NextResponse.json(
+        { erreur: "Trop de questions envoyées. Réessayez dans quelques minutes." },
+        { status: 429, headers: { "retry-after": String(Math.max(1, Math.ceil(verdict.retryAfterMs / 1000))) } },
+      );
+    }
+  } catch (erreur) {
+    return NextResponse.json(errorBody(erreur), { status: errorStatus(erreur) });
+  }
+
   let corps: CorpsQuestion;
   try {
     corps = (await request.json()) as CorpsQuestion;

@@ -1,13 +1,21 @@
-import coreWebVitals from "eslint-config-next/core-web-vitals";
-import typescript from "eslint-config-next/typescript";
+import { FlatCompat } from "@eslint/eslintrc";
+import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 
 /**
- * ESLint 10 flat config for Gen3ia (Next.js 16 + TypeScript).
+ * ESLint flat config pour Gen3ia.
  *
- * eslint-config-next@16 expose un preset flat NATIF (dist/*.js) : plus besoin
- * de FlatCompat/@eslint/eslintrc (supprimé dans ESLint 10). Les presets
- * s'étalent directement dans le tableau de config.
+ * RÉPARÉ 2026-12-04 : la config supposait eslint-config-next@16 (presets
+ * flat natifs) alors que le dépôt épingle la v15.5.26 (format eslintrc
+ * hérité) — `npx eslint` échouait pour TOUT LE MONDE (« coreWebVitals is
+ * not iterable » puis résolution ESM impossible). Le pont FlatCompat
+ * (déjà présent dans node_modules) traduit les presets hérités vers le
+ * format flat d'ESLint 9. Quand eslint-config-next passera à v16 natif,
+ * les deux lignes FlatCompat pourront redevenir des imports directs.
  */
+const __repertoire = dirname(fileURLToPath(import.meta.url));
+const compat = new FlatCompat({ baseDirectory: __repertoire });
+
 const config = [
   {
     ignores: [
@@ -21,8 +29,7 @@ const config = [
       "public/sw.js",
     ],
   },
-  ...coreWebVitals,
-  ...typescript,
+  ...compat.extends("next/core-web-vitals", "next/typescript"),
   {
     rules: {
       // Les tests vitest utilisent des expressions regulieres longues et
