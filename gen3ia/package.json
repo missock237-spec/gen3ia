@@ -1,0 +1,17 @@
+{
+  "name": "gen3ia",
+  "version": "3.0.0",
+  "private": true,
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  },
+  "dependencies": {
+    "docx": "^9.16.2"
+  }
+}
