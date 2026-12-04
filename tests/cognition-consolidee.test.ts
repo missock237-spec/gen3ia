@@ -21,7 +21,7 @@ import { extraireVocabulaire } from "@/lib/neural/construction/extraction-constr
 import { poserSousBut, proposerCandidates } from "@/lib/neural/cognition-etendue";
 import { DOMAINES, paireDe } from "@/scripts/corpus-supervise";
 
-const CORPUS = DOMAINES.flatMap((d) => d.entrees.map((e) => paireDe(e, d.nom)));
+const CORPUS = DOMAINES.flatMap((d) => d.entrees.map((e) => paireDe(e.motif, d.nom)));
 
 describe("Module 3 — consensus multi-trajectoires", () => {
   it("la solution majoritaire gagne ; l'étape sans majorité est marquée", async () => {

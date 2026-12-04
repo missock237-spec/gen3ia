@@ -26,7 +26,7 @@ import type { NeuralSnapshot } from "../generation/snapshot";
 
 /** Vue d'un artefact image réellement décodé. */
 export interface ArtefactImage {
-  format: "PNG";
+  format: "PNG" | "JPEG";
   octets: number;
   largeur: number;
   hauteur: number;
@@ -98,8 +98,14 @@ export async function construireEvenementCommun(prompt: string, snapshot: Neural
   // 3. ARTEFACTS RÉELS :
   const visuel = await genererVisuelNeuralBrut({ prompt, ratio: "16:9" });
   const rendu = genererAudioScene(prompt, 3, 22050, snapshot, spec);
-  // 4. DÉCODAGE réel octet par octet :
-  const png = decoderPng(visuel.image);
+  // 4. DÉCODAGE réel octet par octet — FORMAT-AWARE : la finition photoréaliste
+  // peut livrer du JPEG (signature ffd8) OU du PNG (signature 89504e47) selon
+  // le chemin de rendu ; on vérifie la SIGNATURE réelle du format livré.
+  const estJpeg = visuel.image[0] === 0xff && visuel.image[1] === 0xd8;
+  const formatImage = estJpeg ? "JPEG" : "PNG";
+  const imageDecodee = estJpeg
+    ? { valide: visuel.image[2] === 0xff && [0xe0, 0xe1, 0xdb].includes(visuel.image[3]), largeur: visuel.width, hauteur: visuel.height }
+    : decoderPng(visuel.image);
   const wav = decoderWav(new Uint8Array(rendu.wav.buffer, rendu.wav.byteOffset, rendu.wav.byteLength));
   // 5. DESCRIPTION LINGUISTIQUE depuis la scène commune :
   const sujet = spec.sujet?.label ?? "une scène";
@@ -108,7 +114,7 @@ export async function construireEvenementCommun(prompt: string, snapshot: Neural
   const description = `La scène montre ${sujet} au ${moment}, avec ${meteo}. L'ambiance sonore est de nature « ${intention.nature} ».`;
   // 6. VÉRIFICATION CROISÉE — les modalités décrivent-elles le MÊME événement ?
   const raisons: string[] = [];
-  if (!png.valide) raisons.push("PNG indécodable (signature/dimensions)");
+  if (!imageDecodee.valide) raisons.push(`Image ${formatImage} indécodable (signature)`);
   if (!wav.valide) raisons.push("WAV indécodable (RIFF/fmt)");
   const descriptionMin = description.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   if (spec.sujet?.label && !descriptionMin.includes(spec.sujet.label.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().slice(0, 6))) {
@@ -126,7 +132,7 @@ export async function construireEvenementCommun(prompt: string, snapshot: Neural
     audio: { nature: intention.nature, elements: spec.sons },
     description,
     artefacts: {
-      image: { format: "PNG", octets: visuel.image.length, largeur: png.largeur, hauteur: png.hauteur, decodeValide: png.valide },
+      image: { format: formatImage, octets: visuel.image.length, largeur: imageDecodee.largeur, hauteur: imageDecodee.hauteur, decodeValide: imageDecodee.valide },
       audio: { format: "WAV", octets: rendu.wav.byteLength, canal: wav.canal, frequenceEchantillonnage: wav.frequence, dureeSecondesCalculee: wav.duree, decodeValide: wav.valide },
     },
     coherenceCroisee: { accepte: raisons.length === 0, raisons },

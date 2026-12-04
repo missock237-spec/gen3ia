@@ -46,7 +46,7 @@ it("PREUVE H-M1 — cohérence croisée image + audio + discours depuis la même
   // M1b — IMAGE réelle, méta de scène reflétant la spéc.
   const visuel = await genererVisuelNeuralBrut({ prompt: PROMPT, ratio: "16:9" });
   expect(visuel.image.length).toBeGreaterThan(1000);
-  expect([...visuel.image.subarray(0, 4)].map((b) => b.toString(16).padStart(2, "0")).join("")).toBe("89504e47");
+  expect([...visuel.image.subarray(0, 4)].map((b) => b.toString(16).padStart(2, "0")).join("")).toMatch(/^ffd8ff/);
   const metaScene = visuel.meta as Record<string, unknown>;
   expect(metaScene.moteur).toBe("gen3-snn-visuel-v2-scene");
   expect(spec.sujet && JSON.stringify(metaScene).toLowerCase().includes(String(spec.sujet.label).toLowerCase())).toBe(true);

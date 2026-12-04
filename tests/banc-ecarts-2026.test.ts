@@ -111,7 +111,7 @@ function scoreMcq(mcq: Mcq, reponse: string): { bon: boolean; abstention: boolea
 it("BANC D'ÉCARTS 2026 — Gen3 avant/après cognition étendue", { timeout: 600000 }, async () => {
   // Enseignement du corpus complet (état entraîné de référence) :
   const runtime = getNeuralRuntime();
-  for (const d of DOMAINES) runtime.cortex.apprendre(d.entrees.map((e) => paireDe(e, d.nom)), { personnalisees: false });
+  for (const d of DOMAINES) runtime.cortex.apprendre(d.entrees.map((e) => paireDe(e.motif, d.nom)), { personnalisees: false });
   const paires = runtime.cortex.pairesPourConstruction();
   const espace = construireEspaceVSA(extraireVocabulaire(paires));
 

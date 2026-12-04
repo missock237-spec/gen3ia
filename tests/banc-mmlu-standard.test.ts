@@ -34,7 +34,7 @@ function sansAccents(s: string): string {
 
 it("BANC MMLU PUBLIC — 75 questions réelles, ligne de base standardisée gen3", { timeout: 600000 }, async () => {
   const runtime = getNeuralRuntime();
-  for (const d of DOMAINES) runtime.cortex.apprendre(d.entrees.map((e) => paireDe(e, d.nom)), { personnalisees: false });
+  for (const d of DOMAINES) runtime.cortex.apprendre(d.entrees.map((e) => paireDe(e.motif, d.nom)), { personnalisees: false });
   const paires = runtime.cortex.pairesPourConstruction() as never;
 
   const sujets = ["college_biology", "high_school_geography", "logical_fallacies"];

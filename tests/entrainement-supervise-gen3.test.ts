@@ -122,7 +122,7 @@ it(
       for (const domaine of DOMAINES) {
         // 1. Enseignement (première fois) :
         if (!enseignes.has(domaine.nom)) {
-          runtime.cortex.apprendre(domaine.entrees.map((e2) => paireDe(e2, domaine.nom)), { personnalisees: false });
+          runtime.cortex.apprendre(domaine.entrees.map((e2) => paireDe(e2.motif, domaine.nom)), { personnalisees: false });
           enseignes.add(domaine.nom);
           journal("enseignement", { domaine: domaine.nom, paires: domaine.entrees.length });
         }
@@ -160,7 +160,7 @@ it(
             return !r || !reussit(r.texte, s.rappel, 5);
           });
           if (ratées.length > 0) {
-            runtime.cortex.apprendre(ratées.map((e2) => paireDe(e2, `${domaine.nom}-correction`)), { personnalisees: false });
+            runtime.cortex.apprendre(ratées.map((e2) => paireDe(e2.motif, `${domaine.nom}-correction`)), { personnalisees: false });
             for (const e2 of ratées) runtime.cortex.repondre(sondesDe(e2).rappel.question);
           }
         }

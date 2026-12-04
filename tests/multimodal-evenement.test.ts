@@ -26,7 +26,7 @@ it(
     const evenement = await construireEvenementCommun("Un phare sur une falaise au coucher de soleil, bruit des vagues", snapshot);
 
     // ARTEFACTS RÉELS ET DÉCODABLES (octet par octet) :
-    expect(evenement.artefacts.image.decodeValide, "PNG décodé par signatures réelles").toBe(true);
+    expect(evenement.artefacts.image.decodeValide, "Image décodée par signature réelle (PNG ou JPEG)").toBe(true);
     expect(evenement.artefacts.image.largeur).toBeGreaterThan(0);
     expect(evenement.artefacts.image.hauteur).toBeGreaterThan(0);
     expect(evenement.artefacts.audio.decodeValide, "WAV décodé par chunks RIFF/fmt réels").toBe(true);
