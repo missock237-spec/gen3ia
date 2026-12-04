@@ -138,8 +138,17 @@ export async function genererImage(demande: DemandeGenerative): Promise<OeuvreGe
     return { modalite: "image", fichier, mime: œuvre.mime, octets, moteur: `professeurImage (réalisme — ${String(œuvre.meta.moteur ?? "espace HF")})`, enrichissement: promptEnrichi, traceId };
   } catch { /* secours neural local */ }
   const brut = await genererVisuelNeuralBrut({ prompt: demande.demande, ratio });
+  // RECONNAISSANCE APPRISE (entraînement datasets 2026-12-04) : les
+  // classifieurs entraînés sur datasets réels (Kaggle Intel, CIFAR-10)
+  // identifient CE QUE gen3 vient de produire — traçabilité honnête dans
+  // le moteur (fail-soft : sans modèle entraîné, rien ne change).
+  const { reconnaitreImage } = await import("@/lib/neural/entrainement-datasets/reconnaissance");
+  const reco = await reconnaitreImage(Buffer.from(brut.image));
+  const labelReco = reco.scene
+    ? ` + reconnaissance scène:${reco.scene.classe}(${reco.scene.confiance})${reco.objet ? ` objet:${reco.objet.classe}(${reco.objet.confiance})` : ""}`
+    : "";
   const { fichier, octets } = persister(`image-${traceId}.png`, Buffer.from(brut.image));
-  return { modalite: "image", fichier, mime: brut.mime, octets, moteur: "genererVisuelNeuralBrut (rendu neural local)", enrichissement: promptEnrichi, traceId };
+  return { modalite: "image", fichier, mime: brut.mime, octets, moteur: `genererVisuelNeuralBrut (rendu neural local, post-photo)${labelReco}`, enrichissement: promptEnrichi, traceId };
 }
 
 // ─── AUDIO ─────────────────────────────────────────────────────────────
@@ -156,8 +165,13 @@ export async function genererAudio(demande: DemandeGenerative): Promise<OeuvreGe
   if (demande.familleSon) {
     const fam = demande.familleSon;
     const wav = genererSon(fam, { graine: 42 });
+    // RECONNAISSANCE APPRISE (ESC-50) : gen3 identifie la FAMILLE du son
+    // qu'il vient de synthétiser (fail-soft sans modèle entraîné).
+    const { reconnaitreSon } = await import("@/lib/neural/entrainement-datasets/reconnaissance");
+    const reco = await reconnaitreSon(Buffer.from(wav));
+    const labelReco = reco.famille ? ` + reconnaissance:${reco.famille.classe}(${reco.famille.confiance})` : "";
     const { fichier, octets } = persister(`audio-${traceId}.wav`, Buffer.from(wav));
-    return { modalite: "audio", fichier, mime: "audio/wav", octets, moteur: `synthèse paramétrique (${fam}) 44100 Hz`, enrichissement: `famille physique ${fam} — équations exactes`, traceId };
+    return { modalite: "audio", fichier, mime: "audio/wav", octets, moteur: `synthèse paramétrique (${fam}) 44100 Hz${labelReco}`, enrichissement: `famille physique ${fam} — équations exactes`, traceId };
   }
   const texte = demande.texteVoix ?? demande.demande;
   const cast = choisirVoixSelonPersonnage(texte);

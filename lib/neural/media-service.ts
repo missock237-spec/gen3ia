@@ -234,7 +234,12 @@ export async function genererVisuelNeuralBrut(params: {
   const { finitionPhotoRealiste } = await import("./generation/post-photo");
 
   if (sceneRendable(scene)) {
-    const rendu = genererVisuelScene(prompt, ratioSur(params.ratio), snapshot, scene);
+    // CALIBRAGE APPRIS (entraînement datasets 2026-12-04) : la palette de
+    // la scène vient des PHOTOGRAPHIES RÉELLES que gen3 a apprises
+    // (Kaggle Intel) quand un modèle est entraîné — fail-soft sinon.
+    const { paletteApprisePourCadre } = await import("./entrainement-datasets/palettes-appries");
+    const paletteApprise = paletteApprisePourCadre(scene.cadre);
+    const rendu = genererVisuelScene(prompt, ratioSur(params.ratio), snapshot, scene, paletteApprise);
     const raster = await rasteriser(rendu.svg, rendu.width);
     // FINITION PHOTO (pixels) : le calque SVG de réalisme (rendu-photorealiste,
     // injecté dans rendu.svg) + bloom/étalonnage/vignette/grain sur les pixels.
@@ -254,6 +259,7 @@ export async function genererVisuelNeuralBrut(params: {
         moteur: "gen3-snn-visuel-v2-scene",
         postPhoto: fini.applique,
         ...(fini.applique ? { livraison: "JPEG 92, bloom+étalonnage+vignette+grain+netteté" } : {}),
+        ...(paletteApprise ? { paletteApprise: paletteApprise.classe, exactitudePalette: paletteApprise.exactitude } : {}),
       },
     };
   }

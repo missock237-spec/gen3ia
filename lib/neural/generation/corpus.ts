@@ -30,6 +30,11 @@ import { PAIRES_MULTIMODAL_IT90 } from "./multimodal-it90";
 // (graine distincte — jamais servies) pour la mesure SNN honnête.
 import { CORPUS_RAISONNEMENT_IT94 } from "./corpus-raisonnement-it94";
 import { PAIRES_MULTIMODAL_IT94 } from "./multimodal-it94";
+// ENTRAÎNEMENT DATASETS 2026-12-04 — corpus encyclopédique APPRIS sur
+// Wikipédia FR (Hugging Face, demande propriétaire « entraîne gen3 avec
+// des datasets de qualité ») : extraits RÉELS des articles, générés par
+// lib/neural/entrainement-datasets. Placeholder vide avant entraînement.
+import { CORPUS_ENCYCLOPEDIE_WIKI } from "./corpus-encyclopedie";
 // it.95 — perception multimodale : fenêtre réelle SUIVANTE (COCO-2017
 // offset 144, FLEURS fr_fr offset 44, UCF101 épuisée — preuve du zéro) :
 // 28 assets réels mesurés, 28 paires id↔légende/transcription servies.
@@ -1141,6 +1146,10 @@ export const CORPUS_GEN3: readonly PaireLangage[] = [
   ...CORPUS_RAISONNEMENT_IT85,
   ...CORPUS_INTERROGATION_IT86,
   ...CORPUS_COULEURS_IT89,
+  // ENTRAÎNEMENT DATASETS 2026-12-04 — corpus encyclopédique APPRIS sur
+  // Wikipédia FR (extraits réels des articles, aucun invention) : le cortex
+  // répond désormais à des centaines de sujets du monde réel.
+  ...CORPUS_ENCYCLOPEDIE_WIKI,
   // it.90 — assets multimodaux RÉELS (COCO-2017, FLEURS fr_fr, UCF101, TTS) :
   // 34 paires id↔légende/transcription servies par le cortex langagier.
   ...PAIRES_MULTIMODAL_IT90,

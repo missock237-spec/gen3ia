@@ -256,8 +256,21 @@ function calqueMeteo(w: number, h: number, scene: SceneSpec, rng: () => number):
   return { svg, nom: noms.length > 0 ? noms.join("+") : null };
 }
 
+/** Mélange deux couleurs hex (t = 0 → a, 1 → b) — pur et déterministe. */
+function melangerHex(a: string, b: string, t: number): string {
+  const p = (h: string): [number, number, number] => [
+    parseInt(h.slice(1, 3), 16) || 0,
+    parseInt(h.slice(3, 5), 16) || 0,
+    parseInt(h.slice(5, 7), 16) || 0,
+  ];
+  const [ra, ga, ba] = p(a);
+  const [rb, gb, bb] = p(b);
+  const c = (x: number, y: number) => Math.round(x + (y - x) * t);
+  return `#${[c(ra, rb), c(ga, gb), c(ba, bb)].map((v) => Math.max(0, Math.min(255, v)).toString(16).padStart(2, "0")).join("")}`;
+}
+
 /* CALQUE CADRE — arrière-plans par environnement. ySol = ligne de sol. */
-function calqueCadre(w: number, h: number, scene: SceneSpec, snapshot: NeuralSnapshot, rng: () => number, posAstre?: { cx: number; cy: number; rayon: number; crepuscule: boolean }): { svg: string; ySol: number; nom: string | null } {
+function calqueCadre(w: number, h: number, scene: SceneSpec, snapshot: NeuralSnapshot, rng: () => number, posAstre?: { cx: number; cy: number; rayon: number; crepuscule: boolean }, paletteApprise?: { classe: string; tons: readonly [string, string, string, string]; exactitude: number } | null): { svg: string; ySol: number; nom: string | null } {
   const yHorizon = h * (scene.cadre === "espace" ? 1.2 : 0.62 + rng() * 0.05);
   switch (scene.cadre) {
     case "ocean": {
@@ -266,12 +279,20 @@ function calqueCadre(w: number, h: number, scene: SceneSpec, snapshot: NeuralSna
       // plan), brume d'horizon (la lumière diffuse à la jonction) et CHEMIN
       // DE REFLET de l'astre : les ellipses chaudes alignées sous le soleil
       // sont le marqueur n°1 du coucher de soleil photographié.
+      // CALIBRAGE APPRIS : quand gen3 a ENTRAÎNÉ sa palette sur de vraies
+      // photographies (dataset Kaggle Intel), les tons de mer du JOUR sont
+      // MÉLANGÉS 50/50 avec la signature du moteur (constat visuel 2026-12-04 :
+      // la MOYENNE brute des photos de mer est grise — l'asphalte ; le
+      // mélange garde l'authenticité du calibrage SANS éteindre la couleur).
+      // Les moments extrêmes (aube/crépuscule/nuit) gardent leur signature
+      // lumineuse chaude motivée physiquement.
       const id = `mer-${Math.floor(rng() * 1e6)}`;
       const crepuscule = scene.moment === "crepuscule" || scene.moment === "aube";
       const nuit = scene.moment === "nuit";
-      const cHorizon = nuit ? "#16324F" : crepuscule ? "#4E7FAE" : "#5D9BC9";
-      const cMilieu = nuit ? "#0E2540" : crepuscule ? "#2E5C8C" : "#2F6DA8";
-      const cProfond = nuit ? "#081A2E" : crepuscule ? "#1C3F66" : "#1F5788";
+      const tons = paletteApprise?.tons && scene.moment === "jour" ? paletteApprise.tons : null;
+      const cHorizon = tons ? melangerHex("#5D9BC9", tons[0], 0.5) : nuit ? "#16324F" : crepuscule ? "#4E7FAE" : "#5D9BC9";
+      const cMilieu = tons ? melangerHex("#2F6DA8", tons[3], 0.5) : nuit ? "#0E2540" : crepuscule ? "#2E5C8C" : "#2F6DA8";
+      const cProfond = tons ? melangerHex("#1F5788", tons[1], 0.5) : nuit ? "#081A2E" : crepuscule ? "#1C3F66" : "#1F5788";
       const reflet = posAstre && !nuit
         ? Array.from({ length: 9 }, (_, i) => {
             const t = i / 8;
@@ -298,7 +319,7 @@ ${Array.from({ length: 7 }, (_, i) => {
   const largeur = 40 + ((snapshot.echantillonSynapses[i]?.[0] ?? i * 37) % 120);
   return `<path d="M ${(w * 0.05 + i * w * 0.13).toFixed(0)} ${y.toFixed(0)} q ${(largeur / 2).toFixed(0)} -8 ${largeur} 0" stroke="#EAF4FB" stroke-width="2.4" fill="none" stroke-opacity="${(0.5 - i * 0.05).toFixed(2)}" stroke-linecap="round"/>`;
 }).join("\n")}
-<rect x="0" y="${(h * 0.86).toFixed(0)}" width="${w}" height="${(h * 0.14).toFixed(0)}" fill="${scene.moment === "nuit" ? "#5A6478" : "#E8D5A8"}"/>
+<rect x="0" y="${(h * 0.86).toFixed(0)}" width="${w}" height="${(h * 0.14).toFixed(0)}" fill="${tons ? melangerHex("#E8D5A8", tons[2], 0.5) : scene.moment === "nuit" ? "#5A6478" : "#E8D5A8"}"/>
 </g>` };
     }
     case "montagne": {
@@ -774,6 +795,13 @@ export interface OptionsCorpsScene {
    * — le storyboard les rend ANIMÉES à la place.
    */
   meteoAnimee?: boolean;
+  /**
+   * ENTRAÎNEMENT DATASETS (2026-12-04) : palette photo APPRISE par le
+   * classifieur gen3 sur les photographies réelles (Kaggle Intel) — les
+   * tons de la scène sont alors CALIBRÉS par les vraies photos au lieu des
+   * couleurs artisanales (voir palettes-appries.ts, fail-soft).
+   */
+  paletteApprise?: { classe: string; tons: readonly [string, string, string, string]; exactitude: number } | null;
 }
 
 export function composerCorpsScene(
@@ -794,7 +822,8 @@ export function composerCorpsScene(
   const etoiles = scene.moment === "nuit" || scene.cadre === "espace" ? calqueEtoiles(w, h * 0.62, snapshot, rng) : "";
   const astre = calqueAstre(w, h, scene, rng, posAstre);
   const nuages = calqueNuages(w, h, rng, scene);
-  const cadre = calqueCadre(w, h, scene, snapshot, rng, posAstre);
+  const cadre = calqueCadre(w, h, scene, snapshot, rng, posAstre, opts.paletteApprise ?? null);
+  if (opts.paletteApprise && scene.cadre) calques.push(`palette-apprise:${opts.paletteApprise.classe}`);
   const meteo = opts.meteoAnimee ? { svg: "", nom: null } : calqueMeteo(w, h, scene, rng);
   const sujetBrut = calqueSujet(w, h, scene, cadre.ySol, palette, rng);
   const sujet =
@@ -838,11 +867,12 @@ export function genererVisuelScene(
   ratio: string,
   snapshot: NeuralSnapshot,
   scene: SceneSpec,
+  paletteApprise?: { classe: string; tons: readonly [string, string, string, string]; exactitude: number } | null,
 ): RenduVisuelScene {
   const dims = DIMENSIONS[ratio] ?? DIMENSIONS["1:1"]!;
   const { w, h } = dims;
   const rng = rngDepuisSnapshot(snapshot, 4);
-  const compose = composerCorpsScene(w, h, scene, snapshot, rng);
+  const compose = composerCorpsScene(w, h, scene, snapshot, rng, { paletteApprise: paletteApprise ?? null });
   const style = filtreStyle(scene, w, h);
   const groupeAquarelle = scene.style === "aquarelle";
 
