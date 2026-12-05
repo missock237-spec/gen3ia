@@ -3,7 +3,7 @@
  *
  * Maillon du routage sonore automatique : décider SANS que l'utilisateur
  * ait à le demander si une demande est de la PAROLE (« lis ce texte » →
- * voix humaine réelle du professeur TTS), un BRUIT/AMBIANCE (« le son de
+ * voix neuronale du TTS local Kokoro), un BRUIT/AMBIANCE (« le son de
  * la pluie » → design sonore sémantique local) ou de la MUSIQUE (« une
  * berceuse » → moteur scénique local). Avant ce module, « le son de la
  * pluie » était LU À VOIX HAUTE par le TTS : erreur de rendu manifeste.

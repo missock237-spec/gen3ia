@@ -1,5 +1,5 @@
-import { stat } from "node:fs/promises";
-import { resolve } from "node:path";
+import { mkdir, stat } from "node:fs/promises";
+import { join, resolve, sep } from "node:path";
 
 import { z } from "zod";
 
@@ -20,6 +20,11 @@ import type { ToolDefinition } from "@/lib/tools/types";
  *  - LIMIT plafonné (200 lignes) — un LIMIT absent ou trop grand est
  *    réécrit honnêtement (signalé dans la réponse) ;
  *  - chemin : fichier existant .db/.sqlite/.sqlite3, taille ≤ 64 Mo ;
+ *  - CLOISONNEMENT PAR UTILISATEUR (audit sécurité C1) : la base DOIT vivre
+ *    dans l'espace dédié au compte — var/databases/<userId>/ sous le projet.
+ *    Toute échappée (.., chemin absolu hors espace, userId invalide) est
+ *    rejetée honnêtement AVANT tout accès disque → pas de fuite de bases
+ *    d'autres tenants (bases applicatives, données d'autres comptes).
  *  - disponibilité : node:sqlite exige Node ≥ 22.13 (CI/production OK) —
  *    en cas d'indisponibilité, échec HONNÊTE nommant la exigence (aucune
  *    capacité fantôme).
@@ -33,7 +38,9 @@ export const DatabaseQueryInput = z
     chemin: z
       .string()
       .min(1)
-      .describe("Chemin du fichier SQLite (.db/.sqlite/.sqlite3) relatif au projet"),
+      .describe(
+        "Chemin du fichier SQLite (.db/.sqlite/.sqlite3) RELATIF à l'espace utilisateur var/databases/<userId> (aucun accès hors de cet espace).",
+      ),
     requete: z
       .string()
       .min(1)
@@ -110,6 +117,46 @@ export function plafonnerLimit(requeteBrute: string): { requete: string; plafonn
   return { requete: `${requete} LIMIT ${LIMITE_LIGNES}`, plafonne: true };
 }
 
+/** Répertoire racine de l'espace bases de données d'un utilisateur. */
+export function baseEspaceUtilisateur(userId: string): string {
+  return join(process.cwd(), "var", "databases", userId);
+}
+
+/**
+ * C1 — Valide l'identité d'espace : userId présent et « propre » (ni
+ * séparateur ni traversée) → sinon échec honnête (pas d'espace ambigu).
+ */
+export function validerEspaceUtilisateur(userId: string | undefined): { ok: true } | { ok: false; cause: string } {
+  const id = (userId ?? "").trim();
+  if (id.length === 0) {
+    return { ok: false, cause: "Utilisateur non identifié : l'espace bases de données par utilisateur est requis." };
+  }
+  if (id.includes("/") || id.includes("\\") || id.includes("..")) {
+    return { ok: false, cause: "Identifiant utilisateur invalide pour l'espace bases de données." };
+  }
+  return { ok: true };
+}
+
+/**
+ * C1 — Résout `chemin` dans l'espace utilisateur et garantit qu'il n'en
+ * sort jamais (traversée « .. », chemin absolu hors espace, symlink traité
+ * en aval par stat sur le chemin résolu).
+ */
+export function resoudreCheminEspaceUtilisateur(
+  userId: string,
+  chemin: string,
+): { ok: true; absolu: string } | { ok: false; cause: string } {
+  const garde = validerEspaceUtilisateur(userId);
+  if (!garde.ok) return garde;
+
+  const base = baseEspaceUtilisateur(userId);
+  const resolu = resolve(base, chemin);
+  if (!resolu.startsWith(base + sep)) {
+    return { ok: false, cause: "Chemin hors espace utilisateur." };
+  }
+  return { ok: true, absolu: resolu };
+}
+
 export const databaseQueryTool: ToolDefinition<
   DatabaseQueryInputType,
   DatabaseQueryOutput
@@ -121,20 +168,28 @@ export const databaseQueryTool: ToolDefinition<
   category: "system",
   risk: "low",
   inputSchema: DatabaseQueryInput,
-  async execute(input): Promise<DatabaseQueryOutput> {
+  async execute(input, context): Promise<DatabaseQueryOutput> {
     const garde = validerRequeteLecture(input.requete);
     if (!garde.ok) {
       throw new Error(garde.cause);
     }
 
-    // Validation du chemin (fichier SQLite existant, extension contrôlée).
-    const cheminAbsolu = resolve(process.cwd(), input.chemin);
+    // Validation du chemin (C1) : cloisonné sur l'espace par utilisateur
+    // var/databases/<userId>/ — traversée, chemin absolu hors espace et
+    // userId invalide sont rejetés AVANT tout accès disque.
+    const resolution = resoudreCheminEspaceUtilisateur(context.userId, input.chemin);
+    if (!resolution.ok) {
+      throw new Error(resolution.cause);
+    }
+    const cheminAbsolu = resolution.absolu;
     const extension = cheminAbsolu.slice(cheminAbsolu.lastIndexOf(".")).toLowerCase();
     if (!EXTENSIONS_DB.has(extension)) {
       throw new Error(
         `Fichier non SQLite : extension « ${extension} » attendue parmi ${[...EXTENSIONS_DB].join(", ")}.`,
       );
     }
+    // L'espace utilisateur est créé au besoin (mkdir récursif, 0700).
+    await mkdir(baseEspaceUtilisateur(context.userId), { recursive: true, mode: 0o700 });
     const infos = await stat(cheminAbsolu).catch(() => null);
     if (!infos || !infos.isFile()) {
       throw new Error(`Base introuvable : ${input.chemin} (fichier existant requis).`);

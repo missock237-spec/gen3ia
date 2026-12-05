@@ -87,4 +87,32 @@ describe("auto-apprentissage — savoir extrait du dialogue libre (P1-5)", () =>
     const apres = versionAutoApprentissage();
     expect(apres).toBeGreaterThanOrEqual(avant);
   });
+
+  it("ANTI-POISONNEMENT (audit) : les paires « auto:… » sont de provenance « mesure » — JAMAIS servies au chat", async () => {
+    const runtime = getNeuralRuntime();
+    reinitialiserAutoApprentissage();
+    // Le même canal que la consolidation (apprendreSecurise → apprendre
+    // personnalisé) : les paires auto entrent dans le cortex avec leur thème.
+    const paireAuto = {
+      motif: "auto:mycophilie ?",
+      reponse: "La mycophilie est la passion des champignons (phrase littérale d'un utilisateur).",
+      theme: "auto:utilisateur",
+    };
+    const stats = runtime.cortex.apprendre([paireAuto], { personnalisees: true });
+    expect(stats.pairesAjoutees).toBe(1);
+    // Non-persistée comme personnalisée (comme les paires « consolide » /
+    // « hub: ») : le savoir auto reste matière de mesure, pas un enseignement.
+    const etat = runtime.cortex.exporterEtat();
+    const persistee = etat.pairesPersonnalisees.find((p) => p.theme.startsWith("auto:"));
+    expect(persistee).toBeUndefined();
+    // JAMAIS servie au chat : le motif exact ne renvoie PAS la phrase minée.
+    const reponse = runtime.cortex.repondre(paireAuto.motif);
+    expect(reponse?.texte ?? "").not.toContain("mycophilie est la passion");
+    // …mais reste disponible pour la MESURE (rappel de rétention du Studio).
+    const reponseMesure = runtime.cortex.repondre(paireAuto.motif, { inclureMesure: true });
+    expect(reponseMesure?.texte ?? "").toContain("mycophilie est la passion");
+    // Le canal construction reste INTACT : la paire auto est connue du graphe.
+    const construction = runtime.cortex.pairesPourConstruction();
+    expect(construction.some((p) => p.theme.startsWith("auto:"))).toBe(true);
+  });
 });

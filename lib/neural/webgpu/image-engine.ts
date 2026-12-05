@@ -207,7 +207,7 @@ async function chargerSessions(
     };
 
     onProgress?.({ étape: "Téléchargement du tokenizer CLIP…", pourcent: 4 });
-    const tokenizer = await AutoTokenizer.from_pretrained(`${REPO_MEDIA_GEN3IA}/${dir}`);
+    const tokenizer = await AutoTokenizer.from_pretrained(`/models/media/${dir}`);
 
     onProgress?.({ étape: "Téléchargement de l'encodeur de texte (~350 Mo)…", pourcent: 8 });
     const textEncoder = await ort.InferenceSession.create(`${urlSd}/text_encoder.onnx`, opts);

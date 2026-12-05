@@ -23,7 +23,7 @@ const VERSION = "1.0.0";
 /** Ressources de base de l'agent (minuscules — les poids arrivent ensuite). */
 const BASE_PRÉ_CACHE = [
   "/gen3-agent/sw.js",
-  "https://huggingface.co/Kings237/gen3ia-media-engine/resolve/main/MANIFEST.json",
+  "/models/media/MANIFEST.json",
 ];
 
 self.addEventListener("install", (event) => {
@@ -53,7 +53,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   const dansLaPortée =
     url.origin === self.location.origin && url.pathname.startsWith("/gen3-agent/");
-  const poidsMédia = url.hostname.endsWith("huggingface.co");
+  const poidsMédia = url.origin === self.location.origin && url.pathname.startsWith("/models/");
   if (!dansLaPortée && !poidsMédia) return;
   if (event.request.method !== "GET") return;
 

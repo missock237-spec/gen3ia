@@ -18,6 +18,7 @@
  *    est archivé en JSONL local (R2 + Parquet en production).
  */
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 
 import { ABSTENTION, construireVocabulaire, DecodeurMasque, tokeniser, type GenerationMasquee } from "@/lib/neural/texte/decodeur_masque";
 import { DOMAINES, paireDe } from "@/scripts/corpus-supervise";
@@ -68,17 +69,48 @@ interface ArtefactWorker {
 }
 
 /** Charge le décodeur masqué depuis les poids distillés publiés (s'ils
- *  existent) — reconstruction déterministe du vocabulaire, sinon null. */
+ *  existent) — reconstruction déterministe du vocabulaire, sinon null.
+ *  AUDIT (8) — INTÉGRITÉ : au chargement, les buffers de poids sont
+ *  re-hachés (SHA-256) et comparés au manifest publié
+ *  (models/distilled/texte/manifest.json — champs sha256 / sha256_biais).
+ *  MISMATCH = poids corrompus ou altérés : console.error LOUD
+ *  (« poids décodeur corrompus ») + null — jamais de décodeur chargé sur
+ *  des poids dont l'empreinte ne correspond pas au manifest. */
 export function chargerDecodeurDistille(dossier = "models/distilled/texte"): DecodeurMasque | null {
   try {
     const cheminW = `${dossier}/decodeur-w-fp32.f32`;
     const cheminB = `${dossier}/decodeur-b-fp32.f32`;
+    const cheminManifest = `${dossier}/manifest.json`;
     if (!existsSync(cheminW) || !existsSync(cheminB)) return null;
     const textes = DOMAINES.flatMap((d) => d.entrees.map((e) => paireDe(e.motif, d.nom))).flatMap((p) => [p.motif, p.reponse]);
     const V = construireVocabulaire(textes, { d: 64, graine: 7 });
     const w = readFileSync(cheminW);
     const b = readFileSync(cheminB);
     if (w.byteLength !== V.jetons.length * V.dimension * 4 || b.byteLength !== V.jetons.length * 4) return null; // poids incohérents → honnête null
+    // VÉRIFICATION D'INTÉGRITÉ (audit) — re-hash des buffers chargés.
+    // Manifest absent : rien à vérifier (comportement historique) ; présent
+    // mais hash différent : poids décodeur corrompus → null bruyant.
+    if (existsSync(cheminManifest)) {
+      const manifest = JSON.parse(readFileSync(cheminManifest, "utf-8")) as {
+        runs?: Array<{ poids?: string; sha256?: string; sha256_biais?: string }>;
+      };
+      const run = [...(manifest.runs ?? [])]
+        .reverse()
+        .find((r) => typeof r.sha256 === "string" || typeof r.sha256_biais === "string");
+      if (run) {
+        const hashW = createHash("sha256").update(w).digest("hex");
+        const hashB = createHash("sha256").update(b).digest("hex");
+        const conformeW = run.sha256 === undefined || run.sha256 === hashW;
+        const conformeB = run.sha256_biais === undefined || run.sha256_biais === hashB;
+        if (!conformeW || !conformeB) {
+          console.error(
+            `poids décodeur corrompus : empreinte SHA-256 ≠ manifest (${dossier}) — ` +
+              `attendu w=${run.sha256 ?? "?"} b=${run.sha256_biais ?? "?"}, lu w=${hashW} b=${hashB} — décodeur distillé NON chargé (fallback legacy).`,
+          );
+          return null;
+        }
+      }
+    }
     const decodeur = new DecodeurMasque(V, { fenetre: 4, graine: 42 });
     decodeur.remplacerW(new Float32Array(w.buffer, w.byteOffset, w.byteLength / 4));
     return decodeur;

@@ -1,6 +1,8 @@
 import "server-only";
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { promises as fsp } from "node:fs";
 import { join } from "node:path";
 
 import { createRng } from "./core/rng";
@@ -242,6 +244,29 @@ export const CORTEX_V2_PRETRAIN_PATH = join(
   process.cwd(),
   "assets/neural-pretrained/cortex-v2.bin",
 );
+
+/** DIVERGENCE CORTEX V2 (audit) : état exposé pour le diagnostic —
+ *  renseigné quand un artefact INCOMPATIBLE a été écarté au démarrage
+ *  (cortex neuf seedé = apprentissage columnnaire perdu pour ce boot).
+ *  Branché sur le chemin de seed de getNeuralRuntime ; lisible par toute
+ *  route de santé / supervision. */
+export interface DivergenceCortexV2 {
+  /** Un artefact incompatible a été écarté — cortex neuf seedé. */
+  reseede: boolean;
+  /** Détail de la divergence (colonnes/voisins artefact vs config + artefact
+   *  écarté) ; null tant qu'aucune divergence n'a été constatée. */
+  detail: {
+    colonnesArtefact: number;
+    colonnesConfig: number;
+    voisinsArtefact: number;
+    voisinsConfig: number;
+    artefactEcarte: string;
+  } | null;
+}
+export const etatDivergenceCortexV2: DivergenceCortexV2 = {
+  reseede: false,
+  detail: null,
+};
 
 /**
  * Lit la configuration v2 depuis l'environnement (défauts sûrs pour un
@@ -587,12 +612,44 @@ export function getNeuralRuntime(): NeuralRuntime {
   } catch {
     // dossier déjà présent
   }
-  const persisterMemoireHierarchisee = (): void => {
+  // PERF (audit) — COALESCING MÉMOIRE : plus de writeFileSync SYNCHRONE à
+  // chaque tour (sérialisation JSON + I/O bloquantes sur le chemin de la
+  // réponse). L'état est marqué « à écrire » et UN SEUL timer global
+  // (MEMOIRE_FLUSH_MS) écrit le DERNIER état — écriture ASYNCHRONE,
+  // atomique (tmp unique + rename, même idiome que persistence.ts),
+  // fire-and-forget : l'échec est journalisé en console.error, jamais
+  // silencieux, et ne casse jamais le tour.
+  const MEMOIRE_FLUSH_MS = 60_000;
+  const globalAvecMemoire = globalThis as typeof globalThis & {
+    __gen3TimerMemoireHierarchisee?: ReturnType<typeof setTimeout> | null;
+    __gen3MemoireHierarchiseeSale?: boolean;
+  };
+  const viderMemoireHierarchisee = async (): Promise<void> => {
+    if (!globalAvecMemoire.__gen3MemoireHierarchiseeSale) return;
+    globalAvecMemoire.__gen3MemoireHierarchiseeSale = false;
     try {
-      writeFileSync(fichierMemoireHierarchisee, JSON.stringify(engine.memoireHierarchisee.exporterEtat()));
-    } catch {
-      // disque indisponible : la persistance est best-effort (non fatal)
+      const etat = JSON.stringify(engine.memoireHierarchisee.exporterEtat());
+      const tmp = `${fichierMemoireHierarchisee}.${process.pid}.${randomUUID()}.tmp`;
+      await fsp.writeFile(tmp, etat, "utf-8");
+      await fsp.rename(tmp, fichierMemoireHierarchisee);
+    } catch (erreur: unknown) {
+      // Fire-and-forget : l'écriture rate doucement mais PARLÉ (jamais
+      // silencieux) — le tour de conversation n'est pas affecté.
+      console.error(
+        "[memoire-hierarchisee] persistance impossible (non fatal) :",
+        erreur instanceof Error ? erreur.message : String(erreur),
+      );
     }
+  };
+  const persisterMemoireHierarchisee = (): void => {
+    globalAvecMemoire.__gen3MemoireHierarchiseeSale = true;
+    if (globalAvecMemoire.__gen3TimerMemoireHierarchisee) return;
+    globalAvecMemoire.__gen3TimerMemoireHierarchisee = setTimeout(() => {
+      globalAvecMemoire.__gen3TimerMemoireHierarchisee = null;
+      void viderMemoireHierarchisee();
+    }, MEMOIRE_FLUSH_MS);
+    // Ne garde jamais le process vivant uniquement pour un flush mémoire.
+    globalAvecMemoire.__gen3TimerMemoireHierarchisee.unref?.();
   };
   const engine = new NeuralEngine(noyau, espace, cortex, hippocampe, evolution, () => {
     void sauvegarderCerveauRuntime().catch(() => undefined);
@@ -753,8 +810,27 @@ export function getNeuralRuntime(): NeuralRuntime {
         `[NEURAL-V2] Cortex columnnaire restauré (${source}) : ${etatV2.colonnes} colonnes, ${etatV2.poids.length} arêtes, champ 1e9 neurones (seed ${etatV2.seedEntrainement}), ${etatV2.epochsConsolides} époque(s) consolidée(s).`,
       );
     } else if (etatV2) {
-      console.warn(
-        `[NEURAL-V2] Artefact incompatible (colonnes ${etatV2.colonnes} ≠ ${cortexV2.cortex.config.colonnes}) — cortex neuf seedé.`,
+      // DIVERGENCE CORTEX V2 (audit) — ALARME LOUD : un artefact
+      // incompatible écarté en silencieux fait perdre TOUT l'apprentissage
+      // columnnaire (le cortex repart de zéro) sans aucune trace. L'alarme
+      // porte le détail exact : colonnes ET voisins de l'artefact contre la
+      // config courante, plus le chemin de l'artefact ÉCARTÉ.
+      const cheminEcarte =
+        source === "pré-entraîné" ? CORTEX_V2_PRETRAIN_PATH : CORTEX_V2_PATH;
+      etatDivergenceCortexV2.reseede = true;
+      etatDivergenceCortexV2.detail = {
+        colonnesArtefact: etatV2.colonnes,
+        colonnesConfig: cortexV2.cortex.config.colonnes,
+        voisinsArtefact: etatV2.voisins,
+        voisinsConfig: cortexV2.cortex.config.voisins,
+        artefactEcarte: cheminEcarte,
+      };
+      console.error(
+        `[NEURAL-V2] DIVERGENCE CORTEX : artefact incompatible — cortex neuf SEEDÉ (apprentissage columnnaire NON restauré).\n` +
+          `  artefact écarté : ${cheminEcarte} (source ${source})\n` +
+          `  colonnes : artefact ${etatV2.colonnes} ≠ config ${cortexV2.cortex.config.colonnes}\n` +
+          `  voisins  : artefact ${etatV2.voisins} ≠ config ${cortexV2.cortex.config.voisins}\n` +
+          `  → l'apprentissage du cortex columnnaire est PERDU pour ce démarrage (état ${etatDivergenceCortexV2.detail.colonnesArtefact}/${etatDivergenceCortexV2.detail.voisinsArtefact} vs config ${etatDivergenceCortexV2.detail.colonnesConfig}/${etatDivergenceCortexV2.detail.voisinsConfig}).`,
       );
     } else {
       console.log(
@@ -784,7 +860,12 @@ export function resetBrain(): NeuralRuntime {
   supprimerArtefactV2(CORTEX_V2_PATH);
   reinitialiserRegistreTokens();
   globalAvecNeural.__gen3NeuralRuntime = undefined;
-  return getNeuralRuntime();
+  const runtime = getNeuralRuntime();
+  // Reset = point de COMMIT explicite : le nouvel état (seedé) est écrit
+  // IMMÉDIATEMENT (flush forcé, jamais coalescé) — un crash juste après un
+  // reset ne doit pas laisser un ancien cerveau sur disque.
+  void sauvegarderCerveauRuntime({ immediate: true }).catch(() => false);
+  return runtime;
 }
 
 /**
@@ -855,13 +936,44 @@ export function fusionnerSynapsesDomainesPretrain(
   }
 }
 
+export interface OptionsSauvegardeCerveau {
+  /**
+   * PERF (audit) — true : flush IMMÉDIAT (points de commit explicites :
+   * fin de job d'entraînement, reset). Défaut false : demande COALESCÉE —
+   * les consolidations répétées du moteur et les cycles auto sont fusionnés
+   * en une écriture réelle toutes les COALESCING_MS (voir persistence.ts).
+   */
+  immediate?: boolean;
+}
+
 /**
  * Sauvegarde le cerveau courant (réseau + registre lexical + état du cortex
  * langagier + historique d'entraînement du runtime) — commodité serveur.
+ * Défaut COALESCÉ (les demandes répétées ne produisent qu'une écriture par
+ * fenêtre COALESCING_MS) ; { immediate: true } pour un commit réel sans délai.
  */
-export async function sauvegarderCerveauRuntime(): Promise<boolean> {
+export async function sauvegarderCerveauRuntime(
+  options: OptionsSauvegardeCerveau = {},
+): Promise<boolean> {
+  if (!options.immediate) {
+    // Chemin COALESCÉ : la capture (cette même sauvegarde, en immediate)
+    // est enregistrée et exécutée UNE fois par fenêtre — l'event loop ne
+    // paie plus une sérialisation complète du cerveau à chaque demande.
+    const { demandeSauvegarde } = await import("./training/persistence");
+    return demandeSauvegarde(() => sauvegarderCerveauRuntime({ immediate: true }));
+  }
+  // Chemin IMMÉDIAT (commit réel) : annule une éventuelle demande coalescée
+  // en attente (l'écriture directe qui suit couvre l'état courant — jamais
+  // d'écriture redondante), puis sérialise SANS délai.
+  const persistence = await import("./training/persistence");
+  persistence.annulerSauvegardeEnAttente();
+  return ecrireCerveauSansCoalescing(persistence);
+}
+
+/** Corps direct de la sauvegarde (jamais coalescé — points de commit). */
+async function ecrireCerveauSansCoalescing(persistence: typeof import("./training/persistence")): Promise<boolean> {
   const runtime = getNeuralRuntime();
-  const { saveBrainState } = await import("./training/persistence");
+  const { saveBrainState } = persistence;
   const langage: EtatLangage = runtime.cortex.exporterEtat();
   const okV1 = await saveBrainState(
     runtime.reseau,

@@ -60,6 +60,13 @@ const RunInputSchema = z.object({
 
 const WORKFLOW_COLLECTION = "workflows";
 
+/**
+ * M7 (audit) — Plafond de workflows PAR COMPTE : comptage via le listing
+ * existant (listerWorkflows) AVANT toute création, refus honnête au-delà —
+ * pas de croissance illimitée de graphes récurrents par un même compte.
+ */
+export const QPLAFOND = 50;
+
 interface WorkflowDocMeta {
   id: string;
   name: string;
@@ -177,6 +184,14 @@ export const workflowCreateTool: ToolDefinition<z.infer<typeof CreateInputSchema
   risk: "medium",
   inputSchema: CreateInputSchema,
   async execute(input, context) {
+    // M7 (audit) — plafond par compte : comptage via le listing existant
+    // AVANT la persistance ; au-delà de QPLAFOND, refus honnête.
+    const existants = await listerWorkflows(context.userId);
+    if (existants.length >= QPLAFOND) {
+      throw new Error(
+        `Plafond de ${QPLAFOND} workflows atteint pour ce compte (${existants.length} existants) — supprimez des workflows (workflow.list, workflow.delete) avant d'en créer de nouveaux.`,
+      );
+    }
     const workflow = construireGrapheLineaire(input.name, input.steps);
     const meta = await persisterWorkflow(context.userId, { ...workflow, name: input.name });
     let run: Record<string, unknown> | undefined;

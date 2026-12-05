@@ -14,13 +14,13 @@ import { produceConversationImage } from "./engine-chat";
 import type { TurnBase } from "./engine-chat";
 import type { ConversationTurnResult } from "./engine-turn";
 import { randomUUID } from "node:crypto";
-import { professeurImageDisponibleAsync, choisirVoixSelonPersonnage } from "@/lib/neural/professeur-media";
+import { choisirVoixSelonPersonnage } from "@/lib/neural/professeur-media";
 import { analyserIntentionAudio } from "@/lib/neural/audio-intention";
 
 /**
  * VIDÉO COURTE RÉALISTE (loi CONTRAINTE-ONDES) : une demande de vidéo
  * « réaliste » sans durée longue est servie par le circuit média direct
- * (essaim → GPU local → repli serveur → professeur temporaire) plutôt que
+ * (essaim → GPU local → moteurs serveur LOCAUX) plutôt que
  * par la production autopilotée (storyboard complet, pensée pour les
  * formats longs). Détection déterministe, zéro LLM.
  */
@@ -33,9 +33,11 @@ export function estVideoCourteRéaliste(message: string): boolean {
   return true;
 }
 
-/** Repo public des modèles média WebGPU (publié par le notebook Colab
- *  training/colab/gen3ia_gpu_media_training.ipynb — SD photoréalisme + Kokoro). */
-const WEBGPU_MEDIA_REPO = "Kings237/gen3ia-media-engine";
+/** Référentiel des modèles média de l'essaim — 100 % LOCAL : les poids voix
+ *  (Kokoro) sont vendus sous public/models/kokoro et servis par le site
+ *  (/models/kokoro) ; le SD photoréal navigateur n'a PAS de poids vendus —
+ *  manifeste local /models/media/ absent → moteur photoréal SERVEUR utilisé. */
+const WEBGPU_MEDIA_REPO = "gen3ia-local";
 
 /**
  * Tour « ÉDITION d'image » (étape 8) : une image EXISTANTE — jointe au
@@ -557,12 +559,11 @@ function sortie_moteur_secours(): string {
 export async function runVoixTurn(ctx: TurnBase): Promise<ConversationTurnResult> {
   const onEvent = safeEmitter(ctx.onEvent);
   const phrase = extrairePhraseÀDire(ctx.message);
-  // FIX production (capture 19:12) — VOIX SERVEUR D'ABORD : la voix humaine
-  // réelle ne doit PAS dépendre du GPU du navigateur (mobile sans WebGPU,
-  // headless, GPU faible). Cascade : passerelle interne → espace public
-  // Edge-TTS (voix neuronale réelle, féminine/masculine selon le personnage
-  // décrit). Succès → audio livré IMMÉDIATEMENT dans le fil (message +
-  // artefact). Échec → cascade WebGPU navigateur (chemin historique).
+  // VOIX SERVEUR D'ABORD : la voix neuronale Kokoro VENDUE LOCALEMENT est
+  // synthétisée par le serveur (TTS local — poids dans public/models/kokoro,
+  // féminine/masculine selon le personnage décrit). Succès → audio livré
+  // IMMÉDIATEMENT dans le fil (message + artefact). Échec → cascade WebGPU
+  // navigateur (modèles locaux servis par le site, chemin historique).
   const choix = choisirVoixSelonPersonnage(ctx.message);
   try {
     const { genererVoixHumaineProfesseurEtPersister } = await import("@/lib/neural/media-service");
@@ -587,12 +588,11 @@ export async function runVoixTurn(ctx: TurnBase): Promise<ConversationTurnResult
         role: "assistant",
         content:
           `Voici votre message vocal — voix ${choix.genreLabel} réelle (${String(rendu.meta?.voix ?? "neuronale")}, ` +
-          `${moteur === "professeur-voix-espace-edge-tts" ? "espace public Edge-TTS" : "professeur média temporaire"}, ` +
-          "échafaudage — loi CONTRAINTE-ONDES). Écoutez ici : " + urlJouable,
+          `moteur TTS Kokoro local — poids vendus dans le dépôt). Écoutez ici : ` + urlJouable,
         // Champ STRUCTURÉ lu par le fil : lecteur <audio> embarqué durable.
         ...(audioUrlDurable ? { audioUrl: audioUrlDurable } : {}),
-        provider: "professeur-temporaire",
-        model: moteur || "professeur-voix",
+        provider: "gen3-local",
+        model: moteur || "gen3-tts-kokoro-local",
         generationStatus: "complete",
       });
       const artifact = await createArtifact({
@@ -603,7 +603,7 @@ export async function runVoixTurn(ctx: TurnBase): Promise<ConversationTurnResult
         title: ctx.message.slice(0, 80),
         url: rendu.url,
         storagePath: rendu.cleStockage,
-        note: `Voix ${choix.genreLabel} réelle — professeur temporaire (${moteur})`,
+        note: `Voix ${choix.genreLabel} réelle — moteur TTS Kokoro local (${moteur})`,
       });
       await onEvent({ type: "message_complete", message: assistantMessage });
       await onEvent({ type: "artifact_created", artifact });
@@ -634,10 +634,9 @@ export async function runVoixTurn(ctx: TurnBase): Promise<ConversationTurnResult
     userId: ctx.userId,
     role: "assistant",
     content:
-      "Synthèse de voix humaine lancée : votre requête part vers l'IA centrale de l'essaim gen3, " +
-      "puis vers les GPU disponibles. Si aucun GPU du maillage ne peut calculer, mon professeur média " +
-      "temporaire synthétise la voix réelle et je vous la livre dans ce fil (échafaudage — loi " +
-      "CONTRAINTE-ONDES : le signal d'onde gen3 prendra le relais après distillation).",
+      "Synthèse de voix humaine lancée : votre requête part vers l'essaim gen3, " +
+      "puis vers les GPU disponibles. Si aucun GPU du maillage ne peut calculer, mon moteur " +
+      "TTS Kokoro LOCAL synthétise la voix et je vous la livre dans ce fil (poids vendus dans le dépôt).",
     provider: "gen3-webgpu",
     model: "gen3-media-engine-v1",
     generationStatus: "complete",
@@ -656,49 +655,9 @@ export async function runVoixTurn(ctx: TurnBase): Promise<ConversationTurnResult
 export async function runImageTurn(ctx: TurnBase): Promise<ConversationTurnResult> {
   const onEvent = safeEmitter(ctx.onEvent);
   try {
-    // MÉDIA WEBGPU : demande photoréaliste → directive de génération
-    // LOCALE sur le GPU de l'utilisateur — UNIQUEMENT quand le professeur
-    // média est ABSENT (incidence réelle it.144, 2026-11-10 : le professeur
-    // serveur produit le photoréalisme RÉEL en 30-90 s ; le déléguer au
-    // GPU navigateur (téléchargement 1-2 Go) était une régression d'usage.
-    // Le WebGPU reste le chemin de repli quand la passerelle n'est pas
-    // configurée — son repli serveur lui-même passe par le professeur).
-    if (looksLikePhotorealRequest(ctx.message) && !(await professeurImageDisponibleAsync())) {
-      const jobId = randomUUID();
-      await onEvent({
-        type: "webgpu_media",
-        jobId,
-        conversationId: ctx.conversationId,
-        kind: "image",
-        prompt: ctx.message.trim().slice(0, 2000),
-        ratio: detectImageRatio(ctx.message),
-        engine: { repo: WEBGPU_MEDIA_REPO, manifest: "MANIFEST.json" },
-      });
-      const messageWebGpu = await appendMessage({
-        conversationId: ctx.conversationId,
-        userId: ctx.userId,
-        role: "assistant",
-        content:
-          "Génération photoréaliste lancée : votre requête part vers l'IA centrale de l'essaim gen3, " +
-          "qui la décompose en parts et les distribue aux 5 meilleurs GPU disponibles (le vôtre " +
-          "participe via l'agent gen3 installé dans votre navigateur — les modèles téléchargent et " +
-          "génèrent en WebGPU, les résultats sont fusionnés puis renvoyés). " +
-          "Première génération : téléchargement des modèles (~1 à 2 Go, une seule fois). " +
-          "Si l'essaim ou votre navigateur ne peut pas calculer, je basculerai automatiquement sur mon moteur neuronal abstrait.",
-        provider: "gen3-webgpu",
-        model: "gen3-media-engine-v1",
-        generationStatus: "complete",
-      });
-      await onEvent({ type: "message_complete", message: messageWebGpu });
-      return {
-        conversationId: ctx.conversationId,
-        userMessage: ctx.userMessage,
-        assistantMessage: messageWebGpu,
-        artifacts: [],
-        approvals: [],
-        intent: { mode: "chat", understanding: "Génération d'image photoréaliste via WebGPU local." },
-      };
-    }
+    // PHOTORÉALISME LOCAL (audit 2026-12-05) : la délégation WebGPU est
+    // supprimée — le moteur photoréal SERVEUR (moteur physique gen3) rend
+    // les demandes photoréalistes localement, sans IA externe.
 
     // Progression RÉELLE émise par le serveur au fil des étapes réelles
     // (amélioration → génération → enregistrement) — cadre de progression
@@ -706,44 +665,11 @@ export async function runImageTurn(ctx: TurnBase): Promise<ConversationTurnResul
     const image = await produceConversationImage(ctx, undefined, async ({ label, stage, percent }) => {
       await onEvent({ type: "status", phase: "image", label, stage, percent });
     });
-    // ÉCHELLE SERVEUR ÉCHOUÉE sur une demande PHOTORÉALISTE (it.144 : la
-    // passerelle est injoignable d'un VPS public et HF 402 sans crédits) →
-    // DÉLÉGATION WebGPU au navigateur de l'utilisateur (SD 2.1 + LoRA
-    // photoréalisme, essaim gen3) au lieu de servir une scène plate.
+    // PHOTORÉAL LOCAL EN REPLI (honnête) : si le moteur photoréal a
+    // rencontré une contrainte, media-service a DÉJÀ livré sa composition
+    // scénique locale — note honnête, aucune délégation externe.
     if (looksLikePhotorealRequest(ctx.message) && image.erreurProfesseur) {
-      const jobIdDélégation = randomUUID();
-      await onEvent({
-        type: "webgpu_media",
-        jobId: jobIdDélégation,
-        conversationId: ctx.conversationId,
-        kind: "image",
-        prompt: ctx.message.trim().slice(0, 2000),
-        ratio: detectImageRatio(ctx.message),
-        engine: { repo: WEBGPU_MEDIA_REPO, manifest: "MANIFEST.json" },
-      });
-      const messageDélégation = await appendMessage({
-        conversationId: ctx.conversationId,
-        userId: ctx.userId,
-        role: "assistant",
-        content:
-          "Photoréalisme serveur indisponible depuis ce réseau (constat honnête : " +
-          `${image.erreurProfesseur.slice(0, 140)}) — je délègue la génération à l'IA centrale de l'essaim gen3, ` +
-          "qui la répartit sur les GPU disponibles (le vôtre participe via l'agent gen3 dans votre navigateur ; " +
-          "première génération : téléchargement des modèles ~1 à 2 Go). Si l'essaim ne peut pas calculer, " +
-          "je vous l'annoncerai honnêtement plutôt que de prétendre à un photoréalisme faux.",
-        provider: "gen3-webgpu",
-        model: "gen3-media-engine-v1",
-        generationStatus: "complete",
-      });
-      await onEvent({ type: "message_complete", message: messageDélégation });
-      return {
-        conversationId: ctx.conversationId,
-        userMessage: ctx.userMessage,
-        assistantMessage: messageDélégation,
-        artifacts: [],
-        approvals: [],
-        intent: { mode: "chat", understanding: "Photoréalisme : serveur indisponible → délégation WebGPU." },
-      };
+      await onEvent({ type: "status", phase: "image", label: "Photoréal local : repli scénique (signalé)", stage: "fallback", percent: 90 });
     }
     await onEvent({ type: "status", phase: "image", label: "Image prête.", stage: "complete", percent: 100 });
     const assistantMessage = await appendMessage({
@@ -831,7 +757,7 @@ export async function runVideoTurn(
   const onEvent = safeEmitter(ctx.onEvent);
 
   // VIDÉO COURTE RÉALISTE → circuit média direct (essaim → GPU local →
-  // repli serveur → professeur temporaire). Message honnête + événement
+  // moteurs serveur LOCAUX : cinéma photoréal gen3). Message honnête + événement
   // webgpu_media kind=video : le hook client enchaîne la cascade réelle.
   if (estVideoCourteRéaliste(promptText)) {
     const jobId = randomUUID();
@@ -852,8 +778,8 @@ export async function runVideoTurn(
       content:
         "Génération vidéo réaliste lancée : votre requête part vers l'IA centrale de l'essaim gen3, " +
         "puis vers les GPU disponibles (le vôtre en premier). Si aucun GPU du maillage ne peut calculer, " +
-        "mon professeur média temporaire produit la vidéo réelle et je vous la livre dans ce fil " +
-        "(échafaudage — loi CONTRAINTE-ONDES : le signal d'onde gen3 prendra le relais après distillation). " +
+        "mon moteur cinéma LOCAL produit la vidéo réelle et je vous la livre dans ce fil " +
+        "(photoréal, TTS Kokoro et montage FFmpeg vendus dans le dépôt). " +
         "Comptez 1 à 4 minutes.",
       provider: "gen3-webgpu",
       model: "gen3-media-engine-v1",

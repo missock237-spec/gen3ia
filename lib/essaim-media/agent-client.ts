@@ -320,26 +320,26 @@ function écouterPrécachage(sw: ServiceWorker): void {
 }
 
 /**
- * LES POIDS SE TÉLÉCHARGENT DANS LE CACHE DE L'AGENT — la page résout les
- * URLs depuis le manifeste HF ( ChargerManifeste ) et les confie au Service
- * Worker /gen3-agent/ (Cache API) : les générations suivantes démarrent à
- * froid sans réseau. Non bloquant, honnête (progression cachés/total).
+ * LES POIDS SE TÉLÉCHARGENT DANS LE CACHE DE L'AGENT — 100 % LOCAL : les
+ * URLs sont des chemins SERVIS PAR LE SITE (/models/kokoro — poids vendus)
+ * et confiés au Service Worker /gen3-agent/ (Cache API) : les générations
+ * suivantes démarrent à froid sans réseau. Non bloquant, honnête
+ * (progression cachés/total).
  */
 async function précacherPoidsAgent(): Promise<void> {
   try {
     const reg = await navigator.serviceWorker.ready;
     if (!reg.active) return;
-    const [{ chargerManifeste }, { dirSd, dirKokoro }] = await Promise.all([
-      import("@/lib/neural/webgpu/manifest"),
-      import("@/lib/neural/webgpu/manifest"),
-    ]);
-    const [sd, kokoro] = await Promise.all([dirSd(), dirKokoro()]);
-    // Le manifeste peut être absent (poids non publiés) — on précache quand
-    // même les répertoires par défaut : le SW tolère les 404 individuels.
-    void chargerManifeste().catch(() => null);
-    const urls = urlsPoidsPourPrécachage(sd, kokoro).map(
-      (u) => new URL(u, `https://huggingface.co/Kings237/gen3ia-media-engine/resolve/main/`).toString(),
-    );
+    // POIDS 100 % LOCAUX (aucun repo externe) : Kokoro vendu sous
+    // public/models/kokoro et servi en /models/kokoro par le site. Le SD
+    // photoréal navigateur n'a PAS de poids vendus : son manifeste local
+    // /models/media/MANIFEST.json est absent → moteur désactivé propre
+    // (message honnête : moteur photoréal SERVEUR utilisé).
+    const voix = ["ff_siwis", "af_heart", "af_bella", "am_michael", "bf_emma", "bm_george"]; // poids vendus (ff_siwis_masculine est dérivée localement, pas un fichier)
+    const urls = [
+      "/models/kokoro/onnx/model_quantized.onnx",
+      ...voix.map((v) => `/models/kokoro/voices/${v}.bin`),
+    ].map((u) => new URL(u, self.location.origin).toString());
     état.poids = { cachés: 0, total: urls.length, prêt: false };
     notifier();
     écouterPrécachage(reg.active);
@@ -351,21 +351,19 @@ async function précacherPoidsAgent(): Promise<void> {
 
 /**
  * LE SIGNAL D'ONDE SE MET AU CHAUD — loi d'architecture (CONTRAINTE-ONDES) :
- * les artefacts PERMANENTS de gen3 (manifeste central + profils de
- * résonance v4/ondes/*.json) rejoignent le cache de l'agent. Les
- * professeurs externes, eux, sont jetables — le signal d'onde reste.
- * Non bloquant : un artefact non encore publié est simplement raté,
- * le prochain registre retentera.
+ * les artefacts PERMANENTS de gen3 (profils de résonance v4/ondes/*.json)
+ * rejoignent le cache de l'agent, servis par le SITE (même origine — les
+ * chemins locaux sont préchachés uniquement). Non bloquant : un artefact
+ * non encore publié est simplement raté, le prochain registre retentera.
  */
 async function précacherSignalOnde(): Promise<void> {
   try {
     const reg = await navigator.serviceWorker.ready;
     if (!reg.active) return;
-    const racine = "https://huggingface.co/Kings237/gen3ia-media-engine/resolve/main/";
     const urls = [
-      new URL("MANIFEST.json", racine).toString(),
+      new URL("/models/media/MANIFEST.json", self.location.origin).toString(),
       ...["knowledge", "code", "business", "writing", "security", "music"].map(
-        (d) => new URL(`v4/ondes/ondes-${d}.json`, racine).toString(),
+        (d) => new URL(`/ondes/ondes-${d}.json`, self.location.origin).toString(),
       ),
     ];
     reg.active.postMessage({ type: "gen3-agent:précache", urls });

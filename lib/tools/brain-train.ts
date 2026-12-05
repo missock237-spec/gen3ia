@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { getPlatformRole } from "@/lib/access/platform";
 import type { ToolDefinition } from "@/lib/tools/types";
 import type { PaireLangage } from "@/lib/neural/generation/corpus";
 import {
@@ -25,6 +26,12 @@ import {
  *
  * Le rapport est 100 % honnête : paires réellement ajoutées, doublons
  * ignorés (idempotence cortex), taille courante du dictionnaire.
+ *
+ * SÉCURITÉ (audit C2) : le cortex entraîné ici est GLOBAL — le savoir appris
+ * par un compte est visible de tous les autres (empoisonnement croisé
+ * possible). L'entraînement est donc RÉSERVÉ AU RÔLE ADMIN (même source de
+ * vérité que assertAdminRole : lib/access/platform → getPlatformRole) ;
+ * tout autre rôle est refusé avec un message honnête.
  */
 
 const PaireSchema = z.object({
@@ -95,7 +102,15 @@ export const brainTrainTool: ToolDefinition<
   risk: "low",
   inputSchema: BrainTrainInput,
   async execute(input, context): Promise<BrainTrainOutput> {
-    void context;
+    // C2 — entraînement du cortex GLOBAL : réservé aux administrateurs.
+    // getPlatformRole = même source que assertAdminRole (lib/access/platform).
+    const role = await getPlatformRole(context.userId);
+    if (role !== "admin") {
+      throw new Error(
+        "Entraînement du cerveau global réservé aux administrateurs (le savoir appris est partagé par tous les comptes).",
+      );
+    }
+
     await chargerAbréviations();
     const { getNeuralRuntime } = await import("@/lib/neural/runtime");
     const rt = getNeuralRuntime();

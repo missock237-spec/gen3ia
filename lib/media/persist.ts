@@ -5,6 +5,7 @@ import {
   isR2Configured,
   uploadToR2,
 } from "@/lib/storage/r2";
+import { assertPublicHttpUrl } from "@/lib/security/url-safety";
 
 /**
  * Persistance des images générées par l'outil agent (Task 103-a, audit
@@ -51,6 +52,37 @@ const SIGNED_URL_TTL_S = 3600;
 
 /** Sous-dossier par défaut sous users/<uid>/permanent/ (parité chat). */
 const DEFAULT_PREFIX = "ai-images";
+
+/**
+ * M4 (audit) — Lecture du corps HTTP EN FLUX BORNÉ : le plafond
+ * MAX_IMAGE_BYTES est appliqué PENDANT la lecture (au lieu d'absorber
+ * arrayBuffer() complet avant de tester la taille), et le flux est
+ * annulé dès le dépassement → jamais de téléchargement géant en mémoire.
+ */
+async function lireCorpsBorne(
+  response: Response,
+): Promise<{ ok: true; buffer: Buffer } | { ok: false }> {
+  const lecteur = response.body?.getReader();
+  if (!lecteur) return { ok: false };
+  const morceaux: Uint8Array[] = [];
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await lecteur.read();
+      if (done) break;
+      if (!value) continue;
+      total += value.byteLength;
+      if (total > MAX_IMAGE_BYTES) {
+        await lecteur.cancel().catch(() => undefined);
+        return { ok: false };
+      }
+      morceaux.push(value);
+    }
+  } catch {
+    return { ok: false };
+  }
+  return { ok: true, buffer: Buffer.concat(morceaux) };
+}
 
 export interface PersistGeneratedImageParams {
   /** Propriétaire de la copie (l'image est isolée sous son espace R2). */
@@ -145,20 +177,30 @@ export async function persistGeneratedImage(
           : "image/png";
       buffer = Buffer.from(dataUriMatch[2] ?? "", "base64");
     } else if (/^https?:\/\//i.test(source)) {
-      // Voie 2 — URL https provider : téléchargement borné (timeout +
-      // limite de taille), même pattern que le chat (engine.ts).
+      // Voie 2 — URL https provider : garde SSRF (assertPublicHttpUrl) AVANT
+      // tout fetch + re-validation de l'URL FINALE après redirections (M4) ;
+      // téléchargement borné (timeout + lecture en flux plafonnée, plus de
+      // arrayBuffer() complet avant test de taille).
+      await assertPublicHttpUrl(source);
       const response = await fetch(source, {
         signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
+        redirect: "follow",
       });
       if (!response.ok) {
         return { url: original, storage: "provider" };
       }
+      // Une redirection peut muter l'hôte : l'URL finale est re-validée.
+      await assertPublicHttpUrl(response.url);
       contentType = (
         response.headers.get("content-type") || "image/png"
       )
         .split(";")[0]
         .trim();
-      buffer = Buffer.from(await response.arrayBuffer());
+      const lecture = await lireCorpsBorne(response);
+      if (!lecture.ok) {
+        return { url: original, storage: "provider" };
+      }
+      buffer = lecture.buffer;
     } else {
       // Ni data URI ni http(s) : source non ré-hébergeable.
       return { url: original, storage: "provider" };
@@ -237,6 +279,14 @@ export async function persistGeneratedBuffer(params: {
       .split(";")[0]
       .trim()
       .toLowerCase();
+    // m4 (audit) — une clé fixe contenant « .. » est une traversée de clé
+    // (écriture hors du chemin prévu) : rejet clair AVANT l'upload, capté
+    // par le catch existant → repli provider + warn nommant la cause.
+    if (params.fixedKey && params.fixedKey.includes("..")) {
+      throw new Error(
+        `Clé R2 fixe invalide : traversée « .. » interdite (clé refusée avant upload) — ${params.fixedKey}`,
+      );
+    }
     const key =
       params.fixedKey && params.fixedKey.startsWith(`users/${userId}/permanent/`)
         ? params.fixedKey

@@ -38,6 +38,16 @@ const MAGIC = "GN3CV2";
 const VERSION_FORMAT = 1;
 const TAILLE_ENTETE = 38;
 
+/**
+ * La plateforme est-elle little-endian ? (x86/ARM — la mémoire d'un
+ * Float32Array EST déjà du f32 little-endian : la copie brute octets →
+ * Float32Array restitue EXACTEMENT le format GN3CV2 sans conversion. Sur
+ * une plateforme big-endian hypothétique, la copie brute fausserait
+ * l'octet-ordre → la boucle writeFloatLE/readFloatLE reste la référence
+ * (fallback, format binaire identique).
+ */
+const EST_LITTLE_ENDIAN = new Uint8Array(new Float32Array([1]).buffer)[0] === 0;
+
 /** État structural exportable du Cortex v2. */
 export interface EtatStructuralV2 {
   colonnes: number;
@@ -49,6 +59,62 @@ export interface EtatStructuralV2 {
   samplesConsolides: number;
   poids: Float32Array;
   modulationRegionale: Float32Array;
+}
+
+/**
+ * COPIE BULK f32 → Buffer (audit PERF) : les poids et la modulation ne
+ * passent plus par une boucle writeFloatLE par valeur (O(n) avec un
+ * contrôle par float) mais par une VUE MÉMOIRE zéro-copie sur le
+ * Float32Array source, copiée en un seul memcpy. La copie alignée est
+ * OBLIGATOIRE : l'en-tête fait 38 octets (non multiple de 4) — on ne peut
+ * PAS créer de vue Float32Array directe sur buf.buffer + 38 (RangeError
+ * d'alignement) ; la copie via vues Uint8Array (octets purs) reste correcte
+ * quel que soit l'alignement de destination.
+ */
+function copierF32Vers(buf: Buffer, offset: number, source: Float32Array): void {
+  if (!EST_LITTLE_ENDIAN) {
+    // Fallback BE : la boucle par valeur (référence du format LE).
+    for (let i = 0; i < source.length; i++) {
+      buf.writeFloatLE(source[i], offset + i * 4);
+    }
+    return;
+  }
+  const contiguAligne =
+    source.byteOffset % 4 === 0 && source.byteLength === source.length * 4;
+  if (contiguAligne) {
+    // Vue mémoire ZÉRO-COPIE sur la source (l'octet-ordre mémoire du
+    // Float32Array EST little-endian sur x86/ARM), puis copie bulk.
+    Buffer.from(source.buffer, source.byteOffset, source.byteLength).copy(
+      buf,
+      offset,
+    );
+    return;
+  }
+  // Fallback défensif (vue non contiguë/désalignée) : boucle par valeur.
+  for (let i = 0; i < source.length; i++) {
+    buf.writeFloatLE(source[i], offset + i * 4);
+  }
+}
+
+/** COPIE BULK Buffer → f32 (audit PERF) — symétrique de copierF32Vers. */
+function lireF32Depuis(buf: Buffer, offset: number, n: number): Float32Array {
+  const sortie = new Float32Array(n);
+  if (EST_LITTLE_ENDIAN && buf.byteOffset + offset + n * 4 <= buf.buffer.byteLength) {
+    // Copie alignée OBLIGATOIRE : offset + TAILLE_ENTETE (38) n'est pas un
+    // multiple de 4 — une vue Float32Array directe sur le buffer lèverait
+    // RangeError ; on copie donc les octets (vue Uint8Array, memcpy) vers
+    // l'Float32Array de sortie, dont la mémoire est interprétée f32 LE
+    // (x86/ARM) — identique au format GN3CV2.
+    new Uint8Array(sortie.buffer).set(
+      new Uint8Array(buf.buffer, buf.byteOffset + offset, n * 4),
+    );
+    return sortie;
+  }
+  // Fallback (BE ou bornes défensives) : boucle par valeur.
+  for (let i = 0; i < n; i++) {
+    sortie[i] = buf.readFloatLE(offset + i * 4);
+  }
+  return sortie;
 }
 
 /** Sérialise l'état structural en Buffer binaire compact. */
@@ -71,13 +137,13 @@ export function serialiserEtatV2(etat: EtatStructuralV2): Buffer {
   buf.writeUInt32LE(etat.seedEntrainement, 26);
   buf.writeUInt32LE(etat.epochsConsolides, 30);
   buf.writeUInt32LE(etat.samplesConsolides, 34);
-  for (let i = 0; i < nbPoids; i++) {
-    buf.writeFloatLE(etat.poids[i], TAILLE_ENTETE + i * 4);
-  }
-  const base = TAILLE_ENTETE + nbPoids * 4;
-  for (let r = 0; r < etat.modulationRegionale.length; r++) {
-    buf.writeFloatLE(etat.modulationRegionale[r], base + r * 4);
-  }
+  // PERF (audit) : poids + modulation par VUE MÉMOIRE (copie bulk).
+  copierF32Vers(buf, TAILLE_ENTETE, etat.poids);
+  copierF32Vers(
+    buf,
+    TAILLE_ENTETE + nbPoids * 4,
+    etat.modulationRegionale,
+  );
   return buf;
 }
 
@@ -101,15 +167,11 @@ export function deserialiserEtatV2(buf: Buffer): EtatStructuralV2 | null {
     if (colonnes === 0 || voisins === 0 || bandes === 0) return null;
     if (colonnes > 100_000_000 || voisins > 64) return null; // gardes-fous
 
-    const poids = new Float32Array(nbPoids);
-    for (let i = 0; i < nbPoids; i++) {
-      poids[i] = buf.readFloatLE(TAILLE_ENTETE + i * 4);
-    }
+    // PERF (audit) : lecture des poids + modulation par VUE MÉMOIRE
+    // (copie bulk alignée — voir copierF32Vers/lireF32Depuis).
+    const poids = lireF32Depuis(buf, TAILLE_ENTETE, nbPoids);
     const base = TAILLE_ENTETE + nbPoids * 4;
-    const modulationRegionale = new Float32Array(REGIONS);
-    for (let r = 0; r < REGIONS; r++) {
-      modulationRegionale[r] = buf.readFloatLE(base + r * 4);
-    }
+    const modulationRegionale = lireF32Depuis(buf, base, REGIONS);
     return {
       colonnes,
       voisins,

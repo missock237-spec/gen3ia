@@ -76,12 +76,40 @@ export type UserConsents = Partial<Record<ConsentCategory, ConsentMode>>;
  * immédiate à l'écriture (même process) ; délai max 30 s entre process.
  */
 const CONSENT_CACHE_TTL_MS = 30_000;
+/**
+ * m10 — Cache bornée : sans plafond, un flux d'uid forgés (sonde) fait
+ * croître la Map sans limite (fuite mémoire mono-processus). Idiome
+ * createCachedAdminResolver (lib/security/user-access.ts) : éviction de la
+ * plus ancienne entrée (ordre d'insertion de Map) au-delà du plafond.
+ */
+const CONSENT_CACHE_MAX_ENTREES = 500;
 const consentCache = new Map<string, { consents: UserConsents; at: number }>();
 
-export async function getToolConsents(userId: string): Promise<UserConsents> {
-  if (!userId?.trim()) return {};
+/** Écriture bornée du cache : éviction de la plus ancienne entrée si plein. */
+function cacheSetConsents(userId: string, entree: { consents: UserConsents; at: number }): void {
+  if (consentCache.size >= CONSENT_CACHE_MAX_ENTREES && !consentCache.has(userId)) {
+    const plusAncienne = consentCache.keys().next().value;
+    if (plusAncienne !== undefined) consentCache.delete(plusAncienne);
+  }
+  consentCache.set(userId, entree);
+}
+
+export interface ToolConsentsAvecEtat {
+  consents: UserConsents;
+  /**
+   * M1 — true → la lecture Firestore a échoué : `consents` est un repli
+   * (cache périmé ou vide) qui ne prouve PAS l'absence d'un « deny ».
+   * L'appelant (exécuteur d'outils) bascule alors en fail-closed pour les
+   * refus connus et journalise la dégradation.
+   */
+  degrade: boolean;
+}
+
+/** Lecture avec état de dégradation : la base du fail-closed (M1). */
+export async function getToolConsentsAvecEtat(userId: string): Promise<ToolConsentsAvecEtat> {
+  if (!userId?.trim()) return { consents: {}, degrade: false };
   const cached = consentCache.get(userId);
-  if (cached && Date.now() - cached.at < CONSENT_CACHE_TTL_MS) return cached.consents;
+  if (cached && Date.now() - cached.at < CONSENT_CACHE_TTL_MS) return { consents: cached.consents, degrade: false };
   try {
     const snap = await adminDb.collection(COLLECTION).doc(userId).get();
     const consents: UserConsents = {};
@@ -93,11 +121,19 @@ export async function getToolConsents(userId: string): Promise<UserConsents> {
         if (mode === "ask" || mode === "always" || mode === "deny") consents[category] = mode;
       }
     }
-    consentCache.set(userId, { consents, at: Date.now() });
-    return consents;
+    cacheSetConsents(userId, { consents, at: Date.now() });
+    return { consents, degrade: false };
   } catch {
-    return cached?.consents ?? {};
+    // M1 : la panne est SIGNALÉE (degrade) au lieu d'un fail-open silencieux.
+    return { consents: cached?.consents ?? {}, degrade: true };
   }
+}
+
+export async function getToolConsents(userId: string): Promise<UserConsents> {
+  // Signature inchangée (importeurs existants) : délègue à la variante
+  // avec état et ne renvoie que les consentements.
+  const { consents } = await getToolConsentsAvecEtat(userId);
+  return consents;
 }
 
 export async function setToolConsent(userId: string, category: ConsentCategory, mode: ConsentMode): Promise<void> {
@@ -109,7 +145,7 @@ export async function setToolConsent(userId: string, category: ConsentCategory, 
     .doc(userId)
     .set({ userId, modes: { [category]: mode }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
   const cached = consentCache.get(userId);
-  consentCache.set(userId, { consents: { ...(cached?.consents ?? {}), [category]: mode }, at: Date.now() });
+  cacheSetConsents(userId, { consents: { ...(cached?.consents ?? {}), [category]: mode }, at: Date.now() });
 }
 
 export async function setToolConsents(userId: string, modes: UserConsents): Promise<void> {

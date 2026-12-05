@@ -9,6 +9,12 @@ import {
 } from "@/lib/neural/training/dataset";
 import { csvPreviewToRows, parseCsvPreview, selectFilesForImport } from "@/lib/training/hub/common";
 import { estFichierParquet, lignesDepuisParquet } from "@/lib/training/hub/parquet";
+// DONNÉES (audit) — DÉDUP FLOUE MinHash-LSH + Jaccard 0.8 : le module pur du
+// curateur (data/curator/dedup.ts — import direct OK : tsconfig inclut
+// **/*.ts et l'alias @/* couvre la racine) est branché sur l'ingestion pour
+// retirer les QUASI-doublons du lot (l'exact-match cleMotif ne voit que les
+// motifs littéralement identiques).
+import { dedupliquer } from "@/data/curator/dedup";
 
 import type { ClientHubAuto, DatasetChoisi } from "./types";
 import type { PlafondsAuto } from "./plafonds";
@@ -63,6 +69,79 @@ export interface ApportDataset {
   lignesUtiles: number;
   octetsTelecharges: number;
   erreurs: string[];
+  /**
+   * DONNÉES (audit) — trace de la DÉDUP FLOUE MinHash-LSH appliquée au lot
+   * avant acceptation : quasi-doublons retirés (paires + échantillons).
+   * Absent si la dédup n'a rien retiré ou a échoué (fail-safe).
+   */
+  dedup?: {
+    pairesRetirees: number;
+    echantillonsRetires: number;
+    /** Réduction relative observée (0..1) sur les documents dédupliqués. */
+    reduction: number;
+  };
+}
+
+/**
+ * PLAFOND DÉDUP — 5 000 documents MAXIMUM par appel dedupliquer() (coût des
+ * signatures MinHash + candidats LSH borné). Au-delà, seul le préfixe est
+ * dédupliqué — le reste du lot passe SANS être filtré (fail-open tracé,
+ * jamais une perte de matière non dédoublonnée silencieuse).
+ */
+const PLAFOND_DOC_DEDUP = 5_000;
+
+/* ------------------------------------------------------------------ */
+/* Dédup floue du lot (MinHash-LSH + Jaccard 0.8)                       */
+/* ------------------------------------------------------------------ */
+
+/**
+ * DÉDUP FLOUE (audit DONNÉES) — appliquée au lot AVANT acceptation : les
+ * paires (motif + réponse) et les échantillons (texte) sont condensés en
+ * documents {id, texte} passés à dedupliquer() (MinHash 128 permutations +
+ * LSH 32 bandes + Jaccard exacte ≥ 0.8). Les quasi-doublons sont RETIRÉS
+ * (première occurrence conservée) et TRACÉS.
+ *
+ * FAIL-SAFE : une déduplication qui échoue (ou un lot vide) ne fait JAMAIS
+ * échouer l'ingestion — le lot traverse tel quel et l'erreur est tracée.
+ *
+ * @returns le lot dédupliqué + le tracé (ou null si rien retiré).
+ */
+function dedupliquerLot<T>(
+  lot: readonly T[],
+  texteDe: (item: T) => string,
+  prefixe: string,
+): { lot: T[]; retirees: number; reduction: number; erreur: string | null } {
+  if (lot.length === 0) return { lot: [], retirees: 0, reduction: 0, erreur: null };
+  try {
+    const borne = Math.min(lot.length, PLAFOND_DOC_DEDUP);
+    // Le plafond est HONNÊTEMENT tracé quand il rogne le lot.
+    const tronque = borne < lot.length;
+    const documents: Array<{ id: string; texte: string }> = [];
+    for (let i = 0; i < borne; i++) {
+      documents.push({ id: `${prefixe}${i}`, texte: texteDe(lot[i]) });
+    }
+    const resultat = dedupliquer(documents);
+    const gardes = new Set(resultat.representants);
+    const garde = (item: T, i: number): boolean =>
+      gardes.has(`${prefixe}${i}`) || i >= borne; // au-delà du plafond : conservé
+    const lotFiltre = lot.filter(garde);
+    const retirees = lot.length - lotFiltre.length;
+    const reduction = resultat.total > 0 ? resultat.doublons / resultat.total : 0;
+    const erreur = tronque
+      ? `dédup floue : plafond ${PLAFOND_DOC_DEDUP} atteint (${lot.length} documents) — seuls les premiers sont dédupliqués.`
+      : null;
+    return { lot: lotFiltre, retirees, reduction, erreur };
+  } catch (erreur: unknown) {
+    // FAIL-SAFE : échec dédup ≠ échec ingestion — le lot passe, tracé honnête.
+    return {
+      lot: [...lot],
+      retirees: 0,
+      reduction: 0,
+      erreur: `dédup floue indisponible (lot conservé tel quel) : ${
+        erreur instanceof Error ? erreur.message.slice(0, 160) : "erreur inconnue"
+      }`,
+    };
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -541,6 +620,35 @@ export async function ingesterDataset(
       const message = erreur instanceof Error ? erreur.message : String(erreur ?? "erreur inconnue");
       apport.erreurs.push(`paging du hub : ${message.slice(0, 200)}`);
     }
+  }
+
+  // DONNÉES (audit) — DÉDUP FLOUE du lot AVANT acceptation : les
+  // quasi-doublons (MinHash-LSH + Jaccard ≥ 0.8) sont retirés et TRACÉS
+  // (l'exact-match cleMotif ne couvre que les motifs littéralement égaux).
+  // FAIL-SAFE : une dédup en échec ne fait JAMAIS échouer l'ingestion.
+  const dedupPaires = dedupliquerLot(apport.paires, (p) => `${p.motif}\n${p.reponse}`, "p");
+  const dedupEchantillons = dedupliquerLot(apport.echantillons, (e) => e.text, "e");
+  apport.paires = dedupPaires.lot;
+  apport.echantillons = dedupEchantillons.lot;
+  apport.lignesUtiles = apport.paires.length + apport.echantillons.length;
+  for (const erreurDedup of [dedupPaires.erreur, dedupEchantillons.erreur]) {
+    if (erreurDedup) apport.erreurs.push(erreurDedup);
+  }
+  const retireesDedup = dedupPaires.retirees + dedupEchantillons.retirees;
+  if (retireesDedup > 0) {
+    apport.dedup = {
+      pairesRetirees: dedupPaires.retirees,
+      echantillonsRetires: dedupEchantillons.retirees,
+      reduction:
+        dedupPaires.lot.length + dedupEchantillons.lot.length + retireesDedup > 0
+          ? retireesDedup /
+            (dedupPaires.lot.length + dedupEchantillons.lot.length + retireesDedup)
+          : 0,
+    };
+    console.log(
+      `[INGESTEUR] dédup floue (${choix.ref}) : ${dedupPaires.retirees} paire(s) et ` +
+        `${dedupEchantillons.retirees} échantillon(s) quasi-doublon(s) retiré(s) (MinHash-LSH + Jaccard 0.8).`,
+    );
   }
 
   return apport;

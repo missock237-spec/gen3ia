@@ -121,7 +121,17 @@ export async function runFfmpeg(params: {
 }): Promise<RunResult> {
   const allArgs = [...FFMPEG_SANDBOX_ARGS, ...params.args];
   for (const arg of allArgs) {
-    if (typeof arg === "string" && arg.startsWith("/")) {
+    if (typeof arg !== "string") continue;
+    // m3 (audit) — traversées RELATIVES : « ./… », « ../… » et « .. » exact
+    // sont résolus contre le cwd puis passés par la MÊME garde anti-traversée
+    // (un « ../fichier » sort du bac à sable → FfmpegError). Les flags et
+    // filtres légitimes ne commencent jamais par « . » — ils sont épargnés.
+    if (arg.startsWith("./") || arg.startsWith("../") || arg === "..") {
+      assertInsideDir(params.cwd, resolve(params.cwd, arg));
+      continue;
+    }
+    // Garde existante : tout chemin ABSOLU doit rester dans le répertoire job.
+    if (arg.startsWith("/")) {
       assertInsideDir(params.cwd, arg);
     }
   }

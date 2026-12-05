@@ -4,7 +4,7 @@
  * « Faites un compilateur de prompt structuré (sujet, cadrage, palette,
  * ratio) » — scene-spec.ts transforme une demande en langage naturel en
  * une SCÈNE structurée, puis en prompt photoréaliste pour le moteur
- * d'image (professeurImage), avec repli honnête sur le rendu neural
+ * d'image (genererVisuelNeuralBrut), avec repli honnête sur le rendu neural
  * local. Le post-traitement (redimensionnement/filigrane) passe par
  * sharp (dépendance déjà installée).
  */

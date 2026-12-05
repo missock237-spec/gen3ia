@@ -10,6 +10,14 @@ import {
 } from "@/lib/training/hub";
 
 import { choisirDatasets, requeteDuCycle, type RechercheObjectif } from "./catalogue";
+// AUTONOMIE (audit) — supervision de la boucle : pause / annulation / reprise
+// coopératives (état sur globalThis — lib/entrainement-auto/controle.ts).
+import {
+  consommerAnnulation,
+  interruptionDemandee,
+  raisonInterruption,
+  statut as statutControle,
+} from "./controle";
 import { appliquerEntrainementAuto } from "./entraineur-auto";
 import { lireEtatAuto, ecrireEtatAuto, ETAT_AUTO_PATH } from "./etat";
 import { ingesterDataset } from "./ingesteur";
@@ -178,6 +186,46 @@ function rapportRefuse(demarreA: string, dureeMs: number, message: string): Rapp
   };
 }
 
+/**
+ * SORTIE PROPRE (audit AUTONOMIE) — le cycle s'arrête entre deux étapes sur
+ * pause/annulation : l'état est rendu (enCours=false, SANS incrément de
+ * cycle — une interruption volontaire n'est ni un échec ni une rotation de
+ * domaine), l'annulation est consommée (la pause, elle, reste armée), et la
+ * sortie est JOURNALISÉE (jamais silencieuse).
+ */
+async function sortiePropre(
+  cheminEtat: string,
+  demarreA: string,
+  debutMs: number,
+  etape: string,
+): Promise<RapportCycleAuto> {
+  // La raison est capturée AVANT la consommation du drapeau (sinon le log
+  // dirait « aucune » pour une annulation).
+  const raison = raisonInterruption();
+  const rapport: RapportCycleAuto = {
+    v: 1,
+    id: newUlid(),
+    demarreA,
+    dureeMs: Date.now() - debutMs,
+    statut: "refuse",
+    message: `Cycle interrompu proprement (${raison}) avant « ${etape} » — aucune écriture de savoir, cerveau non commité, état rendu.`,
+    hubs: [],
+    datasetsIngestes: [],
+  };
+  try {
+    const etatFrais = await lireEtatAuto(cheminEtat);
+    etatFrais.enCours = false;
+    await ecrireEtatAuto(etatFrais, cheminEtat);
+  } catch {
+    // L'état reste « enCours » — le prochain cycle le réécrira.
+  }
+  consommerAnnulation();
+  console.log(
+    `[AUTO-APPRENTISSAGE] cycle interrompu proprement (${raison}) avant « ${etape} ».`,
+  );
+  return rapport;
+}
+
 /* ------------------------------------------------------------------ */
 /* RÉGIME MAÎTRISE — le cycle continu (état v3)                         */
 /* ------------------------------------------------------------------ */
@@ -271,12 +319,32 @@ async function executerCycleMaitrise(args: ArgumentsCycleMaitrise): Promise<Rapp
     return rapport;
   }
 
+  // POINT DE CONTRÔLE (audit AUTONOMIE) — AVANT DÉMARRAGE : la boucle en
+  // pause ne lance plus AUCUN cycle (rapport « refuse », rien d'écrit) ;
+  // une annulation orpheline (plus de cycle en cours) est consommée.
+  if (statutControle().pause) {
+    console.log("[AUTO-APPRENTISSAGE] boucle en pause — cycle de maîtrise non lancé.");
+    return rapportRefuse(
+      demarreA,
+      Date.now() - debutMs,
+      `Boucle en pause (demandée le ${statutControle().majA}) — aucun cycle lancé.`,
+    );
+  }
+  consommerAnnulation();
+
   g.cycleEnCours = true;
   const etat = etatInitial;
   etat.enCours = true;
   await ecrireEtatAuto(etat, cheminEtat);
 
   try {
+    // POINT DE CONTRÔLE (audit AUTONOMIE) — après DÉCOUVRIR/CHOISIR (viser +
+    // découverte + sélection), AVANT l'ingestion : pause/annulation → sortie
+    // propre journalisée (état rendu, aucun savoir écrit).
+    if (interruptionDemandee()) {
+      return await sortiePropre(cheminEtat, demarreA, debutMs, "ingestion");
+    }
+
     // 1. VISER — le domaine non maîtrisé à la rotation courante.
     const domaine = choisirDomaineCible(blocInitial, etatInitial.cyclesExecutes);
     const etatDomaine = blocInitial.domaines[domaine.id];
@@ -320,6 +388,13 @@ async function executerCycleMaitrise(args: ArgumentsCycleMaitrise): Promise<Rapp
       }
     }
 
+    // POINT DE CONTRÔLE (audit AUTONOMIE) — après DÉCOUVRIR/CHOISIR (les
+    // candidats du domaine sont connus), AVANT l'ingération des datasets :
+    // pause/annulation → sortie propre journalisée.
+    if (interruptionDemandee()) {
+      return await sortiePropre(cheminEtat, demarreA, debutMs, "ingestion des datasets");
+    }
+
     // 3. INGÉRER — budget d'octets décompté réellement (même pipeline que
     //    le régime fenêtre : plafonds, parsing, conversion honnêtes).
     const paires: PaireLangage[] = [];
@@ -356,6 +431,11 @@ async function executerCycleMaitrise(args: ArgumentsCycleMaitrise): Promise<Rapp
 
     // 4. ENTRAÎNER + ÉVALUER — le runtime RÉEL, puis la précision mesurée
     //    sur la réserve de validation du domaine (jamais entraînée).
+    // POINT DE CONTRÔLE (audit AUTONOMIE) — après INGÉRER, AVANT
+    // l'entraînement/évaluation : sortie propre (cerveau non commité).
+    if (interruptionDemandee()) {
+      return await sortiePropre(cheminEtat, demarreA, debutMs, "entraînement / évaluation");
+    }
     let resultatDomaine: ResultatEntrainementDomaine | null = null;
     if (paires.length > 0 || echantillons.length > 0) {
       try {
@@ -529,6 +609,19 @@ export async function executerCycleAuto(opts: OptionsCycle = {}): Promise<Rappor
   const g = garde();
   if (g.cycleEnCours) return null;
 
+  // POINT DE CONTRÔLE (audit AUTONOMIE) — AVANT DÉMARRAGE : la boucle en
+  // pause ne lance plus AUCUN cycle (rapport « refuse », rien d'écrit) ;
+  // une annulation orpheline (plus de cycle en cours) est consommée.
+  if (statutControle().pause) {
+    console.log("[AUTO-APPRENTISSAGE] boucle en pause — cycle non lancé.");
+    return rapportRefuse(
+      new Date().toISOString(),
+      0,
+      `Boucle en pause (demandée le ${statutControle().majA}) — aucun cycle lancé.`,
+    );
+  }
+  consommerAnnulation();
+
   const client = opts.client ?? clientHubReel();
   const plafonds = opts.plafonds ?? plafondsAuto();
   const cheminEtat = opts.cheminEtat ?? ETAT_AUTO_PATH;
@@ -609,6 +702,12 @@ export async function executerCycleAuto(opts: OptionsCycle = {}): Promise<Rappor
     // 2. CHOISIR — conservateur déterministe, anti-rejoue.
     const choisis = choisirDatasets(recherches, etat.datasetsIngestes, plafonds);
 
+    // POINT DE CONTRÔLE (audit AUTONOMIE) — après DÉCOUVRIR/CHOISIR, AVANT
+    // l'ingération : pause/annulation → sortie propre journalisée.
+    if (interruptionDemandee()) {
+      return await sortiePropre(cheminEtat, demarreA, debutMs, "ingestion");
+    }
+
     // 3. INGÉRER — budget d'octets décompté réellement.
     const paires: PaireLangage[] = [];
     const echantillons: TrainingSample[] = [];
@@ -665,6 +764,11 @@ export async function executerCycleAuto(opts: OptionsCycle = {}): Promise<Rappor
     }
 
     // 4. ENTRAÎNER — cortex langagier + SNN supervisés (réels).
+    // POINT DE CONTRÔLE (audit AUTONOMIE) — après INGÉRER (+ générateur
+    // interne), AVANT l'entraînement : sortie propre (cerveau non commité).
+    if (interruptionDemandee()) {
+      return await sortiePropre(cheminEtat, demarreA, debutMs, "entraînement");
+    }
     let langage: RapportCycleAuto["langage"];
     let intention: RapportCycleAuto["intention"];
     if (paires.length > 0 || echantillons.length > 0) {

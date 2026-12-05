@@ -133,7 +133,7 @@ export function planifierRoutes(signaux: SignauxRoutage): ContexteCognitif {
     eviter("construction", "calcul demandé : le graphe ne porte pas d'arithmétique");
   }
 
-  // TÂCHE MULTIMODALE DÉCLARÉE (video/image/audio) : pilotage (professeur)
+  // TÂCHE MULTIMODALE DÉCLARÉE (video/image/audio) : pilotage (moteurs locaux)
   // est l'organe voué — éviter le rappel de faits textuels.
   if (/^(?:video|image|audio)$/i.test(signaux.tache)) {
     eviter("construction", "tâche multimodale : pilotage multimodal voué");

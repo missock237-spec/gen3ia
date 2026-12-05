@@ -10,12 +10,12 @@ import { analyserMediaSource } from "@/lib/media/analyze";
  *  - image  → sharp (dimensions, palette dominante, luminosité, contraste,
  *    entropie) ;
  *  - audio  → ffprobe + volumedetect (durée, codec, débit, dynamique)
- *    PLUS transcription vocale RÉELLE (ASR) via le professeur média
+ *    PLUS transcription vocale (ASR) quand un moteur local est disponible
  *    temporaire quand il est configuré (loi CONTRAINTE-ONDES) ;
  *  - vidéo  → ffprobe + extraction d'images clés + sharp (structure de
  *    scène, évolution visuelle).
  *
- * HONNÊTETÉ : les mesures sont réelles ; sans professeur configuré, la
+ * HONNÊTETÉ : les mesures sont réelles ; sans moteur de transcription local, la
  * transcription vocale est ABSENTE et le résultat le dit — jamais de
  * texte inventé.
  */
@@ -54,7 +54,7 @@ export const analyzeMediaTool: ToolDefinition<
   description:
     "Analyse LOCALEMENT une image, un audio ou une vidéo (mesures réelles : format, dimensions, durée, codecs, " +
     "palette dominante, luminosité, contraste, images clés) et TRANSCRIT RÉELLEMENT la parole des pistes audio " +
-    "(ASR) quand le professeur média est configuré (loi CONTRAINTE-ONDES) ; sinon mesures seules, " +
+    "(ASR) quand un moteur de transcription local est disponible ; sinon mesures seules, " +
     "absence de transcription déclarée honnêtement — jamais de texte inventé.",
   category: "media",
   risk: "low",

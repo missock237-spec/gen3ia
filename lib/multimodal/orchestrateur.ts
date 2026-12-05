@@ -7,10 +7,10 @@
  *   demande → CORTEX (analyse + enrichissement du prompt)
  *           → moteur par modalité, du plus léger au plus riche :
  *              texte  : cortex columnnaire + assembleur du corpus réel
- *              image  : professeurImage (réalisme) sinon rendu neural local
- *              audio  : professeurVoixEspace (Edge-TTS réaliste) sinon
+ *              image  : moteur photoréal LOCAL (media-service) sinon rendu neural local
+ *              audio  : TTS Kokoro LOCAL (tts-local) sinon
  *                       synthèse paramétrique des familles de sons (WAV)
- *              video  : professeurVideo (réaliste) sinon animation du
+ *              video  : cinéma LOCAL (film.ts) sinon animation du
  *                       MONDE VIRTUEL (équation d'onde exacte → ffmpeg)
  *
  * Chaque sortie est un fichier RÉEL (buffer + mime) persisté sous
@@ -20,8 +20,9 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { getNeuralRuntime } from "@/lib/neural/runtime";
 import { CORPUS_GEN3 } from "@/lib/neural/generation/corpus";
-import { genererVisuelNeuralBrut } from "@/lib/neural/media-service";
-import { professeurImage, professeurVoixEspace, professeurVideo, VOIX_ESPACE_DEFAUT } from "@/lib/neural/professeur-media";
+import { genererVisuelNeuralBrut, capturerSnapshot } from "@/lib/neural/media-service";
+import { genererParoleLocale } from "@/lib/neural/tts-local";
+import { genererFilmCinematographique } from "@/lib/neural/generation/cinema/film";
 import { genererSon, type FamilleSon } from "./sons";
 import { genererVideoOnde } from "./video-monde";
 
@@ -112,19 +113,16 @@ export async function genererTexte(demande: DemandeGenerative): Promise<OeuvreGe
 }
 
 // ─── IMAGE ─────────────────────────────────────────────────────────────
-/** IMAGE : professeurImage (réalisme, si configuré) sinon rendu neural
- *  local (léger, toujours dispo) — cohérence par le prompt enrichi. */
+/** IMAGE : moteur photoréal LOCAL (moteur physique gen3, via media-service)
+ *  — rendu par pixels, aucun service externe ; échec = rendu neural local. */
 export async function genererImage(demande: DemandeGenerative): Promise<OeuvreGeneree> {
   const traceId = demande.traceId ?? `img-${Date.now()}`;
   const { promptEnrichi } = enrichirParCortex(demande.demande);
-  // CONSTAT (audit it.1) : professeurImageDisponibleAsync est TROP pessimiste
-  // (la passerelle privée est injoignable mais l'espace HF gratuit répond) —
-  // on TENTE l'appel réel et on retombe sur le rendu neural local si échec.
   try {
-    const œuvre = await professeurImage({ prompt: promptEnrichi, ratio: demande.ratio ?? "16:9" });
+    const œuvre = await genererVisuelNeuralBrut({ prompt: promptEnrichi, ratio: demande.ratio ?? "16:9" });
     const ext = œuvre.mime === "image/jpeg" ? "jpg" : "png";
     const { fichier, octets } = persister(`image-${traceId}.${ext}`, œuvre.buffer);
-    return { modalite: "image", fichier, mime: œuvre.mime, octets, moteur: "professeurImage (réalisme — espace HF)", enrichissement: promptEnrichi, traceId };
+    return { modalite: "image", fichier, mime: œuvre.mime, octets, moteur: "genererVisuelNeuralBrut (photoréal/scénique local)", enrichissement: promptEnrichi, traceId };
   } catch { /* secours neural local */ }
   const brut = await genererVisuelNeuralBrut({ prompt: promptEnrichi, ratio: demande.ratio ?? "16:9" });
   const { fichier, octets } = persister(`image-${traceId}.png`, Buffer.from(brut.image));
@@ -146,10 +144,10 @@ export async function genererAudio(demande: DemandeGenerative): Promise<OeuvreGe
   }
   const texte = demande.texteVoix ?? demande.demande;
   try {
-    const voix = await professeurVoixEspace({ texte, voix: VOIX_ESPACE_DEFAUT });
+    const voix = await genererParoleLocale({ texte, voix: "ff_siwis" });
     const ext = voix.mime === "audio/mpeg" ? "mp3" : "wav";
     const { fichier, octets } = persister(`audio-${traceId}.${ext}`, voix.buffer);
-    return { modalite: "audio", fichier, mime: voix.mime, octets, moteur: "professeurVoixEspace (Edge-TTS)", enrichissement: texte.slice(0, 120), traceId };
+    return { modalite: "audio", fichier, mime: voix.mime, octets, moteur: "genererParoleLocale (TTS Kokoro local)", enrichissement: texte.slice(0, 120), traceId };
   } catch { /* secours : synthèse locale */ }
   const fam = demande.familleSon ?? "tonal";
   const wav = genererSon(fam, { graine: 42 });
@@ -158,16 +156,19 @@ export async function genererAudio(demande: DemandeGenerative): Promise<OeuvreGe
 }
 
 // ─── VIDÉO ─────────────────────────────────────────────────────────────
-/** VIDÉO : professeurVideo (réaliste, si configuré) sinon animation du
- *  monde virtuel (équation d'onde exacte → ffmpeg, cohérence garantie). */
+/** VIDÉO : cinéma LOCAL (genererFilmCinematographique — plans photoréal,
+ *  mouvements de caméra, H.264) ; repli = animation du monde virtuel. */
 export async function genererVideo(demande: DemandeGenerative): Promise<OeuvreGeneree> {
   const traceId = demande.traceId ?? `vid-${Date.now()}`;
   const { promptEnrichi } = enrichirParCortex(demande.demande);
-  // Même constat : tentative RÉELLE du professeur, secours = monde virtuel.
+  // Tentative RÉELLE du cinéma local ; secours = monde virtuel (ondes exactes).
   try {
-    const œuvre = await professeurVideo({ prompt: promptEnrichi, duréeSecondes: demande.dureeSecondes ?? 4 });
+    const { getNeuralRuntime } = await import("@/lib/neural/runtime");
+    const { capturerSnapshot: capturerSnapshotLocal } = await import("@/lib/neural/media-service");
+    const snapshot = capturerSnapshotLocal(getNeuralRuntime().reseau, promptEnrichi);
+    const film = await genererFilmCinematographique({ prompt: promptEnrichi, dureeSecondes: demande.dureeSecondes ?? 4, snapshot, scenes: [] });
     const { fichier, octets } = persister(`video-${traceId}.mp4`, œuvre.buffer);
-    return { modalite: "video", fichier, mime: œuvre.mime, octets, moteur: "professeurVideo (réaliste)", enrichissement: promptEnrichi, traceId };
+    return { modalite: "video", fichier, mime: œuvre.mime, octets, moteur: "genererFilmCinematographique (cinéma local)", enrichissement: promptEnrichi, traceId };
   } catch { /* secours monde */ }
   const v = await genererVideoOnde({ dureeSecondes: demande.dureeSecondes ?? 4 });
   const { fichier, octets } = persister(`video-${traceId}.mp4`, v.mp4);

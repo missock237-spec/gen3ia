@@ -8,7 +8,7 @@ import "server-only";
  * CHAÎNE RÉELLE (tout est mesurable, rien n'est simulé) :
  *  1. segmentsVoix — chaque bloc de paroles (intro, couplets, refrain,
  *     outro) est DIT par la cascade voix humaine réelle (passerelle
- *     professeur → espace public Edge-TTS, polissage réaliste inclus) ;
+ *     moteur TTS Kokoro LOCAL, polissage réaliste inclus) ;
  *  2. decoderVoixPcm — FFmpeg décode chaque rendu vocal en PCM 44 100 Hz
  *     mono 16 bits (la durée réelle de la voix est MESURÉE sur les
  *     échantillons décodés — jamais devinée) ;
@@ -26,20 +26,22 @@ import "server-only";
  */
 
 import { runFfmpeg, checkFfmpegAvailable } from "@/lib/video/ffmpeg";
-import { professeurVoixEspace } from "@/lib/neural/professeur-media";
+import { genererParoleLocale } from "@/lib/neural/tts-local";
 
 /** Fréquence de composition (source unique avec composition.ts). */
 export const FREQUENCE_CHANSON = 44100;
 
 /* ------------------------------------------------------------------ */
-/* 1) VOIX HUMAINE — cascade réelle (passerelle → espace public)       */
+/* 1) VOIX HUMAINE — moteur TTS Kokoro LOCAL (poids vendus)            */
 /* ------------------------------------------------------------------ */
 
 /**
- * Une VOIX HUMAINE RÉELLE pour un bloc de paroles : professeur configuré
- * d'abord (polissage réaliste inclus dans le wrapper), sinon espace public
- * Edge-TTS polie à la main (même chaîne que le chat). Échec = exception
- * nommée — la chanson n'est jamais livrée sans voix.
+ * Une VOIX HUMAINE RÉELLE pour un bloc de paroles : moteur TTS Kokoro
+ * LOCAL (lib/neural/tts-local — poids vendus dans public/models/kokoro,
+ * WAV PCM16 24 kHz) puis polissage réaliste local. NOTE HONNÊTE : c'est
+ * de la PAROLE énoncée sur l'accompagnement — pas de la voix chantée
+ * synthétisée (aucun modèle de chant local) ; la note de l'outil le dit.
+ * Échec = exception nommée — la chanson n'est jamais livrée sans voix.
  *
  * CACHE DE CONTENU + BUDGET TEMPS (sonde production 2026-11-14 : le tour
  * chat est plafonné à 300 s — `maxDuration` de la route stream — et 6 TTS
@@ -76,21 +78,17 @@ export async function voixChanson(texte: string): Promise<{ buffer: Buffer; mime
     return { buffer: enCache.buffer, mime: enCache.mime, moteur: enCache.moteur };
   }
   const rendu = await borneTemps((async () => {
-    try {
-      const { professeurVoix } = await import("@/lib/neural/professeur-media");
-      const œuvre = await professeurVoix({ texte });
-      return { buffer: œuvre.buffer, mime: œuvre.mime, moteur: String(œuvre.meta?.moteur ?? "professeur-voix") };
-    } catch {
-      // Espace public (production, aucune configuration) + polissage réaliste.
-      const brute = await professeurVoixEspace({ texte });
-      const { polirVoixRealiste } = await import("@/lib/neural/voix-realiste");
-      const polie = await polirVoixRealiste({ buffer: brute.buffer, mime: brute.mime });
-      return {
-        buffer: polie.buffer,
-        mime: polie.poli ? polie.mime : brute.mime,
-        moteur: "edge-tts-espace",
-      };
-    }
+    // PAROLE LOCALE (TTS Kokoro vendu — WAV 24 kHz) puis polissage réaliste
+    // local. « Chant » = parole énoncée sur l'accompagnement (pas de
+    // synthèse de chant) — la note honnête est portée par l'outil appelant.
+    const parole = await genererParoleLocale({ texte });
+    const { polirVoixRealiste } = await import("@/lib/neural/voix-realiste");
+    const polie = await polirVoixRealiste({ buffer: parole.wav, mime: "audio/wav" });
+    return {
+      buffer: polie.buffer,
+      mime: polie.poli ? polie.mime : "audio/wav",
+      moteur: parole.meta.moteur,
+    };
   })(), BUDGET_VOIX_MS, "Voix humaine (TTS)");
   if (CACHE_VOIX.size > 200) CACHE_VOIX.clear();
   CACHE_VOIX.set(cle, { ...rendu, expire: Date.now() + TTL_CACHE_VOIX_MS });

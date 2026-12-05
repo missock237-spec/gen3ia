@@ -212,15 +212,14 @@ async function remainingImageTickets(job: VideoProductionJob): Promise<number> {
 }
 
 /**
- * Tâche de narration d'UNE scène (voie A enregistrement / voie B TTS du
- * PROFESSEUR média) — partagée par l'étape voice et le chevauchement
+ * Tâche de narration d'UNE scène (voie A enregistrement / voie B TTS
+ * LOCAL Kokoro) — partagée par l'étape voice et le chevauchement
  * assets∥voice (Task 120). Retourne les caractères facturés.
  *
- * DEMANDE PROPRIÉTAIRE (2026-11-11 : « gen3 doit pouvoir générer de vidéo
- * et voix ultra réaliste ») : la voie B est RÉTABLIE sur le moteur voix
- * interne du professeur (cascade passerelle interne → espace public
- * Edge-TTS, voix féminine/masculine selon le BRIEF du projet — « un homme
- * qui dit… » → voix masculine, sans LLM). La narration du scénario
+ * VOIX LOCALE (audit 2026-12-05) : la voie B passe par le moteur TTS
+ * Kokoro LOCAL (poids vendus dans public/models/kokoro), voix
+ * féminine/masculine selon le BRIEF du projet — « un homme qui dit… » →
+ * voix masculine, sans LLM. La narration du scénario
  * (scene.narration) est réellement énoncée et enregistrée comme asset
  * audio_narration — les sous-titres et le mixage la consomment tel quel.
  * Échec honnête → 0 caractère, la scène reste muette (comportement
@@ -243,14 +242,14 @@ export async function narrationTaskForScene(
     });
     return 0;
   }
-  // Voie B : TTS du professeur média (voix réelle, cascade interne → espace
-  // public). Sans professeur ou en échec → scène muette assumée (0 facturé).
+  // Voie B : TTS LOCAL Kokoro (poids vendus — public/models/kokoro).
+  // Échec → scène muette assumée (0 facturé), jamais de repli réseau.
   const narration = scene.narration?.trim() ?? "";
   if (narration.length < 2) return 0;
-  const { professeurVoix, choisirVoixSelonPersonnage, professeurDisponibleAsync } = await import("@/lib/neural/professeur-media");
-  if (!(await professeurDisponibleAsync())) return 0;
+  const { genererParoleLocale } = await import("@/lib/neural/tts-local");
+  const { choisirVoixSelonPersonnage } = await import("@/lib/neural/professeur-media");
   const choix = choisirVoixSelonPersonnage(`${job.prompt} ${narration}`);
-  const œuvre = await professeurVoix({ texte: narration, voix: choix.voixEspace });
+  const parole = await genererParoleLocale({ texte: narration, voix: choix.voixLocale });
   await registerAsset({
     userId: job.userId,
     projectId: job.projectId,
@@ -259,8 +258,8 @@ export async function narrationTaskForScene(
     role: `narration:${scene.id}`,
     sceneId: scene.id,
     origin: "generated",
-    contentType: œuvre.mime,
-    body: œuvre.buffer,
+    contentType: "audio/wav",
+    body: parole.wav,
   });
   return narration.length;
 }

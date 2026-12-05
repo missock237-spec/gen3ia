@@ -58,7 +58,8 @@
  * maquillage — les échecs restent visibles).
  */
 
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 
 import { DOMAINES_VOCATION, IDS_VOCATION } from "../lib/gen3/vocation";
@@ -107,8 +108,12 @@ const cheminArtefact = join(
   process.cwd(),
   "assets/neural-pretrained/boucle-continue-it70.json",
 );
-/** Point de reprise (hors dépôt — l'artefact commis est le seul publié). */
-const DIR_CHECKPOINT = "/home/z/my-project/workspace/it70-checkpoint";
+/** Point de reprise (hors dépôt — l'artefact commis est le seul publié).
+ *  AUDIT : chemin codé en dur remplacé par un paramètre d'environnement
+ *  (CAMPAGNE_CHECKPOINT_DIR) avec défaut portable sous le dépôt (var/ est
+ *  hors git — le checkpoint n'est jamais committé par erreur). */
+const DIR_CHECKPOINT =
+  process.env.CAMPAGNE_CHECKPOINT_DIR ?? join(process.cwd(), "var", "campagnes", "it70");
 const CHEMIN_PHASE_A = join(DIR_CHECKPOINT, "phase-a.json");
 
 interface ExempleQA {
@@ -354,6 +359,30 @@ function entrainerVague(
   return { echantillonsTraites, dureeMs: Date.now() - debut, horlogeFinale: horloge, metabolisme, bilanDomaines };
 }
 
+/* ÉCRITURES ATOMIQUES (audit) — .tmp unique (pid + uuid) puis rename, même
+ * idiome que lib/neural/training/persistence.ts : un crash en cours
+ * d'écriture ne peut plus laisser un checkpoint TRONQUÉ (la reprise
+ * GEN3IA_IT70_RESUME=1 lirait un état corrompu, bit à bit faux). */
+function ecrireAtomique(chemin: string, tampon: Buffer): void {
+  const tmp = `${chemin}.${process.pid}.${randomUUID()}.tmp`;
+  try {
+    writeFileSync(tmp, tampon);
+    renameSync(tmp, chemin);
+  } catch (erreur: unknown) {
+    try {
+      unlinkSync(tmp);
+    } catch {
+      // Rien à nettoyer (tmp jamais créé ou déjà parti).
+    }
+    throw erreur;
+  }
+}
+
+/** Écriture JSON atomique (tmp unique + rename). */
+function ecrireJsonAtomique(chemin: string, valeur: unknown): void {
+  ecrireAtomique(chemin, Buffer.from(JSON.stringify(valeur), "utf-8"));
+}
+
 /* ------------------------------------------------------------------ */
 /* CHECKPOINT — l'état mutable complet du cortex, bit à bit              */
 /* (la structure CSR est reconstruite depuis la graine — déterministe —  */
@@ -362,7 +391,7 @@ function entrainerVague(
 
 function ecrireBinaire(chemin: string, tableau: Float32Array | Float64Array | Uint8Array | Uint32Array): void {
   const tampon = Buffer.from(tableau.buffer, tableau.byteOffset, tableau.byteLength);
-  writeFileSync(chemin, tampon);
+  ecrireAtomique(chemin, tampon);
 }
 
 function lireBinaire(chemin: string): ArrayBuffer {
@@ -406,7 +435,7 @@ function sauverCheckpoint(
     msCycle: interne.msCycle as number,
     metabolismeDernierPas: cortex.metabolismeDernierPas,
   };
-  writeFileSync(CHEMIN_PHASE_A, JSON.stringify(meta));
+  ecrireJsonAtomique(CHEMIN_PHASE_A, meta);
   log(`CHECKPOINT écrit (${DIR_CHECKPOINT}) — reprise possible avec GEN3IA_IT70_RESUME=1`);
 }
 
@@ -538,7 +567,7 @@ function phase2(cortex: CortexColumnnaire, etat1: EtatPhaseA): EtatCkpt2 {
   ecrireBinaire(join(DIR_CHECKPOINT, "2-enFile.u8"), interne.enFile as Uint8Array);
   ecrireBinaire(join(DIR_CHECKPOINT, "2-dernierResonance.f32"), interne.dernierResonance as Float32Array);
   ecrireBinaire(join(DIR_CHECKPOINT, "2-energieBandes.f32"), interne.energieBandes as Float32Array);
-  writeFileSync(join(DIR_CHECKPOINT, "phase-2.json"), JSON.stringify({ ...etat2, enAttente: interne.enAttente as number[], msCycle: interne.msCycle as number, metabolismeDernierPas: cortex.metabolismeDernierPas }));
+  ecrireJsonAtomique(join(DIR_CHECKPOINT, "phase-2.json"), { ...etat2, enAttente: interne.enAttente as number[], msCycle: interne.msCycle as number, metabolismeDernierPas: cortex.metabolismeDernierPas });
   log("CHECKPOINT 2 écrit (état après vague 2)");
   return etat2;
 }
@@ -572,7 +601,7 @@ function phase3(cortex: CortexColumnnaire, etat2: EtatCkpt2): EtatCkpt3 {
   ecrireBinaire(join(DIR_CHECKPOINT, "3-enFile.u8"), interne.enFile as Uint8Array);
   ecrireBinaire(join(DIR_CHECKPOINT, "3-dernierResonance.f32"), interne.dernierResonance as Float32Array);
   ecrireBinaire(join(DIR_CHECKPOINT, "3-energieBandes.f32"), interne.energieBandes as Float32Array);
-  writeFileSync(join(DIR_CHECKPOINT, "phase-3.json"), JSON.stringify({ ...etat3, enAttente: interne.enAttente as number[], msCycle: interne.msCycle as number, metabolismeDernierPas: cortex.metabolismeDernierPas }));
+  ecrireJsonAtomique(join(DIR_CHECKPOINT, "phase-3.json"), { ...etat3, enAttente: interne.enAttente as number[], msCycle: interne.msCycle as number, metabolismeDernierPas: cortex.metabolismeDernierPas });
   log("CHECKPOINT 3 écrit (état après S2a)");
   return etat3;
 }

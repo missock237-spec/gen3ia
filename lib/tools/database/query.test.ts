@@ -8,13 +8,13 @@
  * (Node ≥ 22.13) — sinon les tests sont sautés honnêtement.
  */
 
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { afterAll, describe, expect, it } from "vitest";
 
-import { databaseQueryTool, plafonnerLimit, validerRequeteLecture } from "./query";
+import { baseEspaceUtilisateur, databaseQueryTool, plafonnerLimit, validerRequeteLecture } from "./query";
 
 let nodeSqliteDisponible = true;
 let DatabaseSync: typeof import("node:sqlite").DatabaseSync;
@@ -24,11 +24,16 @@ try {
   nodeSqliteDisponible = false;
 }
 
-const dirTemp = mkdtempSync(join(tmpdir(), "gen3-db-"));
-const cheminBase = join(dirTemp, "test.sqlite");
-afterAll(() => rmSync(dirTemp, { recursive: true, force: true }));
+// C1 — la base de test vit dans l'espace utilisateur du contrat :
+// var/databases/test-user/ sous le projet (le chemin passé à l'outil est
+// relatif à cet espace).
+const dirEspace = baseEspaceUtilisateur("test-user");
+const cheminBase = join(dirEspace, "test.sqlite");
+const cheminRelatif = join("var", "databases", "test-user", "test.sqlite");
+afterAll(() => rmSync(dirEspace, { recursive: true, force: true }));
 
 if (nodeSqliteDisponible) {
+  mkdirSync(dirEspace, { recursive: true, mode: 0o700 });
   const db = new DatabaseSync(cheminBase);
   db.exec("CREATE TABLE articles (id INTEGER PRIMARY KEY, titre TEXT, prix REAL);");
   db.exec("INSERT INTO articles (titre, prix) VALUES ('cartable', 42.5), ('stylo', 1.2), ('cahier', 3.0);");
@@ -39,7 +44,7 @@ describe.skipIf(!nodeSqliteDisponible)("database.query — exécution réelle", 
   it("renvoie les lignes réelles d'un SELECT paramétré", async () => {
     const resultat = await databaseQueryTool.execute(
       {
-        chemin: cheminBase,
+        chemin: cheminRelatif,
         requete: "SELECT titre, prix FROM articles WHERE prix > ? ORDER BY prix",
         parametres: [2],
       },
@@ -55,7 +60,7 @@ describe.skipIf(!nodeSqliteDisponible)("database.query — exécution réelle", 
 
   it("respecte un LIMIT déjà plafonné (pas de réécriture)", async () => {
     const resultat = await databaseQueryTool.execute(
-      { chemin: cheminBase, requete: "SELECT id FROM articles LIMIT 2" },
+      { chemin: cheminRelatif, requete: "SELECT id FROM articles LIMIT 2" },
       { userId: "test-user" },
     );
     expect(resultat.nbLignes).toBe(2);
@@ -65,36 +70,72 @@ describe.skipIf(!nodeSqliteDisponible)("database.query — exécution réelle", 
   it("rejette l'écriture AVANT toute ouverture de base", async () => {
     await expect(
       databaseQueryTool.execute(
-        { chemin: cheminBase, requete: "INSERT INTO articles (titre) VALUES ('pirate')" },
+        { chemin: cheminRelatif, requete: "INSERT INTO articles (titre) VALUES ('pirate')" },
         { userId: "test-user" },
       ),
     ).rejects.toThrow(/Lecture seule/);
     await expect(
       databaseQueryTool.execute(
-        { chemin: cheminBase, requete: "DELETE FROM articles" },
+        { chemin: cheminRelatif, requete: "DELETE FROM articles" },
         { userId: "test-user" },
       ),
     ).rejects.toThrow(/Lecture seule/);
     await expect(
       databaseQueryTool.execute(
-        { chemin: cheminBase, requete: "WITH x AS (SELECT 1) SELECT * FROM articles; DROP TABLE articles" },
+        { chemin: cheminRelatif, requete: "WITH x AS (SELECT 1) SELECT * FROM articles; DROP TABLE articles" },
         { userId: "test-user" },
       ),
     ).rejects.toThrow(/une seule requête/i);
     // La table est intacte (l'écriture n'a jamais eu lieu).
     const verif = await databaseQueryTool.execute(
-      { chemin: cheminBase, requete: "SELECT COUNT(*) AS n FROM articles" },
+      { chemin: cheminRelatif, requete: "SELECT COUNT(*) AS n FROM articles" },
       { userId: "test-user" },
     );
     expect(verif.lignes[0]).toMatchObject({ n: 3 });
   });
 
+  it("C1 — refuse les évasions de l'espace utilisateur", async () => {
+    // 1) traversée « .. » hors de l'espace ;
+    await expect(
+      databaseQueryTool.execute(
+        { chemin: "../evasion.sqlite", requete: "SELECT 1" },
+        { userId: "test-user" },
+      ),
+    ).rejects.toThrow(/hors espace utilisateur/i);
+    // 2) chemin absolu hors espace (base d'un autre tenant) ;
+    await expect(
+      databaseQueryTool.execute(
+        { chemin: join(tmpdir(), "autre-tenant.sqlite"), requete: "SELECT 1" },
+        { userId: "test-user" },
+      ),
+    ).rejects.toThrow(/hors espace utilisateur/i);
+    // 3) userId absent → échec honnête, jamais d'espace ambigu.
+    await expect(
+      databaseQueryTool.execute(
+        { chemin: cheminRelatif, requete: "SELECT 1" },
+        { userId: "" },
+      ),
+    ).rejects.toThrow(/non identifié/i);
+    await expect(
+      databaseQueryTool.execute(
+        { chemin: cheminRelatif, requete: "SELECT 1" },
+        { userId: "../../admin" },
+      ),
+    ).rejects.toThrow(/invalide/i);
+  });
+
   it("signale honnêtement les erreurs de chemin", async () => {
     await expect(
-      databaseQueryTool.execute({ chemin: join(dirTemp, "absente.db"), requete: "SELECT 1" }, { userId: "test-user" }),
+      databaseQueryTool.execute(
+        { chemin: join("var", "databases", "test-user", "absente.db"), requete: "SELECT 1" },
+        { userId: "test-user" },
+      ),
     ).rejects.toThrow(/introuvable/i);
     await expect(
-      databaseQueryTool.execute({ chemin: join(dirTemp, "texte.txt"), requete: "SELECT 1" }, { userId: "test-user" }),
+      databaseQueryTool.execute(
+        { chemin: join("var", "databases", "test-user", "texte.txt"), requete: "SELECT 1" },
+        { userId: "test-user" },
+      ),
     ).rejects.toThrow(/non SQLite/i);
   });
 });
@@ -117,8 +158,8 @@ describe("database.query — gardes pures (sans base)", () => {
     expect(borne.requete).toContain("LIMIT 200");
   });
 
-  it("le fichier de test a bien été créé dans un répertoire temporaire", () => {
-    expect(cheminBase.startsWith(tmpdir())).toBe(true);
+  it("le fichier de test a bien été créé dans l'espace utilisateur du contrat", () => {
+    expect(cheminBase.startsWith(baseEspaceUtilisateur("test-user"))).toBe(true);
     expect(() => writeFileSync(cheminBase + ".probe", "x")).not.toThrow();
   });
 });

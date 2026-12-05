@@ -4,7 +4,7 @@
  * projeter/aligner (espace latent partagé) → fusionner → mémoriser
  * (5 catégories) → récupérer (hybride) → raisonner (hypothèses bornées,
  * « je ne sais pas » si aucune source) → générer (branchement sur les
- * systèmes existants professeur-media, mode dégradé).
+ * moteurs médias LOCAUX (media-service, mode dégradé).
  * Encoders remplaçables à chaud ; métriques réelles (latences par
  * modalité, fusion, RAM) ; aucun appel bloquant des fichiers complets.
  */
@@ -13,7 +13,7 @@ import { encodeursDefaut, cosinus, type EncodeurModalite, type RepresentationEnc
 import { projeter, aligner, appliquer, resonanceOndes, type VecteurLatent, type EtatAlignement } from "./espace-latent";
 import { fusionner, type VerdictFusion } from "./fusion";
 import { creerMemoire, sensibiliser, memoriser, recuperer, consolider, chargerMemoire, persisterMemoire, type MemoireCognitive, type SouvenirMultimodal, type Espace } from "./memoire";
-import { professeurImage, professeurDisponible } from "@/lib/neural/professeur-media";
+import { genererVisuelNeuralBrut } from "@/lib/neural/media-service";
 
 export interface MesuresGUNCA {
   latenceParModalite: Map<Modalite, number[]>;
@@ -142,21 +142,20 @@ export class GUNCA {
     };
   }
 
-  /** Génération branchée sur les systèmes EXISTANTS (professeur-media). */
+  /** Génération branchée sur les moteurs LOCAUX (media-service). */
   async generer(demande: DemandeGeneration): Promise<OeuvreGeneration> {
     if (demande.type === "image") {
-      if (!professeurDisponible()) return { type: "image", degrade: true, raison: "professeur-image indisponible (mode dégradé)" };
       try {
-        const œuvre = await professeurImage({ prompt: demande.prompt, ratio: "16:9" });
+        const œuvre = await genererVisuelNeuralBrut({ prompt: demande.prompt, ratio: "16:9" });
         const { writeFileSync } = await import("node:fs");
-        const ref = `var/cognitif/generations/img-${Date.now()}.jpg`;
+        const ref = `var/cognitif/generations/img-${Date.now()}.png`;
         writeFileSync(ref, œuvre.buffer);
         return { type: "image", ref, buffer: œuvre.buffer, degrade: false };
       } catch (e) {
         return { type: "image", degrade: true, raison: `échec génération image: ${(e as Error).message.slice(0, 80)}` };
       }
     }
-    return { type: "voix", degrade: true, raison: "génération voix à brancher (professeurVoix) — interface prête" };
+    return { type: "voix", degrade: true, raison: "génération voix via genererParoleLocale (TTS local) — à brancher" };
   }
 
   /** Consolidation + persistance atomique. */

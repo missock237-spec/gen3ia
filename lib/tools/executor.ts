@@ -5,8 +5,9 @@ import { createDefaultToolRegistry } from "./default-registry";
 import type { ToolCall, ToolContext, ToolResult } from "./types";
 import { DEFAULT_EXECUTION_POLICY, type ExecutionPolicy } from "@/lib/security/execution-policy";
 import { authorizeTool } from "@/lib/security/tool-permissions";
-import { decideConsent, getToolConsents } from "@/lib/security/tool-consents";
+import { consentCategoryForTool, decideConsent, getToolConsentsAvecEtat } from "@/lib/security/tool-consents";
 import { assertExecutionNotStopped } from "@/lib/security/emergency-stop";
+import { recordAuditEventSafe } from "@/lib/security/audit-events";
 import { executeSandbox } from "@/lib/sandbox/client";
 import type { SandboxLimits, SandboxRuntime } from "@/lib/sandbox/types";
 
@@ -45,8 +46,7 @@ function parseSandboxInput(input: unknown) {
   return { runtime: value.runtime as SandboxRuntime, code: value.code, input: value.input, limits };
 }
 
-/** Piste d'audit inopérante = ne doit JAMAIS interrompre l'exécution métier. */
-async function auditToolExecutionSafe(params: {
+/** Piste d'audit inopérante = ne doit JAMAIS interrompre l'exécution métier. */async function auditToolExecutionSafe(params: {
   userId: string;
   executionId: string;
   projectId?: string;
@@ -79,6 +79,60 @@ async function auditToolExecutionSafe(params: {
   }
 }
 
+/**
+ * M2 (audit) — Exécute un outil sous PLAFOND TEMPOREL armé
+ * (policy.maxToolExecutionMs) : un outil bloquant ne peut plus pendre
+ * indéfiniment. Idiome répliqué de lib/agents/runtime/secure-tool-executor.ts
+ * : AbortController + setTimeout, signal externe combiné (annulation
+ * utilisateur propagée au controller), nettoyage systématique en finally
+ * (clearTimeout + removeEventListener). Au plafond, rejet HONNÊTE en FR →
+ * même forme que les autres échecs (catch existant → audit « failed »).
+ * Plafond non armable (≤ 0 / NaN) → exécution directe sans plafond.
+ */
+async function executerAvecPlafondOutil<T>(
+  params: {
+    plafondMs: number;
+    nomOutil: string;
+    signalExterne?: AbortSignal;
+  },
+  executer: (signal: AbortSignal) => Promise<T>,
+): Promise<T> {
+  const { plafondMs, nomOutil, signalExterne } = params;
+  if (!Number.isFinite(plafondMs) || plafondMs <= 0) {
+    return executer(signalExterne ?? new AbortController().signal);
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), plafondMs);
+  const onAbort = () => controller.abort();
+  signalExterne?.addEventListener("abort", onAbort, { once: true });
+  try {
+    const promesseOutil = executer(controller.signal);
+    // Évite un rejet non géré si l'outil échoue APRÈS la résolution du race.
+    promesseOutil.catch(() => undefined);
+    return await Promise.race([
+      promesseOutil,
+      new Promise<never>((_, rejeter) => {
+        controller.signal.addEventListener(
+          "abort",
+          () => {
+            rejeter(
+              new Error(
+                signalExterne?.aborted
+                  ? "Execution cancelled"
+                  : `Outil « ${nomOutil} » interrompu : plafond d'exécution de ${plafondMs} ms dépassé (aucun résultat garanti — l'outil peut poursuivre en arrière-plan sans être attendu).`,
+              ),
+            );
+          },
+          { once: true },
+        );
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+    signalExterne?.removeEventListener("abort", onAbort);
+  }
+}
+
 export async function executeTool(request: ExecuteToolRequest) {
   const policy = request.policy ?? DEFAULT_EXECUTION_POLICY;
   const startedAt = Date.now();
@@ -96,18 +150,30 @@ export async function executeTool(request: ExecuteToolRequest) {
     // réglage « deny » bloque l'appel AVANT toute exécution, y compris les
     // surfaces HITL (« always » ne pré-approuve JAMAIS une écriture — voir
     // decideConsent : pré-approbation limitée aux lectures externes).
-    try {
-      const consents = await getToolConsents(request.userId);
-      const consent = decideConsent(request.toolName, consents);
-      if (!consent.allowed) {
-        throw new Error(
-          `Outil « ${request.toolName} » bloqué : la catégorie « ${consent.category} » est refusée dans vos consentements (Paramètres → Outils).`,
-        );
-      }
-    } catch (consentError) {
-      if (consentError instanceof Error && consentError.message.includes("consentements")) throw consentError;
-      // Échec de lecture des consentements : ne JAMAIS bloquer l'exécution
-      // pour une panne d'infrastructure (comportement par défaut = ask).
+    // M1 (audit) : plus de fail-open silencieux — getToolConsentsAvecEtat
+    // signale la dégradation ; tout « deny » connu du cache reste BLOQUANT
+    // (fail-closed) ; sans « deny » connu, comportement « ask » conservé.
+    const { consents, degrade } = await getToolConsentsAvecEtat(request.userId);
+    if (degrade) {
+      console.error(
+        `[tools] lecture des consentements indisponible (panne d'infrastructure) — fail-closed sur tout « deny » connu : ${request.toolName}`,
+      );
+      recordAuditEventSafe({
+        actorId: request.userId,
+        action: "tool.consents_read_degraded",
+        outcome: "failed",
+        targetType: "tool",
+        targetId: request.toolName,
+        metadata: { executionId: request.executionId },
+      });
+    }
+    const consent = decideConsent(request.toolName, consents);
+    if (!consent.allowed) {
+      throw new Error(
+        degrade
+          ? `Outil « ${request.toolName} » bloqué : la catégorie « ${consent.category} » est refusée dans vos consentements — refus conservé (fail-closed) tant que la relecture est indisponible.`
+          : `Outil « ${request.toolName} » bloqué : la catégorie « ${consent.category} » est refusée dans vos consentements (Paramètres → Outils).`,
+      );
     }
 
     if (request.signal?.aborted) throw new Error("Execution cancelled");
@@ -151,12 +217,22 @@ export async function executeTool(request: ExecuteToolRequest) {
       return { success: false, error: `Unknown tool: ${request.toolName}` };
     }
     const parsedInput = tool.inputSchema.parse(request.input);
-    const output = await tool.execute(parsedInput, {
-      userId: request.userId,
-      executionId: request.executionId,
-      projectId: request.projectId,
-      signal: request.signal,
-    });
+    // M2 — plafond temporel armé sur l'exécution de l'outil : au plafond,
+    // rejet honnête FR qui suit le chemin d'échec existant (audit « failed »).
+    const output = await executerAvecPlafondOutil(
+      {
+        plafondMs: policy.maxToolExecutionMs,
+        nomOutil: request.toolName,
+        signalExterne: request.signal,
+      },
+      (signal) =>
+        tool.execute(parsedInput, {
+          userId: request.userId,
+          executionId: request.executionId,
+          projectId: request.projectId,
+          signal,
+        }),
+    );
     await auditToolExecutionSafe({
       userId: request.userId,
       executionId: request.executionId,

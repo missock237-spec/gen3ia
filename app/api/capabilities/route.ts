@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/security/authenticated-request";
 import { errorStatus } from "@/lib/security/http-errors";
 import { listCapabilitiesForUser } from "@/lib/capabilities/catalog";
-import { professeurDisponibleAsync } from "@/lib/neural/professeur-media";
+import { estTtsLocalDisponible } from "@/lib/neural/tts-local";
 
 /**
  * CATALOGUE DE CAPACITÉS (concept post-SaaS #5 « AI Operating System ») :
@@ -20,9 +20,11 @@ export async function GET(request: NextRequest) {
     const catalog = await listCapabilitiesForUser(user.uid);
     const base = {
       principal: catalog.principal,
-      // PROFESSEUR MÉDIA TEMPORAIRE (loi CONTRAINTE-ONDES) : statut de
-      // l'échafaudage image/voix/vidéo — diagnostic sans accès SSH.
-      professeurMedia: await professeurDisponibleAsync(),
+      // MOTEURS LOCAUX (audit 2026-12-05) : le champ historique
+      // `professeurMedia` est conservé (compat consommateurs) mais il
+      // reflète désormais la disponibilité du moteur TTS Kokoro LOCAL
+      // (poids vendus sous public/models/kokoro) — plus aucun service externe.
+      professeurMedia: await estTtsLocalDisponible(),
     };
     if (kindFilter) {
       const filtered = catalog.capabilities.filter((entry) => entry.kind === kindFilter);

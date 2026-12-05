@@ -39,9 +39,9 @@ export const generateImageNeuralTool: ToolDefinition<
   id: "image.generate",
   name: "image.generate",
   description:
-    "Génère une IMAGE PHOTORÉALISTE RÉELLE via le professeur média temporaire quand la passerelle " +
-    "est configurée (échafaudage loi CONTRAINTE-ONDES — rendu photo, lumière naturelle, profondeur de champ). " +
-    "Sans passerelle : composition neuronale locale honnête (abstraite, JAMAIS photoréaliste — signalé).",
+    "Génère une IMAGE PHOTORÉALISTE LOCALE (moteur physique gen3 — rendu par pixels, lumière naturelle, " +
+    "profondeur de champ ; 100 % interne, aucune IA externe). Si la scène n'est pas reconnue : " +
+    "composition neuronale locale honnête (abstraite, PAS photoréaliste — signalé).",
   category: "media",
   risk: "low",
   inputSchema: ImageGenerateInput,
@@ -56,13 +56,12 @@ export const generateImageNeuralTool: ToolDefinition<
 
     // HONNÊTETÉ par moteur : le label doit nommer le moteur RÉEL utilisé.
     const moteur = String(result.meta.moteur ?? "gen3-snn-visuel-v1");
-    const details = moteur.startsWith("professeur")
-      ? `Image photoréaliste RÉELLE via le professeur média temporaire (${moteur}, ` +
-        `taille ${String(result.meta.taille ?? "?")}, ${Number(result.meta.octets ?? 0).toLocaleString("fr-FR")} octets) — ` +
-        `échafaudage loi CONTRAINTE-ONDES : le signal d'onde gen3 prendra le relais après distillation.`
+    const details = moteur.includes("photoreal")
+      ? `Rendu photoréaliste LOCAL (${moteur}, ` +
+        `${Number(result.meta.octets ?? 0).toLocaleString("fr-FR")} octets) — moteur physique gen3, aucun service externe.`
       : `Composition neuronale générée localement (${moteur}) — ` +
         `${String(result.meta.nbNoeuds ?? "?")} nœuds / ${String(result.meta.nbAretes ?? "?")} arêtes issues des synapses réelles ` +
-        `(professeur média indisponible : rendu abstrait, PAS photoréaliste).`;
+        `(scène non rendable photoréal : rendu abstrait, PAS photoréaliste — signalé).`;
 
     return {
       url: result.url,

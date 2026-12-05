@@ -3,15 +3,15 @@
  * FFMPEG (palier immédiat, sans modèle vidéo lourd).
  *
  * Chaîne réelle : demande → plans (storyboard) → keyframes photoréalistes
- * (professeurImage via scene-spec, entité décrite à l'identique plan à
+ * (genererVisuelNeuralBrut via scene-spec, entité décrite à l'identique plan à
  * plan) → mouvements de caméra ffmpeg (zoom/panoramique Ken Burns) →
- * piste voix (voix-kokoro : FR→Edge-TTS réaliste) + ambiance DSP
+ * piste voix (voix-kokoro : TTS Kokoro LOCAL) + ambiance DSP
  * (dsp.ts) → mixage amix → MP4 H.264+AAC 16:9 (YouTube) avec son.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { runFfmpeg } from "@/lib/video/ffmpeg";
-import { professeurImage } from "@/lib/neural/professeur-media";
+import { genererVisuelNeuralBrut } from "@/lib/neural/media-service";
 import { extraireSpec, compilerPromptPhoto } from "./scene-spec";
 import { genererVoix } from "./voix-kokoro";
 import { genererWavMultiPistes, specAmbianceRestaurant } from "./dsp";
@@ -82,7 +82,7 @@ export async function genererVideoStoryboard(demande: DemandeVideo): Promise<Oeu
   mkdirSync(dir, { recursive: true });
 
   // 1) KEYFRAME CANONIQUE UNIQUE — CONSTAT PRODUCTION (audit it.2) : les
-  // appels indépendants du professeur ne garantissent PAS l'identité de
+  // rendus indépendants ne garantissent PAS l'identité de
   // l'entité entre plans (l'homme changeait de visage). Le palier
   // immédiat du plan (p.6) est appliqué honnêtement : UNE keyframe
   // photoréaliste canonique + mouvements de caméra variés (zoom/pan)
@@ -90,14 +90,14 @@ export async function genererVideoStoryboard(demande: DemandeVideo): Promise<Oeu
   // avancé (I2V / éditeur d'image) activera les multi-keyframes.
   const specBase = extraireSpec(demande.demande, ratio);
   const promptCanonique = compilerPromptPhoto({ ...specBase, action: plans[Math.floor(plans.length / 2)].description });
-  const œuvreKF = await professeurImage({ prompt: promptCanonique, ratio });
-  const extKF = œuvreKF.mime === "image/jpeg" ? "jpg" : "png";
-  writeFileSync(join(dir, `kf0.${extKF}`), œuvreKF.buffer);
-  etapes.push(`keyframe canonique unique (${œuvreKF.mime}, ${œuvreKF.buffer.length} octets) — cohérence d'entité garantie`);
+  const visuelKF = await genererVisuelNeuralBrut({ prompt: promptCanonique, ratio });
+  const extKF = visuelKF.mime === "image/jpeg" ? "jpg" : "png";
+  writeFileSync(join(dir, `kf0.${extKF}`), visuelKF.image);
+  etapes.push(`keyframe canonique unique (${visuelKF.mime}, ${visuelKF.image.length} octets) — cohérence d'entité garantie`);
 
-  // 2) VOIX synchronisée (FR → Edge-TTS réaliste).
+  // 2) VOIX synchronisée (TTS Kokoro LOCAL — poids vendus).
   const voix = await genererVoix({ texte: demande.texteVoix ?? demande.demande, langue: "fr" });
-  const extVoix = voix.moteur === "edge-tts-remote" ? "mp3" : "wav";
+  const extVoix = "wav";
   writeFileSync(join(dir, `voix.${extVoix}`), Buffer.from(voix.wav));
   etapes.push(`voix ${voix.moteur} (${voix.seconde.toFixed(2)} s)`);
 
@@ -110,7 +110,7 @@ export async function genererVideoStoryboard(demande: DemandeVideo): Promise<Oeu
   }
 
   // 4) SEGMENTS de caméra (Ken Burns) par keyframe → mp4 muets.
-  const cheminsKF = (i: number): string => `kf${i}.jpg`; // professeurImage retourne jpegs; sinon png géré ci-dessous
+  const cheminsKF = (i: number): string => `kf${i}.jpg`; // keyframe locale (png/svg) ; extension gérée ci-dessous
   const kfExts = plans.map((_, i) => i); // relire les extensions réelles
   for (let i = 0; i < plans.length; i++) {
     void cheminsKF; void kfExts;
@@ -149,5 +149,5 @@ export async function genererVideoStoryboard(demande: DemandeVideo): Promise<Oeu
 
   const { readFileSync } = await import("node:fs");
   const mp4 = readFileSync(join(dir, "final.mp4"));
-  return { mp4, plans, moteur: "storyboard → keyframes professeurImage → Ken Burns ffmpeg → voix+DSP → H.264+AAC", seconds: total, largeur: LARGEUR, hauteur: HAUTEUR, etapes };
+  return { mp4, plans, moteur: "storyboard → keyframes locales → Ken Burns ffmpeg → voix+DSP → H.264+AAC", seconds: total, largeur: LARGEUR, hauteur: HAUTEUR, etapes };
 }

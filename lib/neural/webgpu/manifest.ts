@@ -1,16 +1,19 @@
 "use client";
 
 /**
- * MANIFESTE DES MODÈLES MÉDIA — lit le MANIFEST.json du repo Hugging Face
- * public `gen3ia-media-engine` (publié par le notebook Colab GPU) et résout
- * les URLs réelles des poids (SD photoréalisme, Kokoro voix). Les fichiers
- * sont téléchargés UNE FOIS par le navigateur puis servis depuis le cache
- * HTTP (HF envoie des en-têtes de cache longues) — la latence des
- * générations suivantes est purement GPU.
+ * MANIFESTE DES MODÈLES MÉDIA — 100 % LOCAL : lit le manifeste servi par le
+ * SITE (/models/media/MANIFEST.json). Les poids voix Kokoro sont VENDUS
+ * sous public/models/kokoro (servis en /models/kokoro). Le SD photoréal
+ * navigateur n'a PAS de poids vendus : si le manifeste est absent (404),
+ * le moteur photoréal navigateur doit se désactiver proprement — le
+ * moteur photoréal SERVEUR (gen3) est utilisé à la place. Aucune URL
+ * externe : toutes les résolutions restent sur l'origine du site.
  */
 
-export const REPO_MEDIA_GEN3IA = "Kings237/gen3ia-media-engine";
-export const BASE_HF = `https://huggingface.co/${REPO_MEDIA_GEN3IA}/resolve/main`;
+/** Identifiant LOCAL du référentiel média (poids servis par le site). */
+export const REPO_MEDIA_GEN3IA = "gen3ia-local";
+/** Base des poids média — même origine, aucun réseau externe. */
+export const BASE_HF = "/models";
 
 export interface ManifesteMédia {
   name?: string;
@@ -33,25 +36,29 @@ export interface ManifesteMédia {
 let manifeste: ManifesteMédia | null = null;
 let enCours: Promise<ManifesteMédia> | null = null;
 
-/** Charge le manifeste (une fois, promesse partagée). */
+/** Charge le manifeste LOCAL (une fois, promesse partagée). */
 export async function chargerManifeste(): Promise<ManifesteMédia> {
   if (manifeste) return manifeste;
   if (enCours) return enCours;
   enCours = (async () => {
-    const r = await fetch(`${BASE_HF}/MANIFEST.json`, { cache: "force-cache" });
-    if (!r.ok) throw new Error(`Manifeste indisponible (${r.status}) — repo ${REPO_MEDIA_GEN3IA}`);
+    const r = await fetch(`${BASE_HF}/media/MANIFEST.json`, { cache: "force-cache" });
+    if (!r.ok) {
+      // HONNÊTETÉ : pas de poids SD vendus → le moteur photoréal navigateur
+      // se désactive proprement ; le moteur photoréal SERVEUR est utilisé.
+      throw new Error(`Manifeste média local indisponible (${r.status}) — moteur photoréal serveur utilisé.`);
+    }
     manifeste = (await r.json()) as ManifesteMédia;
     return manifeste;
   })();
   return enCours;
 }
 
-/** URL réelle d'un fichier du repo (path relatif). */
+/** URL locale d'un fichier média (path relatif sous /models/media). */
 export function urlModèle(chemin: string): string {
-  return `${BASE_HF}/${chemin.replace(/^\//, "")}`;
+  return `${BASE_HF}/media/${chemin.replace(/^\//, "")}`;
 }
 
-/** Répertoire SD effectif (défaut : sd-photoreal). */
+/** Répertoire SD effectif (défaut : sd-photoreal — poids NON vendus). */
 export async function dirSd(): Promise<string> {
   try {
     const m = await chargerManifeste();
@@ -61,7 +68,7 @@ export async function dirSd(): Promise<string> {
   }
 }
 
-/** Répertoire Kokoro effectif (défaut : kokoro). */
+/** Répertoire Kokoro effectif (défaut : kokoro — poids VENDUS). */
 export async function dirKokoro(): Promise<string> {
   try {
     const m = await chargerManifeste();
@@ -72,9 +79,8 @@ export async function dirKokoro(): Promise<string> {
 }
 
 /**
- * Pas DDIM du mode qualité « haute » — lu depuis le manifeste v2
- * (steps_haute, publié par le notebook « géants »). Repli : 26.
- * La valeur manifeste est bornée 12…34 côté image-engine.
+ * Pas DDIM du mode qualité « haute » — lu depuis le manifeste local.
+ * Repli : 26. La valeur manifeste est bornée 12…34 côté image-engine.
  */
 export async function pasQualitéHaute(): Promise<number> {
   try {

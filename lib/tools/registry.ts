@@ -124,7 +124,7 @@ export const GEN3IA_TOOLS: Gen3iaToolDefinition[] = [
   { name: "network.read_inbox", description: "Lit la boîte de réception d'un agent (messages de ses coéquipiers).", risk: "read", permission: "tool.read", sideEffect: false },
   { name: "network.mark_read", description: "Marque un message d'équipe comme lu.", risk: "read", permission: "tool.read", sideEffect: false },
   // MÉDIAS & VOIX — OUTILS INTERNES (directive 10-10 : « aucune approbation
-  // pour une utilisation d'un outil interne ») : génération d'image Agnes,
+  // pour une utilisation d'un outil interne ») : génération d'image LOCALE,
   // production vidéo (file interne payante), suivi/révision, synthèse vocale
   // et analyse média opèrent UNIQUEMENT sur l'infrastructure Gen3ia — ils ne
   // touchent NI app externe NI secret utilisateur → jamais de carte de
@@ -135,8 +135,8 @@ export const GEN3IA_TOOLS: Gen3iaToolDefinition[] = [
   { name: "video.create", description: "Lancer une production vidéo complète autonome (script, images, voix, montage) avec paramètres de production (durée, format, résolution, langue, style, audience, plateforme, musique, formats dérivés) et suivre sa progression.", risk: "write", permission: "tool.write", sideEffect: true },
   { name: "video.status", description: "Suivre une production vidéo : étape en cours, progression réelle, avertissements, URL de lecture du master terminé.", risk: "read", permission: "tool.read", sideEffect: false },
   { name: "video.revise", description: "Réviser ou piloter une vidéo existante : rythme, musique, voix, sous-titres, suppression de scène, pause/reprise/annulation du rendu, formats dérivés.", risk: "write", permission: "tool.write", sideEffect: true },
-  { name: "media.analyze", description: "Analyser localement une image, un audio ou une vidéo fournie (mesures réelles : format, dimensions, durée, codecs, palette, luminosité, images clés) et TRANSCRIRE RÉELLEMENT la parole des pistes audio (ASR) quand le professeur média est configuré ; sinon mesures seules, absence déclarée honnêtement.", risk: "read", permission: "tool.read", sideEffect: false },
-  { name: "voice.speak", description: "Synthétiser un AUDIO PARLÉ à partir d'un texte : voix humaine RÉELLE via le professeur média temporaire quand il est configuré (7 voix, vitesse 0.5–2), sinon composition harmonique neuronale locale déterministe (pas de parole — signalé honnêtement).", risk: "write", permission: "tool.write", sideEffect: false },
+  { name: "media.analyze", description: "Analyser localement une image, un audio ou une vidéo fournie (mesures réelles : format, dimensions, durée, codecs, palette, luminosité, images clés) lister les mesures acoustiques réelles (aucune transcription ASR embarquée — absence déclarée honnêtement).", risk: "read", permission: "tool.read", sideEffect: false },
+  { name: "voice.speak", description: "Synthétiser un AUDIO PARLÉ à partir d'un texte : voix neuronale Kokoro VENDUE LOCALEMENT (7 voix, vitesse 0.5–2 — poids dans public/models/kokoro), sinon composition harmonique neuronale locale déterministe (pas de parole — signalé honnêtement).", risk: "write", permission: "tool.write", sideEffect: false },
   // Task 140 — SUITE « OUTILS PILOTÉS PAR LES AGENTS IA » (16 outils).
   // Risques : « read » = analyse/lecture sans effet de bord ; « write » =
   // opération INTERNE Gen3ia (LLM facturé, artefacts, registres — directive
@@ -177,7 +177,7 @@ export const GEN3IA_TOOLS: Gen3iaToolDefinition[] = [
   { name: "artefacts.audit", description: "Auditer les créations de gen3 et les apports de l'utilisateur (toutes conversations) : lister, lire, modifier avec historique de versions.", risk: "write", permission: "tool.write", sideEffect: true },
   // Vague post-audit v2.1 — nouveaux outils prioritaires (audit outils §3),
   // réels et câblés bout en bout (exécuteur + sécurité + libellé FR).
-  { name: "database.query", description: "Exécuter une requête SELECT/WITH réelle sur une base SQLite locale (lecture seule : LIMIT plafonné, paramètres liés, lignes réelles renvoyées).", risk: "read", permission: "file.read", sideEffect: false },
+  { name: "database.query", description: "Exécuter une requête SELECT/WITH réelle sur une base SQLite locale de l'utilisateur (lecture seule : LIMIT plafonné, paramètres liés, lignes réelles renvoyées — accès cloisonné à l'espace bases var/databases/<userId> du compte, aucun chemin hors de cet espace).", risk: "read", permission: "file.read", sideEffect: false },
   { name: "task.monitor", description: "Consulter l'état réel des tâches de longue durée du cerveau : job d'entraînement neuronal (statut, progression, accuracy) et boucle d'auto-apprentissage (régime, cycles, domaines maîtrisés).", risk: "read", permission: "tool.read", sideEffect: false },
   { name: "agent.evaluate", description: "Évaluer une liste d'outils contre les trois registres réels (exécution, catalogue planificateur, sécurité) : statut par outil, score de couverture et recommandations de correction.", risk: "read", permission: "tool.read", sideEffect: false },
 ];

@@ -417,19 +417,27 @@ export class CortexLangagierGen3 {
       // MATIÈRE DE MESURE — même restaurées d'un cerveau persisté ancien où
       // elles étaient rangées comme personnalisées. Idem pour toute paire
       // « personnalisée » en écriture NON LATINE (échanges consolidés
-      // arabes/cyrilliques… — neutralisés sans suppression) et pour les
+      // arabes/cyrilliques… — neutralisés sans suppression), pour les
       // paires « consolide » (consolidation AUTOMATIQUE d'échanges, globale
       // au serveur : jamais un savoir enseigné explicitement par un
       // utilisateur — les thèmes légitimes du chat restent
-      // « enseigné-chat » et « abréviations »).
+      // « enseigné-chat » et « abréviations ») et pour les thèmes
+      // « auto:… » (audit EMPOISONNEMENT — HAUTE) : les paires de rappel
+      // minées automatiquement du dialogue libre portent des PHRASES
+      // LITTÉRALES d'utilisateurs quelconques ; comme le hub, elles restent
+      // conservées pour la mémoire / la mesure / le graphe de construction,
+      // mais ne répondent JAMAIS dans la conversation (elles rejoignent la
+      // même provenance « mesure » filtrée par la garde de réponse).
       const langueReponse = personnalisees ? détecterLangue(paire.reponse) : null;
       const horsPlateforme = personnalisees && langueReponse === "autre";
       const consolidationAuto = personnalisees && paire.theme === "consolide";
+      const minageAuto = paire.theme.startsWith("auto:");
       const provenance: ProvenancePaire =
         opts.pourMesure ||
         paire.theme.startsWith("hub:") ||
         horsPlateforme ||
-        consolidationAuto
+        consolidationAuto ||
+        minageAuto
           ? "mesure"
           : personnalisees
             ? "personnalisee"

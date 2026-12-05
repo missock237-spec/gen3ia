@@ -7,7 +7,7 @@
  * HONNÊTETÉ (audit) : la « copie parfaite » d'un son arbitraire n'est pas
  * garantie — la synthèse recouvre les FAMILLES physiques (impact, onde,
  * vent, tonal, percussion) avec des paramètres continus. Le signal d'onde
- * gen3, une fois distillé, prendra le relais (professeur-media §report).
+ * gen3, une fois distillé, prendra le relais (signal d'onde gen3 §report).
  */
 
 export const FREQUENCE_ECHANTILLONNAGE = 44100;

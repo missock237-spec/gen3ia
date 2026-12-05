@@ -51,6 +51,10 @@ export const TERMINAL_DENIED_PATTERNS: readonly TerminalDenyRule[] = [
     pattern: /(?:^|[\s;&|])(?:unset|export\s+-n|set\s+-u)\s+[^;\n|&]*\b(?:PATH|HOME|LANG|LC_[A-Z_]+|SHELL|USER|TMPDIR|PWD)\b/,
     label: "unset/export d'une variable d'environnement du processus",
   },
+  {
+    pattern: /(?:^|[\s;&|])(?:env|printenv|setenv)\b/i,
+    label: "affichage de l'environnement du processus (env/printenv/setenv — secrets)",
+  },
   { pattern: /\beval\s+\$/, label: "eval d'une expansion de variable (injection)" },
   // — Réseau sensible (durci Task 122) —
   { pattern: /\b169\.254\.169\.254\b|\b169\.254\.170\.2\b|metadata\.google\.internal/i, label: "interrogation du service de métadonnées cloud (169.254.169.254)" },

@@ -6,9 +6,18 @@
 /* l'extérieur (pages web récupérées, base de connaissances, fichiers   */
 /* importés) peuvent transporter des tentatives d'injection de prompt   */
 /* ou des secrets : ce garde neutralise ou étiquette AVANT injection au */
-/* moteur. Fail-soft total : si le garde panne, contenu inchangé.       */
+/* moteur. M6 (audit) : en cas de PANNE du garde, le contenu TIERS est  */
+/* FAIL-CLOSED (neutralisé — jamais injecté sans analyse) ; le contenu  */
+/* de l'utilisateur lui-même conserve le fail-open historique.          */
 
 import { inspectUntrustedContent } from "./guardrails";
+
+/** Nombre de neutralisations pour panne du garde (observabilité M6). */
+let neutralisationsIndisponibles = 0;
+
+export function nbNeutralisationsIndisponibles(): number {
+  return neutralisationsIndisponibles;
+}
 
 /**
  * Applique le garde de sécurité au contenu d'un contexte injecté au chat.
@@ -20,12 +29,28 @@ import { inspectUntrustedContent } from "./guardrails";
  *                      tentative d'injection est ÉTIQUETÉE (données, jamais
  *                      instructions) mais le contenu n'est pas supprimé.
  *                      false = contenu TIERS (pages web, base de connais-
- *                      sances) — injection OU secret → NEUTRALISATION totale.
+ *                      sances) — injection OU secret → NEUTRALISATION totale ;
+ *                      garde en panne → neutralisation fail-closed aussi.
  */
 export function securiserContexteChat(label: string, contenu: string, donneePropre: boolean): string {
   if (!contenu || !contenu.trim()) return contenu;
+  let inspect;
   try {
-    const inspect = inspectUntrustedContent(contenu);
+    inspect = inspectUntrustedContent(contenu);
+  } catch (erreur) {
+    // M6 — garde en panne : contenu TIERS neutralisé (fail-closed), les
+    // données de l'utilisateur conservent le fail-open historique.
+    if (!donneePropre) {
+      neutralisationsIndisponibles += 1;
+      console.error(
+        `[chat-content-guard] analyse indisponible — contenu externe neutralisé (fail-closed) pour « ${label} » :`,
+        erreur instanceof Error ? erreur.message : String(erreur),
+      );
+      return "[contenu externe neutralisé — analyse indisponible]";
+    }
+    return contenu;
+  }
+  try {
     const injection = inspect.reasons.includes("prompt_injection_signal");
     const secret = inspect.reasons.includes("secret_signal");
     // Contenu TIERS : injection OU secret → NEUTRALISATION complète
@@ -43,7 +68,8 @@ export function securiserContexteChat(label: string, contenu: string, donneeProp
     }
     return contenu;
   } catch {
-    // Garde indisponible : comportement historique (jamais de tour bloqué).
+    // Garde indisponible sur la suite du traitement : comportement
+    // historique (jamais de tour bloqué).
     return contenu;
   }
 }

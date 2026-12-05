@@ -6,11 +6,11 @@
  * vérifiée à l'exécution.
  */
 import { checkFfmpegAvailable } from "@/lib/video/ffmpeg";
-import { professeurDisponibleAsync, professeurImageDisponibleAsync, configurationProfesseurAsync } from "@/lib/neural/professeur-media";
 import { getNeuralRuntime } from "@/lib/neural/runtime";
 import { CORPUS_GEN3 } from "@/lib/neural/generation/corpus";
 import { simuler } from "@/lib/monde/univers";
-import { ESPACE_VOIX_NEURONALES } from "@/lib/neural/professeur-media";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 
 export interface SondeModalite {
   readonly modalite: "texte" | "image" | "audio" | "video";
@@ -47,59 +47,56 @@ export async function auditerMultimodal(traceId = `audit-${Date.now()}`): Promis
     limites: ["le cortex répond par motifs appris — la fluidité longue passe par l'assembleur du corpus"],
   };
 
-  // ── IMAGE : rendu neural local + professeur (réalisme) ──
-  const profImage = await professeurImageDisponibleAsync().catch(() => false);
+  // ── IMAGE : moteurs LOCAUX (photoréal physique gen3 + rendu neural) ──
   const image: SondeModalite = {
     modalite: "image",
     moteurs: [
+      { nom: "rendrePhotoreal (moteur photoréal LOCAL → PNG)", dispo: true, detail: "moteur physique gen3 — pixels, lumière, profondeur de champ" },
       { nom: "genererVisuelNeuralBrut (rendu neural local → PNG)", dispo: true, detail: "snapshot réseau → scène SVG → raster" },
-      { nom: "professeurImage (réalisme externe)", dispo: profImage, detail: profImage ? "configuration détectée" : "configuration/professeur absent" },
       { nom: "consistency-engine (cohérence entre scènes)", dispo: true, detail: "référence canonique + composition" },
     ],
-    verdict: "operationnel-avec-secours",
+    verdict: "operationnel",
     limites: [
-      "le rendu neural LOCAL est stylisé (fractales/scènes), pas photoréaliste",
-      "le photoréalisme vient du professeur quand configuré — sinon le rendu neural local reste la voie honnête",
+      "le photoréalisme LOCAL est stylisé par le moteur physique gen3 (calques/éclairage) — pas une photo prise par un capteur",
+      "aucun moteur EXTERNE : l'audit ne sonde que les moteurs vendus dans le dépôt",
     ],
   };
 
-  // ── AUDIO : espace Edge-TTS (voix) + WAV local (sons) + musique ──
-  let espaceDispo = false;
-  try {
-    const res = await fetch(ESPACE_VOIX_NEURONALES, { signal: AbortSignal.timeout(8000) });
-    espaceDispo = res.ok;
-  } catch { espaceDispo = false; }
+  // ── AUDIO : moteurs LOCAUX (TTS Kokoro vendu + sons paramétriques) ──
+  const { estTtsLocalDisponible } = await import("@/lib/neural/tts-local");
+  const ttsDispo = await estTtsLocalDisponible().catch(() => false);
+  const poidsKokoro = existsSync(join(process.cwd(), "public", "models", "kokoro", "onnx", "model_quantized.onnx"))
+    && existsSync(join(process.cwd(), "public", "models", "kokoro", "voices", "ff_siwis.bin"));
   const audio: SondeModalite = {
     modalite: "audio",
     moteurs: [
-      { nom: `espace Edge-TTS (${ESPACE_VOIX_NEURONALES})`, dispo: espaceDispo, detail: espaceDispo ? "HTTP 200" : "injoignable" },
+      { nom: "genererParoleLocale (TTS Kokoro-82M LOCAL — poids vendus)", dispo: ttsDispo && poidsKokoro, detail: ttsDispo && poidsKokoro ? "poids public/models/kokoro + espeak-ng local" : "poids ou espeak-ng manquants" },
       { nom: "synthèse paramétrique WAV 44100 Hz (sons du monde)", dispo: true, detail: "impacts, ondes, vent, percussions" },
       { nom: "composerMusique (44100 Hz stéréo, 10-600 s)", dispo: true, detail: "composition réelle par graine" },
     ],
-    verdict: espaceDispo ? "operationnel" : "operationnel-avec-secours",
+    verdict: ttsDispo && poidsKokoro ? "operationnel" : "operationnel-avec-secours",
     limites: [
       "la « copie parfaite » d'un son quelconque n'est pas physiquement garantie — la synthèse paramétrique recouvre les FAMILLES de sons (impact, onde, vent, tonal)",
+      "le TTS local produit la PAROLE — les SONS restent au moteur paramétrique (routage audio-intention)",
     ],
   };
 
-  // ── VIDÉO : ffmpeg + monde (solveurs exacts) + professeur ──
+  // ── VIDÉO : moteurs LOCAUX (cinéma gen3 + monde, solveurs exacts) ──
   const ffmpeg = await checkFfmpegAvailable().catch(() => null);
   let mondeOk = false;
   try { mondeOk = Boolean(simuler({ type: "onde2D", frequence: 4, taille: 64, resolution: 64 }).champ); } catch { mondeOk = false; }
-  const profVideo = await professeurDisponibleAsync().catch(() => false);
   const video: SondeModalite = {
     modalite: "video",
     moteurs: [
+      { nom: "genererFilmCinematographique (cinéma LOCAL — plans photoréal → H.264)", dispo: Boolean(ffmpeg?.ffmpeg), detail: ffmpeg?.ffmpeg ? `ffmpeg ${ffmpeg.version ?? "ok"}` : "ffmpeg indisponible" },
       { nom: "animation du monde virtuel (équation d'onde par laplacien2D) → frames → ffmpeg", dispo: Boolean(ffmpeg?.ffmpeg) && mondeOk, detail: ffmpeg?.ffmpeg ? `ffmpeg ${ffmpeg.version ?? "ok"}` : "ffmpeg indisponible" },
-      { nom: "professeurVideo (mp4 réaliste externe)", dispo: profVideo, detail: profVideo ? "configuré" : "absent" },
     ],
     verdict: ffmpeg?.ffmpeg && mondeOk ? "operationnel" : "indisponible",
     limites: [
       "l'animation locale est physique (onde, projectile, pendule) — la cohérence de scène est GARANTIE par les solveurs",
-      "la vidéo narrative réaliste complète passe par le pipeline lib/video (director + consistency + professeur)",
+      "la vidéo narrative complète passe par le pipeline lib/video (director + consistency + cinéma local)",
     ],
   };
 
-  void (await configurationProfesseurAsync().catch(() => null));
   return { horodatage: Date.now(), traceId, texte, image, audio, video };
 }

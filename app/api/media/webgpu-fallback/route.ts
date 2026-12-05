@@ -14,12 +14,12 @@ export const maxDuration = 300;
 /**
  * /api/media/webgpu-fallback — repli HONNÊTE quand le navigateur ne peut
  * pas exécuter la génération WebGPU (pas de WebGPU, VRAM insuffisante,
- * échec de téléchargement…). Le serveur reprend le tour avec ses propres
- * moteurs : image → photoréalisme du PROFESSEUR TEMPORAIRE (loi
- * CONTRAINTE-ONDES — échafaudage supprimable) puis composition neuronale
- * abstraite ; voix → voix humaine réelle du professeur ; vidéo → vidéo
- * réaliste du professeur. Sans professeur configuré, moteurs neuronaux
- * locaux + explication honnête, jamais de faux succès.
+ * échec de téléchargement…). Le serveur reprend le tour avec ses moteurs
+ * LOCAUX (audit 2026-12-05 — 100 % interne, aucune IA externe) :
+ * image → moteur photoréal LOCAL (moteur physique gen3) puis composition
+ * neuronale ; voix → TTS Kokoro LOCAL (poids vendus dans le dépôt) ;
+ * vidéo → cinéma LOCAL (genererFilmCinematographique) puis production
+ * autopilotée. Explication honnête en cas d'échec, jamais de faux succès.
  */
 
 export async function POST(request: NextRequest) {
@@ -48,20 +48,20 @@ export async function POST(request: NextRequest) {
     const raison = (body.raison ?? "WebGPU indisponible").slice(0, 200);
 
     if (kind === "image" && prompt) {
-      // Repli réel : professeur temporaire (photoréalisme, loi
-      // CONTRAINTE-ONDES) ou moteur neuronal abstrait sans professeur.
+      // Repli LOCAL : moteur photoréal gen3 (scène reconnue) ou composition
+      // neuronale — le moteur effectif est nommé dans le message du fil.
       const image = await produceConversationImage({ message: prompt, userId }, prompt);
-      const prof = (image as { echafaudage?: boolean }).echafaudage === true;
+      const photorealLocal = String(image.model ?? "").includes("photoreal");
       const message = await appendMessage({
         conversationId,
         userId,
         role: "assistant",
-        content: prof
-          ? "Votre navigateur ne peut pas exécuter la génération WebGPU — mon professeur média temporaire a produit cette image photoréaliste (échafaudage supprimable : le signal d'onde gen3 prendra le relais après distillation)."
+        content: photorealLocal
+          ? "Votre navigateur ne peut pas exécuter la génération WebGPU — mon moteur photoréaliste LOCAL (moteur physique gen3, aucune IA externe) a produit cette image."
           : `Votre navigateur ne peut pas exécuter la génération WebGPU (${raison}). ` +
             "Je vous livre la composition de mon moteur neuronal interne — une composition abstraite, honnête, calculée depuis mon état synaptique.",
         imageUrl: image.inlineDataUrl ?? image.imageUrl,
-        provider: prof ? "professeur-temporaire" : "gen3-snn",
+        provider: "gen3-local",
         model: image.model,
         generationStatus: "complete",
       });
@@ -104,7 +104,7 @@ export async function POST(request: NextRequest) {
           });
           return NextResponse.json({ success: true, message });
         }
-        const prof = audio.meta?.echafaudage === true;
+        const voixLocale = String(audio.meta?.moteur ?? "").includes("kokoro");
         // LIVRAISON DURABLE (2026-11-12) : l'URL présignée expire (TTL 1 h) —
         // le message persisté porte l'URL canonique re-signée à chaque
         // résolution + le champ structuré audioUrl (lecteur du fil). Jamais
@@ -120,12 +120,12 @@ export async function POST(request: NextRequest) {
           userId,
           role: "assistant",
           content:
-            (prof
-              ? "Voix humaine réelle générée par mon professeur média temporaire (échafaudage — le signal d'onde gen3 prendra le relais après distillation). "
+            (voixLocale
+              ? "Voix humaine générée LOCALEMENT par mon moteur TTS Kokoro (poids vendus dans le dépôt — aucun service externe). "
               : "Votre navigateur ne peut pas exécuter la synthèse WebGPU — voici la nappe sonore neuronale (composition abstraite, honnête). ") +
             `Écoutez ici : ${lienJouable}`,
           ...(audioUrlDurable ? { audioUrl: audioUrlDurable } : {}),
-          provider: prof ? "professeur-temporaire" : "gen3-snn",
+          provider: "gen3-local",
           model: String(audio.meta?.moteur ?? "gen3-snn-audio"),
           generationStatus: "complete",
         });
@@ -136,7 +136,7 @@ export async function POST(request: NextRequest) {
           title: prompt.slice(0, 80),
           url: audio.url,
           storagePath: audio.cleStockage,
-          note: prof ? "Voix du professeur temporaire (CONTRAINTE-ONDES)" : "Nappe neuronale",
+          note: voixLocale ? "Voix TTS Kokoro local" : "Nappe neuronale",
         });
         return NextResponse.json({ success: true, message, artifact });
       } catch (erreur) {
@@ -158,7 +158,9 @@ export async function POST(request: NextRequest) {
     if (kind === "video" && prompt) {
       try {
         const video = await genererVideoNeuralEtPersister({ userId, prompt, dureeSecondes: body.durationSeconds ?? 5 });
-        const prof = video.meta?.echafaudage === true;
+        const cinémaLocal = ["photoreal", "cinema", "kokoro"].some((m) =>
+          String(video.meta?.moteur ?? "").includes(m),
+        );
         // LIVRAISON DURABLE : même contrat que la voix — lien canonique
         // re-signé à chaque résolution, jamais une présignée expirable.
         const { urlDurableAbsolue } = await import("@/lib/media/url-durable");
@@ -171,11 +173,11 @@ export async function POST(request: NextRequest) {
           userId,
           role: "assistant",
           content:
-            (prof
-              ? "Vidéo réaliste générée par mon professeur média temporaire (échafaudage — le signal d'onde gen3 prendra le relais après distillation). "
+            (cinémaLocal
+              ? "Vidéo générée LOCALEMENT par mon moteur cinéma (photoréal + montage FFmpeg vendus dans le dépôt). "
               : "Votre navigateur ne peut pas calculer les keyframes WebGPU — voici l'animation neuronale abstraite (honnête). ") +
             `Regardez ici : ${lienVidéo}`,
-          provider: prof ? "professeur-temporaire" : "gen3-snn",
+          provider: "gen3-local",
           model: String(video.meta?.moteur ?? "gen3-snn-video"),
           generationStatus: "complete",
         });
@@ -186,18 +188,15 @@ export async function POST(request: NextRequest) {
           title: prompt.slice(0, 80),
           url: video.url,
           storagePath: video.cleStockage,
-          note: prof ? "Vidéo du professeur temporaire (CONTRAINTE-ONDES)" : "Animation neuronale",
+          note: cinémaLocal ? "Vidéo du moteur cinéma local" : "Animation neuronale",
         });
-        // VIDÉO RÉELLE GARANTIE (2026-11-12, « gen3 doit pouvoir réaliser des
-        // vidéos réalistes sans que l'utilisateur ait à le demander ») : si
-        // le professeur n'a PAS produit (moteur professeur absent/injoignable
-        // — constat production : passerelle privée injoignable d'un VPS), la
-        // production AUTOPILOTÉE RÉELLE prend le relais : scénario, visuels,
-        // voix, montage et rendu FFmpeg — un VRAI MP4 livré DANS CE FIL à la
-        // complétion (carte vidéo + lien durable). L'animation neuronale
-        // ci-dessus reste l'aperçu immédiat honnête.
+        // VIDÉO RÉELLE COMPLÈTE : si le cinéma local n'a pas produit un MP4
+        // photoréal (scène non rendable), la production AUTOPILOTÉE LOCALE
+        // prend le relais : scénario, visuels, voix (TTS Kokoro), montage et
+        // rendu FFmpeg — un VRAI MP4 livré DANS CE FIL à la complétion.
+        // L'animation neuronale ci-dessus reste l'aperçu immédiat honnête.
         let jobRéel: { projectId: string } | null = null;
-        if (!prof) {
+        if (!cinémaLocal) {
           try {
             const { createVideoProductionJob } = await import("@/lib/video/production-queue");
             jobRéel = await createVideoProductionJob({

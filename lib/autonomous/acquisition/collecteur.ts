@@ -17,6 +17,8 @@
 
 import { createHash } from "node:crypto";
 
+import { assertPublicHttpUrl } from "@/lib/security/url-safety";
+
 import type { ModuleAgent } from "../core/types";
 import type { FileLots } from "../pipeline/queue";
 import { RegistreSources } from "./source-registry";
@@ -30,12 +32,16 @@ const USER_AGENT = "gen3ia-autonomous-brain/1.0 (acquisition publique respectueu
 /** Types de contenus acceptés (API publiques) — tout le reste est refusé. */
 const CONTENT_TYPES_OK = ["application/json", "text/html", "application/atom+xml", "text/plain", "application/xml", "text/xml"];
 
-/** Fetcher RÉEL (production) : timeout + plafond d'octets en streaming. */
+/** Fetcher RÉEL (production) : timeout + garde SSRF + plafond d'octets en streaming. */
 export function fetcherReel(): Fetcher {
   return async (url, { timeoutMs, maxOctets, userAgent }) => {
     const controleur = new AbortController();
     const minuteur = setTimeout(() => controleur.abort(), timeoutMs);
     try {
+      // M9 (audit) — garde SSRF AVANT toute connexion : localhost, IPs
+      // privées/réservées, métadonnées cloud refusés ; le rejet passe par le
+      // catch existant (contrat Fetcher — jamais d'exception sortante).
+      await assertPublicHttpUrl(url);
       const reponse = await fetch(url, {
         signal: controleur.signal,
         headers: { "user-agent": userAgent, accept: "application/json, text/html, application/atom+xml, text/plain" },
@@ -45,6 +51,10 @@ export function fetcherReel(): Fetcher {
       if (!reponse.ok) {
         return { ok: false, statut: reponse.status, contentType, contenu: "", erreur: `HTTP ${reponse.status}` };
       }
+      // M9 — une redirection peut muter l'hôte : l'URL FINALE est re-validée
+      // AVANT toute lecture du corps (rejet → catch existant → collecte
+      // échouée honnête).
+      await assertPublicHttpUrl(reponse.url);
       if (!CONTENT_TYPES_OK.some((t) => contentType === t || contentType.startsWith(t.split("/")[0] + "/"))) {
         return { ok: false, statut: reponse.status, contentType, contenu: "", erreur: `type de contenu non collectable : ${contentType || "absent"}` };
       }

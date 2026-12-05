@@ -37,6 +37,26 @@ const SECRET_PATTERNS: Array<{ pattern: RegExp; replacement: string }> = [
     pattern: /\bexport\s+([A-Z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD|PASSWD)[A-Z0-9_]*)\s*=\s*\S+/g,
     replacement: "export $1=***masqué***",
   },
+  // Clés API Google (préfixe AIza, 30+ caractères)
+  { pattern: /\bAIza[0-9A-Za-z_-]{30,}\b/g, replacement: "AIza***masquée***" },
+  // Clés privées PEM — bloc complet d'abord, puis en-tête seul (log tronqué)
+  {
+    pattern: /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g,
+    replacement: "-----BEGIN ***clé privée masquée*** -----",
+  },
+  {
+    pattern: /-----BEGIN [A-Z ]*PRIVATE KEY-----/g,
+    replacement: "-----BEGIN ***clé privée masquée*** -----",
+  },
+  // Tokens d'accès OAuth Google (préfixe ya29.)
+  { pattern: /\bya29\.[A-Za-z0-9_-]{10,}\b/g, replacement: "ya29.***masqué***" },
+  // Jetons d'appareil Google (préfixe fv.A)
+  { pattern: /\bfv\.A[A-Za-z0-9_-]{10,}\b/g, replacement: "fv.A***masqué***" },
+  // Refresh tokens OAuth Google (préfixe 1//)
+  { pattern: /\b1\/\/[0-9A-Za-z_-]{20,}\b/g, replacement: "1//***masqué***" },
+  // Empreintes hexadécimales 64 caractères (clés brutes, condensats de
+  // secrets) — garde \b pour ne pas mordre un identifiant plus long.
+  { pattern: /\b[0-9a-fA-F]{64}\b/g, replacement: "***hex64-masqué***" },
 ];
 
 /** Remplace toute valeur ressemblant à un secret par un marqueur visible. */

@@ -39,6 +39,16 @@ export interface ResultatMontage {
 /** Préfixe des identifiants de modèles adaptateur dans le registre. */
 export const PREFIXE_MODEL_ID_ADAPTATEUR = "adaptateur";
 
+/**
+ * SEUIL DE QUALITÉ (audit ANTI-RÉGRESSION) : un job dont la perte
+ * d'entraînement dépasse SEUIL_PROMOTION_LOSS — ou dont la perte est
+ * INCONNUE — ne peut pas être promu en production. L'union CanalModele du
+ * registre n'a pas de canal « staging » : l'artefact est enregistré au
+ * canal « experimental » SANS promotion (jamais servi tant qu'il n'est pas
+ * requalifié), et la raison honnête est retournée à l'appelant.
+ */
+export const SEUIL_PROMOTION_LOSS = 4.0;
+
 /** Identifiant registre déterministe d'un job d'entraînement. */
 export function modelIdPourJob(jobId: string): string {
   const suffixe = jobId.toLowerCase().replace(/[^a-z0-9-]+/g, "-").slice(0, 48);
@@ -73,12 +83,52 @@ export async function monterAdaptateurTermine(job: TrainingJob): Promise<Resulta
       };
     }
 
+    // ANTI-RÉGRESSION (audit) — gitSha RÉEL : empreinte SHA-256 du buffer de
+    // poids tronquée à 7 caractères (aucun faux « 0000000 » décoratif).
+    const gitSha = sha256.slice(0, 7);
+
+    // ANTI-RÉGRESSION (audit) — SEUIL DE QUALITÉ : la promotion en
+    // production exige une perte d'entraînement CONNUE et sous le seuil.
+    // Au-delà (ou perte inconnue) : enregistrement au canal experimental
+    // SANS promotion — l'artefact reste traçable mais jamais servi.
+    const perteConnue =
+      typeof job.trainLoss === "number" && Number.isFinite(job.trainLoss);
+    if (!perteConnue || (job.trainLoss as number) > SEUIL_PROMOTION_LOSS) {
+      const modelIdBloque = modelIdPourJob(job.id);
+      const manifestExperimental: ManifestModele = {
+        modelId: modelIdBloque,
+        version: "1.0.0",
+        createdAt: new Date().toISOString(),
+        gitSha,
+        auteur: "montage-adaptateurs (B-P0 — job terminé, NON promu)",
+        artefact: { chemin: cheminLocal, sha256, bytes },
+        datasets: [],
+        hyperparams: {
+          ...(job.trainLoss !== undefined ? { trainLoss: job.trainLoss } : {}),
+          ...(job.metrics ?? {}),
+        },
+        metrics: [],
+        lineage: { source: "training-worker" },
+        channel: "experimental",
+      };
+      const registreExperimental = new RegistreModeles();
+      await registreExperimental.register(manifestExperimental);
+      const perteRapportee = perteConnue
+        ? `${(job.trainLoss as number).toFixed(4)} > seuil ${SEUIL_PROMOTION_LOSS}`
+        : "perte inconnue";
+      return {
+        monte: false,
+        modelId: modelIdBloque,
+        erreur: `Promotion bloquée par seuil de qualité (${perteRapportee}) : artefact enregistré au canal experimental SANS promotion.`,
+      };
+    }
+
     const modelId = modelIdPourJob(job.id);
     const manifest: ManifestModele = {
       modelId,
       version: "1.0.0",
       createdAt: new Date().toISOString(),
-      gitSha: "0000000",
+      gitSha,
       auteur: "montage-adaptateurs (B-P0 — job terminé)",
       artefact: { chemin: cheminLocal, sha256, bytes },
       datasets: [],

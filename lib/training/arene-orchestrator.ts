@@ -78,6 +78,13 @@ export interface SessionArene {
   /** Clé R2 de l'état amélioré de l'élève (disponible si distillation). */
   etatEleveStorageKey: string | null;
   etatEleveTailleOctets: number;
+  /**
+   * ANTI-RÉGRESSION (audit HAUTE) : si le rappel APRÈS le duel est
+   * INFÉRIEUR au rappel AVANT, AUCUN artefact « amélioré » n'est archivé —
+   * les deux états (entrée et post-duel) sont scellés en quarantaine et
+   * ce champ honnête est rempli (null sinon).
+   */
+  regression: { message: string; quarantaineStorageKey: string } | null;
   error: string | null;
   dureeMs: number;
   /** Timebox appliquée : budget (30 min) et arrêt propre à l'échéance. */
@@ -319,6 +326,12 @@ async function lancerSessionAreneInterne(
   // Cohérence avant : proportion de réponses correctes (mesurée).
   const rappelAvant = mesurerRappel(eleveCortex, questions);
 
+  // ANTI-RÉGRESSION — ÉTAT D'ENTRÉE DE L'ÉLÈVE capturé AVANT le duel :
+  // c'est l'unique référence de restauration si le duel dégrade le rappel
+  // (le cortex de l'élève est MUTÉ par l'entraînement — après coup, il
+  // n'existe plus d'état « avant » mesurable ni restaurable).
+  const etatAvant = eleveCortex.exporterEtat();
+
   // ── 4. Duel + physics-guided reinforcement ─────────────────────────
   const entrainement = new EntrainementParResonance(profCortex, eleveCortex);
   const rapport: RapportEntrainement = entrainement.entrainer(questions, { deadlineMs });
@@ -328,37 +341,90 @@ async function lancerSessionAreneInterne(
   const sessionId = newUlid();
   let etatEleveStorageKey: string | null = null;
   let etatEleveTaille = 0;
-  try {
-    const artefact = JSON.stringify(
-      {
-        format: "gen3-language-model",
-        version: 1,
-        moteur: "gen3-arene",
-        entraineLe: new Date().toISOString(),
-        metriques: {
-          rewardMoyen: rapport.rewardMoyen,
-          progression: rapport.progression,
-          renforcees: rapport.renforcees,
-          distillees: rapport.distillees,
-          rappelAvant,
-          rappelApres,
-          empreinteOndes: rapport.empreinteOndes,
+  let regression: SessionArene["regression"] = null;
+
+  // ANTI-RÉGRESSION (audit HAUTE) : rappelApres < rappelAvant → AUCUN
+  // artefact « amélioré ». Les deux états (entrée + post-duel) sont
+  // scellés sous arene/{sessionId}/quarantaine/ et le champ honnête
+  // `regression` est rapporté dans la session.
+  const regressionRappel = rappelApres < rappelAvant;
+  if (regressionRappel) {
+    try {
+      const dirQuarantaine = userDir(
+        uid,
+        "training",
+        "projects",
+        projectId,
+        "arene",
+        sessionId,
+        "quarantaine",
+      );
+      // Enveloppe gen3-language-model identique à l'archivage « amélioré »
+      // — un état de quarantaine se recharge comme n'importe quel modèle.
+      const envelopper = (modele: EtatLangage, label: string): string =>
+        JSON.stringify(
+          {
+            format: "gen3-language-model",
+            version: 1,
+            moteur: "gen3-arene",
+            entraineLe: new Date().toISOString(),
+            quarantaine: label,
+            metriques: { rappelAvant, rappelApres },
+            modele,
+            meta: { arene: true, mode: options.mode, professeur: profLabel },
+          },
+          null,
+          2,
+        );
+      const cleAvant = `${dirQuarantaine}/eleve-avant.json`;
+      const cleRegresse = `${dirQuarantaine}/eleve-regresse.json`;
+      await chargeurs.archiver(cleAvant, enfermerForteresse(envelopper(etatAvant, "eleve-avant"), uid));
+      await chargeurs.archiver(cleRegresse, enfermerForteresse(envelopper(rapport.etatEleve, "eleve-regresse"), uid));
+      regression = {
+        message: `Régression du rappel élève dans l'arène (avant ${rappelAvant.toFixed(4)} → après ${rappelApres.toFixed(4)}) : AUCUN artefact « amélioré » n'a été archivé. Les deux états sont scellés en quarantaine — eleve-avant.json (état d'entrée restaurable) et eleve-regresse.json (état post-duel écarté).`,
+        quarantaineStorageKey: cleRegresse,
+      };
+    } catch {
+      // La mise en quarantaine peut échouer (quota) : la session reste
+      // honnête — l'état « amélioré » n'est TOUJOURS pas archivé.
+      regression = {
+        message: `Régression du rappel élève dans l'arène (avant ${rappelAvant.toFixed(4)} → après ${rappelApres.toFixed(4)}) : AUCUN artefact « amélioré » archivé ; la mise en quarantaine a elle-même échoué.`,
+        quarantaineStorageKey: "",
+      };
+    }
+  } else {
+    try {
+      const artefact = JSON.stringify(
+        {
+          format: "gen3-language-model",
+          version: 1,
+          moteur: "gen3-arene",
+          entraineLe: new Date().toISOString(),
+          metriques: {
+            rewardMoyen: rapport.rewardMoyen,
+            progression: rapport.progression,
+            renforcees: rapport.renforcees,
+            distillees: rapport.distillees,
+            rappelAvant,
+            rappelApres,
+            empreinteOndes: rapport.empreinteOndes,
+          },
+          modele: rapport.etatEleve,
+          meta: { arene: true, mode: options.mode, professeur: profLabel },
         },
-        modele: rapport.etatEleve,
-        meta: { arene: true, mode: options.mode, professeur: profLabel },
-      },
-      null,
-      2,
-    );
-    etatEleveStorageKey = `${userDir(uid, "training", "projects", projectId, "arene", sessionId)}/eleve-ameliore.json`;
-    // Forteresse : l'état du modèle est chiffré (AES-256-GCM, clé du
-    // propriétaire) PUIS scellé (HMAC) — le stockage ne contient rien
-    // de lisible, et toute altération est détectée au rechargement.
-    etatEleveTaille = await chargeurs.archiver(etatEleveStorageKey, enfermerForteresse(artefact, uid));
-  } catch {
-    // L'archivage peut échouer (quota) — la session reste jouable, l'état
-    // amélioré n'est simplement pas persisté.
-    etatEleveStorageKey = null;
+        null,
+        2,
+      );
+      etatEleveStorageKey = `${userDir(uid, "training", "projects", projectId, "arene", sessionId)}/eleve-ameliore.json`;
+      // Forteresse : l'état du modèle est chiffré (AES-256-GCM, clé du
+      // propriétaire) PUIS scellé (HMAC) — le stockage ne contient rien
+      // de lisible, et toute altération est détectée au rechargement.
+      etatEleveTaille = await chargeurs.archiver(etatEleveStorageKey, enfermerForteresse(artefact, uid));
+    } catch {
+      // L'archivage peut échouer (quota) — la session reste jouable, l'état
+      // amélioré n'est simplement pas persisté.
+      etatEleveStorageKey = null;
+    }
   }
 
   const session: SessionArene = {
@@ -389,6 +455,7 @@ async function lancerSessionAreneInterne(
     },
     etatEleveStorageKey,
     etatEleveTailleOctets: etatEleveTaille,
+    regression,
     error: null,
     dureeMs: Date.now() - debut,
     timebox: { budgetMs: DUREE_MAX_ENTRAINEMENT_MS, arreteParTimebox: rapport.arreteParTimebox },

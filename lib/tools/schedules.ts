@@ -18,6 +18,15 @@ async function chargerRepository() {
 }
 
 /**
+ * M7 (audit) — Plafond de planifications PAR COMPTE : sans plafond, un
+ * compte (ou un agent déréglé) peut créer une croissance illimitée de
+ * tâches récurrentes (coût cron, spam de notifications). Le compte est
+ * borné à QPLAFOND tâches — comptage via le listing existant AVANT toute
+ * création, refus honnête au-delà.
+ */
+export const QPLAFOND = 50;
+
+/**
  * Outils « tâches planifiées » : ils opèrent sur les RÉELLES planifications
  * d'agents (collection Firestore agentSchedules, moteur lib/agents/scheduler
  * exécuté par le cron /api/cron/agent-schedules). Un utilisateur peut ainsi
@@ -202,7 +211,16 @@ export const scheduleCreateTool: ToolDefinition<z.infer<typeof CreateInputSchema
   risk: "medium",
   inputSchema: CreateInputSchema,
   async execute(input, context) {
-    const { createSchedule } = await chargerScheduler();
+    const { createSchedule, listSchedules } = await chargerScheduler();
+    // M7 (audit) — plafond par compte : comptage via le listing existant
+    // AVANT la création (et avant la résolution/création d'agent) ; au-delà
+    // de QPLAFOND, refus honnête — pas de croissance silencieuse illimitée.
+    const existantes = await listSchedules(context.userId);
+    if (existantes.length >= QPLAFOND) {
+      throw new Error(
+        `Plafond de ${QPLAFOND} tâches planifiées atteint pour ce compte (${existantes.length} existantes) — supprimez ou désactivez des tâches (schedule.list, schedule.delete) avant d'en créer de nouvelles.`,
+      );
+    }
     const { agent } = await resolveScheduleAgent(context.userId, input.agentId, input.objective);
     const schedule = await createSchedule(context.userId, {
       agentId: agent.id,

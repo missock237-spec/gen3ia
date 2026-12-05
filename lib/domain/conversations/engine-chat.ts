@@ -485,17 +485,18 @@ export async function runChatTurn(ctx: TurnContext): Promise<ConversationTurnRes
 }
 
 /* ------------------------------------------------------------------ */
-/* Tour « image » — génération réelle (Agnes AI) + artefact            */
+/* Tour « image » — génération réelle LOCALE + artefact                */
 /* ------------------------------------------------------------------ */
 
 /**
  * Compétence image Gen3ia : le prompt de l'utilisateur est analysé puis
- * amélioré par LLM (sujet INTACT, rendu optimisé ultra réaliste), puis la
- * génération réelle est déléguée à Agnes AI en 2K (détail supérieur).
+ * amélioré par LLM (sujet INTACT, rendu optimisé), puis la génération
+ * réelle est produite par les MOTEURS LOCAUX (photoréal physique gen3,
+ * composition scénique en repli).
  * L'amélioration n'est JAMAIS bloquante (repli : prompt d'origine) et la
  * durée totale reste sous le budget de la fonction serverless (60 s).
  *
- * Persistance (Task 45) : l'URL d'Agnes est TEMPORAIRE — l'image est donc
+ * Persistance (Task 45) : l'URL d'origine peut être temporaire — l'image est donc
  * copiée dans le stockage de l'utilisateur (R2, chemin « permanent »
  * compatible avec /api/storage/permanent) ou, sans R2 et si la taille le
  * permet, inline en data URI. Le téléchargement reste possible après
@@ -506,6 +507,9 @@ export async function produceConversationImage(
   plannedPrompt?: string,
   onProgress?: (event: { label: string; stage: string; percent: number }) => Promise<void> | void,
 ): Promise<{ imageUrl: string; model: string; storagePath?: string; inlineDataUrl?: string; echafaudage?: boolean; erreurProfesseur?: string }> {
+  // MAJ audit 2026-12-05 : champs hérités `echafaudage`/`erreurProfesseur`
+  // gardés pour compat d'interface (media-service peut encore les émettre) —
+  // les moteurs LOCAUX ne les posent plus en régime nominal.
   const rawPrompt =
     typeof plannedPrompt === "string" && plannedPrompt.trim().length >= 3
       ? plannedPrompt.trim().slice(0, 4000)
@@ -527,8 +531,8 @@ export async function produceConversationImage(
   await onProgress?.({ label: "Enregistrement sécurisé de l'image…", stage: "persisting", percent: 80 });
   return {
     imageUrl: image.url,
-    // Modèle RÉEL (traçabilité honnête) : professeur temporaire ou moteur
-    // neuronal abstrait — le message du fil s'adapte au moteur effectif.
+    // Modèle RÉEL (traçabilité honnête) : moteur photoréal local ou
+    // composition scénique/constellation — le message du fil s'adapte au moteur effectif.
     model: typeof image.meta?.moteur === "string" ? image.meta.moteur : "gen3-snn-v1",
     ...(typeof image.meta?.echafaudage === "boolean" ? { echafaudage: image.meta.echafaudage } : {}),
     ...(typeof image.meta?.erreurProfesseur === "string"

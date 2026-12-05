@@ -23,12 +23,29 @@ import {
 import { CORPUS_GEN3 } from "../generation/corpus";
 import { entrainerDomainesParOndes } from "./entrainement-ondes";
 import type { RapportEntrainementOndes, ExempleOnde } from "./entrainement-ondes";
+import { DUREE_MAX_ENTRAINEMENT_MS } from "@/lib/training/timebox";
 import {
   lotOndesMultimodale,
   TAILLE_ESPACE_ONDES_MULTIMODAL,
 } from "../generation/memoire-ondes-multimodales";
 import type { StatsApprentissageLangage } from "../generation/language";
 import { executionLogger } from "@/lib/observability/logger";
+
+/**
+ * FIABILITÉ (audit) — TTL DU VERROU DES JOBS : aligné sur la timebox des
+ * entraînements (30 min, lib/training/timebox.ts). Un verrou mémoire sans
+ * TTL devenait PERMANENT quand un job mourait brutalement (crash, kill,
+ * exception hors gestionnaire) — plus aucun re-lancement n'était possible.
+ */
+const TIMEBOX_JOB_MS = DUREE_MAX_ENTRAINEMENT_MS;
+
+/**
+ * ANTI-RÉGRESSION CERVEAU (audit HAUTE) : si le score global du cortex
+ * (moyenne des scores d'appariement par thème) baisse de PLUS de
+ * SEUIL_REGRESSION_BRAIN pendant le job, le cerveau n'est PAS sauvegardé —
+ * les poids persistés antérieurs restent la référence (poids NON commités).
+ */
+const SEUIL_REGRESSION_BRAIN = -0.02;
 
 /**
  * GESTIONNAIRE DE JOB D'ENTRAÎNEMENT NEURONAL (en mémoire du process).
@@ -145,6 +162,24 @@ export interface NeuralTrainingJob {
    * thèmes déjà à saturation peuvent rester stables — c'est le réel.
    */
   verification?: VerificationAvantApres;
+  /**
+   * ANTI-RÉGRESSION CERVEAU (audit HAUTE) : le score global (moyenne des
+   * scores par thème) a baissé de plus de SEUIL_REGRESSION_BRAIN pendant
+   * le job → cerveau NON sauvegardé (poids antérieurs conservés sur
+   * disque) — le job est marqué honnêtement « réussi avec régression ».
+   */
+  regressionCerveau?: {
+    message: string;
+    scoreAvant: number;
+    scoreApres: number;
+    seuil: number;
+  };
+  /**
+   * FIABILITÉ (audit) : horodatage de PRISE du verrou mémoire (ms epoch).
+   * Sans TTL, un job mort brutalement (crash, kill, exception hors
+   * gestionnaire) bloquait tout re-lancement en 409 PERMANENT.
+   */
+  priseVerrou?: number;
 }
 
 /** Slots mémoire (résistent au HMR comme le runtime). */
@@ -455,8 +490,24 @@ export function lancerEntrainement(
   options: LancerEntrainementOptions = {},
 ): NeuralTrainingJob {
   if (getJobEnCours()) {
-    throw new Error(
-      "Un entraînement neuronal est déjà en cours — attendez sa fin (GET /api/neural/train) avant d'en relancer un.",
+    const jobPrecedent = getJobEnCours();
+    // FIABILITÉ (audit) — VERROU AVEC TTL : le verrou mémoire du job en
+    // cours est valable au plus TIMEBOX_JOB_MS (aligné sur la timebox des
+    // entraînements, lib/training/timebox.ts). Au-delà, le job précédent
+    // est présumé mort (crash, kill, exception hors gestionnaire) — le
+    // verrou est REPRIS au lieu d'un 409 permanent.
+    const prise = jobPrecedent?.priseVerrou ?? 0;
+    const age = Date.now() - (prise > 0 ? prise : Date.now());
+    if (!(age > TIMEBOX_JOB_MS)) {
+      throw new Error(
+        "Un entraînement neuronal est déjà en cours — attendez sa fin (GET /api/neural/train) avant d'en relancer un.",
+      );
+    }
+    executionLogger({
+      requestId: "neural-training",
+      userId: `job:verrou:${jobPrecedent?.id ?? "inconnu"}`,
+    }).warn(
+      `Job d'entraînement précédent présumé mort (verrou pris il y a ${Math.round(age / 60000)} min > timebox ${TIMEBOX_JOB_MS / 60000} min) — verrou repris, nouveau job accepté.`,
     );
   }
 
@@ -478,6 +529,8 @@ export function lancerEntrainement(
     id: randomUUID(),
     status: "en_cours",
     demarreLe: new Date().toISOString(),
+    // FIABILITÉ : horodatage de prise du verrou (TTL — voir TIMEBOX_JOB_MS).
+    priseVerrou: Date.now(),
     source,
     epochs,
     epochCourante: 0,
@@ -681,7 +734,36 @@ export function lancerEntrainement(
       }
 
       // ── 4. PERSISTANCE + historique ─────────────────────────────────────
-      const sauvegarde = await sauvegarderCerveauRuntime();
+      // ANTI-RÉGRESSION CERVEAU (audit HAUTE) : le job peut « réussir »
+      // mécaniquement tout en DÉGRADANT le score global du cortex (moyenne
+      // des scores d'appariement par thème, même mesure avant/après). En
+      // deçà de SEUIL_REGRESSION_BRAIN, le cerveau n'est PAS commité : les
+      // poids persistés antérieurs restent la référence, le job est marqué
+      // honnêtement « réussi avec régression — poids NON commités ».
+      const scoreGlobalAvant = moyenneScoresParTheme(verificationAvant);
+      const scoreGlobalApres = moyenneScoresParTheme(verificationApres);
+      const deltaCerveau = scoreGlobalApres - scoreGlobalAvant;
+      let sauvegarde = "non effectuée (régression — poids NON commités)";
+      if (deltaCerveau < SEUIL_REGRESSION_BRAIN) {
+        job.regressionCerveau = {
+          message: "Réussi avec régression — poids NON commités",
+          scoreAvant: Number(scoreGlobalAvant.toFixed(4)),
+          scoreApres: Number(scoreGlobalApres.toFixed(4)),
+          seuil: SEUIL_REGRESSION_BRAIN,
+        };
+        executionLogger({
+          requestId: "neural-training",
+          userId: `job:${job.id}`,
+        }).warn(
+          `Entraînement « ${source} » : régression du score global (${scoreGlobalAvant.toFixed(4)} → ${scoreGlobalApres.toFixed(4)}, seuil ${SEUIL_REGRESSION_BRAIN}) — cerveau NON sauvegardé, poids antérieurs conservés.`,
+        );
+      } else {
+        // Commit explicite de fin de job : flush IMMÉDIAT (jamais coalescé —
+        // un crash juste après le job ne doit rien perdre).
+        sauvegarde = String(
+          await sauvegarderCerveauRuntime({ immediate: true }),
+        );
+      }
       if (runtime.historiqueEntrainement.length > 20) {
         runtime.historiqueEntrainement.splice(
           0,

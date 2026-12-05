@@ -3,7 +3,7 @@ import "server-only";
 /**
  * Moteur conversationnel — chaque tour de conversation peut être :
  *  - une réponse directe (chat) ;
- *  - une demande d'image (génération réelle Agnes AI) ;
+ *  - une demande d'image (génération réelle LOCALE) ;
  *  - un PLAN d'exécution : compréhension → plan → outils → approbation →
  *    exécution → résultat/artefacts, avec validations humaines inline.
  *
@@ -310,7 +310,7 @@ export async function runConversationTurn(input: ConversationTurnInput): Promise
   })();
 
   // 2) Demande d'image : ÉDITION d'une image existante (jointe ou générée
-  // plus tôt) d'abord — sinon GÉNÉRATION réelle (Agnes AI) + artefact image.
+  // plus tôt) d'abord — sinon GÉNÉRATION réelle LOCALE + artefact image.
   // Deux détections déterministes (aucune variance LLM) : verbe + nom
   // visuel, ou verbe de dessin explicite (« Dessine-moi un chat »).
   const lastConversationImage = findLastConversationImage(priorHistory);
@@ -373,7 +373,7 @@ export async function runConversationTurn(input: ConversationTurnInput): Promise
   }
 
   // 2 quinquies) DEMANDE DE VOIX HUMAINE : circuit média direct (essaim →
-  // GPU local → repli serveur → professeur temporaire, loi CONTRAINTE-ONDES).
+  // GPU local → moteurs serveur LOCAUX — TTS Kokoro vendu dans le dépôt).
   // AVANT la vidéo : « une vidéo avec la voix de X » reste une vidéo.
   if ((looksLikeVoixHumaineRequest(input.message) || intentionMédiaÉtiquetée(input.message) === "voix") && !looksLikeVideoRequest(input.message)) {
     await onEvent({ type: "status", phase: "execution", label: "Synthèse de la voix humaine en cours…" });

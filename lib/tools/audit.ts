@@ -11,6 +11,8 @@ import type {
   ToolResult,
 } from "./types";
 
+import { maskSecrets } from "@/lib/security/secret-masking";
+
 /**
  * GARDE QUOTA (Task 110-e) : l'audit outil (`toolAuditLogs`) est AWAITÉ par
  * lib/tools/executor (executeTool → auditToolExecutionSafe, ToolExecutor.
@@ -101,16 +103,23 @@ function sanitizeAuditInput(
   if (
     typeof value === "string"
   ) {
+    // M3 (audit) — masquage des secrets AVANT troncature : un secret à
+    // cheval sur la frontière de troncature est aussi neutralisé.
+    const masquee =
+      maskSecrets(
+        value,
+      );
+
     if (
-      value.length > 10000
+      masquee.length > 10000
     ) {
-      return value.slice(
+      return masquee.slice(
         0,
         10000,
       );
     }
 
-    return value;
+    return masquee;
   }
 
   if (
@@ -124,18 +133,32 @@ function sanitizeAuditInput(
     const serialized =
       JSON.stringify(value);
 
+    // M3 (audit) — masquage appliqué à la SÉRIALISATION JSON : toutes les
+    // chaînes imbriquées sont couvertes d'un seul geste, avant troncature.
+    const masquee =
+      maskSecrets(
+        serialized,
+      );
+
     if (
-      serialized.length > 20000
+      masquee.length > 20000
     ) {
-      return serialized.slice(
+      return masquee.slice(
         0,
         20000,
       );
     }
 
-    return JSON.parse(
-      serialized,
-    );
+    try {
+      return JSON.parse(
+        masquee,
+      );
+    } catch {
+      // Un motif peut mordre sur la syntaxe JSON (ex. \S+ qui avale une
+      // accolade) : on renvoie la chaîne masquée plutôt que de perdre
+      // l'entrée d'audit (jamais de fail-open vers la donnée brute).
+      return masquee;
+    }
   } catch {
     return "[unserializable]";
   }
