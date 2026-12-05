@@ -98,13 +98,12 @@ describe("éval savoir-monde — OBJ1 acquisition et consolidation", () => {
       console.log(
         `[ÉVAL OBJ1] rétention savoir-monde : ${reussies}/${QUESTIONS_RETENTION.length} (${Math.round(taux * 100)} %) — échecs : ${echecs.join(" | ") || "aucun"}`,
       );
-      // Seuil calibré SUR LES MESURES RÉELLES du run it.151 : rétention
-      // Wikipedia FR = 100 % (8/8), Kaggle WHR = 0/3 — limitant identifié
-      // (paires kaggle indexées mais jamais servies : interaction dédup
-      // de clés triées + garde de couverture it.85-r sur les formulations
-      // proches des paires racines ; à investiguer — it.152). Le test
-      // échoue si la rétention GLOBALE régresse sous 70 %.
-      expect(taux).toBeGreaterThanOrEqual(0.7);
+      // it.152 — limitant kaggle CORRIGÉ : la garde de cohérence
+      // numérique (it.86-b) lisait « échelle 0-10 » dans les réponses
+      // comme une équation 0 − 10 → toutes les paires WHR rejetées.
+      // Réponses reformulées (« sur une échelle de 0 à 10 ») : rétention
+      // attendue 100 %. Le test échoue sous 80 %.
+      expect(taux).toBeGreaterThanOrEqual(0.8);
     },
     TIMEOUT_EVAL,
   );

@@ -28,6 +28,7 @@
  */
 
 import { tokenize } from "../encoding/text-encoder";
+import { composerRaisonnementMultiSauts } from "../reasoning/raisonnement-multisauts";
 import { composerDiscours, type SourceDiscours } from "./compositeur-discours";
 import type { PaireLangage } from "./corpus";
 
@@ -558,7 +559,11 @@ export class CortexLangagierGen3 {
   repondre(
     requete: string,
     contexte: ContexteLangage = {},
-    opts: { inclureMesure?: boolean; composer?: boolean } = {},
+    opts: {
+      inclureMesure?: boolean;
+      composer?: boolean;
+      raisonnement?: boolean;
+    } = {},
   ): ReponseLangage | null {
     if (this.paires.length === 0) return null;
 
@@ -802,6 +807,47 @@ export class CortexLangagierGen3 {
     if (meilleurIndice < 0 || meilleurScore < SEUIL_APPARIEMENT) return null;
 
     const gagnante = this.paires[meilleurIndice];
+
+    // RAISONNEMENT MULTI-SAUTS (it.152 — capacité de synthèse) : pour les
+    // questions procédurales/architecturales (« comment… », « quelle
+    // architecture pour… »), le déroulé CHAÎNE plusieurs faits appris de
+    // thèmes distincts, étape par étape, avec traçabilité. Refus honnête
+    // (< 2 sources distinctes) → le compositeur historique prend la main.
+    // Aucun comportement par défaut changé : actif uniquement si
+    // opts.raisonnement est demandé.
+    if (opts.raisonnement && candidatsDiscours.length >= 2) {
+      const faits = [...candidatsDiscours]
+        .sort((a, b) => b.final - a.final)
+        .slice(0, 5)
+        .map(({ indice, final }) => {
+          const paire = this.paires[indice]!;
+          return {
+            motif: paire.motif,
+            reponse: paire.reponse,
+            theme: paire.theme,
+            score: final,
+          };
+        });
+      const raisonne = composerRaisonnementMultiSauts(requete, faits);
+      if (raisonne && raisonne.sourcesUtilisees >= 2) {
+        const gagnanteR = this.paires[meilleurIndice]!;
+        if (gagnanteR.poidsUsage < POIDS_USAGE_MAX) {
+          gagnanteR.poidsUsage = Math.min(
+            POIDS_USAGE_MAX,
+            gagnanteR.poidsUsage + GAIN_USAGE,
+          );
+        }
+        return {
+          texte: raisonne.texte,
+          theme: gagnanteR.theme,
+          score: Number(meilleurScore.toFixed(4)),
+          source: gagnanteR.personnalisee ? "personnalisee" : "corpus",
+          cle: cleMotif(gagnanteR.motif),
+          compose: true,
+          sourcesUtilisees: raisonne.sourcesUtilisees,
+        };
+      }
+    }
 
     // COMPOSITION DE DISCOURS (audit 2026-12-05 — qualité au-delà du
     // verbatim) : quand ≥ 2 sources DISTINCTES passent les gardes, le

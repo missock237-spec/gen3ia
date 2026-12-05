@@ -20,6 +20,7 @@
 import { CORPUS_DOMAINES_IT84 } from "./corpus-domaines-it84";
 import { CORPUS_SAVOIR_MONDE_IT151 } from "./corpus-savoir-monde";
 import { CORPUS_BONHEUR_KAGGLE_IT151 } from "./corpus-bonheur-kaggle";
+import { CORPUS_DEV_WEB_ARCHI_IT152 } from "./corpus-dev-web-archi-it152";
 // it.85 — 192 paires PP « raisonnement humain » (générateur déterministe,
 // 999 935 paires assimilées par ondes, bande 0 « raisonnement-humain-fr »)
 import { CORPUS_RAISONNEMENT_IT85 } from "./corpus-raisonnement-it85";
@@ -1289,14 +1290,22 @@ export const CORPUS_GEN3: readonly PaireLangage[] = [
   // sources HF/Kaggle, comptabilité physique mesurée, expansion déterministe
   // calculée, ingestion chat/API (10 paires générées depuis les mesures).
   ...PAIRES_MEMOIRE_DOMAINES,
-  // it.151 — savoir-monde : paires Q/R Wikipedia FR traçables
-  // (wikimedia/wikipedia 20231101.fr, CC BY-SA 3.0 — manifeste
-  // data/savoir-monde/manifest.jsonl commité). Connaissances externes
-  // vérifiables, ingestion déterministe (extraites, jamais inventées).
+  // it.151 — savoir-monde : paires Q/R Wikipedia FR traçables (lot 2 inclus
+  // en it.152 : 1 026 paires, 360 articles — wikimedia/wikipedia
+  // 20231101.fr, CC BY-SA 3.0 — manifeste data/savoir-monde/manifest.jsonl
+  // commité). Connaissances externes vérifiables, ingestion déterministe
+  // (extraites, jamais inventées).
   ...CORPUS_SAVOIR_MONDE_IT151,
   // it.151b — bonheur-mondial : 314 paires calculées depuis le dataset
-  // Kaggle unsdsn/world-happiness (WHR 2019, 156 pays — manifeste commité).
+  // Kaggle unsdsn/world-happiness (WHR 2019, 156 pays — manifeste commité ;
+  // réponses reformulées it.152 : la garde numérique it.86-b rejetait
+  // « échelle 0-10 » lu comme une équation).
   ...CORPUS_BONHEUR_KAGGLE_IT151,
+  // it.152b — développement web ARCHITECTURE & construction : paires
+  // RÉDIGÉES (connaissances standard d'ingénierie — doctrine « cœur de
+  // qualité ») : architectures, frontend/backend, API, données, sécurité,
+  // ops et procédures (vitrine, e-commerce, SaaS, temps réel, dashboard).
+  ...CORPUS_DEV_WEB_ARCHI_IT152,
 ];
 
 export const TAILLE_CORPUS_GEN3 = CORPUS_GEN3.length;
