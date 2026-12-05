@@ -27,10 +27,12 @@ export async function GET(request: NextRequest) {
   const guard = await protectRoute(request);
   if (!guard.ok) return guard.response;
 
-  const searchProvider = (process.env.SEARCH_PROVIDER ?? "").trim().toLowerCase();
+  // Recherche web : moteurs GRATUITS uniquement (SearXNG/DuckDuckGo/Bing/
+  // Wikipédia) — les fournisseurs payants ont été retirés (audit 2026-12-05) :
+  // toujours actif, aucune clé, aucun secret.
   const search = {
-    provider: searchProvider || (process.env.SEARCH_API_KEY ? "serpapi" : "none"),
-    configured: Boolean(process.env.SEARCH_API_KEY),
+    provider: "gen3-gratuit",
+    configured: true,
   };
   const voice = { elevenlabs: false };
   const composio = Boolean(process.env.COMPOSIO_API_KEY);

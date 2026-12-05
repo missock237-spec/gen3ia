@@ -95,9 +95,8 @@ const DIAGNOSTIC_PARTIEL: DiagnosticRecherche = {
 };
 
 beforeEach(() => {
-  // La cascade doit viser l'agrégateur mocké : aucun provider cléé.
-  delete process.env.SEARCH_PROVIDER;
-  delete process.env.SEARCH_API_KEY;
+  // La cascade vise l'agrégateur mocké (moteurs gratuits uniquement —
+  // les fournisseurs payants ont été retirés).
   agregerMoteursMock.mockReset();
 });
 

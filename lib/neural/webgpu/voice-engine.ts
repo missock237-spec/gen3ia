@@ -105,9 +105,7 @@ async function chargerKokoro(
     env.allowLocalModels = false;
     env.remoteHost = "/";
     env.allowRemoteModels = true;
-    const tokenizer = (await AutoTokenizer.from_pretrained("models/kokoro", {
-      dtype: "q8",
-    })) as unknown as TokenizerKokoro;
+    const tokenizer = (await AutoTokenizer.from_pretrained("models/kokoro")) as unknown as TokenizerKokoro;
     let modèle: ModeleStyle;
     let moteur: ChargéTts["moteur"];
     try {
@@ -152,7 +150,7 @@ async function synthétiserSegment(
 ): Promise<Float32Array> {
   const { Tensor } = await import("@huggingface/transformers");
   const { input_ids } = chargé.tokenizer(phonèmes, { truncation: true });
-  const nb = chargé.tokenizer && input_ids.dims.at(-1) ?? 0;
+  const nb = input_ids.dims.at(-1) ?? 0;
   const décalage = TAILLE_STYLE * Math.min(Math.max(nb - 2, 0), MAX_ENTREES);
   const style = chargé.style.slice(décalage, décalage + TAILLE_STYLE);
   const { waveform } = await chargé.modèle({
@@ -231,7 +229,7 @@ export async function générerVoixHumaine(opts: OptionsVoixHumaine): Promise<R�
     if (phonèmes.length < 2) continue;
     const échantillons = await synthétiserSegment(chargé, phonèmes, vitesse);
     totalÉchantillons += échantillons.length;
-    blobs.push(new Blob([wavDepuisFloat32(échantillons)], { type: "audio/wav" }));
+    blobs.push(new Blob([wavDepuisFloat32(échantillons).slice().buffer as ArrayBuffer], { type: "audio/wav" }));
   }
   if (blobs.length === 0) throw new Error("Phonémisation vide — rien d'énonçable.");
 

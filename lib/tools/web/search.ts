@@ -72,7 +72,7 @@ interface SearchResponse extends SortieRechercheWebTool {
   toJSON(): SortieRechercheWebTool;
 }
 
-/** Sortie BRUTE intermédiaire des fournisseurs (provider cléé, Wikipédia,
+/** Sortie BRUTE intermédiaire des moteurs gratuits (Wikipédia,
  *  DuckDuckGo direct) : uniquement consommée par reponseDepuisResultats,
  *  jamais exposée telle quelle au moteur conversationnel. */
 interface ResultatsBrutsFournisseur {
@@ -116,32 +116,13 @@ async function executeSearch(
     typeof SearchInput
   >,
 ): Promise<SearchResponse> {
-  const provider =
-    process.env.SEARCH_PROVIDER;
-  const apiKey =
-    process.env.SEARCH_API_KEY;
-
-  // Cascade de repli :
-  //   1. provider cléé (tavily/serper/serpapi) si configuré ;
-  //   2. moteur multi-moteurs SANS CLÉ (SearXNG si configuré, DuckDuckGo
+  // Cascade de repli SANS CLÉ (audit 2026-12-05 : les fournisseurs payants
+  // Tavily/Serper/SerpApi ont été retirés — aucune clé API, aucun compte
+  // externe) :
+  //   1. moteur multi-moteurs gratuit (SearXNG si configuré, DuckDuckGo
   //      + Bing en parallèle, Wikipédia en repli encyclopédique) ;
-  //   3. Wikipédia direct si l'agrégateur entier échoue (cascade finale).
+  //   2. Wikipédia direct si l'agrégateur entier échoue (cascade finale).
   // L'agent ne rend jamais la main avec un échec sec.
-  if (provider && apiKey) {
-    try {
-      const brutProvider = await executeSearchWithProvider(provider, apiKey, input);
-      if (brutProvider.results.length > 0) {
-        return reponseDepuisResultats(input.query, brutProvider.results);
-      }
-    } catch {
-      /* repli ci-dessous */
-    }
-  } else if (provider && !apiKey) {
-    throw new Error(
-      "SEARCH_API_KEY is not configured.",
-    );
-  }
-
   try {
     const agregation = await agregerMoteurs(input.query, {
       maxResults: input.maxResults,
@@ -172,239 +153,6 @@ async function executeSearch(
     throw new Error("Aucune source de recherche disponible.");
   }
   return reponseDepuisResultats(input.query, repliWikipedia.results);
-}
-
-async function executeSearchWithProvider(
-  provider: string,
-  apiKey: string,
-  input: z.infer<typeof SearchInput>,
-): Promise<ResultatsBrutsFournisseur> {
-  switch (provider) {
-    case "tavily":
-      return searchTavily(
-        input.query,
-        input.maxResults,
-        apiKey,
-      );
-
-    case "serper":
-      return searchSerper(
-        input.query,
-        input.maxResults,
-        apiKey,
-      );
-
-    case "serpapi":
-      return searchSerpApi(
-        input.query,
-        input.maxResults,
-        apiKey,
-      );
-
-    default:
-      throw new Error(
-        `Unsupported search provider: ${provider}`,
-      );
-  }
-}
-
-async function searchSerpApi(
-  query: string,
-  maxResults: number,
-  apiKey: string,
-): Promise<ResultatsBrutsFournisseur> {
-  const params = new URLSearchParams({
-    engine: "google",
-    q: query,
-    num: String(Math.min(maxResults, 20)),
-    api_key: apiKey,
-  });
-
-  const response = await fetch(
-    `https://serpapi.com/search?${params.toString()}`,
-    // Timeout (audit 2026-10-28) : un provider qui pend ne retient pas
-    // la requête utilisateur (budget chat amont non couvert ici).
-    { signal: AbortSignal.timeout(15_000) },
-  );
-
-  if (!response.ok) {
-    throw new Error(
-      `SerpApi returned ${response.status}.`,
-    );
-  }
-
-  const data =
-    (await response.json()) as {
-      organic_results?: Array<{
-        title?: string;
-        link?: string;
-        snippet?: string;
-        date?: string;
-      }>;
-    };
-
-  return {
-    results:
-      (data.organic_results ?? [])
-        .filter(
-          (item) =>
-            typeof item.link === "string" &&
-            item.link.length > 0,
-        )
-        .map(
-          (item) => ({
-            title:
-              item.title ?? "",
-
-            url:
-              item.link as string,
-
-            snippet:
-              item.snippet,
-
-            publishedAt:
-              item.date,
-          }),
-        ),
-  };
-}
-
-async function searchTavily(
-  query: string,
-  maxResults: number,
-  apiKey: string,
-): Promise<ResultatsBrutsFournisseur> {
-  const response =
-    await fetch(
-      "https://api.tavily.com/search",
-      {
-        method: "POST",
-
-        signal: AbortSignal.timeout(15_000),
-
-        headers: {
-          "content-type":
-            "application/json",
-        },
-
-        body: JSON.stringify({
-          api_key:
-            apiKey,
-
-          query,
-
-          max_results:
-            maxResults,
-
-          include_answer:
-            false,
-
-          include_raw_content:
-            false,
-        }),
-      },
-    );
-
-  if (!response.ok) {
-    throw new Error(
-      `Tavily returned ${response.status}.`,
-    );
-  }
-
-  const data =
-    (await response.json()) as {
-      results?: Array<{
-        title: string;
-        url: string;
-        content?: string;
-        published_date?: string;
-      }>;
-    };
-
-  return {
-    results:
-      (data.results ?? []).map(
-        (item) => ({
-          title:
-            item.title,
-
-          url:
-            item.url,
-
-          snippet:
-            item.content,
-
-          publishedAt:
-            item.published_date,
-        }),
-      ),
-  };
-}
-
-async function searchSerper(
-  query: string,
-  maxResults: number,
-  apiKey: string,
-): Promise<ResultatsBrutsFournisseur> {
-  const response =
-    await fetch(
-      "https://google.serper.dev/search",
-      {
-        method: "POST",
-
-        signal: AbortSignal.timeout(15_000),
-
-        headers: {
-          "X-API-KEY":
-            apiKey,
-
-          "content-type":
-            "application/json",
-        },
-
-        body: JSON.stringify({
-          q: query,
-
-          num:
-            maxResults,
-        }),
-      },
-    );
-
-  if (!response.ok) {
-    throw new Error(
-      `Serper returned ${response.status}.`,
-    );
-  }
-
-  const data =
-    (await response.json()) as {
-      organic?: Array<{
-        title: string;
-        link: string;
-        snippet?: string;
-        date?: string;
-      }>;
-    };
-
-  return {
-    results:
-      (data.organic ?? []).map(
-        (item) => ({
-          title:
-            item.title,
-
-          url:
-            item.link,
-
-          snippet:
-            item.snippet,
-
-          publishedAt:
-            item.date,
-        }),
-      ),
-  };
 }
 
 export const webSearchTool:

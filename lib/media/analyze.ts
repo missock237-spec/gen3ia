@@ -439,9 +439,9 @@ async function analyserAudioLocale(buffer: Buffer, mime: string): Promise<Analys
     }
 
     // TRANSCRIPTION VOCALE (ASR) : le moteur externe est RETIRÉ et aucun
-    // modèle ASR n'est vendu localement — l'appel retourne null ; absence
-    // déclarée honnêtement, JAMAIS de texte inventé (règle it.58).
-    const transcription = await tenterTranscriptionProfesseur(buffer);
+    // modèle ASR n'est vendu localement — l'alias de compat retourne null ;
+    // absence déclarée honnêtement, JAMAIS de texte inventé (règle it.58).
+    const transcription = await tenterTranscriptionProfesseur();
 
     const canaux = probe.hasAudio ? "piste audio présente" : "AUCUNE piste audio détectée";
     const debitMoyen = probe.durationSec && probe.durationSec > 0

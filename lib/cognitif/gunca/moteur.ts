@@ -149,8 +149,8 @@ export class GUNCA {
         const œuvre = await genererVisuelNeuralBrut({ prompt: demande.prompt, ratio: "16:9" });
         const { writeFileSync } = await import("node:fs");
         const ref = `var/cognitif/generations/img-${Date.now()}.png`;
-        writeFileSync(ref, œuvre.buffer);
-        return { type: "image", ref, buffer: œuvre.buffer, degrade: false };
+        writeFileSync(ref, œuvre.image);
+        return { type: "image", ref, buffer: œuvre.image, degrade: false };
       } catch (e) {
         return { type: "image", degrade: true, raison: `échec génération image: ${(e as Error).message.slice(0, 80)}` };
       }

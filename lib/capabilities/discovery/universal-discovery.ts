@@ -1,8 +1,8 @@
 /**
  * UNIVERSAL DISCOVERY (UCE-001) — orchestrateur de découverte multi-sources.
  *
- * Interroge en parallèle les adaptateurs réels (npm, PyPI, GitHub, Hugging
- * Face, MCP, APIs), DÉDUPLIQUE (hash source+nom+version), normalise chaque
+ * Interroge en parallèle les adaptateurs réels (npm, PyPI, GitHub,
+ * MCP, APIs), DÉDUPLIQUE (hash source+nom+version), normalise chaque
  * découverte en fiche + enregistre : CapabilityDiscovery (collection
  * cap_discoveries) et Capability au statut « decouverte » — qui N'EST PAS
  * exécutable (mission §8 : découvrir ≠ autoriser).
@@ -22,14 +22,18 @@ import {
 import { decouvrirNpm } from "./npm-discovery";
 import { decouvrirPypiParNom } from "./pypi-discovery";
 import { decouvrirGithub } from "./github-discovery";
-import { decouvrirModeles } from "./model-discovery";
 import { decouvrirMcp } from "./mcp-discovery";
 import { decouvrirApis } from "./api-discovery";
 import { obtenirGestionnaireCapacites } from "../core/capability-manager";
 import { sauvegarder } from "../storage/capability-repository";
 import { refuserSiSecret } from "../security/secrets-protection";
 
-export const SOURCES_DISPONIBLES: DiscoverySource[] = ["npm", "pypi", "github", "huggingface", "mcp", "api"];
+// Audit 2026-12-05 : la source « huggingface » (découverte de modèles IA
+// distants) a été RETIRÉE — les moteurs gen3 sont locaux (photoréal,
+// TTS Kokoro, cinéma, SNN) ; l'inventaire est servi par /api/capabilities.
+// Le type DiscoverySource garde la valeur pour la compat des fiches
+// historiques, mais aucune tâche réseau ne la concerne plus.
+export const SOURCES_DISPONIBLES: DiscoverySource[] = ["npm", "pypi", "github", "mcp", "api"];
 
 export interface OptionsDecouverteUniverselle {
   requete: string;
@@ -61,8 +65,18 @@ export async function decouvrirUniversellement(options: OptionsDecouverteUnivers
   const taches: Array<{ source: DiscoverySource; promesse: Promise<{ statut: string; cause?: string; fiches: CapabilityDiscovery[] }> }> = [];
   if (sources.includes("npm")) taches.push({ source: "npm", promesse: decouvrirNpm(options.requete, limite) });
   if (sources.includes("github")) taches.push({ source: "github", promesse: decouvrirGithub(options.requete, limite) });
-  if (sources.includes("huggingface")) taches.push({ source: "huggingface", promesse: decouvrirModeles(options.requete, limite) });
   if (sources.includes("mcp")) taches.push({ source: "mcp", promesse: decouvrirMcp(options.requete, limite) });
+  if (sources.includes("huggingface")) {
+    // Source retirée (audit 2026-12-05) : rapport honnête plutôt que silence.
+    taches.push({
+      source: "huggingface",
+      promesse: Promise.resolve({
+        statut: "retire",
+        cause: "découverte de modèles HF retirée (audit 2026-12-05) — moteurs gen3 locaux, inventaire sur /api/capabilities",
+        fiches: [],
+      }),
+    });
+  }
   if (sources.includes("api")) {
     taches.push({
       source: "api",

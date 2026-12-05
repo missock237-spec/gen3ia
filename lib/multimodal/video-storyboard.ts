@@ -91,7 +91,7 @@ export async function genererVideoStoryboard(demande: DemandeVideo): Promise<Oeu
   const specBase = extraireSpec(demande.demande, ratio);
   const promptCanonique = compilerPromptPhoto({ ...specBase, action: plans[Math.floor(plans.length / 2)].description });
   const visuelKF = await genererVisuelNeuralBrut({ prompt: promptCanonique, ratio });
-  const extKF = visuelKF.mime === "image/jpeg" ? "jpg" : "png";
+  const extKF = visuelKF.mime === "image/svg+xml" ? "svg" : "png";
   writeFileSync(join(dir, `kf0.${extKF}`), visuelKF.image);
   etapes.push(`keyframe canonique unique (${visuelKF.mime}, ${visuelKF.image.length} octets) — cohérence d'entité garantie`);
 

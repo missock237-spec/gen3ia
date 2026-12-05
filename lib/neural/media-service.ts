@@ -406,7 +406,6 @@ export async function genererVisuelNeuralEtPersister(params: {
     moteur: sceneRendue ? "gen3-snn-visuel-v2-scene" : "gen3-snn-visuel-v1-constellation",
     mime: raster.mime,
     cache: "miss",
-    ...(erreurProfesseur ? { erreurProfesseur } : {}),
   };
 
   // PNG rastérisé : upload direct du buffer sous la clé de contenu.

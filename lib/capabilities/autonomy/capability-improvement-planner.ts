@@ -90,7 +90,7 @@ const ETAPES_PAR_ACTION: Record<ActionPlan, EtapePlan[]> = {
     { nom: "évaluation + benchmark", description: "score pondéré + mesures réelles", moteur: "autonomous-evaluator" },
   ],
   "decouvrir-modele": [
-    { nom: "découverte de modèles", description: "métadonnées HF réelles", moteur: "model-discovery" },
+    { nom: "inventaire des moteurs locaux", description: "moteurs gen3 LOCAUX (photoréal, TTS Kokoro, cinéma, SNN) — inventaire servi par /api/capabilities", moteur: "inventaire-local" },
     { nom: "compatibilité matérielle", description: "GPU/mémoire mesurés (verdict honnête)", moteur: "compatibility-engine" },
   ],
   "generer-competence": [
@@ -118,7 +118,7 @@ const RISQUE_PAR_ACTION: Record<ActionPlan, PlanAmelioration["niveauRisque"]> = 
   adapter: "faible",
   "decouvrir-bibliotheque": "faible",
   "decouvrir-api": "faible",
-  "decouvrir-modele": "moyen",
+  "decouvrir-modele": "faible",
   "generer-competence": "moyen",
   "construire-outil": "moyen",
   optimiser: "moyen",
