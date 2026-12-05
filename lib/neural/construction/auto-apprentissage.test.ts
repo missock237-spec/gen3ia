@@ -109,7 +109,7 @@ describe("auto-apprentissage — savoir extrait du dialogue libre (P1-5)", () =>
     const reponse = runtime.cortex.repondre(paireAuto.motif);
     expect(reponse?.texte ?? "").not.toContain("mycophilie est la passion");
     // …mais reste disponible pour la MESURE (rappel de rétention du Studio).
-    const reponseMesure = runtime.cortex.repondre(paireAuto.motif, { inclureMesure: true });
+    const reponseMesure = runtime.cortex.repondre(paireAuto.motif, {}, { inclureMesure: true });
     expect(reponseMesure?.texte ?? "").toContain("mycophilie est la passion");
     // Le canal construction reste INTACT : la paire auto est connue du graphe.
     const construction = runtime.cortex.pairesPourConstruction();

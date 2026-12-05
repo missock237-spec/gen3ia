@@ -119,3 +119,8 @@ export function composerReponseNative(entree: {
 export function surfaceCompositeur(): { patrons: number; connectives: number } {
   return { patrons: 5, connectives: CONNECTIVES.length };
 }
+
+/** Métrique du compositeur (pour le laboratoire, LOT 7). */
+export function surfaceCompositeur(): { patrons: number; connectives: number } {
+  return { patrons: 5, connectives: CONNECTIVES.length };
+}

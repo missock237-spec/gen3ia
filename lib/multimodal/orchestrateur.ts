@@ -24,6 +24,7 @@ import { genererVisuelNeuralBrut } from "@/lib/neural/media-service";
 import { capturerSnapshot } from "@/lib/neural/generation/snapshot";
 import { analyserScene } from "@/lib/neural/generation/scene-spec";
 import { genererParoleLocale } from "@/lib/neural/tts-local";
+import { composerDiscours } from "@/lib/neural/generation/compositeur-discours";
 import { genererFilmCinematographique } from "@/lib/neural/generation/cinema/film";
 import { genererSon, type FamilleSon } from "./sons";
 import { genererVideoOnde } from "./video-monde";
@@ -71,7 +72,9 @@ function persister(nom: string, data: Buffer | Uint8Array): { fichier: string; o
  *  prompt dans le corpus réel (adaptation au fonctionnement interne). */
 function enrichirParCortex(demande: string): { reponse: string; theme: string; promptEnrichi: string } {
   const cortex = getNeuralRuntime().cortex;
-  const reponse = cortex.repondre(demande);
+  // Composition activée : au-delà du verbatim, le cortex tisse un discours
+  // structuré quand ≥ 2 sources distinctes rappellent le même sujet.
+  const reponse = cortex.repondre(demande, {}, { composer: true });
   // Thème : meilleur ancrage du corpus (motifs réels).
   const mots = demande.toLowerCase().split(/\s+/).filter((w) => w.length > 3);
   let meilleurTheme = "general";
@@ -95,8 +98,14 @@ function enrichirParCortex(demande: string): { reponse: string; theme: string; p
 export async function genererTexte(demande: DemandeGenerative): Promise<OeuvreGeneree> {
   const traceId = demande.traceId ?? `txt-${Date.now()}`;
   const { reponse, theme, promptEnrichi } = enrichirParCortex(demande.demande);
+  // COMPOSITEUR DE DISCOURS : top-3 paires du thème → texte tissé
+  // (intro/développement/conclusion), au-delà de la citation verbatim.
   const paire = CORPUS_GEN3.filter((p) => p.theme === theme).slice(0, 3);
-  const developpement = paire.map((p) => `- ${p.motif.slice(0, 120)} → ${p.reponse.slice(0, 180)}`).join("\n");
+  const discours = composerDiscours({
+    question: demande.demande,
+    sources: paire.map((p) => ({ motif: p.motif, reponse: p.reponse, theme: p.theme })),
+  });
+  const corps = discours?.texte ?? paire.map((p) => `- ${p.motif.slice(0, 120)} → ${p.reponse.slice(0, 180)}`).join("\n");
   const contenu = [
     `# ${demande.demande.slice(0, 90)}`,
     "",
@@ -104,14 +113,14 @@ export async function genererTexte(demande: DemandeGenerative): Promise<OeuvreGe
     "",
     reponse || (paire[0]?.reponse ?? ""),
     "",
-    "**Ancrage dans le corpus gen3 (extraits réels) :**",
+    discours ? "**Discours composé (sources du corpus, tissées — pas de verbatim brut) :**" : "**Ancrage dans le corpus gen3 (extraits réels) :**",
     "",
-    developpement || "- corpus du thème disponible",
+    corps || "- corpus du thème disponible",
     "",
     `*Généré par l'orchestrateur multimodal gen3 — traceId ${traceId}.*`,
   ].join("\n");
   const { fichier, octets } = persister(`texte-${traceId}.md`, Buffer.from(contenu, "utf8"));
-  return { modalite: "texte", fichier, mime: "text/markdown", octets, moteur: "cortex+corpus (local, léger)", enrichissement: promptEnrichi, traceId };
+  return { modalite: "texte", fichier, mime: "text/markdown", octets, moteur: discours ? "cortex+discours composé (local)" : "cortex+corpus (local, léger)", enrichissement: promptEnrichi, traceId };
 }
 
 // ─── IMAGE ─────────────────────────────────────────────────────────────

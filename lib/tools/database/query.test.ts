@@ -29,7 +29,8 @@ try {
 // relatif à cet espace).
 const dirEspace = baseEspaceUtilisateur("test-user");
 const cheminBase = join(dirEspace, "test.sqlite");
-const cheminRelatif = join("var", "databases", "test-user", "test.sqlite");
+// Chemin RELATIF À L'ESPACE utilisateur (contrat C1).
+const cheminRelatif = "test.sqlite";
 afterAll(() => rmSync(dirEspace, { recursive: true, force: true }));
 
 if (nodeSqliteDisponible) {

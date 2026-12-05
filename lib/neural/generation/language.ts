@@ -28,6 +28,7 @@
  */
 
 import { tokenize } from "../encoding/text-encoder";
+import { composerDiscours, type SourceDiscours } from "./compositeur-discours";
 import type { PaireLangage } from "./corpus";
 
 /**
@@ -290,7 +291,7 @@ interface PaireIndexee {
 
 /** Réponse composée par le cortex. */
 export interface ReponseLangage {
-  /** Texte de la réponse (réponse apprise, verbatim). */
+  /** Texte de la réponse (réponse apprise, verbatim — ou discours composé). */
   texte: string;
   /** Thème de la paire retrouvée. */
   theme: string;
@@ -300,6 +301,11 @@ export interface ReponseLangage {
   source: "corpus" | "personnalisee" | "contexte";
   /** Clé de motif de la paire gagnante — sert à la plasticité par feedback. */
   cle?: string;
+  /** DISCOURS COMPOSÉ (audit 2026-12-05) : le texte est tissé depuis les
+   *  top-K sources (composerDiscours), pas servi verbatim. Absent = verbatim. */
+  compose?: true;
+  /** Nombre de sources réellement tissées (si compose). */
+  sourcesUtilisees?: number;
 }
 
 /**
@@ -552,7 +558,7 @@ export class CortexLangagierGen3 {
   repondre(
     requete: string,
     contexte: ContexteLangage = {},
-    opts: { inclureMesure?: boolean } = {},
+    opts: { inclureMesure?: boolean; composer?: boolean } = {},
   ): ReponseLangage | null {
     if (this.paires.length === 0) return null;
 
@@ -650,6 +656,9 @@ export class CortexLangagierGen3 {
     // en cas d'égalité parfaite, la paire la plus ancienne gagne).
     let meilleurIndice = -1;
     let meilleurScore = 0;
+    // Top candidats pour le COMPOSITEUR DE DISCOURS (opts.composer) :
+    // toutes les paires passant les gardes, triées ensuite par score desc.
+    const candidatsDiscours: Array<{ indice: number; final: number }> = [];
     const requeteSet = new Set(tokensRequete);
     // it.86 — clé de motif de la requête (une fois par question) : détecte
     // le reposé TEXTUEL d'une paire apprise (bonus dominant, voir
@@ -783,6 +792,7 @@ export class CortexLangagierGen3 {
         usageQualifié *
         (sousEnsemble ? BONUS_SOUS_ENSEMBLE : 1) *
         (paire.cle === cleRequete ? BONUS_MOTIF_EXACT : 1);
+      if (final > 0) candidatsDiscours.push({ indice, final });
       if (final > meilleurScore) {
         meilleurScore = final;
         meilleurIndice = indice;
@@ -792,6 +802,39 @@ export class CortexLangagierGen3 {
     if (meilleurIndice < 0 || meilleurScore < SEUIL_APPARIEMENT) return null;
 
     const gagnante = this.paires[meilleurIndice];
+
+    // COMPOSITION DE DISCOURS (audit 2026-12-05 — qualité au-delà du
+    // verbatim) : quand ≥ 2 sources DISTINCTES passent les gardes, le
+    // texte est TISSÉ (intro/développement/exemple/conclusion) par
+    // composerDiscours — sans invention, chaque phrase provient d'une
+    // source. Refus/composition impossible → verbatim (comportement
+    // historique inchangé, défaut composer=false).
+    if (opts.composer && candidatsDiscours.length >= 2) {
+      const sourcesDiscours: SourceDiscours[] = candidatsDiscours
+        .sort((a, b) => b.final - a.final)
+        .slice(0, 4)
+        .map(({ indice }) => {
+          const paire = this.paires[indice]!;
+          return { motif: paire.motif, reponse: paire.reponse, theme: paire.theme };
+        });
+      const discours = composerDiscours({ question: requete, sources: sourcesDiscours });
+      if (discours && discours.sourcesUtilisees >= 2) {
+        // Plasticité d'usage : le rappel réussi renforce la paire (plafonné).
+        if (gagnante.poidsUsage < POIDS_USAGE_MAX) {
+          gagnante.poidsUsage = Math.min(POIDS_USAGE_MAX, gagnante.poidsUsage + GAIN_USAGE);
+          this.poidsParCle.set(cleMotif(gagnante.motif), gagnante.poidsUsage);
+        }
+        return {
+          texte: discours.texte,
+          theme: gagnante.theme,
+          score: Number(meilleurScore.toFixed(4)),
+          source: gagnante.personnalisee ? "personnalisee" : "corpus",
+          cle: cleMotif(gagnante.motif),
+          compose: true,
+          sourcesUtilisees: discours.sourcesUtilisees,
+        };
+      }
+    }
 
     // Plasticité d'usage : le rappel réussi renforce la paire (plafonné).
     if (gagnante.poidsUsage < POIDS_USAGE_MAX) {
