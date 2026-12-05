@@ -18,13 +18,8 @@ import { genererAudioScene, sceneSonore } from "./generation/audio-composition";
 import { genererVideoScene } from "./generation/video-storyboard";
 import { lexiqueMultimodal } from "./generation/lexique-serveur";
 import { analyserIntentionAudio, type NatureAudio } from "./audio-intention";
-import {
-  professeurDisponibleAsync,
-  professeurImage,
-  professeurVideo,
-  professeurVoix,
-  professeurVoixEspace,
-} from "./professeur-media";
+import { genererParoleLocale, estTtsLocalDisponible } from "./tts-local";
+import { rendrePhotoreal, encoderPng } from "./generation/photoreal";
 import type { NeuralSnapshot } from "./generation/snapshot";
 import { persistGeneratedBuffer } from "@/lib/media/persist";
 import { headR2Object, isR2Configured, createR2DownloadUrl } from "@/lib/storage/r2";
@@ -193,6 +188,58 @@ function analyserPromptScene(prompt: string): SceneSpec {
   return analyserScene(prompt, lexiqueMultimodal());
 }
 
+/** Plafond de durée du film local (s). */
+const DUREE_FILM_MAX = 20;
+
+/** Le prompt a-t-il de quoi nourrir le moteur photoréal ? (sujet OU cadre) */
+function sceneRendablePrompt(prompt: string): boolean {
+  const scene = analyserPromptScene(prompt);
+  return sceneRendable(scene);
+}
+
+/** Rend une image photoréaliste locale (PNG) depuis la scène analysée. */
+function rendrePhotorealScene(
+  scene: SceneSpec,
+  graine: number,
+  ratio: string,
+): { buffer: Buffer; meta: Record<string, unknown> } {
+  const dimensions = dimensionsRatio(ratio);
+  const rendu = rendrePhotoreal(
+    {
+      sujet: scene.sujet,
+      cadre: scene.cadre ?? "campagne",
+      moment: scene.moment === "jour" ? "midi" : scene.moment,
+      meteo: scene.meteo.length > 0 ? scene.meteo : "clair",
+      style: scene.style,
+      graine,
+      largeur: dimensions.largeur,
+      hauteur: dimensions.hauteur,
+    },
+    {},
+  );
+  return {
+    buffer: encoderPng(rendu.pixels, rendu.largeur, rendu.hauteur),
+    meta: {
+      moteur: "gen3-visuel-photoreal-v3-local",
+      calques: rendu.meta.calques,
+      renduMs: rendu.meta.tempsMs,
+      scene: rendu.meta.scene,
+    },
+  };
+}
+
+/** Dimensions selon le ratio (paires 16:9 / 1:1 / 9:16 / 4:3 / 3:2). */
+function dimensionsRatio(ratio: string): { largeur: number; hauteur: number } {
+  switch (ratio) {
+    case "16:9": return { largeur: 1280, hauteur: 720 };
+    case "9:16": return { largeur: 720, hauteur: 1280 };
+    case "4:3": return { largeur: 1024, hauteur: 768 };
+    case "3:2": return { largeur: 1152, hauteur: 768 };
+    case "1:1": return { largeur: 1024, hauteur: 1024 };
+    default: return { largeur: 1280, hauteur: 720 };
+  }
+}
+
 /** Méta commune des moteurs scéniques v2 (traçabilité honnête). */
 function metaScene(scene: SceneSpec): Record<string, unknown> {
   return {
@@ -282,33 +329,35 @@ export async function genererVisuelNeuralEtPersister(params: {
   prompt: string;
   ratio?: string;
 }): Promise<MediaNeuralGenere> {
-  // PROFESSEUR TEMPORAIRE (loi CONTRAINTE-ONDES) : médias photoréalistes
-  // RÉELS tant que le signal d'onde gen3 n'a pas été distillé. Échec =
-  // repli silencieux sur la composition neuronale abstraite (honnête).
-  let erreurProfesseur: string | null = null;
-  if (await professeurDisponibleAsync()) {
+  // MOTEUR PHOTORÉALISTE LOCAL (audit 2026-12-05) : rendu par pixels,
+  // aucun service externe. Échec = repli sur les compositions scéniques v2.
+  if (sceneRendablePrompt(params.prompt)) {
     try {
-      const œuvre = await professeurImage({ prompt: params.prompt, ratio: params.ratio });
-      const cle = cleCacheMedia(params.userId, "visuel", `prof|${œuvre.meta.moteur}|${params.prompt}|${params.ratio ?? "1:1"}`, œuvre.mime === "image/png" ? "png" : "jpg");
+      const { reseau } = getNeuralRuntime();
+      const prompt = params.prompt.trim().slice(0, 2000) || "Paysage";
+      const ratio = ratioSur(params.ratio);
+      const snapshot = capturerSnapshot(reseau, prompt);
+      const scene = analyserPromptScene(prompt);
+      const photo = rendrePhotorealScene(scene, snapshot.seed, ratio);
+      const cle = cleCacheMedia(params.userId, "visuel", `photoreal|${prompt}|${ratio}|${snapshot.seed}`, "png");
       const persiste = await persistGeneratedBuffer({
         userId: params.userId,
-        buffer: œuvre.buffer,
-        contentType: œuvre.mime,
-        prefix: "professeur-media",
+        buffer: photo.buffer,
+        contentType: "image/png",
+        prefix: "neural-media",
         fixedKey: cle,
-        fallbackUrl: `data:${œuvre.mime};base64,${œuvre.buffer.toString("base64")}`,
+        fallbackUrl: `data:image/png;base64,${photo.buffer.toString("base64")}`,
       });
       return {
         url: persiste.url,
         storage: persiste.storage === "r2" ? "r2" : "inline",
-        mime: œuvre.mime as MediaNeuralGenere["mime"],
-        meta: { ...œuvre.meta, prompt: params.prompt, ratio: params.ratio ?? "1:1", cache: "professeur" },
+        mime: "image/png",
+        meta: { ...photo.meta, prompt, ratio, cache: "photoreal-local" },
         generationId: `visuel-${randomUUID()}`,
         ...(persiste.storagePath ? { cleStockage: persiste.storagePath } : {}),
       };
     } catch (erreur) {
-      erreurProfesseur = erreur instanceof Error ? erreur.message : String(erreur);
-      console.warn("[m[m[m[media-neural] professeur image indisponible — composition neuronale :", erreur instanceof Error ? erreur.message : String(erreur));
+      console.warn("[media-neural] photoréal local indisponible — composition scénique :", erreur instanceof Error ? erreur.message : String(erreur));
     }
   }
   const { reseau } = getNeuralRuntime();
@@ -432,40 +481,24 @@ export async function genererVoixHumaineProfesseurEtPersister(params: {
     };
   };
 
-  // 1) Chemin CONFIGURÉ : passerelle interne → espace public (roster complet).
-  if (await professeurDisponibleAsync()) {
-    try {
-      const œuvre = await professeurVoix({
-        texte: params.texte,
-        ...(params.voix !== undefined ? { voix: params.voix } : {}),
-        ...(params.vitesse !== undefined ? { vitesse: params.vitesse } : {}),
-        ...(params.pitch !== undefined ? { pitch: params.pitch } : {}),
-      });
-      return await persister(œuvre);
-    } catch (erreur) {
-      console.warn("[media-neural] voix humaine (chemin configuré) :", erreur instanceof Error ? erreur.message : String(erreur));
-    }
+  if (!(await estTtsLocalDisponible())) {
+    return null;
   }
-
-  // 2) ESPACE PUBLIC ANONYME (production, aucune configuration requise) :
-  // voix neuronale Edge réelle — féminine/masculine selon le personnage.
-  // Réalisme automatique (2026-11-14) : même polissage que la voie
-  // configurée (professeurVoix) — la voix Edge brute est polie ici.
   try {
-    const œuvreBrute = await professeurVoixEspace({
+    const parole = await genererParoleLocale({
       texte: params.texte,
       ...(params.voix !== undefined ? { voix: params.voix } : {}),
       ...(params.vitesse !== undefined ? { vitesse: params.vitesse } : {}),
-      ...(params.pitch !== undefined ? { pitch: params.pitch } : {}),
+      ...(params.pitch !== undefined ? { pitchHz: params.pitch } : {}),
     });
     const { polirVoixRealiste } = await import("@/lib/neural/voix-realiste");
-    const polie = await polirVoixRealiste({ buffer: œuvreBrute.buffer, mime: œuvreBrute.mime });
+    const polie = await polirVoixRealiste({ buffer: parole.wav, mime: "audio/wav" });
     const œuvre = polie.poli
-      ? { ...œuvreBrute, buffer: polie.buffer, mime: polie.mime, meta: { ...œuvreBrute.meta, note: `${œuvreBrute.meta?.note ?? ""} — voix réaliste (EQ, compression douce, salle discrète, loudnorm)`.trim() } }
-      : œuvreBrute;
+      ? { buffer: polie.buffer, mime: polie.mime, meta: { ...parole.meta, note: `${parole.meta.note ?? "voix neuronale Kokoro locale"} — polissage réaliste (EQ, compression, loudnorm)` } }
+      : { buffer: parole.wav, mime: "audio/wav", meta: parole.meta };
     return await persister(œuvre);
   } catch (erreur) {
-    console.warn("[media-neural] voix humaine indisponible (cascade complète) :", erreur instanceof Error ? erreur.message : String(erreur));
+    console.warn("[media-neural] TTS local indisponible :", erreur instanceof Error ? erreur.message : String(erreur));
   }
   return null;
 }
@@ -507,40 +540,32 @@ export async function genererAudioNeuralEtPersister(params: {
   const nature: NatureAudio = params.nature ?? intention.nature;
   const vitesse = params.vitesse ?? intention.vitesse;
 
-  // PROFESSEUR TEMPORAIRE : VOIX HUMAINE RÉELLE (TTS) — chemin PAROLE
-  // uniquement (nature « voix » ou historique « inconnu »). Les demandes
-  // de SONS et de MUSIQUE ne passent JAMAIS par le TTS : le moteur
-  // scénique local prend la main directement. Échec du TTS = nappe
-  // neuronale honnête (comportement historique préservé).
+  // MOTEUR DE PAROLE LOCAL (audit 2026-12-05) : Kokoro vendu dans le dépôt.
   const cheminVoix = nature === "voix" || nature === "inconnu";
-  if (cheminVoix && (await professeurDisponibleAsync())) {
+  if (cheminVoix && (await estTtsLocalDisponible())) {
     try {
-      const œuvre = await professeurVoix({
+      const parole = await genererParoleLocale({
         texte: params.prompt,
         ...(params.voix !== undefined ? { voix: params.voix } : {}),
         ...(vitesse !== undefined ? { vitesse } : {}),
       });
-      // Clé de contenu incluant voix + vitesse + nature : la même demande
-      // avec une autre voix, une autre vitesse ou une AUTRE NATURE (voix ≠
-      // son pour un même prompt) est un rendu DIFFÉRENT (jamais de cache
-      // hit servant le mauvais rendu).
-      const cle = cleCacheMedia(params.userId, "audio", `prof|${œuvre.meta.moteur}|${œuvre.meta.voix ?? "défaut"}|v${vitesse ?? 1}|${nature}|${params.prompt}`, "wav");
+      const cle = cleCacheMedia(params.userId, "audio", `tts-local|${parole.meta.voix}|v${vitesse ?? 1}|${nature}|${params.prompt}`, "wav");
       const persiste = await persistGeneratedBuffer({
         userId: params.userId,
-        buffer: œuvre.buffer,
-        contentType: œuvre.mime,
-        prefix: "professeur-media",
+        buffer: parole.wav,
+        contentType: "audio/wav",
+        prefix: "neural-media",
         fixedKey: cle,
-        fallbackUrl: `data:${œuvre.mime};base64,${œuvre.buffer.toString("base64")}`,
+        fallbackUrl: `data:audio/wav;base64,${parole.wav.toString("base64")}`,
       });
       return {
         url: persiste.url,
         storage: persiste.storage === "r2" ? "r2" : "inline",
-        mime: œuvre.mime as MediaNeuralGenere["mime"],
+        mime: "audio/wav",
         meta: {
-          ...œuvre.meta,
+          ...parole.meta,
           prompt: params.prompt,
-          cache: "professeur",
+          cache: "tts-local",
           intention: {
             nature,
             motif: intention.motif,
@@ -551,7 +576,7 @@ export async function genererAudioNeuralEtPersister(params: {
         ...(persiste.storagePath ? { cleStockage: persiste.storagePath } : {}),
       };
     } catch (erreur) {
-      console.warn("[media-neural] professeur voix indisponible — nappe neuronale :", erreur instanceof Error ? erreur.message : String(erreur));
+      console.warn("[media-neural] TTS local indisponible — nappe neuronale :", erreur instanceof Error ? erreur.message : String(erreur));
     }
   }
   const { reseau } = getNeuralRuntime();
@@ -631,34 +656,52 @@ export async function genererVideoNeuralEtPersister(params: {
   prompt: string;
   dureeSecondes?: number;
 }): Promise<MediaNeuralGenere> {
-  // PROFESSEUR TEMPORAIRE : VIDÉO RÉALISTE RÉELLE tant que le signal
-  // d'onde gen3 n'a pas été distillé. Échec = storyboard neuronal honnête.
-  if (await professeurDisponibleAsync()) {
+  // MOTEUR CINÉMATOGRAPHIQUE LOCAL (audit 2026-12-05) : frames photoréales
+  // + mouvements de caméra + bande sonore scénique → MP4 H.264 ffmpeg local.
+  try {
+    const { reseau } = getNeuralRuntime();
+    const prompt = params.prompt.trim().slice(0, 2000) || "Plan séquence";
+    const snapshot = capturerSnapshot(reseau, prompt);
+    const scenesCine = analyserScenesMultiples(prompt, lexiqueMultimodal()).filter(sceneRendable);
+    const scenesFilm = scenesCine.length > 0
+      ? scenesCine
+      : [analyserPromptScene(prompt)];
+    const { genererAudioScene } = await import("./generation/audio-composition");
+    let bandeSon: Buffer | undefined;
     try {
-      const œuvre = await professeurVideo({ prompt: params.prompt, duréeSecondes: params.dureeSecondes });
-      const cle = cleCacheMedia(params.userId, "video", `prof|${œuvre.meta.moteur}|${params.prompt}|${params.dureeSecondes ?? 5}`, "mp4");
-      const persiste = await persistGeneratedBuffer({
-        userId: params.userId,
-        buffer: œuvre.buffer,
-        contentType: œuvre.mime,
-        prefix: "professeur-media",
-        fixedKey: cle,
-        fallbackUrl: "",
-      });
-      if (persiste.storage !== "r2") {
-        throw new Error("Stockage R2 indisponible — vidéo trop volumineuse pour l'inline.");
-      }
-      return {
-        url: persiste.url,
-        storage: "r2",
-        mime: "video/mp4",
-        meta: { ...œuvre.meta, prompt: params.prompt, cache: "professeur" },
-        generationId: `video-${randomUUID()}`,
-        ...(persiste.storagePath ? { cleStockage: persiste.storagePath } : {}),
-      };
-    } catch (erreur) {
-      console.warn("[m[m[m[media-neural] professeur vidéo indisponible — storyboard neuronal :", erreur instanceof Error ? erreur.message : String(erreur));
+      const son = genererAudioScene(prompt, Math.min(params.dureeSecondes ?? 6, DUREE_FILM_MAX), 22050, snapshot, scenesFilm[0]!);
+      if (son?.wav) bandeSon = Buffer.from(son.wav);
+    } catch { /* bande sonore optionnelle */ }
+    const { genererFilmCinematographique } = await import("./generation/cinema/film");
+    const film = await genererFilmCinematographique({
+      prompt,
+      dureeSecondes: params.dureeSecondes,
+      snapshot,
+      scenes: scenesFilm,
+      ...(bandeSon ? { bandeSon } : {}),
+    });
+    const cle = cleCacheMedia(params.userId, "video", `cinema|${prompt}|${params.dureeSecondes ?? 6}|${snapshot.seed}`, "mp4");
+    const persiste = await persistGeneratedBuffer({
+      userId: params.userId,
+      buffer: film.mp4,
+      contentType: "video/mp4",
+      prefix: "neural-media",
+      fixedKey: cle,
+      fallbackUrl: "",
+    });
+    if (persiste.storage !== "r2") {
+      throw new Error("Stockage R2 indisponible — vidéo trop volumineuse pour l'inline.");
     }
+    return {
+      url: persiste.url,
+      storage: "r2",
+      mime: "video/mp4",
+      meta: { ...film.meta, prompt: params.prompt, cache: "cinema-local" },
+      generationId: `video-${randomUUID()}`,
+      ...(persiste.storagePath ? { cleStockage: persiste.storagePath } : {}),
+    };
+  } catch (erreur) {
+    console.warn("[media-neural] cinéma local indisponible — storyboard SMIL :", erreur instanceof Error ? erreur.message : String(erreur));
   }
   const { reseau } = getNeuralRuntime();
   const prompt = params.prompt.trim().slice(0, 2000) || "Transition fluide de structures neuronales";
