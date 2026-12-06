@@ -1,0 +1,1419 @@
+{
+ "date": "2026-12-06",
+ "methode": "F0 par autocorrélation (trames 40 ms, seuil 0.35), 16 kHz mono",
+ "categories": {
+  "chien": {
+   "source": "karolpiczak/ESC-50 (GitHub, split complet)",
+   "licence": "CC-BY-NC-3.0 (usage interne d'entraînement)",
+   "type": "son environnemental étiqueté",
+   "clips_analyses": 14,
+   "f0_mediane_population": 547.1,
+   "f0_p25_population": 479.5,
+   "f0_p75_population": 753.9,
+   "clips": [
+    {
+     "f0": {
+      "mediane": 800.0,
+      "p25": 551.7,
+      "p75": 831.6,
+      "trames_voisees": 10
+     },
+     "duree": 5.0,
+     "id": "1-100032-A-0.wav"
+    },
+    {
+     "f0": {
+      "mediane": 542.5,
+      "p25": 433.8,
+      "p75": 663.9,
+      "trames_voisees": 12
+     },
+     "duree": 5.0,
+     "id": "1-110389-A-0.wav"
+    },
+    {
+     "f0": {
+      "mediane": 800.0,
+      "p25": 753.2,
+      "p75": 941.2,
+      "trames_voisees": 76
+     },
+     "duree": 5.0,
+     "id": "1-30226-A-0.wav"
+    },
+    {
+     "f0": {
+      "mediane": 484.8,
+      "p25": 470.6,
+      "p75": 508.1,
+      "trames_voisees": 95
+     },
+     "duree": 5.0,
+     "id": "1-30344-A-0.wav"
+    },
+    {
+     "f0": {
+      "mediane": 516.1,
+      "p25": 410.3,
+      "p75": 551.7,
+      "trames_voisees": 94
+     },
+     "duree": 5.0,
+     "id": "1-32318-A-0.wav"
+    },
+    {
+     "f0": {
+      "mediane": 410.3,
+      "p25": 223.8,
+      "p75": 432.4,
+      "trames_voisees": 119
+     },
+     "duree": 5.0,
+     "id": "1-59513-A-0.wav"
+    },
+    {
+     "f0": {
+      "mediane": 615.4,
+      "p25": 592.6,
+      "p75": 640.0,
+      "trames_voisees": 171
+     },
+     "duree": 5.0,
+     "id": "1-85362-A-0.wav"
+    },
+    {
+     "f0": {
+      "mediane": 821.1,
+      "p25": 392.7,
+      "p75": 877.2,
+      "trames_voisees": 46
+     },
+     "duree": 5.0,
+     "id": "1-97392-A-0.wav"
+    },
+    {
+     "f0": {
+      "mediane": 421.1,
+      "p25": 400.0,
+      "p75": 457.1,
+      "trames_voisees": 94
+     },
+     "duree": 5.0,
+     "id": "2-114280-A-0.wav"
+    },
+    {
+     "f0": {
+      "mediane": 592.6,
+      "p25": 516.1,
+      "p75": 941.2,
+      "trames_voisees": 127
+     },
+     "duree": 5.0,
+     "id": "2-114587-A-0.wav"
+    },
+    {
+     "f0": {
+      "mediane": 551.7,
+      "p25": 533.3,
+      "p75": 592.6,
+      "trames_voisees": 97
+     },
+     "duree": 5.0,
+     "id": "2-116400-A-0.wav"
+    },
+    {
+     "f0": {
+      "mediane": 477.7,
+      "p25": 413.0,
+      "p75": 941.2,
+      "trames_voisees": 238
+     },
+     "duree": 5.0,
+     "id": "2-117271-A-0.wav"
+    },
+    {
+     "f0": {
+      "mediane": 842.1,
+      "p25": 695.7,
+      "p75": 941.2,
+      "trames_voisees": 43
+     },
+     "duree": 5.0,
+     "id": "2-118072-A-0.wav"
+    },
+    {
+     "f0": {
+      "mediane": 444.4,
+      "p25": 432.4,
+      "p75": 484.8,
+      "trames_voisees": 37
+     },
+     "duree": 5.0,
+     "id": "2-118964-A-0.wav"
+    }
+   ]
+  },
+  "mouton": {
+   "source": "karolpiczak/ESC-50 (GitHub, split complet)",
+   "licence": "CC-BY-NC-3.0 (usage interne d'entraînement)",
+   "type": "son environnemental étiqueté",
+   "clips_analyses": 14,
+   "f0_mediane_population": 222.6,
+   "f0_p25_population": 185.7,
+   "f0_p75_population": 249.1,
+   "clips": [
+    {
+     "f0": {
+      "mediane": 197.5,
+      "p25": 192.8,
+      "p75": 800.0,
+      "trames_voisees": 53
+     },
+     "duree": 5.0,
+     "id": "1-121951-A-8.wav"
+    },
+    {
+     "f0": {
+      "mediane": 213.3,
+      "p25": 177.8,
+      "p75": 551.7,
+      "trames_voisees": 185
+     },
+     "duree": 5.0,
+     "id": "1-196660-A-8.wav"
+    },
+    {
+     "f0": {
+      "mediane": 202.5,
+      "p25": 181.8,
+      "p75": 231.9,
+      "trames_voisees": 165
+     },
+     "duree": 5.0,
+     "id": "1-196660-B-8.wav"
+    },
+    {
+     "f0": {
+      "mediane": 170.2,
+      "p25": 150.9,
+      "p75": 381.0,
+      "trames_voisees": 177
+     },
+     "duree": 5.0,
+     "id": "1-49409-A-8.wav"
+    },
+    {
+     "f0": {
+      "mediane": 160.0,
+      "p25": 135.6,
+      "p75": 381.0,
+      "trames_voisees": 177
+     },
+     "duree": 5.0,
+     "id": "1-49409-B-8.wav"
+    },
+    {
+     "f0": {
+      "mediane": 181.8,
+      "p25": 168.4,
+      "p75": 727.3,
+      "trames_voisees": 149
+     },
+     "duree": 5.0,
+     "id": "1-57795-A-8.wav"
+    },
+    {
+     "f0": {
+      "mediane": 173.9,
+      "p25": 170.2,
+      "p75": 205.1,
+      "trames_voisees": 145
+     },
+     "duree": 5.0,
+     "id": "1-75190-A-8.wav"
+    },
+    {
+     "f0": {
+      "mediane": 941.2,
+      "p25": 888.9,
+      "p75": 941.2,
+      "trames_voisees": 248
+     },
+     "duree": 5.0,
+     "id": "1-88574-A-8.wav"
+    },
+    {
+     "f0": {
+      "mediane": 666.7,
+      "p25": 615.4,
+      "p75": 695.7,
+      "trames_voisees": 229
+     },
+     "duree": 5.0,
+     "id": "2-110614-A-8.wav"
+    },
+    {
+     "f0": {
+      "mediane": 640.0,
+      "p25": 231.9,
+      "p75": 695.7,
+      "trames_voisees": 203
+     },
+     "duree": 5.0,
+     "id": "2-110614-B-8.wav"
+    },
+    {
+     "f0": {
+      "mediane": 250.0,
+      "p25": 242.4,
+      "p75": 666.7,
+      "trames_voisees": 89
+     },
+     "duree": 5.0,
+     "id": "2-119161-A-8.wav"
+    },
+    {
+     "f0": {
+      "mediane": 246.2,
+      "p25": 175.8,
+      "p75": 800.0,
+      "trames_voisees": 161
+     },
+     "duree": 5.0,
+     "id": "2-119161-B-8.wav"
+    },
+    {
+     "f0": {
+      "mediane": 238.8,
+      "p25": 150.9,
+      "p75": 328.2,
+      "trames_voisees": 72
+     },
+     "duree": 5.0,
+     "id": "2-119161-C-8.wav"
+    },
+    {
+     "f0": {
+      "mediane": 231.9,
+      "p25": 161.6,
+      "p75": 275.9,
+      "trames_voisees": 191
+     },
+     "duree": 5.0,
+     "id": "2-182508-A-8.wav"
+    }
+   ]
+  },
+  "grenouille": {
+   "source": "karolpiczak/ESC-50 (GitHub, split complet)",
+   "licence": "CC-BY-NC-3.0 (usage interne d'entraînement)",
+   "type": "son environnemental étiqueté",
+   "clips_analyses": 14,
+   "f0_mediane_population": 711.5,
+   "f0_p25_population": 580.5,
+   "f0_p75_population": 790.5,
+   "clips": [
+    {
+     "f0": {
+      "mediane": 695.7,
+      "p25": 666.7,
+      "p75": 727.3,
+      "trames_voisees": 62
+     },
+     "duree": 5.0,
+     "id": "1-15689-A-4.wav"
+    },
+    {
+     "f0": {
+      "mediane": 727.3,
+      "p25": 695.7,
+      "p75": 727.3,
+      "trames_voisees": 60
+     },
+     "duree": 5.0,
+     "id": "1-15689-B-4.wav"
+    },
+    {
+     "f0": {
+      "mediane": 470.6,
+      "p25": 296.3,
+      "p75": 640.0,
+      "trames_voisees": 113
+     },
+     "duree": 5.0,
+     "id": "1-17970-A-4.wav"
+    },
+    {
+     "f0": {
+      "mediane": 551.7,
+      "p25": 432.4,
+      "p75": 781.0,
+      "trames_voisees": 183
+     },
+     "duree": 5.0,
+     "id": "1-18755-A-4.wav"
+    },
+    {
+     "f0": {
+      "mediane": 450.8,
+      "p25": 400.0,
+      "p75": 761.9,
+      "trames_voisees": 158
+     },
+     "duree": 5.0,
+     "id": "1-18755-B-4.wav"
+    },
+    {
+     "f0": {
+      "mediane": 551.7,
+      "p25": 432.4,
+      "p75": 842.1,
+      "trames_voisees": 221
+     },
+     "duree": 5.0,
+     "id": "1-18757-A-4.wav"
+    },
+    {
+     "f0": {
+      "mediane": 761.9,
+      "p25": 695.7,
+      "p75": 941.2,
+      "trames_voisees": 103
+     },
+     "duree": 5.0,
+     "id": "1-31836-A-4.wav"
+    },
+    {
+     "f0": {
+      "mediane": 800.0,
+      "p25": 727.3,
+      "p75": 888.9,
+      "trames_voisees": 99
+     },
+     "duree": 5.0,
+     "id": "1-31836-B-4.wav"
+    },
+    {
+     "f0": {
+      "mediane": 666.7,
+      "p25": 592.6,
+      "p75": 761.9,
+      "trames_voisees": 232
+     },
+     "duree": 5.0,
+     "id": "2-32515-A-4.wav"
+    },
+    {
+     "f0": {
+      "mediane": 941.2,
+      "p25": 941.2,
+      "p75": 941.2,
+      "trames_voisees": 247
+     },
+     "duree": 5.0,
+     "id": "2-32515-B-4.wav"
+    },
+    {
+     "f0": {
+      "mediane": 842.1,
+      "p25": 628.2,
+      "p75": 941.2,
+      "trames_voisees": 238
+     },
+     "duree": 5.0,
+     "id": "2-32515-C-4.wav"
+    },
+    {
+     "f0": {
+      "mediane": 761.9,
+      "p25": 615.4,
+      "p75": 842.1,
+      "trames_voisees": 207
+     },
+     "duree": 5.0,
+     "id": "2-32515-D-4.wav"
+    },
+    {
+     "f0": {
+      "mediane": 842.1,
+      "p25": 695.7,
+      "p75": 941.2,
+      "trames_voisees": 245
+     },
+     "duree": 5.0,
+     "id": "2-32834-A-4.wav"
+    },
+    {
+     "f0": {
+      "mediane": 695.7,
+      "p25": 172.2,
+      "p75": 842.1,
+      "trames_voisees": 136
+     },
+     "duree": 5.0,
+     "id": "2-52085-A-4.wav"
+    }
+   ]
+  },
+  "vache": {
+   "source": "karolpiczak/ESC-50 (GitHub, split complet)",
+   "licence": "CC-BY-NC-3.0 (usage interne d'entraînement)",
+   "type": "son environnemental étiqueté",
+   "clips_analyses": 14,
+   "f0_mediane_population": 171.1,
+   "f0_p25_population": 164.2,
+   "f0_p75_population": 188.8,
+   "clips": [
+    {
+     "f0": {
+      "mediane": 190.5,
+      "p25": 168.4,
+      "p75": 192.8,
+      "trames_voisees": 73
+     },
+     "duree": 5.0,
+     "id": "1-16568-A-3.wav"
+    },
+    {
+     "f0": {
+      "mediane": 143.8,
+      "p25": 89.4,
+      "p75": 181.8,
+      "trames_voisees": 140
+     },
+     "duree": 5.0,
+     "id": "1-202111-A-3.wav"
+    },
+    {
+     "f0": {
+      "mediane": 183.9,
+      "p25": 177.8,
+      "p75": 186.0,
+      "trames_voisees": 103
+     },
+     "duree": 5.0,
+     "id": "1-58277-A-3.wav"
+    },
+    {
+     "f0": {
+      "mediane": 141.6,
+      "p25": 135.6,
+      "p75": 470.6,
+      "trames_voisees": 141
+     },
+     "duree": 5.0,
+     "id": "1-69422-A-3.wav"
+    },
+    {
+     "f0": {
+      "mediane": 163.3,
+      "p25": 158.4,
+      "p75": 432.4,
+      "trames_voisees": 85
+     },
+     "duree": 5.0,
+     "id": "1-69641-A-3.wav"
+    },
+    {
+     "f0": {
+      "mediane": 168.4,
+      "p25": 160.0,
+      "p75": 941.2,
+      "trames_voisees": 239
+     },
+     "duree": 5.0,
+     "id": "1-77160-A-3.wav"
+    },
+    {
+     "f0": {
+      "mediane": 153.8,
+      "p25": 137.9,
+      "p75": 158.4,
+      "trames_voisees": 181
+     },
+     "duree": 5.0,
+     "id": "1-77241-A-3.wav"
+    },
+    {
+     "f0": {
+      "mediane": 333.3,
+      "p25": 158.4,
+      "p75": 842.1,
+      "trames_voisees": 145
+     },
+     "duree": 5.0,
+     "id": "1-81269-A-3.wav"
+    },
+    {
+     "f0": {
+      "mediane": 183.9,
+      "p25": 170.2,
+      "p75": 195.1,
+      "trames_voisees": 85
+     },
+     "duree": 5.0,
+     "id": "2-103423-A-3.wav"
+    },
+    {
+     "f0": {
+      "mediane": 170.2,
+      "p25": 143.5,
+      "p75": 304.8,
+      "trames_voisees": 75
+     },
+     "duree": 5.0,
+     "id": "2-103424-A-3.wav"
+    },
+    {
+     "f0": {
+      "mediane": 172.0,
+      "p25": 168.4,
+      "p75": 172.0,
+      "trames_voisees": 78
+     },
+     "duree": 5.0,
+     "id": "2-103426-A-3.wav"
+    },
+    {
+     "f0": {
+      "mediane": 166.7,
+      "p25": 163.3,
+      "p75": 168.4,
+      "trames_voisees": 81
+     },
+     "duree": 5.0,
+     "id": "2-103427-A-3.wav"
+    },
+    {
+     "f0": {
+      "mediane": 205.1,
+      "p25": 202.5,
+      "p75": 225.4,
+      "trames_voisees": 96
+     },
+     "duree": 5.0,
+     "id": "2-103428-A-3.wav"
+    },
+    {
+     "f0": {
+      "mediane": 283.2,
+      "p25": 141.6,
+      "p75": 666.7,
+      "trames_voisees": 120
+     },
+     "duree": 5.0,
+     "id": "2-104877-A-3.wav"
+    }
+   ]
+  },
+  "bebe": {
+   "source": "karolpiczak/ESC-50 (GitHub, split complet)",
+   "licence": "CC-BY-NC-3.0 (usage interne d'entraînement)",
+   "type": "son environnemental étiqueté",
+   "clips_analyses": 14,
+   "f0_mediane_population": 477.7,
+   "f0_p25_population": 444.4,
+   "f0_p75_population": 529.0,
+   "clips": [
+    {
+     "f0": {
+      "mediane": 444.4,
+      "p25": 410.3,
+      "p75": 457.1,
+      "trames_voisees": 171
+     },
+     "duree": 5.0,
+     "id": "1-187207-A-20.wav"
+    },
+    {
+     "f0": {
+      "mediane": 500.0,
+      "p25": 457.1,
+      "p75": 551.7,
+      "trames_voisees": 199
+     },
+     "duree": 5.0,
+     "id": "1-211527-A-20.wav"
+    },
+    {
+     "f0": {
+      "mediane": 484.8,
+      "p25": 444.4,
+      "p75": 941.2,
+      "trames_voisees": 184
+     },
+     "duree": 5.0,
+     "id": "1-211527-B-20.wav"
+    },
+    {
+     "f0": {
+      "mediane": 516.1,
+      "p25": 500.0,
+      "p75": 533.3,
+      "trames_voisees": 211
+     },
+     "duree": 5.0,
+     "id": "1-211527-C-20.wav"
+    },
+    {
+     "f0": {
+      "mediane": 444.4,
+      "p25": 400.0,
+      "p75": 457.1,
+      "trames_voisees": 128
+     },
+     "duree": 5.0,
+     "id": "1-22694-A-20.wav"
+    },
+    {
+     "f0": {
+      "mediane": 432.4,
+      "p25": 410.3,
+      "p75": 941.2,
+      "trames_voisees": 76
+     },
+     "duree": 5.0,
+     "id": "1-22694-B-20.wav"
+    },
+    {
+     "f0": {
+      "mediane": 444.4,
+      "p25": 400.0,
+      "p75": 484.8,
+      "trames_voisees": 135
+     },
+     "duree": 5.0,
+     "id": "1-60997-A-20.wav"
+    },
+    {
+     "f0": {
+      "mediane": 470.6,
+      "p25": 432.4,
+      "p75": 500.0,
+      "trames_voisees": 165
+     },
+     "duree": 5.0,
+     "id": "1-60997-B-20.wav"
+    },
+    {
+     "f0": {
+      "mediane": 551.7,
+      "p25": 470.6,
+      "p75": 666.7,
+      "trames_voisees": 183
+     },
+     "duree": 5.0,
+     "id": "2-107351-A-20.wav"
+    },
+    {
+     "f0": {
+      "mediane": 533.3,
+      "p25": 438.4,
+      "p75": 666.7,
+      "trames_voisees": 175
+     },
+     "duree": 5.0,
+     "id": "2-107351-B-20.wav"
+    },
+    {
+     "f0": {
+      "mediane": 421.1,
+      "p25": 241.3,
+      "p75": 457.1,
+      "trames_voisees": 147
+     },
+     "duree": 5.0,
+     "id": "2-151079-A-20.wav"
+    },
+    {
+     "f0": {
+      "mediane": 533.3,
+      "p25": 470.6,
+      "p75": 571.4,
+      "trames_voisees": 122
+     },
+     "duree": 5.0,
+     "id": "2-50665-A-20.wav"
+    },
+    {
+     "f0": {
+      "mediane": 390.2,
+      "p25": 347.8,
+      "p75": 410.3,
+      "trames_voisees": 191
+     },
+     "duree": 5.0,
+     "id": "2-50666-A-20.wav"
+    },
+    {
+     "f0": {
+      "mediane": 561.6,
+      "p25": 302.2,
+      "p75": 666.7,
+      "trames_voisees": 108
+     },
+     "duree": 5.0,
+     "id": "2-66637-A-20.wav"
+    }
+   ]
+  },
+  "coq": {
+   "source": "karolpiczak/ESC-50 (GitHub, split complet)",
+   "licence": "CC-BY-NC-3.0 (usage interne d'entraînement)",
+   "type": "son environnemental étiqueté",
+   "clips_analyses": 14,
+   "f0_mediane_population": 711.5,
+   "f0_p25_population": 653.9,
+   "f0_p75_population": 816.1,
+   "clips": [
+    {
+     "f0": {
+      "mediane": 640.0,
+      "p25": 640.0,
+      "p75": 640.0,
+      "trames_voisees": 97
+     },
+     "duree": 5.0,
+     "id": "1-26806-A-1.wav"
+    },
+    {
+     "f0": {
+      "mediane": 834.2,
+      "p25": 533.3,
+      "p75": 941.2,
+      "trames_voisees": 96
+     },
+     "duree": 5.0,
+     "id": "1-27724-A-1.wav"
+    },
+    {
+     "f0": {
+      "mediane": 842.1,
+      "p25": 842.1,
+      "p75": 888.9,
+      "trames_voisees": 67
+     },
+     "duree": 5.0,
+     "id": "1-34119-A-1.wav"
+    },
+    {
+     "f0": {
+      "mediane": 761.9,
+      "p25": 484.8,
+      "p75": 941.2,
+      "trames_voisees": 74
+     },
+     "duree": 5.0,
+     "id": "1-34119-B-1.wav"
+    },
+    {
+     "f0": {
+      "mediane": 727.3,
+      "p25": 376.6,
+      "p75": 800.0,
+      "trames_voisees": 110
+     },
+     "duree": 5.0,
+     "id": "1-39923-A-1.wav"
+    },
+    {
+     "f0": {
+      "mediane": 695.7,
+      "p25": 640.0,
+      "p75": 727.3,
+      "trames_voisees": 121
+     },
+     "duree": 5.0,
+     "id": "1-40730-A-1.wav"
+    },
+    {
+     "f0": {
+      "mediane": 695.7,
+      "p25": 372.1,
+      "p75": 727.3,
+      "trames_voisees": 124
+     },
+     "duree": 5.0,
+     "id": "1-43382-A-1.wav"
+    },
+    {
+     "f0": {
+      "mediane": 842.1,
+      "p25": 842.1,
+      "p75": 842.1,
+      "trames_voisees": 85
+     },
+     "duree": 5.0,
+     "id": "1-44831-A-1.wav"
+    },
+    {
+     "f0": {
+      "mediane": 640.0,
+      "p25": 592.6,
+      "p75": 727.3,
+      "trames_voisees": 117
+     },
+     "duree": 5.0,
+     "id": "2-100786-A-1.wav"
+    },
+    {
+     "f0": {
+      "mediane": 727.3,
+      "p25": 695.7,
+      "p75": 761.9,
+      "trames_voisees": 90
+     },
+     "duree": 5.0,
+     "id": "2-65750-A-1.wav"
+    },
+    {
+     "f0": {
+      "mediane": 551.7,
+      "p25": 516.1,
+      "p75": 571.4,
+      "trames_voisees": 92
+     },
+     "duree": 5.0,
+     "id": "2-71162-A-1.wav"
+    },
+    {
+     "f0": {
+      "mediane": 592.6,
+      "p25": 566.5,
+      "p75": 592.6,
+      "trames_voisees": 100
+     },
+     "duree": 5.0,
+     "id": "2-81270-A-1.wav"
+    },
+    {
+     "f0": {
+      "mediane": 695.7,
+      "p25": 615.4,
+      "p75": 800.0,
+      "trames_voisees": 73
+     },
+     "duree": 5.0,
+     "id": "2-95035-A-1.wav"
+    },
+    {
+     "f0": {
+      "mediane": 941.2,
+      "p25": 551.7,
+      "p75": 941.2,
+      "trames_voisees": 128
+     },
+     "duree": 5.0,
+     "id": "2-95258-A-1.wav"
+    }
+   ]
+  },
+  "chat": {
+   "source": "karolpiczak/ESC-50 (GitHub, split complet)",
+   "licence": "CC-BY-NC-3.0 (usage interne d'entraînement)",
+   "type": "son environnemental étiqueté",
+   "clips_analyses": 14,
+   "f0_mediane_population": 615.4,
+   "f0_p25_population": 482.0,
+   "f0_p75_population": 666.7,
+   "clips": [
+    {
+     "f0": {
+      "mediane": 444.4,
+      "p25": 390.2,
+      "p75": 500.0,
+      "trames_voisees": 209
+     },
+     "duree": 5.0,
+     "id": "1-34094-A-5.wav"
+    },
+    {
+     "f0": {
+      "mediane": 470.6,
+      "p25": 400.0,
+      "p75": 516.1,
+      "trames_voisees": 232
+     },
+     "duree": 5.0,
+     "id": "1-34094-B-5.wav"
+    },
+    {
+     "f0": {
+      "mediane": 666.7,
+      "p25": 627.7,
+      "p75": 666.7,
+      "trames_voisees": 27
+     },
+     "duree": 5.0,
+     "id": "1-47819-A-5.wav"
+    },
+    {
+     "f0": {
+      "mediane": 666.7,
+      "p25": 640.0,
+      "p75": 666.7,
+      "trames_voisees": 36
+     },
+     "duree": 5.0,
+     "id": "1-47819-B-5.wav"
+    },
+    {
+     "f0": {
+      "mediane": 533.3,
+      "p25": 500.0,
+      "p75": 551.7,
+      "trames_voisees": 137
+     },
+     "duree": 5.0,
+     "id": "1-56380-A-5.wav"
+    },
+    {
+     "f0": {
+      "mediane": 516.1,
+      "p25": 484.8,
+      "p75": 551.7,
+      "trames_voisees": 108
+     },
+     "duree": 5.0,
+     "id": "1-56380-B-5.wav"
+    },
+    {
+     "f0": {
+      "mediane": 666.7,
+      "p25": 592.6,
+      "p75": 941.2,
+      "trames_voisees": 105
+     },
+     "duree": 5.0,
+     "id": "1-79113-A-5.wav"
+    },
+    {
+     "f0": {
+      "mediane": 615.4,
+      "p25": 592.6,
+      "p75": 653.3,
+      "trames_voisees": 27
+     },
+     "duree": 5.0,
+     "id": "2-110010-A-5.wav"
+    },
+    {
+     "f0": {
+      "mediane": 615.4,
+      "p25": 592.6,
+      "p75": 640.0,
+      "trames_voisees": 62
+     },
+     "duree": 5.0,
+     "id": "2-110011-A-5.wav"
+    },
+    {
+     "f0": {
+      "mediane": 290.9,
+      "p25": 290.9,
+      "p75": 301.9,
+      "trames_voisees": 89
+     },
+     "duree": 5.0,
+     "id": "2-69131-A-5.wav"
+    },
+    {
+     "f0": {
+      "mediane": 285.7,
+      "p25": 275.9,
+      "p75": 290.9,
+      "trames_voisees": 185
+     },
+     "duree": 5.0,
+     "id": "2-69131-B-5.wav"
+    },
+    {
+     "f0": {
+      "mediane": 800.0,
+      "p25": 761.9,
+      "p75": 800.0,
+      "trames_voisees": 69
+     },
+     "duree": 5.0,
+     "id": "2-82274-A-5.wav"
+    },
+    {
+     "f0": {
+      "mediane": 727.3,
+      "p25": 695.7,
+      "p75": 761.9,
+      "trames_voisees": 63
+     },
+     "duree": 5.0,
+     "id": "2-82274-B-5.wav"
+    },
+    {
+     "f0": {
+      "mediane": 941.2,
+      "p25": 941.2,
+      "p75": 941.2,
+      "trames_voisees": 236
+     },
+     "duree": 5.0,
+     "id": "2-83934-A-5.wav"
+    }
+   ]
+  },
+  "femme_francaise": {
+   "source": "google/fleurs (fr_fr, parquet shard 0000.parquet)",
+   "licence": "CC-BY-4.0",
+   "type": "parole adulte française (genre étiqueté par le dataset)",
+   "clips_analyses": 18,
+   "f0_mediane_population": 231.9,
+   "f0_p25_population": 214.0,
+   "f0_p75_population": 238.8,
+   "clips": [
+    {
+     "f0": {
+      "mediane": 205.1,
+      "p25": 181.8,
+      "p75": 229.4,
+      "trames_voisees": 344
+     },
+     "duree": 12.54
+    },
+    {
+     "f0": {
+      "mediane": 205.1,
+      "p25": 179.8,
+      "p75": 242.4,
+      "trames_voisees": 483
+     },
+     "duree": 16.44
+    },
+    {
+     "f0": {
+      "mediane": 235.3,
+      "p25": 209.2,
+      "p75": 258.1,
+      "trames_voisees": 243
+     },
+     "duree": 14.64
+    },
+    {
+     "f0": {
+      "mediane": 238.8,
+      "p25": 222.2,
+      "p75": 266.7,
+      "trames_voisees": 231
+     },
+     "duree": 15.84
+    },
+    {
+     "f0": {
+      "mediane": 190.5,
+      "p25": 179.8,
+      "p75": 213.3,
+      "trames_voisees": 327
+     },
+     "duree": 11.04
+    },
+    {
+     "f0": {
+      "mediane": 216.2,
+      "p25": 200.0,
+      "p75": 238.8,
+      "trames_voisees": 338
+     },
+     "duree": 15.78
+    },
+    {
+     "f0": {
+      "mediane": 235.3,
+      "p25": 222.2,
+      "p75": 254.0,
+      "trames_voisees": 177
+     },
+     "duree": 12.54
+    },
+    {
+     "f0": {
+      "mediane": 225.4,
+      "p25": 202.5,
+      "p75": 248.1,
+      "trames_voisees": 479
+     },
+     "duree": 18.72
+    },
+    {
+     "f0": {
+      "mediane": 213.3,
+      "p25": 200.0,
+      "p75": 250.0,
+      "trames_voisees": 374
+     },
+     "duree": 16.32
+    },
+    {
+     "f0": {
+      "mediane": 238.8,
+      "p25": 208.5,
+      "p75": 271.2,
+      "trames_voisees": 162
+     },
+     "duree": 7.38
+    },
+    {
+     "f0": {
+      "mediane": 228.6,
+      "p25": 209.8,
+      "p75": 246.2,
+      "trames_voisees": 280
+     },
+     "duree": 12.18
+    },
+    {
+     "f0": {
+      "mediane": 228.6,
+      "p25": 205.1,
+      "p75": 250.0,
+      "trames_voisees": 179
+     },
+     "duree": 11.22
+    },
+    {
+     "f0": {
+      "mediane": 195.1,
+      "p25": 175.8,
+      "p75": 228.6,
+      "trames_voisees": 222
+     },
+     "duree": 9.48
+    },
+    {
+     "f0": {
+      "mediane": 235.3,
+      "p25": 207.8,
+      "p75": 266.7,
+      "trames_voisees": 269
+     },
+     "duree": 13.56
+    },
+    {
+     "f0": {
+      "mediane": 246.2,
+      "p25": 231.9,
+      "p75": 258.1,
+      "trames_voisees": 168
+     },
+     "duree": 10.62
+    },
+    {
+     "f0": {
+      "mediane": 238.8,
+      "p25": 231.9,
+      "p75": 254.0,
+      "trames_voisees": 154
+     },
+     "duree": 12.0
+    },
+    {
+     "f0": {
+      "mediane": 238.8,
+      "p25": 216.2,
+      "p75": 266.7,
+      "trames_voisees": 350
+     },
+     "duree": 12.96
+    },
+    {
+     "f0": {
+      "mediane": 238.8,
+      "p25": 222.2,
+      "p75": 258.1,
+      "trames_voisees": 122
+     },
+     "duree": 10.14
+    }
+   ]
+  },
+  "homme_francais": {
+   "source": "google/fleurs (fr_fr, parquet shard 0000.parquet)",
+   "licence": "CC-BY-4.0",
+   "type": "parole adulte française (genre étiqueté par le dataset)",
+   "clips_analyses": 18,
+   "f0_mediane_population": 131.7,
+   "f0_p25_population": 123.8,
+   "f0_p75_population": 147.1,
+   "clips": [
+    {
+     "f0": {
+      "mediane": 134.5,
+      "p25": 127.0,
+      "p75": 148.1,
+      "trames_voisees": 264
+     },
+     "duree": 11.64
+    },
+    {
+     "f0": {
+      "mediane": 134.5,
+      "p25": 127.2,
+      "p75": 142.9,
+      "trames_voisees": 246
+     },
+     "duree": 10.86
+    },
+    {
+     "f0": {
+      "mediane": 126.0,
+      "p25": 116.8,
+      "p75": 144.5,
+      "trames_voisees": 128
+     },
+     "duree": 6.9
+    },
+    {
+     "f0": {
+      "mediane": 163.3,
+      "p25": 153.8,
+      "p75": 172.0,
+      "trames_voisees": 358
+     },
+     "duree": 12.0
+    },
+    {
+     "f0": {
+      "mediane": 158.4,
+      "p25": 151.3,
+      "p75": 173.9,
+      "trames_voisees": 190
+     },
+     "duree": 7.08
+    },
+    {
+     "f0": {
+      "mediane": 130.1,
+      "p25": 120.8,
+      "p75": 156.1,
+      "trames_voisees": 163
+     },
+     "duree": 10.2
+    },
+    {
+     "f0": {
+      "mediane": 144.1,
+      "p25": 136.8,
+      "p75": 150.9,
+      "trames_voisees": 371
+     },
+     "duree": 13.98
+    },
+    {
+     "f0": {
+      "mediane": 121.2,
+      "p25": 114.9,
+      "p75": 136.8,
+      "trames_voisees": 244
+     },
+     "duree": 9.84
+    },
+    {
+     "f0": {
+      "mediane": 122.1,
+      "p25": 116.8,
+      "p75": 132.2,
+      "trames_voisees": 214
+     },
+     "duree": 11.22
+    },
+    {
+     "f0": {
+      "mediane": 129.0,
+      "p25": 123.1,
+      "p75": 146.8,
+      "trames_voisees": 217
+     },
+     "duree": 10.62
+    },
+    {
+     "f0": {
+      "mediane": 153.8,
+      "p25": 149.5,
+      "p75": 164.9,
+      "trames_voisees": 361
+     },
+     "duree": 11.82
+    },
+    {
+     "f0": {
+      "mediane": 114.3,
+      "p25": 109.6,
+      "p75": 130.6,
+      "trames_voisees": 299
+     },
+     "duree": 13.86
+    },
+    {
+     "f0": {
+      "mediane": 133.3,
+      "p25": 126.5,
+      "p75": 153.8,
+      "trames_voisees": 159
+     },
+     "duree": 7.92
+    },
+    {
+     "f0": {
+      "mediane": 128.0,
+      "p25": 119.0,
+      "p75": 135.6,
+      "trames_voisees": 72
+     },
+     "duree": 5.28
+    },
+    {
+     "f0": {
+      "mediane": 148.1,
+      "p25": 141.6,
+      "p75": 156.9,
+      "trames_voisees": 335
+     },
+     "duree": 13.08
+    },
+    {
+     "f0": {
+      "mediane": 123.1,
+      "p25": 116.8,
+      "p75": 129.0,
+      "trames_voisees": 235
+     },
+     "duree": 9.42
+    },
+    {
+     "f0": {
+      "mediane": 152.4,
+      "p25": 146.8,
+      "p75": 161.6,
+      "trames_voisees": 290
+     },
+     "duree": 11.94
+    },
+    {
+     "f0": {
+      "mediane": 120.3,
+      "p25": 114.1,
+      "p75": 131.1,
+      "trames_voisees": 268
+     },
+     "duree": 13.2
+    }
+   ]
+  },
+  "enfant_parole": {
+   "source": "hypothèse de littérature (F0 enfant ~250-350 Hz) — AUCUNE donnée réelle récoltée (v3 : base adulte mexicaine rejetée ; Animals-10 sans ours…)",
+   "licence": "n/a",
+   "type": "HYPOTHÈSE (non-mesurée)",
+   "clips_analyses": 0,
+   "f0_mediane_population": 290.0,
+   "f0_p25_population": 250.0,
+   "f0_p75_population": 350.0,
+   "clips": []
+  }
+ }
+}

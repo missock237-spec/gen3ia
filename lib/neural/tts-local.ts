@@ -286,6 +286,10 @@ export async function genererParoleLocale(params: {
   voix?: string;
   vitesse?: number;
   pitchHz?: number;
+  /** it.154 — transposition EXPLICITE en demi-tons (±14), indépendante du
+   *  pitch fin pitchHz : sert au CRÉATEUR DE VOIX pour poser une voix
+   *  dérivée sur la base ff_siwis (enfant, bébé, voix inventées). */
+  demiTonsSupplementaires?: number;
 }): Promise<ParoleLocale> {
   const texte = params.texte.trim().slice(0, MAX_CARACTERES);
   if (texte.length < 1) throw new Error("Texte vide — rien à énoncer.");
@@ -293,7 +297,8 @@ export async function genererParoleLocale(params: {
   const metaVoix = METADONNEES_VOIX[voixDemandee];
   const vitesse = Math.min(1.35, Math.max(0.7, params.vitesse ?? 1));
   const pitchSupplementaire = Math.max(-50, Math.min(50, params.pitchHz ?? 0)) / 25; // → ±2 demi-tons
-  const transposition = (metaVoix.transpositionDemiTons ?? 0) + pitchSupplementaire;
+  const demiTonsCreer = Math.max(-14, Math.min(14, params.demiTonsSupplementaires ?? 0));
+  const transposition = (metaVoix.transpositionDemiTons ?? 0) + pitchSupplementaire + demiTonsCreer;
 
   const { modele, tokenizer } = await chargerModele();
   const phrases = decouperPhrases(texte);

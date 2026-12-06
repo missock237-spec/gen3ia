@@ -52,6 +52,7 @@
  */
 
 import { Bruit, bruitBlanc2D, bruitBlanc3D, creerGraine, mulberry32 } from "./bruit";
+import { PALETTES_VISUELLES_IT154 } from "./palettes-visuelles-it154";
 import { performance } from "node:perf_hooks";
 
 /* ================================================================== */
@@ -815,10 +816,39 @@ function dessinerOurs(
 ): void {
   const s = Math.max(24, taille);
   const lum = borne(0.42 + 0.58 * lumiere, 0.3, 1.08);
-  const colCorps = srgbVersLin([122, 84, 50]).map((c) => c * lum) as RGB;
-  const colFonce = srgbVersLin([82, 54, 30]).map((c) => c * lum) as RGB;
-  const colClair = srgbVersLin([150, 108, 66]).map((c) => c * lum) as RGB;
-  const colMuseau = srgbVersLin([150, 120, 92]).map((c) => c * lum) as RGB;
+  // MÉMOIRE VISUELLE (it.154) : la fourrure est échantillonnée dans les
+  // couleurs dominantes de PHOTOS RÉELLES d'ours (palettes k-means issues
+  // d'animals10 — data/memoire-visuelle/). Les tons intermédiaires (ni
+  // neige blanche, ni noir pur) sont les vrais tons de fourrure ; la
+  // graine choisit parmi eux → chaque ours rendu varie comme dans la
+  // nature, mais reste dans les couleurs réellement observées.
+  let baseCorps: [number, number, number] = [122, 84, 50];
+  let baseFonce: [number, number, number] = [82, 54, 30];
+  let baseClair: [number, number, number] = [150, 108, 66];
+  const paletteOurs = PALETTES_VISUELLES_IT154.ours;
+  if (paletteOurs) {
+    const tons = paletteOurs.couleurs
+      .filter((c) => {
+        const l = (c.rgb[0] + c.rgb[1] + c.rgb[2]) / 765;
+        // ni neige/ciel (trop clair) ni noir ; et FAMILLE BRUNE uniquement
+        // (R ≥ G ≥ B) — les photos contiennent beaucoup de fond vert de
+        // forêt, qui n'est pas de la fourrure (it.154b).
+        return l > 0.08 && l < 0.72 && c.poids >= 0.05
+          && c.rgb[0] >= c.rgb[1] && c.rgb[1] >= c.rgb[2] - 10;
+      })
+      .slice(0, 4);
+    if (tons.length >= 2) {
+      const i0 = Math.floor(rng() * tons.length);
+      const i1 = (i0 + 1 + Math.floor(rng() * (tons.length - 1))) % tons.length;
+      baseCorps = tons[i0].rgb;
+      baseFonce = tons[i1].rgb.map((c) => Math.round(c * 0.72)) as [number, number, number];
+      baseClair = tons[i0].rgb.map((c) => Math.min(255, Math.round(c * 1.22))) as [number, number, number];
+    }
+  }
+  const colCorps = srgbVersLin(baseCorps).map((c) => c * lum) as RGB;
+  const colFonce = srgbVersLin(baseFonce).map((c) => c * lum) as RGB;
+  const colClair = srgbVersLin(baseClair).map((c) => c * lum) as RGB;
+  const colMuseau = srgbVersLin(baseClair).map((c) => c * 1.08) as RGB;
   const colNoir = srgbVersLin([28, 20, 16]);
   const colOmbreNeige = srgbVersLin([142, 158, 182]);
 
