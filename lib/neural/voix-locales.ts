@@ -42,7 +42,11 @@ export const METADONNEES_VOIX: Record<
   ff_siwis_masculine: {
     langue: "fr-fr",
     genre: "masculin",
-    transpositionDemiTons: -3,
+    // it.153b — renforcée de -3 à -6.5 demi-tons : à -3 la F0 restait dans
+    // la plage féminine (~180-200 Hz) et la voix était perçue féminine
+    // (retour utilisateur). -6.5 ramène la F0 sous ~165 Hz (plage
+    // masculine) tout en conservant la durée (asetrate + atempo).
+    transpositionDemiTons: -6.5,
     label: "Française (masculine, dérivée par transposition locale)",
   },
   af_heart: { langue: "en-us", genre: "féminin", label: "Anglaise US (féminine)" },

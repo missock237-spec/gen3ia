@@ -62,6 +62,25 @@ function scenarioDoubleEtoile(): meca.ParamsNCorps {
 }
 
 /**
+ * PAYLOAD DÉTERMINISTE (it.153) : le résultat scientifique du Monde est
+ * strictement déterministe — seul `dureeMs` (mesure wall-clock de la
+ * performance d'exécution, consommée par les effectors) varie d'un run à
+ * l'autre. Ce helper exclut les métriques volatiles : deux exécutions de
+ * la même spécification donnent EXACTEMENT le même payload — c'est la
+ * clé de cache répliquable (tests d'égalité stricte, réplication
+ * serveur, comparaisons de régressions).
+ */
+export function payloadDeterministe(
+  resultat: ResultatSimulation,
+): ResultatSimulation {
+  const clone: Partial<ResultatSimulation> & Record<string, unknown> = {
+    ...resultat,
+  };
+  delete clone.dureeMs;
+  return clone as ResultatSimulation;
+}
+
+/**
  * Exécute une simulation du Monde. Les caps de `CAPS_MONDE` sont
  * appliqués QUOI QU'IL ARRIVE : une spécification hostile ne peut pas
  * déclencher un calcul infini côté client ni côté serveur.

@@ -74,7 +74,8 @@ export type SujetScene =
   | "vache"
   | "mouton"
   | "cheval"
-  | "poisson";
+  | "poisson"
+  | "ours";
 
 /** Catégories du lexique multimodal (intégré + appris hors production). */
 export type CategorieLexique =
@@ -207,6 +208,7 @@ const SUJETS: ReadonlyArray<readonly [string, SujetScene]> = [
   ["cheval", "cheval"], ["jument", "cheval"], ["horse", "cheval"],
   ["poisson", "poisson"], ["baleine", "poisson"], ["requin", "poisson"],
   ["dauphin", "poisson"], ["fish", "poisson"], ["whale", "poisson"],
+  ["ours", "ours"], ["bear", "ours"], ["grizzly", "ours"], ["ourson", "ours"],
 ];
 
 const CADRES: ReadonlyArray<readonly [string, CadreScene]> = [
@@ -446,6 +448,7 @@ const CADRES_IMPLICITES: Partial<Record<SujetScene, CadreScene>> = {
   poisson: "ocean",
   vache: "campagne",
   mouton: "campagne",
+  ours: "foret",
 };
 
 /**

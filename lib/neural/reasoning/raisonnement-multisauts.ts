@@ -44,6 +44,30 @@ const MARQUEURS_SYNTHESE =
 /** Indices de discours à écarter (paires de dialogue, pas des faits). */
 const THEMES_NON_FACTUELS = /^vocation:|salutation|identite|politesse|blague/i;
 
+/** STOPWORDS du filtre de PERTINENCE (it.153) : un candidat doit partager
+ *  au moins un token SUBSTANTIF avec la question — sinon il est du bruit
+ *  (mesure : un panorama « datasets publics pour agriculture » était
+ *  chaîné dans une question de vente d'outillage parce qu'il ne partageait
+ *  que des mots vides — qualité du déroulé dégradée). */
+const STOPWORDS_PERTINENCE = new Set([
+  "cest", "est", "quoi", "comment", "pourquoi", "quelle", "quels", "quel",
+  "pour", "les", "un", "une", "des", "de", "du", "et", "ou",
+  "dans", "sur", "avec", "aux", "que", "qui", "sont", "datasets",
+  "publics", "public", "dataset", "données", "donnee", "donnees", "tout",
+  "plus", "bien", "faire", "cette", "elle", "nous", "vous", "cette",
+  // Vocabulaire générique des catalogues de datasets (présent dans TOUTES
+  // les réponses awesomedata — aucun pouvoir discriminant) :
+  "catalogue", "awesomedata", "jeux", "référence", "référencé", "référencée",
+]);
+
+function tokensSubstantifs(texte: string): Set<string> {
+  return new Set(
+    (texte.toLowerCase().match(/[a-zà-öø-ÿ0-9]+/g) ?? []).filter(
+      (t) => t.length >= 3 && !STOPWORDS_PERTINENCE.has(t),
+    ),
+  );
+}
+
 /**
  * Chaîne des faits rappelés en un déroulé de raisonnement traçable.
  *
@@ -79,8 +103,21 @@ export function composerRaisonnementMultiSauts(
   });
   if (uniques.length < 2) return null;
 
+  // FILTRE DE PERTINENCE (it.153) : chaque fait doit partager au moins UN
+  // token substantif avec la question — le chaînage ne relie que des
+  // connaissances réellement liées à la demande.
+  const tokensQuestion = tokensSubstantifs(question);
+  const pertinents = uniques.filter((f) => {
+    const tokensFait = tokensSubstantifs(`${f.motif} ${f.reponse.slice(0, 120)}`);
+    for (const t of tokensQuestion) {
+      if (tokensFait.has(t)) return true;
+    }
+    return false;
+  });
+  if (pertinents.length < 2) return null;
+
   // Ordonnancement déterministe : score décroissant, puis thème (stabilité).
-  const ordonnes = [...uniques].sort(
+  const ordonnes = [...pertinents].sort(
     (a, b) => b.score - a.score || a.theme.localeCompare(b.theme),
   );
 

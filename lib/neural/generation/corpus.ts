@@ -21,6 +21,7 @@ import { CORPUS_DOMAINES_IT84 } from "./corpus-domaines-it84";
 import { CORPUS_SAVOIR_MONDE_IT151 } from "./corpus-savoir-monde";
 import { CORPUS_BONHEUR_KAGGLE_IT151 } from "./corpus-bonheur-kaggle";
 import { CORPUS_DEV_WEB_ARCHI_IT152 } from "./corpus-dev-web-archi-it152";
+import { CORPUS_AWESOMEDATA_IT153 } from "./corpus-awesomedata-it153";
 // it.85 — 192 paires PP « raisonnement humain » (générateur déterministe,
 // 999 935 paires assimilées par ondes, bande 0 « raisonnement-humain-fr »)
 import { CORPUS_RAISONNEMENT_IT85 } from "./corpus-raisonnement-it85";
@@ -1306,6 +1307,10 @@ export const CORPUS_GEN3: readonly PaireLangage[] = [
   // qualité ») : architectures, frontend/backend, API, données, sécurité,
   // ops et procédures (vitrine, e-commerce, SaaS, temps réel, dashboard).
   ...CORPUS_DEV_WEB_ARCHI_IT152,
+  // it.153 — datasets publics : paires EXTRAITES du catalogue
+  // awesomedata/awesome-public-datasets (README.rst cloné, 37 catégories,
+  // 375 paires — manifeste data/awesomedata/manifest.jsonl commité).
+  ...CORPUS_AWESOMEDATA_IT153,
 ];
 
 export const TAILLE_CORPUS_GEN3 = CORPUS_GEN3.length;

@@ -361,10 +361,28 @@ async function transposerViaFfmpeg(echantillons: Float32Array, demiTons: number)
       outputPaths: [sortie],
     });
     const lu = readFileSync(sortie);
-    // Décodage WAV PCM16 → Float32 (en-tête standard 44 octets produit ci-dessus).
-    const nbEchantillons = lu.readUInt32LE(40) / 2;
+    // Décodage WAV PCM16 → Float32, PARCOURS DES CHUNKS (it.153b) : ffmpeg
+    // insère un chunk LIST/INFO avant « data » — l'ancien offset fixe 44
+    // lisait ce chunk (26 octets → 13 « échantillons ») et la voix
+    // transposée sortait en ~0 s de silence. On cherche le chunk « data »
+    // réellement, quel que soit l'en-tête produit.
+    let offChunk = 12;
+    let dataOff = -1;
+    let dataLen = 0;
+    while (offChunk + 8 <= lu.length) {
+      const id = lu.subarray(offChunk, offChunk + 4).toString("latin1");
+      const tailleChunk = lu.readUInt32LE(offChunk + 4);
+      if (id === "data") {
+        dataOff = offChunk + 8;
+        dataLen = tailleChunk;
+        break;
+      }
+      offChunk += 8 + tailleChunk + (tailleChunk % 2);
+    }
+    if (dataOff < 0) throw new Error("chunk data introuvable dans la sortie ffmpeg");
+    const nbEchantillons = Math.floor(dataLen / 2);
     const sortieF32 = new Float32Array(nbEchantillons);
-    for (let i = 0; i < nbEchantillons; i += 1) sortieF32[i] = lu.readInt16LE(44 + i * 2) / 32767;
+    for (let i = 0; i < nbEchantillons; i += 1) sortieF32[i] = lu.readInt16LE(dataOff + i * 2) / 32767;
     unlinkSync(entree);
     unlinkSync(sortie);
     return sortieF32;

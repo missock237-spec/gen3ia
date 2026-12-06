@@ -798,6 +798,163 @@ function dessinerVoilier(
 }
 
 /* ================================================================== */
+/* Ours analytique (it.153b — sujet animal rendu)                      */
+/* ================================================================== */
+
+/**
+ * Dessine un OURS vu de profil (croupe, torse, bossage d'épaule, tête,
+ * museau, oreilles, 4 pattes), fourrure par traits aléatoires
+ * déterministes, lumière de contour côté soleil et ombre de contact sur
+ * la neige. Aucune primitive externe : disques + segments du moteur.
+ */
+function dessinerOurs(
+  img: Float32Array, L: number, H: number,
+  px: number, yBase: number, taille: number,
+  dirSoleil: number, nuit: boolean, lumiere: number,
+  bruit: Bruit, rng: () => number,
+): void {
+  const s = Math.max(24, taille);
+  const lum = borne(0.42 + 0.58 * lumiere, 0.3, 1.08);
+  const colCorps = srgbVersLin([122, 84, 50]).map((c) => c * lum) as RGB;
+  const colFonce = srgbVersLin([82, 54, 30]).map((c) => c * lum) as RGB;
+  const colClair = srgbVersLin([150, 108, 66]).map((c) => c * lum) as RGB;
+  const colMuseau = srgbVersLin([150, 120, 92]).map((c) => c * lum) as RGB;
+  const colNoir = srgbVersLin([28, 20, 16]);
+  const colOmbreNeige = srgbVersLin([142, 158, 182]);
+
+  // Ombre de contact : nappe écrasée sous l'animal (la neige la teinte en bleu).
+  tracerDisque(img, L, H, px - 0.02 * s, yBase + 0.005 * s, 0.52 * s,
+    colOmbreNeige[0], colOmbreNeige[1], colOmbreNeige[2], 0.34);
+  tracerDisque(img, L, H, px + 0.05 * s, yBase + 0.005 * s, 0.36 * s,
+    colOmbreNeige[0], colOmbreNeige[1], colOmbreNeige[2], 0.3);
+
+  // SILHOUETTE PAR COLONNES (it.153b v3) : les disques à fondu doux
+  // produisaient une masse translucide ; un remplissage par colonne avec
+  // profil paramétrique (dos, bossage, cou, tête, museau) donne un bord
+  // net et une anatomie lisible — même technique que le phare.
+  const xGauche = px - 0.56 * s;
+  const largeur = 1.2 * s;
+  const PROFIL_HAUT: ReadonlyArray<readonly [number, number]> = [
+    [0.0, 0.3], [0.1, 0.44], [0.3, 0.48], [0.5, 0.51],
+    [0.62, 0.57], [0.72, 0.54], [0.8, 0.58], [0.9, 0.54], [1.0, 0.44],
+  ];
+  const PROFIL_BAS: ReadonlyArray<readonly [number, number]> = [
+    [0.0, 0.14], [0.15, 0.07], [0.55, 0.06], [0.75, 0.1], [0.88, 0.2], [1.0, 0.3],
+  ];
+  const profil = (
+    points: ReadonlyArray<readonly [number, number]>,
+    t: number,
+  ): number => {
+    if (t <= points[0][0]) return points[0][1];
+    for (let i = 1; i < points.length; i++) {
+      if (t <= points[i][0]) {
+        const [t0, v0] = points[i - 1];
+        const [t1, v1] = points[i];
+        const u = (t - t0) / (t1 - t0);
+        return v0 + (v1 - v0) * u * u * (3 - 2 * u);
+      }
+    }
+    return points[points.length - 1][1];
+  };
+
+  const x0c = Math.max(0, Math.floor(xGauche));
+  const x1c = Math.min(L - 1, Math.ceil(xGauche + largeur));
+  for (let x = x0c; x <= x1c; x++) {
+    const t = (x - xGauche) / largeur;
+    const haut = yBase - profil(PROFIL_HAUT, t) * s;
+    const bas = yBase - profil(PROFIL_BAS, t) * s;
+    const yy0 = Math.max(0, Math.ceil(haut));
+    const yy1 = Math.min(H - 1, Math.floor(bas));
+    for (let y = yy0; y <= yy1; y++) {
+      const profondeur = (y - haut) / Math.max(1, bas - haut); // 0 dos → 1 ventre
+      const fourrure = 0.8 + 0.4 * bruit.valeur2D(x * 0.35, y * 0.35);
+      const lisere = profondeur < 0.1 ? 1.22 : 1; // lumière de contour sur le dos
+      const lumCol = borne(
+        (0.62 + 0.55 * (1 - profondeur)) * fourrure * lisere * (0.72 + 0.38 * lumiere),
+        0.25,
+        1.18,
+      );
+      const o = (y * L + x) * 3;
+      img[o] += (borne(colCorps[0] * lumCol, 0, 1) - img[o]) * 0.9;
+      img[o + 1] += (borne(colCorps[1] * lumCol, 0, 1) - img[o + 1]) * 0.9;
+      img[o + 2] += (borne(colCorps[2] * lumCol, 0, 1) - img[o + 2]) * 0.9;
+    }
+  }
+
+  // Oreilles + œil + truffe par-dessus la silhouette (le museau est dans
+  // le profil : extrémité effilée vers t = 1).
+  tracerDisque(img, L, H, px + 0.4 * s, yBase - 0.64 * s, 0.05 * s,
+    colFonce[0], colFonce[1], colFonce[2], 1);
+  tracerDisque(img, L, H, px + 0.48 * s, yBase - 0.63 * s, 0.05 * s,
+    colFonce[0], colFonce[1], colFonce[2], 1);
+  tracerDisque(img, L, H, px + 0.53 * s, yBase - 0.5 * s, 0.017 * s,
+    colNoir[0], colNoir[1], colNoir[2], 1);
+  tracerDisque(img, L, H, px + 0.62 * s, yBase - 0.44 * s, 0.024 * s,
+    colNoir[0], colNoir[1], colNoir[2], 1);
+
+  // Pattes courtes et trapues : colonnes verticales fuselées (cuisse
+  // large → pied étroit), peintes PAR-DESSUS le corps, ancrées sous le
+  // ventre — l'ancien tracerSegment s'élargissait vers le pied (poire).
+  const pattesX: ReadonlyArray<readonly [number, number]> = [
+    [px - 0.42 * s, px - 0.28 * s],
+    [px - 0.22 * s, px - 0.11 * s],
+    [px + 0.06 * s, px + 0.17 * s],
+    [px + 0.24 * s, px + 0.36 * s],
+  ];
+  // Neige soufflée DERRIÈRE les pattes (déborde plus large que le pied).
+  const colNeige = srgbVersLin([236, 241, 249]);
+  for (const [xa, xb] of pattesX) {
+    const eclat = 0.4 + 0.25 * bruit.valeur2D(xa * 0.1, yBase * 0.1);
+    tracerDisque(img, L, H, xa - 0.03 * s, yBase + 0.01 * s, 0.04 * s,
+      colNeige[0], colNeige[1], colNeige[2], eclat);
+    tracerDisque(img, L, H, xb + 0.03 * s, yBase + 0.01 * s, 0.04 * s,
+      colNeige[0], colNeige[1], colNeige[2], eclat);
+  }
+  for (const [xa, xb] of pattesX) {
+    const p0 = Math.max(0, Math.floor(xa));
+    const p1 = Math.min(L - 1, Math.ceil(xb));
+    const yHaut = Math.max(0, Math.floor(yBase - 0.22 * s));
+    const yBas = Math.min(H - 1, Math.floor(yBase));
+    const xc = (xa + xb) / 2;
+    const demi = (xb - xa) / 2;
+    for (let y = yHaut; y <= yBas; y++) {
+      const v = (y - yHaut) / Math.max(1, yBas - yHaut); // 0 cuisse → 1 pied
+      // Rétrécissement continu vers le pied + pied arrondi (2 dernières
+      // rangées resserrées) — supprime l'effet « planches ».
+      const retrec = 1 - 0.42 * v - (v > 0.88 ? 0.35 * (v - 0.88) / 0.12 : 0);
+      const demiLigne = Math.max(0.8, demi * retrec);
+      const xaL = Math.max(0, Math.floor(xc - demiLigne));
+      const xbL = Math.min(L - 1, Math.ceil(xc + demiLigne));
+      const lumP = borne(
+        (0.78 + 0.42 * bruit.valeur2D(xc * 0.3, y * 0.3))
+          * (0.6 + 0.32 * lumiere) * (v > 0.9 ? 0.8 : 1),
+        0.2,
+        1.05,
+      );
+      for (let x = xaL; x <= xbL; x++) {
+        const o = (y * L + x) * 3;
+        img[o] += (borne(colFonce[0] * lumP, 0, 1) - img[o]) * 0.92;
+        img[o + 1] += (borne(colFonce[1] * lumP, 0, 1) - img[o + 1]) * 0.92;
+        img[o + 2] += (borne(colFonce[2] * lumP, 0, 1) - img[o + 2]) * 0.92;
+      }
+    }
+  }
+
+  // Fourrure : quelques traits sur le dos pour la texture (le grain fin
+  // est porté par le bruit par colonne ci-dessus).
+  const nbTraits = 70;
+  for (let i = 0; i < nbTraits; i++) {
+    const cx = px + (rng() - 0.62) * 0.95 * s;
+    const cy = yBase - (0.14 + rng() * 0.34) * s;
+    const dx = (rng() - 0.5) * 0.09 * s;
+    const dy = (rng() - 0.5) * 0.05 * s;
+    const c = rng() < 0.4 ? colClair : colFonce;
+    tracerSegment(img, L, H, cx, cy, cx + dx, cy + dy, 1.2,
+      c[0], c[1], c[2], 0.14);
+  }
+}
+
+/* ================================================================== */
 /* Fleurs au premier plan                                              */
 /* ================================================================== */
 
@@ -1683,6 +1840,17 @@ export function rendrePhotoreal(
           forceBrume: 0.02 + brouillard * 0.1,
         });
         calques.push("arbre-sujet");
+        break;
+      }
+      case "ours": {
+        // it.153b — sujet animal : l'ours se place AU PREMIER PLAN (clairière
+        // droite), grand, sur le sol de la scène.
+        const pxOurs = (0.52 + 0.26 * rng()) * L;
+        const yBaseOurs = horizonY + profMaxH * (0.86 + 0.06 * rng());
+        const tailleOurs = Math.max(H * 0.22, Math.min(H * 0.40, profMaxH * 0.95));
+        dessinerOurs(img, L, H, pxOurs, yBaseOurs, tailleOurs,
+          soleilX > pxOurs ? 1 : -1, nuit, ambient, bruit, rng);
+        calques.push("ours");
         break;
       }
       case "fleur": {
