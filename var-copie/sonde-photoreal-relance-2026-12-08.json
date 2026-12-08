@@ -1,0 +1,28 @@
+{
+ "date": "2026-12-08T09:57:41.543Z",
+ "job": "478451-relance",
+ "imageDisponible": true,
+ "image": {
+  "genere": true,
+  "octets": 106763,
+  "mime": "image/jpeg",
+  "chemin": "/home/z/my-project/gen3ia/var/rapports/image-photorealiste-relance.jpg",
+  "ms": 37514,
+  "meta": {
+   "moteur": "professeur-image-temporaire",
+   "echafaudage": true,
+   "loi": "CONTRAINTE-ONDES",
+   "professeurSupprimable": true,
+   "taille": "1024x1024",
+   "octets": 106763,
+   "note": "Œuvre du professeur temporaire — le signal d'onde gen3 prendra le relais après distillation."
+  }
+ },
+ "voix": {
+  "genere": true,
+  "octets": 411941,
+  "chemin": "/home/z/my-project/gen3ia/var/rapports/voix-photoreal-relance.mp3",
+  "mime": "audio/mpeg",
+  "ms": 4863
+ }
+}

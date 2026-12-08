@@ -1,0 +1,78 @@
+{
+ "parDomaine": {
+  "generation_images": {
+   "total": 1000244,
+   "corrects": 1000244
+  },
+  "video": {
+   "total": 1000244,
+   "corrects": 1000244
+  },
+  "son": {
+   "total": 1000244,
+   "corrects": 1000244
+  },
+  "clips_musicaux": {
+   "total": 1000244,
+   "corrects": 1000244
+  },
+  "developpement_web": {
+   "total": 1000244,
+   "corrects": 1000244
+  },
+  "test": {
+   "total": 1000244,
+   "corrects": 1000244
+  },
+  "redaction_documents": {
+   "total": 1000244,
+   "corrects": 1000244
+  },
+  "sciences_humaines": {
+   "total": 1000244,
+   "corrects": 1000244
+  },
+  "recherche_scientifique": {
+   "total": 1000244,
+   "corrects": 1000244
+  },
+  "cybersecurite": {
+   "total": 1000244,
+   "corrects": 1000244
+  },
+  "recherche_web": {
+   "total": 1000945,
+   "corrects": 1000945
+  },
+  "multimodal": {
+   "total": 1000945,
+   "corrects": 1000945
+  },
+  "hacker": {
+   "total": 1000945,
+   "corrects": 1000945
+  },
+  "construction_machines": {
+   "total": 1000945,
+   "corrects": 1000945
+  },
+  "vente": {
+   "total": 1000945,
+   "corrects": 1000945
+  },
+  "sante_medical": {
+   "total": 1000945,
+   "corrects": 1000945
+  },
+  "analyse_donnees": {
+   "total": 1000945,
+   "corrects": 1000945
+  },
+  "conseiller_commercial": {
+   "total": 1000945,
+   "corrects": 1000945
+  }
+ },
+ "horodatage": "2026-12-08T09:55:52.308Z",
+ "executionsTotales": 18010000
+}

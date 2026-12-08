@@ -63,11 +63,13 @@ const ANCRES_ETENDUES: Record<string, string[]> = {
 
 const NOYAU = extraireMotsClesNoyau();
 const IDS = Object.keys(NOXAU_FALLBACK());
+/** Liste de domaines du routage (export pour l'évaluation par domaine). */
+export const IDS_ROUTING_1M = IDS;
 function NOXAU_FALLBACK(): Record<string, string[]> {
   return NOYAU;
 }
 
-function predireLexical(texte: string): { id: string; score: number } | null {
+export function predireLexical1M(texte: string): { id: string; score: number } | null {
   const tokens = new Set(tokenize(texte));
   if (tokens.size === 0) return null;
   // Miroir EXACT de predireDomaineLexical v5.1 (domaines.ts) : contribution
@@ -90,6 +92,11 @@ function predireLexical(texte: string): { id: string; score: number } | null {
     if (!meilleur || score > meilleur.score) meilleur = { id, score };
   }
   return meilleur;
+}
+
+/** Alias interne (compatibilité avec l'ancien nom dans ce fichier). */
+function predireLexical(texte: string): { id: string; score: number } | null {
+  return predireLexical1M(texte);
 }
 
 // ─────────────────────────── Fabriques de requêtes (graine 999) ─────────────

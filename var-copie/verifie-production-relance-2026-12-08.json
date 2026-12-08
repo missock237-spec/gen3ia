@@ -1,0 +1,38 @@
+{
+  "date": "2026-12-08T10:05:00Z",
+  "job": "478451 — Relance CD gen3ia e49ca45 + vérification production",
+  "controles": [
+    {
+      "controle": "DNS gen3ia.online",
+      "constat": "2 adresses : 209.74.86.62 (serveur partagé Spaceship server9 — page de parking, allemand) + 66.29.148.39 (nginx 404). Aucune ne sert l'application gen3ia.",
+      "verdict": "ECHEC"
+    },
+    {
+      "controle": "certificat TLS gen3ia.online",
+      "constat": "certificat servi pour CN=server9.shared.spaceship.host — ne couvre PAS gen3ia.online (erreur SSL curl: no alternative certificate subject name matches)",
+      "verdict": "ECHEC"
+    },
+    {
+      "controle": "https://gen3ia.online/version.json",
+      "constat": "404 (parking Spaceship) — aucun runtime ne sert le build",
+      "verdict": "ECHEC"
+    },
+    {
+      "controle": "canal CD (Déploiement continu VPS, run 47959426350)",
+      "constat": "VERT honnête : build 5a9d217 compilé + publié sur release cd-latest (canal pull prêt) ; swap SSH SKIPPED — « VPS SSH muet ET gen3ia.online sans version.json — déploiement NON effectué, en attente d'un destinataire » (sortie honnête v9)",
+      "verdict": "BLOQUE-SANS-DESTINATAIRE"
+    },
+    {
+      "controle": "surveillance synthétique (v9)",
+      "constat": "verdict HORS-LIGNE-CONNUE — run vert avec issue d'alarme #163 OUVERTE et mise à jour ; le vert NE signifie PAS que la production est saine (doctrine v9, anti-churn)",
+      "verdict": "HORS-LIGNE-CONNUE"
+    },
+    {
+      "controle": "fixes CI de cette relance",
+      "constat": "entraînement-auto débloqué (--conditions=react-server, cf2821b) ; sante-gen3 portable (21/21) ; garantie de récolte 2 étages (6804627) ; datasets 55 699 lignes réelles (af62c49)",
+      "verdict": "OK"
+    }
+  ],
+  "verdict_global": "PRODUCTION HORS LIGNE (connue, suivie issue #163) — chaîne de livraison fonctionnelle jusqu'à la release cd-latest ; le rétablissement exige un destinataire : VPS rétabli OU création app Hyperlift/cPanel (aucune credential disponible dans le sandbox)",
+  "honnetete": "aucun statut embelli ; le vert de la surveillance est documenté comme vert-de-doctrine avec alarme ouverte"
+}

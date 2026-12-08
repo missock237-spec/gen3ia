@@ -1,0 +1,110 @@
+{
+ "date": "2026-12-08T09:33:19.234Z",
+ "job": "478451-relance",
+ "datasetsNouveaux": [
+  {
+   "dataset": "raisonnement_commun",
+   "pairesIngestees": 7792,
+   "questionsTenuesALecart": 160,
+   "hits": 0,
+   "hitsTemoin": 0,
+   "taux": 0,
+   "tauxTemoin": 0
+  },
+  {
+   "dataset": "texte_assistant",
+   "pairesIngestees": 4388,
+   "questionsTenuesALecart": 156,
+   "hits": 26,
+   "hitsTemoin": 0,
+   "taux": 0.167,
+   "tauxTemoin": 0
+  },
+  {
+   "dataset": "service_client",
+   "pairesIngestees": 16040,
+   "questionsTenuesALecart": 160,
+   "hits": 137,
+   "hitsTemoin": 0,
+   "taux": 0.856,
+   "tauxTemoin": 0
+  },
+  {
+   "dataset": "images_mode",
+   "pairesIngestees": 301,
+   "questionsTenuesALecart": 160,
+   "hits": 160,
+   "hitsTemoin": 0,
+   "taux": 1,
+   "tauxTemoin": 0
+  },
+  {
+   "dataset": "images_objets",
+   "pairesIngestees": 301,
+   "questionsTenuesALecart": 160,
+   "hits": 14,
+   "hitsTemoin": 0,
+   "taux": 0.087,
+   "tauxTemoin": 0
+  },
+  {
+   "dataset": "couleurs_ponderes",
+   "pairesIngestees": 515,
+   "questionsTenuesALecart": 160,
+   "hits": 155,
+   "hitsTemoin": 0,
+   "taux": 0.969,
+   "tauxTemoin": 0
+  },
+  {
+   "dataset": "pratiques_ml",
+   "pairesIngestees": 20,
+   "questionsTenuesALecart": 6,
+   "hits": 0,
+   "hitsTemoin": 0,
+   "taux": 0,
+   "tauxTemoin": 0
+  }
+ ],
+ "global": {
+  "questionsTenuesALecart": 962,
+  "hits": 492,
+  "hitsTemoin": 0,
+  "taux": 0.5114,
+  "tauxTemoin": 0
+ },
+ "visionReelle": {
+  "images_mode": {
+   "total": 60,
+   "degrades": 0,
+   "dimensionsReelles": [
+    28
+   ],
+   "luminanceMoyenne": 72.77,
+   "msParImage": 6.92
+  },
+  "images_objets": {
+   "total": 60,
+   "degrades": 0,
+   "dimensionsReelles": [
+    32
+   ],
+   "luminanceMoyenne": 119.52,
+   "msParImage": 9.7
+  }
+ },
+ "voixReelle": {
+  "genere": true,
+  "chemin": "/home/z/my-project/gen3ia/var/rapports/voix-verification-relance.wav",
+  "octets": 291104,
+  "niveauRealisme": "structurel-local",
+  "fournisseur": "gen3-parametrique",
+  "dureeGenerationMs": 200
+ },
+ "projections": {
+  "cible": "1 M de questions par domaine (demande propriétaire)",
+  "debitQaMesureParSeconde": 61,
+  "minutesPour1MQaParDomaine": 273.2,
+  "methode": "débit mesuré réel sur la session × extrapolation linéaire — jamais un comptage inventé"
+ }
+}
