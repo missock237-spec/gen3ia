@@ -21,6 +21,18 @@ Accessibilité axe-core, Smoke login/paiement/agent, Gitleaks), job principal
 Le dispatch direct était impossible (pas de déclencheur
 `workflow_dispatch` dans ci.yml — 422 documenté).
 
+**Complément — gel réel découvert puis borné** : le run complet sur
+`3c42f8b` a lui-même figé l'étape Tests **sans aucune sortie pendant plus
+d'une heure** (dernier stdout 17:07:42 dans `job-domaines.test.ts`, qui
+passe localement en 7 s — un autre worker silencieux est suspendu : dette
+« CI vs local : env » du refactore 85c47bc). Correctif livré
+(`9f67530`) : `timeout-minutes: 45` sur l'étape Tests. **Vérifié en
+direct** : la borne a tiré à 18:46:03 → échec rouge explicite, logs
+conservés, pipeline plus jamais gelé. Typecheck/Lint/Audit/E2E Auth/
+Accessibilité/Smoke/Gitleaks verts sur `9f67530` ; l'étape Tests rouge =
+la dette documentée, maintenant à boucle de rétroaction rapide (45 min
+max au lieu d'un gel illimité).
+
 ## 2. Vérification production (honnête, inchangée dans son verdict)
 
 - **CD sur `10c6529`** : build production ✓, publication release `cd-latest` ✓,
