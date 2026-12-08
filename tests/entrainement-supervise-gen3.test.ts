@@ -26,6 +26,7 @@ import { join } from "node:path";
 import { getNeuralRuntime } from "@/lib/neural/runtime";
 import { composerDepuisConstruction } from "@/lib/neural/construction/integration-moteur";
 import { DOMAINES, INCONNUES, SANS_ACCENTS, sondesDe, paireDe, singulier, TOTAL_PAIRES } from "@/scripts/corpus-supervise";
+import { destinationPreuves } from "../lib/preuves/chemin-preuves";
 
 const BUDGET_CYCLES_MIN = Number(process.env.BUDGET_CYCLES_MIN ?? 55);
 const BUDGET_TOTAL_MIN = Number(process.env.BUDGET_TOTAL_MIN ?? 60);
@@ -227,8 +228,8 @@ it(
     };
     const fichierRapport = join(dossier, "rapport-entrainement.json");
     writeFileSync(fichierRapport, JSON.stringify(rapport, null, 2));
-    copyFileSync(fichierRapport, "/home/z/my-project/download/rapport-entrainement-supervise.json");
-    copyFileSync(fichierProgression, "/home/z/my-project/download/entrainement-progressions.jsonl");
+    copyFileSync(fichierRapport, `${destinationPreuves()}/rapport-entrainement-supervise.json`);
+    copyFileSync(fichierProgression, `${destinationPreuves()}/entrainement-progressions.jsonl`);
     console.log("RAPPORT:", JSON.stringify({ baseline, finale, dureeMinutes: rapport.dureeMinutes, passe, corrections }, null, 2));
 
     // Assertions honnêtes (seuils fixés d'après les bancs déjà validés —

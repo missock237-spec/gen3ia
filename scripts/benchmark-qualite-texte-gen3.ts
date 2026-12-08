@@ -25,6 +25,7 @@ import { preparerConstruction } from "../lib/neural/construction/facade-construc
 import { composerDepuisConstruction } from "../lib/neural/construction/integration-moteur";
 import { extraireFaits, type PaireCorpus } from "../lib/neural/construction/extraction-construction";
 import { stats, resume, type Stats } from "./lib/statistiques";
+import { destinationPreuves } from "../lib/preuves/chemin-preuves";
 
 const CORPUS: PaireCorpus[] = [
   { motif: "Qu'est-ce que la photosynthèse ?", reponse: "La photosynthèse est le processus des plantes. Le processus permet de fabriquer les sucres." },
@@ -168,7 +169,7 @@ async function principale() {
   await mkdir(racine, { recursive: true });
   const fichier = join(racine, "resultats.json");
   await writeFile(fichier, JSON.stringify(sortie, null, 2));
-  await copyFile(fichier, "/home/z/my-project/download/benchmark-qualite-texte-gen3.json").catch(() => {});
+  await copyFile(fichier, `${destinationPreuves()}/benchmark-qualite-texte-gen3.json`).catch(() => {});
   console.log(JSON.stringify(sortie, null, 2));
   console.log("résultats :", fichier);
 }

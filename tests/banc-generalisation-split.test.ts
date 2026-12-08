@@ -10,6 +10,7 @@ import { writeFileSync, mkdirSync, copyFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { protocoleGeneralisation } from "../experiences/banc-generalisation-split";
+import { destinationPreuves } from "../lib/preuves/chemin-preuves";
 
 it(
   "BANC GÉNÉRALISATION v2 — sans fuite, 5 mesures, 6 runs",
@@ -29,7 +30,7 @@ it(
     mkdirSync(dossier, { recursive: true });
     const fichier = join(dossier, `banc-${Date.now()}.json`);
     writeFileSync(fichier, JSON.stringify(sortie, null, 2));
-    copyFileSync(fichier, "/home/z/my-project/download/banc-generalisation-split.json");
+    copyFileSync(fichier, `${destinationPreuves()}/banc-generalisation-split.json`);
 
     // Les seuils viennent du protocole (fixés avant observation) :
     expect(sortie.verdict).toContain("VALIDÉE");

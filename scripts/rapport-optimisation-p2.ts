@@ -16,6 +16,7 @@ import { join } from "node:path";
 
 import { construireReponse } from "../lib/neural/construction/facade-construction";
 import type { PaireCorpus } from "../lib/neural/construction/extraction-construction";
+import { destinationPreuves } from "../lib/preuves/chemin-preuves";
 
 const CORPUS: PaireCorpus[] = [
   { motif: "Qu'est-ce que le glucose ?", reponse: "Le glucose est un sucre simple. Le glucose permet de nourrir les cellules." },
@@ -116,7 +117,7 @@ async function principale() {
   await mkdir(racine, { recursive: true });
   const fichier = join(racine, "rapport-optimisation.json");
   await writeFile(fichier, JSON.stringify(rapport, null, 2));
-  await copyFile(fichier, "/home/z/my-project/download/rapport-optimisation-p2.json").catch(() => {});
+  await copyFile(fichier, `${destinationPreuves()}/rapport-optimisation-p2.json`).catch(() => {});
   console.log(JSON.stringify({
     operations: rapport.operations,
     latenceMoyenneMs: rapport.latence.moyenneMs,

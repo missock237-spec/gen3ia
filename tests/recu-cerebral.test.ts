@@ -14,6 +14,7 @@ import { writeFileSync, mkdirSync, copyFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { getNeuralRuntime } from "@/lib/neural/runtime";
+import { destinationPreuves } from "../lib/preuves/chemin-preuves";
 
 it("REÇU CÉRÉBRAL — un tour complet, auditable de bout en bout", async () => {
   const runtime = getNeuralRuntime();
@@ -65,7 +66,7 @@ it("REÇU CÉRÉBRAL — un tour complet, auditable de bout en bout", async () =
   mkdirSync(dossier, { recursive: true });
   const fichier = join(dossier, "recu.json");
   writeFileSync(fichier, JSON.stringify(recu, null, 2));
-  copyFileSync(fichier, "/home/z/my-project/download/recu-cerebral-gen3.json");
+  copyFileSync(fichier, `${destinationPreuves()}/recu-cerebral-gen3.json`);
 
   // La justification de construction (si source construction) porte les
   // garanties fermées : vocabulaire fermé + sous-buts + énergie décomposée.

@@ -10,6 +10,7 @@
 
 import { access, readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
+import { destinationPreuves } from "../lib/preuves/chemin-preuves";
 
 const RACINE = process.cwd();
 
@@ -87,7 +88,7 @@ async function principale() {
     ["download (dépôt)", join(RACINE, "download")],
     ["var-copie (vérifications commitées)", join(RACINE, "var-copie")],
     ["docs/rapports", join(RACINE, "docs", "rapports")],
-    ["download (sandbox)", "/home/z/my-project/download"],
+    ["download (sandbox)", destinationPreuves()],
   ];
   let artéfactsDernier: string | null = null;
   let artéfactsDétail = "aucun";

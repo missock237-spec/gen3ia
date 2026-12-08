@@ -28,6 +28,7 @@ import { representationSujet } from "@/lib/neural/memory/memoire-hierarchisee";
 import { analyserScene } from "@/lib/neural/generation/scene-spec";
 import { genererVisuelNeuralBrut } from "@/lib/neural/media-service";
 import { analyserIntentionAudio } from "@/lib/neural/audio-intention";
+import { destinationPreuves } from "../lib/preuves/chemin-preuves";
 
 const sansAccents = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
@@ -172,7 +173,7 @@ describe("SCÉNARIOS D'INTÉGRATION — cerveau réel, orchestrateur en tête", 
     mkdirSync(dossier, { recursive: true });
     const fichier = join(dossier, "scenarios.json");
     writeFileSync(fichier, JSON.stringify(rapport, null, 2));
-    copyFileSync(fichier, "/home/z/my-project/download/scenarios-integration-gen3.json");
+    copyFileSync(fichier, `${destinationPreuves()}/scenarios-integration-gen3.json`);
     expect(rapport.scenarios.S1).toContain("PASSÉ");
   });
 });

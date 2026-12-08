@@ -27,6 +27,7 @@ import {
   genererVideoNeuralEtPersister,
 } from "../lib/neural/media-service";
 import { professeurDisponibleAsync } from "../lib/neural/professeur-media";
+import { destinationPreuves } from "../lib/preuves/chemin-preuves";
 
 /** Signature réelle des octets (magic bytes — preuve de contenu, pas de promesse). */
 function signatureOctets(buffer: Buffer): { type: string; verifie: boolean } {
@@ -149,7 +150,7 @@ export async function principale() {
   };
   const fichier = join(racine, "preuve.json");
   await writeFile(fichier, JSON.stringify(preuve, null, 2));
-  await copyFile(fichier, "/home/z/my-project/download/preuve-pont-multimodal-gen3.json").catch(() => {});
+  await copyFile(fichier, `${destinationPreuves()}/preuve-pont-multimodal-gen3.json`).catch(() => {});
   console.log("preuve :", fichier);
   return preuve;
 }

@@ -19,6 +19,7 @@ import { join } from "node:path";
 import { CortexLangagierGen3 } from "../lib/neural/generation/language";
 import { consolider } from "../lib/neural/apprentissage/consolidation";
 import { stats, resume, type Stats } from "./lib/statistiques";
+import { destinationPreuves } from "../lib/preuves/chemin-preuves";
 
 interface Paire { motif: string; reponse: string; theme: string }
 
@@ -105,7 +106,7 @@ async function principale() {
   await mkdir(racine, { recursive: true });
   const fichier = join(racine, "resultats.json");
   await writeFile(fichier, JSON.stringify(sortie, null, 2));
-  await copyFile(fichier, "/home/z/my-project/download/benchmark-apprentissage-gen3.json").catch(() => {});
+  await copyFile(fichier, `${destinationPreuves()}/benchmark-apprentissage-gen3.json`).catch(() => {});
   console.log(JSON.stringify(sortie, null, 2));
   console.log("résultats :", fichier);
 }

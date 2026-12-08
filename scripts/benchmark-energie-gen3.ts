@@ -34,6 +34,7 @@ import { preparerConstruction } from "../lib/neural/construction/facade-construc
 import { composerDepuisConstruction } from "../lib/neural/construction/integration-moteur";
 import { extraireFaits, tokeniser, type PaireCorpus } from "../lib/neural/construction/extraction-construction";
 import { racineLegere } from "../lib/neural/generation/language";
+import { destinationPreuves } from "../lib/preuves/chemin-preuves";
 
 /* ================= Corpus et vérité terrain ================= */
 
@@ -370,7 +371,7 @@ async function principale() {
   };
   const fichier = join(racine, "resultats.json");
   await writeFile(fichier, JSON.stringify(sortie, null, 2));
-  await copyFile(fichier, "/home/z/my-project/download/benchmark-energie-gen3.json").catch(() => {});
+  await copyFile(fichier, `${destinationPreuves()}/benchmark-energie-gen3.json`).catch(() => {});
   console.table(resultats.map((r) => ({ nom: r.nom, reussite: r.reussiteVerbatim, reform: r.reussiteReformulation, "latence ms": r.latenceMoyenneMs, "mult-adds/requête": r.multAddsParRequete, "mémoire Ko": Math.round(r.memoireOctetsEstimes / 1024) })));
   console.log("ÉCONOMIE ADAPTATIVE :", JSON.stringify((sortie as Record<string, unknown>).economieAdaptative));
   console.log("résultats :", fichier);

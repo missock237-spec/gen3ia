@@ -21,6 +21,7 @@ import { getNeuralRuntime } from "@/lib/neural/runtime";
 import { HippocampusMemory } from "@/lib/neural/memory/hippocampus";
 import { GestionnaireOndesUnifie } from "@/lib/neural/fusion/gestionnaire-ondes";
 import { composerDepuisConstruction } from "@/lib/neural/construction/integration-moteur";
+import { destinationPreuves } from "../lib/preuves/chemin-preuves";
 
 it("PREUVE H-MÉM1 — fenêtre de travail, reprise par contexte, ondes SNOU", async () => {
   const preuve: Record<string, unknown> = { horodatage: new Date().toISOString() };
@@ -72,5 +73,5 @@ it("PREUVE H-MÉM1 — fenêtre de travail, reprise par contexte, ondes SNOU", a
   mkdirSync(dossier, { recursive: true });
   const fichier = join(dossier, "preuve-memoire.json");
   writeFileSync(fichier, JSON.stringify(preuve, null, 2));
-  copyFileSync(fichier, "/home/z/my-project/download/preuve-memoire-gen3.json");
+  copyFileSync(fichier, `${destinationPreuves()}/preuve-memoire-gen3.json`);
 });

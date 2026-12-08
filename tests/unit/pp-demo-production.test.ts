@@ -7,10 +7,11 @@
 import { describe, expect, it } from "vitest";
 
 import { runProductionDemo } from "@/scripts/pp/demo-production";
+import { destinationPreuves } from "../lib/preuves/chemin-preuves";
 
 describe("démo PP — cycle de production réel", () => {
   it("8 étapes opérationnelles mesurées + rapport JSON archivé", async () => {
-    const report = await runProductionDemo("/home/z/my-project/download/pp-demo-production-2026-11-27.json");
+    const report = await runProductionDemo(`${destinationPreuves()}/pp-demo-production-2026-11-27.json`);
     expect(report.etapes).toHaveLength(9);
     expect(report.conclusion.operationnel).toBe(true);
     expect(report.conclusion.blocages).toEqual([]);

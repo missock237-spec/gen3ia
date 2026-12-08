@@ -25,6 +25,7 @@ import { capturerSnapshot } from "@/lib/neural/generation/snapshot";
 import { analyserScene } from "@/lib/neural/generation/scene-spec";
 import { genererVisuelNeuralBrut } from "@/lib/neural/media-service";
 import { analyserIntentionAudio } from "@/lib/neural/audio-intention";
+import { destinationPreuves } from "../lib/preuves/chemin-preuves";
 
 const PROMPT = "Un phare sur une falaise au coucher de soleil, bruit des vagues et du vent";
 
@@ -79,7 +80,7 @@ it("PREUVE H-M1 — cohérence croisée image + audio + discours depuis la même
   mkdirSync(dossier, { recursive: true });
   const fichier = join(dossier, "preuve-croisee.json");
   writeFileSync(fichier, JSON.stringify(preuve, null, 2));
-  copyFileSync(fichier, "/home/z/my-project/download/preuve-multimodal-croisee-gen3.json");
+  copyFileSync(fichier, `${destinationPreuves()}/preuve-multimodal-croisee-gen3.json`);
 });
 
 function afterAllMock() {

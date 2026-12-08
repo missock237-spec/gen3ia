@@ -24,6 +24,7 @@ import { validerReponseEnseignant } from "@/lib/neural/cognition-etendue";
 import { composerDepuisConstruction } from "@/lib/neural/construction/integration-moteur";
 import { getNeuralRuntime } from "@/lib/neural/runtime";
 import { DOMAINES, paireDe, sondesDe, type EntreeSavant } from "@/scripts/corpus-supervise";
+import { destinationPreuves } from "../lib/preuves/chemin-preuves";
 
 const CORPUS = DOMAINES.flatMap((d) => d.entrees.map((e) => paireDe(e, d.nom)));
 
@@ -229,8 +230,8 @@ it("C+D. DISTILLATION WEB EN VOLUME (30 questions, parallèle) + INTÉGRITÉ DU 
     distillationWeb: { questions: QUESTIONS_WEB.length, ingerees: valides.length, rejets: parRaison, auditsCapacite, motifs: valides.map((v) => v.motif) },
     integriteCorpus: { avant: nbAvant, apres: nbApres, erosions: erosions.length },
   };
-  writeFileSync("/home/z/my-project/download/distillation-echelle-double-gate.json", JSON.stringify(rapport, null, 2));
-  console.log("RAPPORT ECHELLE:", "/home/z/my-project/download/distillation-echelle-double-gate.json");
+  writeFileSync(`${destinationPreuves()}/distillation-echelle-double-gate.json`, JSON.stringify(rapport, null, 2));
+  console.log("RAPPORT ECHELLE:", `${destinationPreuves()}/distillation-echelle-double-gate.json`);
 });
 
 function passesGateExterneSeule(): number {

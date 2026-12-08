@@ -29,6 +29,7 @@ import { join } from "node:path";
 
 import { composerDepuisConstruction } from "../lib/neural/construction/integration-moteur";
 import { extraireFaits, type PaireCorpus } from "../lib/neural/construction/extraction-construction";
+import { destinationPreuves } from "../lib/preuves/chemin-preuves";
 
 /* ================= Données indépendantes (5 thèmes) ================= */
 
@@ -191,7 +192,7 @@ async function principale() {
   };
   const fichier = join(racine, "resultats.json");
   await writeFile(fichier, JSON.stringify(syntheseFinale, null, 2));
-  await copyFile(fichier, "/home/z/my-project/download/benchmark-generalisation-gen3.json").catch(() => {});
+  await copyFile(fichier, `${destinationPreuves()}/benchmark-generalisation-gen3.json`).catch(() => {});
   console.log(JSON.stringify(syntheseFinale, null, 2));
   console.log("résultats :", fichier);
 }

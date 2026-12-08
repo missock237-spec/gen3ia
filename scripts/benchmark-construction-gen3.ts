@@ -24,6 +24,7 @@ import { construireReponse, preparerConstruction } from "../lib/neural/construct
 import { jetonsHorsVocabulaire } from "../lib/neural/construction/proposeur-candidats";
 import { penaliteGrammaticale } from "../lib/neural/construction/evaluateur-energie";
 import type { PaireCorpus } from "../lib/neural/construction/extraction-construction";
+import { destinationPreuves } from "../lib/preuves/chemin-preuves";
 
 /* ============ Corpus élargi (4 domaines, 24 paires — FR) ============ */
 
@@ -154,7 +155,7 @@ async function principale() {
   };
   const fichier = join(racine, "resultats.json");
   await writeFile(fichier, JSON.stringify({ synthese, resultats }, null, 2));
-  const copie = "/home/z/my-project/download/benchmark-construction-gen3.json";
+  const copie = `${destinationPreuves()}/benchmark-construction-gen3.json`;
   await copyFile(fichier, copie).catch(() => {});
   console.log(JSON.stringify(synthese, null, 2));
   console.log("résultats :", fichier, "| copie :", copie);

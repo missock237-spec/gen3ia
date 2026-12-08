@@ -27,6 +27,7 @@ import { composerDepuisConstruction } from "../lib/neural/construction/integrati
 import { deduireFaits } from "../lib/neural/construction/raisonneur-deductif";
 import type { PaireCorpus } from "../lib/neural/construction/extraction-construction";
 import { stats, resume, type Stats } from "./lib/statistiques";
+import { destinationPreuves } from "../lib/preuves/chemin-preuves";
 
 /** Corpus de chaînes déductibles (chaque paire = 2 prémisses d'un syllogisme). */
 const CHAINES: PaireCorpus[] = [
@@ -124,7 +125,7 @@ async function principale() {
   await mkdir(racine, { recursive: true });
   const fichier = join(racine, "resultats.json");
   await writeFile(fichier, JSON.stringify(sortie, null, 2));
-  await copyFile(fichier, "/home/z/my-project/download/benchmark-raisonnement-gen3.json").catch(() => {});
+  await copyFile(fichier, `${destinationPreuves()}/benchmark-raisonnement-gen3.json`).catch(() => {});
   console.log(JSON.stringify(sortie, null, 2));
   console.log("résultats :", fichier);
 }

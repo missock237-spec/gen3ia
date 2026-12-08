@@ -17,6 +17,7 @@ import { join } from "node:path";
 
 import { getNeuralRuntime, resetBrain } from "@/lib/neural/runtime";
 import { reinitialiserAutoApprentissage } from "@/lib/neural/construction/auto-apprentissage";
+import { destinationPreuves } from "../lib/preuves/chemin-preuves";
 
 it("SESSION RÉELLE — Gen3 travaille de bout en bout (6 épreuves)", async () => {
   const runtime = getNeuralRuntime();
@@ -96,7 +97,7 @@ it("SESSION RÉELLE — Gen3 travaille de bout en bout (6 épreuves)", async () 
   mkdirSync(dossier, { recursive: true });
   const fichier = join(dossier, new Date().toISOString().replace(/[:.]/g, "-") + ".json");
   writeFileSync(fichier, JSON.stringify(bilan, null, 2));
-  copyFileSync(fichier, "/home/z/my-project/download/preuve-travail-gen3.json");
+  copyFileSync(fichier, `${destinationPreuves()}/preuve-travail-gen3.json`);
   console.log(JSON.stringify(bilan, null, 2));
   expect(bilan.epreuves.length).toBe(6);
 });

@@ -11,6 +11,7 @@ import { writeFileSync, mkdirSync, copyFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { getNeuralRuntime } from "@/lib/neural/runtime";
+import { destinationPreuves } from "../lib/preuves/chemin-preuves";
 
 interface OrchestrationVue {
   signaux: Record<string, unknown>;
@@ -69,6 +70,6 @@ it("ARCHIVAGE — preuve d'orchestration copiée dans download/", async () => {
   mkdirSync(dossier, { recursive: true });
   const fichier = join(dossier, "preuve-orchestration.json");
   writeFileSync(fichier, JSON.stringify(preuve, null, 2));
-  copyFileSync(fichier, "/home/z/my-project/download/preuve-orchestration-gen3.json");
+  copyFileSync(fichier, `${destinationPreuves()}/preuve-orchestration-gen3.json`);
   expect(orchestration.organeGagnant).not.toBeNull();
 });

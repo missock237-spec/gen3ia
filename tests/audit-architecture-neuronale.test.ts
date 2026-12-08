@@ -20,6 +20,7 @@ import { writeFileSync, mkdirSync, copyFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { getNeuralRuntime } from "@/lib/neural/runtime";
+import { destinationPreuves } from "../lib/preuves/chemin-preuves";
 
 const PROMPTS = [
   "Bonjour, présente-toi brièvement.",
@@ -76,7 +77,7 @@ it("AUDIT H-N1 — parcimonie, convergence RPIA, métabolisme mesurés", async (
   mkdirSync(dossier, { recursive: true });
   const fichier = join(dossier, "audit.json");
   writeFileSync(fichier, JSON.stringify(preuve, null, 2));
-  copyFileSync(fichier, "/home/z/my-project/download/audit-architecture-neuronale-gen3.json");
+  copyFileSync(fichier, `${destinationPreuves()}/audit-architecture-neuronale-gen3.json`);
 
   // Garanties : la couche RPIA existe et converge majoritairement ; tous les
   // tours produisent une réponse ; les télémétries ne sont jamais inventées.

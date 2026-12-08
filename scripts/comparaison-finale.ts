@@ -17,6 +17,7 @@
 
 import { readFile, writeFile, mkdir, copyFile, readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
+import { destinationPreuves } from "../lib/preuves/chemin-preuves";
 
 const DOSSIER = join(process.cwd(), "var", "comparaison");
 
@@ -128,7 +129,7 @@ async function principale() {
   await mkdir(racine, { recursive: true });
   const fichierJson = join(racine, "comparaison-grande-echelle.json");
   await writeFile(fichierJson, JSON.stringify(rapport, null, 2));
-  await copyFile(fichierJson, "/home/z/my-project/download/comparaison-grande-echelle.json").catch(() => {});
+  await copyFile(fichierJson, `${destinationPreuves()}/comparaison-grande-echelle.json`).catch(() => {});
 
   const md = [
     "# Comparaison à grande échelle — gen3 vs modèles externes",
@@ -158,7 +159,7 @@ async function principale() {
     "",
   ].join("\n");
   await writeFile(join(racine, "comparaison-grande-echelle.md"), md);
-  await copyFile(join(racine, "comparaison-grande-echelle.md"), "/home/z/my-project/download/comparaison-grande-echelle.md").catch(() => {});
+  await copyFile(join(racine, "comparaison-grande-echelle.md"), `${destinationPreuves()}/comparaison-grande-echelle.md`).catch(() => {});
   console.log(md);
 }
 

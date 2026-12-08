@@ -16,6 +16,7 @@ import { join } from "node:path";
 import { getNeuralRuntime } from "@/lib/neural/runtime";
 import { construireEvenementCommun } from "@/lib/neural/multimodal/evenement-commun";
 import { capturerSnapshot } from "@/lib/neural/generation/snapshot";
+import { destinationPreuves } from "../lib/preuves/chemin-preuves";
 
 it(
   "P2-7 — événement commun : image+audio décodables, description liée, cohérence croisée",
@@ -46,6 +47,6 @@ it(
     mkdirSync(dossier, { recursive: true });
     const evenementJson = join(dossier, "evenement-commun.json");
     writeFileSync(evenementJson, JSON.stringify(evenement, null, 2));
-    copyFileSync(evenementJson, "/home/z/my-project/download/evenement-commun-multimodal.json");
+    copyFileSync(evenementJson, `${destinationPreuves()}/evenement-commun-multimodal.json`);
   },
 );

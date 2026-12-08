@@ -22,6 +22,7 @@ import { enrichirPromptImage } from "../lib/neural/multimodal/enrichissement-pro
 import { creerFournisseursReseau, vitessePourProfil } from "../lib/neural/multimodal/fournisseurs-reseau";
 import { capturerProfilVoix, ecrireWAV, synthetiserVoix, type ProfilVoix } from "../lib/neural/multimodal/generateur-voix";
 import { rendreStructurel } from "../lib/neural/multimodal/generateur-images";
+import { destinationPreuves } from "../lib/preuves/chemin-preuves";
 
 const execAsync = promisify(execFile);
 
@@ -228,7 +229,7 @@ async function principale() {
   const resume = join(racine, "journal.json");
   await writeFile(resume, JSON.stringify(journal, null, 2));
   // Copie vers download/ pour l'utilisateur.
-  const cible = "/home/z/my-project/download/gen3-multimodal-reel";
+  const cible = `${destinationPreuves()}/gen3-multimodal-reel`;
   await mkdir(cible, { recursive: true });
   for (const livrable of journal.livrables as Array<{ fichier?: string }>) {
     if (livrable.fichier) {
