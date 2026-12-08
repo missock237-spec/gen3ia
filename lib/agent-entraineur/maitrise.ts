@@ -13,7 +13,6 @@
  */
 import { simuler, type SpecSimulation } from "@/lib/monde/univers";
 import { interpreter } from "@/lib/monde/intention";
-import type { Lacune } from "./etat";
 
 /** Scénarios de contrôle déterministes par domaine du monde (variations
  *  réelles : l'oracle calcule les équations — la réponse exacte est

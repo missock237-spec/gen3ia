@@ -16,7 +16,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { deduireFaits, repondreParDeduction } from "./raisonneur-deductif";
+import { deduireFaits } from "./raisonneur-deductif";
 import { preparerConstruction } from "./facade-construction";
 import { planifierReponse } from "./planificateur-concepts";
 import { composerDepuisConstruction } from "./integration-moteur";

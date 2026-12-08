@@ -15,7 +15,6 @@
  */
 import { simuler } from "@/lib/monde/univers";
 import type { SpecSimulation } from "@/lib/monde/univers";
-import { interpreter } from "@/lib/monde/intention";
 import type { DocumentQualite } from "./recolte";
 
 function mulberry32(a: number): () => number {

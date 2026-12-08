@@ -60,7 +60,7 @@ export interface OptsVsa {
   famille?: FamilleVsa;
 }
 
-interface OptsComplètes extends Required<OptsVsa> {}
+type OptsComplètes = Required<OptsVsa>;
 
 function optsCompletes(opts: OptsVsa = {}): OptsComplètes {
   return { d: opts.d ?? 256, graine: opts.graine ?? 42, famille: opts.famille ?? HRR };

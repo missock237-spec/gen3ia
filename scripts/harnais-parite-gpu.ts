@@ -1,4 +1,5 @@
-// @ts-nocheck — artefact d'exécution Deno (WebGPU réel, extensions .ts natives) :
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment -- artefact d'exécution Deno (WebGPU réel, extensions .ts natives) :
+// @ts-nocheck
 // le typecheck du dépôt reste tsc sur lib/ et tests/ ; ce harnais est exécuté
 // par deno run (validé à l'exécution par le compilateur WGSL réel).
 /**
@@ -66,8 +67,8 @@ if (adaptateur) {
       requiredLimits: { maxStorageBuffersPerShaderStage: adaptateur.limits.maxStorageBuffersPerShaderStage },
     });
     const cfg = CONFIG_KERNEL_DEFAUT;
-    const module = device.createShaderModule({ code: sourceKernelSnnWgsl(cfg) });
-    const info = await module.getCompilationInfo();
+    const moduleShader = device.createShaderModule({ code: sourceKernelSnnWgsl(cfg) });
+    const info = await moduleShader.getCompilationInfo();
     const erreurs = info.messages.filter((m) => m.type === "error");
     if (erreurs.length > 0) throw new Error(`WGSL invalide: ${erreurs[0].message}`);
 

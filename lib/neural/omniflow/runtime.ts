@@ -24,7 +24,7 @@ import { DOMAINES, paireDe } from "@/scripts/corpus-supervise";
 import type { AIRequest } from "@/lib/ai/models";
 import type { GenerateurLocalMedia } from "@/lib/neural/effectors/audio";
 import { planifier, type DepsPrecortex } from "./precortex";
-import type { CritiqueScore, LatentPlan, Modality, OmniFlowArtifact, OmniFlowFlags, OmniFlowResult } from "./types";
+import type { CritiqueScore, LatentPlan, Modality, OmniFlowFlags, OmniFlowResult } from "./types";
 
 /** Seuil d'auto-critique du plan (0.72) — médias via worker. */
 export const SEUIL_CRITIQUE_DEFAUT = 0.72;

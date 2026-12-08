@@ -18,7 +18,7 @@
  *   pas 2 : transmission événementielle + plasticité fenêtrée bornée.
  */
 
-import { CONFIG_KERNEL_DEFAUT, Q16, Q16_MAX, versQ16, pasMiroirCpu, sourceKernelSnnWgsl, type ConfigKernelSnn, type EtatMiroirSnn, type PasMiroir } from "./kernel-snn-wgsl";
+import { CONFIG_KERNEL_DEFAUT, versQ16, pasMiroirCpu, sourceKernelSnnWgsl, type ConfigKernelSnn, type EtatMiroirSnn, type PasMiroir } from "./kernel-snn-wgsl";
 
 export type { PasMiroir, ConfigKernelSnn, EtatMiroirSnn };
 
@@ -74,9 +74,9 @@ export async function creerRuntimeGpu(
       requiredLimits: { maxStorageBuffersPerShaderStage: adaptateur.limits.maxStorageBuffersPerShaderStage },
     });
   const source = sourceKernelSnnWgsl(cfg);
-  const module = device.createShaderModule({ code: source });
+  const moduleShader = device.createShaderModule({ code: source });
   // Compilation réelle par le device : toute erreur WGSL fait échouer ici.
-  const info = await module.getCompilationInfo();
+  const info = await moduleShader.getCompilationInfo();
   for (const msg of info.messages) {
     if (msg.type === "error") throw new Error(`WGSL invalide (${msg.lineNum}:${msg.linePos}): ${msg.message}`);
   }
@@ -147,7 +147,7 @@ export async function creerRuntimeGpu(
     ],
   });
   const pipelineLayout = device.createPipelineLayout({ bindGroupLayouts: [layout] });
-  const pipeline = (entry: string) => device.createComputePipeline({ layout: pipelineLayout, compute: { module, entryPoint: entry } });
+  const pipeline = (entry: string) => device.createComputePipeline({ layout: pipelineLayout, compute: { module: moduleShader, entryPoint: entry } });
   const pipInjection = pipeline("pasInjection");
   const pipUpdate = pipeline("pasUpdateNeurones");
   const pipTransmission = pipeline("pasTransmissionSynapses");

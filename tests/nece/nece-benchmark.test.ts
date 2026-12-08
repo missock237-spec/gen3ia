@@ -12,7 +12,6 @@ import { NECEOrchestrator } from "@/lib/nece/orchestrateur";
 import { BusEvenementsNeuronaux, MoteurPredictif, OptimisateurAccesMemoire, SynchronisationTemporelle } from "@/lib/nece/optimisation";
 import { ActivationNeuraleDynamique, GestionnaireInhibition, GestionnaireRessources } from "@/lib/nece/noyau";
 import { ControleurPlasticite } from "@/lib/nece/plasticite";
-import { centile } from "@/lib/nece/contrats";
 
 let cerveau: GUNCA;
 let nece: NECEOrchestrator;
@@ -228,12 +227,12 @@ describe("NECE — BENCHMARK avant/après (mêmes entrées)", () => {
     const tAvec = performance.now();
     const cpu0Avec = process.cpuUsage();
     const top1Avec: Array<string | undefined> = [];
-    let montees = 0;
+    let _montees = 0;
     // Doublons CONCURRENTS (3 vagues parallèles) : inhibition en vol pertinente.
     for (let i = 0; i < charge.length; i += 3) {
       const lot = charge.slice(i, i + 3);
       const resultats = await Promise.all(lot.map((q) => nece.recuperer(q)));
-      for (const r of resultats) { top1Avec.push(r.valeur.resultats[0]?.souvenir.texte?.match(/T(\d+)\)/)?.[1]); montees += r.monteesNiveau; }
+      for (const r of resultats) { top1Avec.push(r.valeur.resultats[0]?.souvenir.texte?.match(/T(\d+)\)/)?.[1]); _montees += r.monteesNiveau; }
     }
     const msAvec = performance.now() - tAvec;
     const cpuAvec = process.cpuUsage(cpu0Avec).user / 1000;

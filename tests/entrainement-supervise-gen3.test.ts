@@ -115,7 +115,7 @@ it(
     // ── PHASE B — CYCLES SUPERVISÉS (décompte réel) ──
     const maitrise = new Map<string, number>(); // domaine → meilleur taux de rappel
     const enseignes = new Set<string>();
-    const etatDomaines = new Map<string, { rappel: number; reformulation: number; deduction: number }>();
+    const _etatDomaines = new Map<string, { rappel: number; reformulation: number; deduction: number }>();
     let passe = 0;
     let corrections = 0;
     while ((Date.now() - DEBUT) / 60000 < BUDGET_CYCLES_MIN) {

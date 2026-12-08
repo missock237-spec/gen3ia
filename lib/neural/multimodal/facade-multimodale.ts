@@ -35,7 +35,7 @@ export interface FournisseursMultimodaux {
  */
 export async function creerLivraisonMultimodale(prompt: string, profil: ProfilVoix, fournisseurs: FournisseursMultimodaux = {}, options: { dureeSecondes?: number; fps?: number; largeur?: number; hauteur?: number } = {}): Promise<LivraisonMultimodale> {
   const plan = planifierScene(prompt);
-  const planVideo = planifierVideo(prompt, options.dureeSecondes ?? 4, options.fps ?? 8);
+  const _planVideo = planifierVideo(prompt, options.dureeSecondes ?? 4, options.fps ?? 8);
   const image = await genererImage(plan, fournisseurs.images, options.largeur ?? 512, options.hauteur ?? 384);
   const textePrononce = `Voici ${plan.sujet} : ${prompt}`;
   const audio = await genererVoix(textePrononce, profil, fournisseurs.voix);

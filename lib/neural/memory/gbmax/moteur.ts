@@ -16,7 +16,7 @@
  */
 import { mkdirSync, writeFileSync, readFileSync, renameSync, existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { creerReseau, croitreNeurone, connecter, integrerEntree, reguler, refroidir, elager, statistiques, type ReseauNeural } from "./neurones";
+import { creerReseau, integrerEntree, reguler, refroidir, elager, statistiques, type ReseauNeural } from "./neurones";
 import { creerRegistreOndes, signer, resonances, type RegistreOndes } from "./ondes";
 import { encoderDentate, associerCA3, completerCA3, comparerCA1, cosinus, type RepresentationDentate } from "./hippocampe";
 import { creerMagasins, regulerMagasins, autoriser, promouvoirVersGlobal, chiffrer, contenuLisible, journaliser, empreinteIntegrite, type Magasins, type SouvenirGBMAX, type Espace, type TypeMemoire, type Modalite, type Provenance } from "./magasin-memoire";
@@ -221,7 +221,7 @@ export function mettreEnFile(g: GBMAX, type: string, charge: Record<string, unkn
  *  → statut "echec" (jamais "traite" sans persistance validée). */
 export function traiterFile(g: GBMAX): { traites: number; sautes: number; echecs: number } {
   let traites = 0, sautes = 0, echecs = 0;
-  for (const [id, evt] of g.file) {
+  for (const [_id, evt] of g.file) {
     if (evt.statut !== "attente") continue;
     if (g.hashesTraites.has(evt.hash)) { evt.statut = "traite"; sautes++; continue; }
     try {

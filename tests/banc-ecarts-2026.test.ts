@@ -33,7 +33,7 @@ import {
 } from "@/lib/neural/cognition-etendue";
 import { construireEspaceVSA, cosinusHD } from "@/lib/neural/construction/vsa-creativite";
 import { extraireVocabulaire } from "@/lib/neural/construction/extraction-construction";
-import { DOMAINES, paireDe, sondesDe, SANS_ACCENTS } from "@/scripts/corpus-supervise";
+import { DOMAINES, paireDe, SANS_ACCENTS } from "@/scripts/corpus-supervise";
 
 // ─── Le banc MCQ (style MMLU) ────────────────────────────────────────────────
 
@@ -111,7 +111,7 @@ function scoreMcq(mcq: Mcq, reponse: string): { bon: boolean; abstention: boolea
 it("BANC D'ÉCARTS 2026 — Gen3 avant/après cognition étendue", { timeout: 600000 }, async () => {
   // Enseignement du corpus complet (état entraîné de référence) :
   const runtime = getNeuralRuntime();
-  for (const d of DOMAINES) runtime.cortex.apprendre(d.entrees.map((e) => paireDe(e, d.nom)), { personnalisees: false });
+  for (const d of DOMAINES) runtime.cortex.apprendre(d.entrees.map((e) => paireDe(e.motif, d.nom)), { personnalisees: false });
   const paires = runtime.cortex.pairesPourConstruction();
   const espace = construireEspaceVSA(extraireVocabulaire(paires));
 
@@ -204,7 +204,7 @@ it("BANC D'ÉCARTS 2026 — Gen3 avant/après cognition étendue", { timeout: 60
   leconBridge(espace, "citron", ["jaune", "étalé", "aigu"]);
   leconBridge(espace, "poire", ["vert", "ronde", "grave"]);
   const vTextePomme = encoderTextePartage(espace, "la pomme rouge ronde");
-  const vTexteCitron = encoderTextePartage(espace, "le citron jaune étalé");
+  const _vTexteCitron = encoderTextePartage(espace, "le citron jaune étalé");
   // Image synthétique "pomme" : noyau rouge lumineux CENTRÉ (ronde), bord sombre.
   const imgPomme = Array.from({ length: 1600 }, (_, i) => {
     const x = (i % 40) / 40 - 0.5, y = (Math.floor(i / 40) / 40) - 0.5;
@@ -228,7 +228,7 @@ it("BANC D'ÉCARTS 2026 — Gen3 avant/après cognition étendue", { timeout: 60
   expect(cosAudioPomme).toBeGreaterThan(cosAudioCitron);
 
   // ── BRIQUE 3 : proposeur sous contraintes (écarts 2) ──
-  const faits = DOMAINES.flatMap((d) => d.entrees.slice(0, 4).map((e) => ({ sujet: e.x, relation: "est", cible: (e.a1.split(" ").pop() ?? e.a1) })));
+  const faits = DOMAINES.flatMap((d) => d.entrees.slice(0, 4).map((e) => ({ sujet: e.motif.replace(/^Qu.est-ce que /, "").replace(/ ?\?$/, ""), relation: "est", cible: (e.reponse.split(" ").pop() ?? e.reponse) })));
   const candidates = proposerCandidates(espace, "Qu'est-ce que la mitochondrie ?", faits, 6);
   expect(candidates.length).toBe(6);
   expect(candidates[0].energieProxy).toBeGreaterThanOrEqual(candidates[candidates.length - 1].energieProxy);

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-// eslint-disable-next-line import/first
+ 
 import { sujetDepuisMessage } from "@/lib/domain/conversations/engine-evaluation";
 /**
  * GARDES — ASSESSMENT ENGINE (système n°15 : « Générer des tests,

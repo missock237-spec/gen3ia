@@ -13,7 +13,7 @@
  *    mémoire d'ondes (les tâches vécues enrichissent la compréhension).
  */
 
-import { PRIMITIVES, type EtapePlan, type PlanInedit, type Primitive, type ResultatPrimitive } from "./raisonnement-inedit";
+import { PRIMITIVES, type PlanInedit, type Primitive, type ResultatPrimitive } from "./raisonnement-inedit";
 
 export interface ObjectifTache {
   /** Objectif exprimé en langage naturel. */

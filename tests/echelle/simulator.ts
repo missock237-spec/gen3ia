@@ -78,7 +78,7 @@ export interface MesureRequete {
 /** Traite UNE requête par le pipeline réel (décomposeur → routage → SNN). */
 export function traiterRequete(requete: string, maillage: ReturnType<typeof creerMaillage>, etatSnn: ReturnType<typeof creerEtatMiroir>, tempsSnn: number, kColonnes = 3): MesureRequete {
   const t0 = performance.now();
-  const plan = decomposer(requete, { requestId: `req-${Math.abs(hash(requete))}`, trancheCaracteres: 256 });
+  const _plan = decomposer(requete, { requestId: `req-${Math.abs(hash(requete))}`, trancheCaracteres: 256 });
   const routage = routerSurEssaim(requete, maillage.colonnes, maillage.placement, maillage.registre, { colonnesActivesK: kColonnes, maintenant: Date.now() });
   const ok = routage.noeudsCibles.length > 0 && routage.eligiblesUtilises.length >= 0;
   // Pas SNN sur l'échantillon : activation sparse réelle (miroir CPU).
@@ -94,7 +94,7 @@ function hash(s: string): number {
 }
 
 /** Marketplace : offres des devices inactifs pour une requête lourde. */
-export function offresInactifs(maillage: ReturnType<typeof creerMaillage>, colonnesRequises: readonly number[], creditsMax = 50): OffreRessource[] {
+export function offresInactifs(maillage: ReturnType<typeof creerMaillage>, colonnesRequises: readonly number[], _creditsMax = 50): OffreRessource[] {
   return maillage.devices.slice(0, 20).map((d, i) => ({
     noeudId: d.id,
     colonnesOffertes: colonnesRequises.slice(i % Math.max(1, colonnesRequises.length)),

@@ -96,7 +96,7 @@ function critereLongueur(texte: string): boolean {
 
 /** Un run : reconstruit l'espace, pose les questions, applique C1-C4 + C6. */
 function unRun(): { criteres: number; total: number; textes: Map<string, string>; latences: number[] } {
-  const espace = preparerConstruction(CORPUS);
+  const _espace = preparerConstruction(CORPUS);
   // Vérité terrain par sujet : première cible de fait typé littérale.
   const cibleParSujet = new Map<string, string>();
   for (const paire of CORPUS) {

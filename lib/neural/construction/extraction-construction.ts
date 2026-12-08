@@ -220,7 +220,7 @@ export function dansVocabulaire(vocab: VocabulaireFerme, token: string): boolean
 /* ===================== Faits conceptuels ===================== */
 
 /** Première forme informative d'un fragment (tête du groupe nominal). */
-function teteDuFragment(fragment: string): string | null {
+function _teteDuFragment(fragment: string): string | null {
   for (const t of tokeniser(fragment)) {
     if (!estMotOutil(t) && t.length >= 3 && !/^\d+$/.test(t)) return racineLegere(t) || t;
   }

@@ -55,7 +55,7 @@ const enseignantWeb: Enseignant = {
 
 it("DISTILLATION WEB À L'ÉCHELLE — 10 questions externes, gate, ingestion, effet mesuré", { timeout: 600000 }, async () => {
   const runtime = getNeuralRuntime();
-  for (const d of DOMAINES) runtime.cortex.apprendre(d.entrees.map((e) => paireDe(e, d.nom)), { personnalisees: false });
+  for (const d of DOMAINES) runtime.cortex.apprendre(d.entrees.map((e) => paireDe(e.motif, d.nom)), { personnalisees: false });
 
   // AVANT : gen3 refuse (hors corpus) — abstention honnête.
   const pairesAvant = () => runtime.cortex.pairesPourConstruction() as never;

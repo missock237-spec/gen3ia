@@ -12,7 +12,7 @@
  *  5. Latences mesurées vs budgets cibles du plan (pré-cortex < 5 ms).
  */
 import { createServer, type Server } from "node:http";
-import { existsSync, readFileSync, rmSync, statSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -49,8 +49,7 @@ beforeAll(async () => {
         res.writeHead(404).end();
         return;
       }
-      let corps = "";
-      req.on("data", (c: Buffer) => { corps += c.toString(); });
+      req.resume(); // consomme le corps POST — sans lecteur, le flux reste en pause et « end » n'arrive jamais
       req.on("end", () => {
         const modalite = req.url!.split("/").pop();
         const score = modalite === "image" ? 0.9 : 0.5;

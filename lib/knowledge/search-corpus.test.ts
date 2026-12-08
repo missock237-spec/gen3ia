@@ -45,7 +45,7 @@ function hit(id: string, score: number, texte: string) {
   };
 }
 
-function hitréseau mnésique localBrut(id: string, score: number, texte: string) {
+function hitReseauMneseiqueLocalBrut(id: string, score: number, texte: string) {
   return hit(id, score, texte);
 }
 
@@ -119,7 +119,7 @@ describe("searchKnowledge — fusion corpus global", () => {
     mockedVectorConfigured.mockReturnValue(true);
     mockedSearchVectorPoints
       .mockResolvedValueOnce([])
-      .mockResolvedValueOnce([hitréseau mnésique localBrut("c9", 0.55, "fragment corpus")]);
+      .mockResolvedValueOnce([hitReseauMneseiqueLocalBrut("c9", 0.55, "fragment corpus")]);
 
     const resultats = await search(4);
     expect(resultats[0]).toMatchObject({

@@ -18,7 +18,7 @@
  * quantifiés par lib/neural/compression/quantification (INT8/INT4/2-bit).
  * Module PUR — aucune dépendance Node, aucun réseau.
  */
-import { hashChaine, type Triplet } from "@/lib/neural/feedback/coherence";
+import { hashChaine } from "@/lib/neural/feedback/coherence";
 import { HRR } from "@/lib/neural/vsa-comparatif";
 
 /** Token d'abstention honnête (toujours dans V). */

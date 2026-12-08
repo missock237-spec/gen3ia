@@ -4,14 +4,14 @@
  * production (orchestrateur + professeur + monde + ffmpeg) et persiste
  * les fichiers réels sous var/multimodal/ — la preuve est le fichier.
  */
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 
 import { auditerMultimodal } from "@/lib/multimodal/audit";
 import { genererTexte, genererImage, genererAudio, genererVideo } from "@/lib/multimodal/orchestrateur";
 
-const DIR = join(process.cwd(), "var", "multimodal");
+const _DIR = join(process.cwd(), "var", "multimodal");
 
 it("AUDIT réel — état exact des 4 modalités (moteurs testés à l'exécution)", { timeout: 60_000 }, async () => {
   const audit = await auditerMultimodal();

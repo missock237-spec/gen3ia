@@ -208,7 +208,7 @@ function apparierTimbre(entree: Float32Array, fs: number, cibleBandes: number[])
   const fenetre = new Float32Array(taille);
   for (let i = 0; i < taille; i++) fenetre[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (taille - 1));
   const sortie = new Float32Array(entree.length);
-  let sommeCible = cibleBandes.reduce((a, b) => a + b, 0) || 1;
+  const sommeCible = cibleBandes.reduce((a, b) => a + b, 0) || 1;
   for (let debut = 0; debut + taille <= entree.length; debut += pas) {
     const re = new Float64Array(taille);
     const im = new Float64Array(taille);

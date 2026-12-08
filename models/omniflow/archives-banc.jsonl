@@ -1,7 +1,1 @@
-{"date":"2026-11-29T22:38:36.439Z","requestId":"omni-f5f801d6","modality":"text","critique":{"passed":true,"score":0.6666666666666666,"reason":"ancrage-2/3"},"latenceMs":3.23,"traceId":"0a51b013","snnConfidence":1}
-{"date":"2026-11-29T22:38:36.470Z","requestId":"omni-c3367228","modality":"text","critique":{"passed":true,"score":0.6666666666666666,"reason":"ancrage-2/3"},"latenceMs":3.21,"traceId":"96ccf2c0","snnConfidence":1}
-{"date":"2026-11-29T22:38:36.729Z","requestId":"omni-a59de466","modality":"text","critique":{"passed":true,"score":1,"reason":"ancrage-3/3"},"latenceMs":3.15,"traceId":"4e6d2ebe","snnConfidence":1}
-{"date":"2026-11-29T22:38:36.821Z","requestId":"omni-ad0c41a8","modality":"text","critique":{"passed":true,"score":0.6666666666666666,"reason":"ancrage-2/3"},"latenceMs":3.35,"traceId":"3ef6d41c","snnConfidence":1}
-{"date":"2026-11-29T22:38:36.927Z","requestId":"omni-d6e7538d","modality":"text","critique":{"passed":true,"score":1,"reason":"ancrage-3/3"},"latenceMs":3.4,"traceId":"91747711","snnConfidence":1}
-{"date":"2026-11-29T22:38:37.020Z","requestId":"omni-c695e87f","modality":"text","critique":{"passed":true,"score":0.6666666666666666,"reason":"ancrage-2/3"},"latenceMs":3.02,"traceId":"d068b9e4","snnConfidence":1}
-{"date":"2026-11-29T22:38:37.081Z","requestId":"omni-60b73916","modality":"image","critique":{"passed":true,"score":0.9},"latenceMs":25.08,"traceId":"omni-60b73916-media","snnConfidence":1}
+{"date":"2026-12-08T10:56:16.536Z","requestId":"omni-ed77c9b4","modality":"image","critique":{"passed":true,"score":0.9},"latenceMs":26.61,"traceId":"omni-ed77c9b4-media","snnConfidence":1}

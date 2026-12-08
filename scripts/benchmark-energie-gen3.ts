@@ -339,7 +339,7 @@ async function principale() {
 
   // AXE ÉNERGIE — ÉCONOMIE ADAPTATIVE MESURÉE : sur le même jeu de questions,
   // combien d'évaluations d'énergie la sortie anticipée a-t-elle ÉVITÉES ?
-  let evaluees = 0;
+  const _evaluees = 0;
   let evitees = 0;
   let sorties = 0;
   let constructionsAdaptatives = 0;

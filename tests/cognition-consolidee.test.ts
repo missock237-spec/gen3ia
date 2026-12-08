@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 import { creerBlackboard } from "@/lib/neural/cognition-etendue";
 import {
   clonerBlackboard,
-  coherenceInterne,
+  _coherenceInterne,
   distillerAvecGateDouble,
   resoudreAvecConsensus,
   resoudreAvecRetourArriere,
@@ -21,7 +21,7 @@ import { extraireVocabulaire } from "@/lib/neural/construction/extraction-constr
 import { poserSousBut, proposerCandidates } from "@/lib/neural/cognition-etendue";
 import { DOMAINES, paireDe } from "@/scripts/corpus-supervise";
 
-const CORPUS = DOMAINES.flatMap((d) => d.entrees.map((e) => paireDe(e, d.nom)));
+const CORPUS = DOMAINES.flatMap((d) => d.entrees.map((e) => paireDe(e.motif, d.nom)));
 
 describe("Module 3 — consensus multi-trajectoires", () => {
   it("la solution majoritaire gagne ; l'étape sans majorité est marquée", async () => {
@@ -74,13 +74,13 @@ describe("Module 3 — consensus multi-trajectoires", () => {
 
 describe("Module 5 — distillation à double gate", () => {
   it("bloque la contradiction avec le corpus, accepte le fait neuf cohérent", async () => {
-    const enseignantMenteur = { nom: "test", repondre: async (q: string) => ({ texte: "La mitochondrie est une voiture.", confiance: 0.9 }) };
+    const enseignantMenteur = { nom: "test", repondre: async (_q: string) => ({ texte: "La mitochondrie est une voiture.", confiance: 0.9 }) };
     const r1 = await distillerAvecGateDouble(enseignantMenteur, ["Qu'est-ce que la mitochondrie ?"], CORPUS);
     console.log("DOUBLE GATE contradiction:", JSON.stringify(r1));
     expect(r1.valides).toHaveLength(0);
     expect(r1.rejets[0].raison).toContain("contradiction-corpus");
 
-    const enseignantNeuf = { nom: "test", repondre: async (q: string) => ({ texte: "L'hélium est un gaz noble utilisé dans les ballons.", confiance: 0.9 }) };
+    const enseignantNeuf = { nom: "test", repondre: async (_q: string) => ({ texte: "L'hélium est un gaz noble utilisé dans les ballons.", confiance: 0.9 }) };
     const r2 = await distillerAvecGateDouble(enseignantNeuf, ["Qu'est-ce que l'hélium ?"], CORPUS);
     expect(r2.valides).toHaveLength(1); // fait neuf : pas de contradiction → ingéré
     expect(r2.rejets).toHaveLength(0);

@@ -85,7 +85,7 @@ describe("Inventaire des workflows (.github/workflows/)", () => {
   // Toute addition/suppression de workflow doit passer par la mise à jour
   // explicite de cette liste — un workflow est une surface d'exécution
   // (secrets, permissions, accès production), pas un fichier anodin.
-  it("exactement dix workflows : CI, CodeQL, Security, Deploy VPS, Guérisseur production, Auto-update Hyperlift (Spaceship), Load test (manuel), Ménage des branches, Surveillance production et Benchmark rapide", () => {
+  it("exactement onze workflows : CI, CodeQL, Security, Deploy VPS, Guérisseur production, Auto-update Hyperlift (Spaceship), Load test (manuel), Ménage des branches, Surveillance production, Benchmark rapide et Entraînement automatique gen3", () => {
     const workflows = readdirSync(path.join(process.cwd(), ".github/workflows"))
       .filter((f) => f.endsWith(".yml") || f.endsWith(".yaml"))
       .sort();
@@ -94,6 +94,7 @@ describe("Inventaire des workflows (.github/workflows/)", () => {
       "ci.yml",
       "codeql.yml",
       "deploy-vps.yml",
+      "entrainement-auto.yml",
       "guerisseur-production.yml",
       "hyperlift-auto-update.yml",
       "load-test.yml",

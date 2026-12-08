@@ -21,8 +21,6 @@ import { mkdir, writeFile, copyFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { construireReponse, preparerConstruction } from "../lib/neural/construction/facade-construction";
-import { jetonsHorsVocabulaire } from "../lib/neural/construction/proposeur-candidats";
-import { penaliteGrammaticale } from "../lib/neural/construction/evaluateur-energie";
 import type { PaireCorpus } from "../lib/neural/construction/extraction-construction";
 import { destinationPreuves } from "../lib/preuves/chemin-preuves";
 

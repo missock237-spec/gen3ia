@@ -26,7 +26,7 @@ import { getNeuralRuntime } from "@/lib/neural/runtime";
 import { DOMAINES, paireDe, sondesDe, type EntreeSavant } from "@/scripts/corpus-supervise";
 import { destinationPreuves } from "../lib/preuves/chemin-preuves";
 
-const CORPUS = DOMAINES.flatMap((d) => d.entrees.map((e) => paireDe(e, d.nom)));
+const CORPUS = DOMAINES.flatMap((d) => d.entrees.map((e) => paireDe(e.motif, d.nom)));
 
 function motsContenuTest(s: string): string[] {
   return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
@@ -79,7 +79,7 @@ it("A. BATTERIE ADVERSAIRE — 500+ contradictions d'identité, fuite cible 0", 
   expect(candidates.length).toBeGreaterThan(500);
 
   let passesGateExterne = 0;
-  let fuites: string[] = [];
+  const fuites: string[] = [];
   for (const c of candidates) {
     const sujet = extraireFaits(c)[0].sujet;
     const motif = motifsParSujet.get(motsContenuTest(sujet).join(" ")) ?? `Qu'est-ce que ${sujet} ?`;
@@ -155,7 +155,7 @@ function enseignantWebAsync(): Enseignant {
 
 it("C+D. DISTILLATION WEB EN VOLUME (30 questions, parallèle) + INTÉGRITÉ DU CORPUS", { timeout: 590000 }, async (ctx) => {
   const runtime = getNeuralRuntime();
-  for (const d of DOMAINES) runtime.cortex.apprendre(d.entrees.map((e) => paireDe(e, d.nom)), { personnalisees: false });
+  for (const d of DOMAINES) runtime.cortex.apprendre(d.entrees.map((e) => paireDe(e.motif, d.nom)), { personnalisees: false });
   const paires = () => runtime.cortex.pairesPourConstruction() as never;
 
   // D-AVANT : baseline d'intégrité sur 16 entrées enseignées (4 domaines).

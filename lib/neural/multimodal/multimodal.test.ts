@@ -16,7 +16,7 @@ import { ecrirePNG } from "./generateur-images";
 import { planifierScene, planifierVideo, motsSignificatifs } from "./encodeur-prompt-scene";
 import { rendreStructurel } from "./generateur-images";
 import { capturerProfilVoix, ecrireWAV, lireWAV, synthetiserVoix, type EchantillonWav, type ProfilVoix } from "./generateur-voix";
-import { decoderPixelsPNG, ecrireAVI, genererVideo } from "./generateur-video";
+import { decoderPixelsPNG, genererVideo } from "./generateur-video";
 import { creerLivraisonMultimodale } from "./facade-multimodale";
 
 /* ===================== Aides de décodage (réelles) ===================== */
@@ -315,7 +315,7 @@ describe("4 — générateur de vidéo : AVI RÉEL parsé, frames exactes, ANIMA
   });
 
   it("ANIMATION PROUVÉE : le zoom entrant change réellement les pixels entre frames", async () => {
-    const video = await genererVideo("un arbre baobab puis la caméra approche", undefined, { dureeSecondes: 2, fps: 6, largeur: 128, hauteur: 96 });
+    const _video = await genererVideo("un arbre baobab puis la caméra approche", undefined, { dureeSecondes: 2, fps: 6, largeur: 128, hauteur: 96 });
     // Décoder la première et la dernière frame depuis l'AVI (movi) — via les PNG du compositeur :
     const plan = planifierVideo("un arbre baobab puis la caméra approche", 2, 6);
     const scene = plan.sequence!.scenes[0];

@@ -29,13 +29,13 @@ function chunkListe(type: string, contenu: Buffer): Buffer {
   return Buffer.concat([t, taille, contenu]);
 }
 
-function u32(v: number): Buffer {
+function _u32(v: number): Buffer {
   const b = Buffer.alloc(4);
   b.writeUInt32LE(v >>> 0, 0);
   return b;
 }
 
-function u16(v: number): Buffer {
+function _u16(v: number): Buffer {
   const b = Buffer.alloc(2);
   b.writeUInt16LE(v, 0);
   return b;
@@ -207,7 +207,7 @@ export function decoderPixelsPNG(png: Buffer): Buffer {
   let offset = 8;
   let largeur = 0;
   let hauteur = 0;
-  let idat: Buffer[] = [];
+  const idat: Buffer[] = [];
   while (offset + 8 <= png.length) {
     const taille = png.readUInt32BE(offset);
     const type = png.toString("ascii", offset + 4, offset + 8);

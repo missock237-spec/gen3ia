@@ -30,7 +30,7 @@ describe("coherenceActuelle — mesure réelle du champ ondulatoire", () => {
 
   it("la cohérence est un réel de l'état : deux cerveaux de graines différentes divergent au moins une fois après évolution du champ", () => {
     const a = new CerveauOndulatoireGen3({ taille: 64, graine: 7 });
-    const b = new CerveauOndulatoireGen3({ taille: 64, graine: 11 });
+    const _b = new CerveauOndulatoireGen3({ taille: 64, graine: 11 });
     // Après quelques pas d'horloge (consolidation d'un souvenir), les champs
     // divergent statistiquement — on mesure AVANT/APRÈS et on exige que la
     // cohérence reste dans son domaine de définition.

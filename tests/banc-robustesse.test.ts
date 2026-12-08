@@ -17,7 +17,7 @@ import { DOMAINES, paireDe, SANS_ACCENTS } from "@/scripts/corpus-supervise";
 import { createRng } from "@/lib/neural/core/rng";
 import { StdpConsolidee } from "@/lib/neural/core/consolidation";
 
-const CORPUS = DOMAINES.flatMap((d) => d.entrees.map((e) => paireDe(e, d.nom)));
+const CORPUS = DOMAINES.flatMap((d) => d.entrees.map((e) => paireDe(e.motif, d.nom)));
 
 /** Perturbations adversariales textuelles réalistes (pas de changement de sens). */
 function perturber(q: string, rng: () => number): string {
@@ -39,7 +39,7 @@ function perturber(q: string, rng: () => number): string {
 describe("Banc de robustesse gen3", () => {
   it("1. résiste aux attaques adversariales textuelles (rétention de précision mesurée)", () => {
     const runtime = getNeuralRuntime();
-    for (const d of DOMAINES) runtime.cortex.apprendre(d.entrees.map((e) => paireDe(e, d.nom)), { personnalisees: false });
+    for (const d of DOMAINES) runtime.cortex.apprendre(d.entrees.map((e) => paireDe(e.motif, d.nom)), { personnalisees: false });
     const paires = runtime.cortex.pairesPourConstruction() as never;
     const questions = [
       ["Qu'est-ce que la mitochondrie ?", "centrale"],

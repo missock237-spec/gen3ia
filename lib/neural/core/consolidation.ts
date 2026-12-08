@@ -224,7 +224,7 @@ function voteMajoritaire(comptages: Map<string, number>): string | null {
  * injectant un bruit gaussien σ sur les entrées, vote majoritaire sur le
  * pool gagnant. `inference(entreeBruitee) → clé du pool gagnant`.
  */
-export function ensembleTemporel<T>(
+export function ensembleTemporel<_T>(
   entree: readonly number[],
   inference: (entreeBruitee: number[]) => string,
   opts: { replicas?: number; sigma?: number; graine?: number } = {},

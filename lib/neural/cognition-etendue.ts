@@ -22,11 +22,9 @@
 import { racineLegere } from "./generation/language";
 import { tokeniser } from "./construction/extraction-construction";
 import {
-  construireEspaceVSA,
   cosinusHD,
   lier,
   permuter,
-  plusProcheVoisin,
   superposer,
   type EspaceVSA,
 } from "./construction/vsa-creativite";

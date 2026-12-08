@@ -66,7 +66,7 @@ export class NECEOrchestrator {
     const act = this.activation.activerPourTache("perception");
     // Encodeurs nécessaires = modalités présentes ∩ unités actives (calcul parcimonieux).
     const modalitesPresentes = new Set(evenements.map((e) => e.modalite));
-    const encodeursActifs = new Set(act.actives.filter((id) => id.startsWith("encodeur:") && modalitesPresentes.has(id.split(":")[1] as never)).map((id) => id.split(":")[1]));
+    const _encodeursActifs = new Set(act.actives.filter((id) => id.startsWith("encodeur:") && modalitesPresentes.has(id.split(":")[1] as never)).map((id) => id.split(":")[1]));
     const cle = `percevoir:${hash32NECE(JSON.stringify(evenements.map((e) => [e.id, e.modalite, e.contenu?.slice(0, 80) ?? e.ref])))}`;
     const { valeur, fusionne } = await this.inhibition.inhiberDoublons(cle, () =>
       this.gunca.percevoir(evenements, opts),

@@ -19,7 +19,7 @@ import { promisify } from "node:util";
 
 import { planifierScene, planifierVideo } from "../lib/neural/multimodal/encodeur-prompt-scene";
 import { enrichirPromptImage } from "../lib/neural/multimodal/enrichissement-prompt";
-import { creerFournisseursReseau, vitessePourProfil } from "../lib/neural/multimodal/fournisseurs-reseau";
+import { creerFournisseursReseau } from "../lib/neural/multimodal/fournisseurs-reseau";
 import { capturerProfilVoix, ecrireWAV, synthetiserVoix, type ProfilVoix } from "../lib/neural/multimodal/generateur-voix";
 import { rendreStructurel } from "../lib/neural/multimodal/generateur-images";
 import { destinationPreuves } from "../lib/preuves/chemin-preuves";

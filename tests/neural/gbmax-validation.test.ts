@@ -11,7 +11,7 @@ import { creerGBMAX, encoder, rappeler, rappelCognitif, associer, consolider, pe
 import { dechiffrer } from "@/lib/neural/memory/gbmax/magasin-memoire";
 import { creerRegistreOndes, signer, evaluerOnde } from "@/lib/neural/memory/gbmax/ondes";
 import { comparerCA1 } from "@/lib/neural/memory/gbmax/hippocampe";
-import { creerReseau, croitreNeurone, connecter, statistiques } from "@/lib/neural/memory/gbmax/neurones";
+import {croitreNeurone, connecter, statistiques } from "@/lib/neural/memory/gbmax/neurones";
 
 function contenuTest(i: number): string {
   const domaines = ["physique", "memoire", "multimodal", "ondes", "monde"];
@@ -148,7 +148,7 @@ describe("GBMA-X — benchmark des 4 moteurs de récupération", () => {
     const gb = creerGBMAX();
     for (let i = 0; i < 120; i++) encoder(gb, { contenu: contenuTest(i), type: "semantique", espace: "global", proprietaire: "commun" });
     // Construire les 3 sous-scores à partir des composantes réelles du hybride.
-    let res = { vec: [0, 0], osc: [0, 0], sym: [0, 0], hyb: [0, 0] };
+    const res = { vec: [0, 0], osc: [0, 0], sym: [0, 0], hyb: [0, 0] };
     const t0 = performance.now();
     for (let i = 0; i < 120; i++) {
       const q = contenuTest(i);

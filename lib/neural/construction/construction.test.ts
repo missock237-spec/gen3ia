@@ -12,7 +12,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { extraireConstruction, extraireFaits, extrairePatrons, extraireVocabulaire, dansVocabulaire, tokeniser } from "./extraction-construction";
+import { extraireConstruction, extraireFaits, extrairePatrons, extraireVocabulaire, dansVocabulaire } from "./extraction-construction";
 import { planifierReponse, typeDeQuestion } from "./planificateur-concepts";
 import { jetonsHorsVocabulaire, proposerCandidats } from "./proposeur-candidats";
 import { construireAttracteur, evaluerCandidats, mesurerCalibration, settleAttracteur } from "./evaluateur-energie";

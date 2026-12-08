@@ -2,19 +2,19 @@
  * GUNCA — VALIDATION : les 12 scénarios obligatoires + mesures réelles.
  * Fixtures RÉELLES : image PNG (sharp), WAV PCM (sinusoïde), vidéo MP4 (ffmpeg).
  */
-import { writeFileSync, mkdirSync, rmSync } from "node:fs";
+import { writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { expect, it, describe, beforeAll } from "vitest";
 import { GUNCA } from "@/lib/cognitif/gunca/moteur";
-import { creerEvenement, synchroniser, type EvenementCognitif } from "@/lib/cognitif/gunca/evenements";
+import { creerEvenement, type EvenementCognitif } from "@/lib/cognitif/gunca/evenements";
 import { TexteEncodeur, type EncodeurModalite, type RepresentationEncodeur } from "@/lib/cognitif/gunca/encodeurs";
 import { projeter } from "@/lib/cognitif/gunca/espace-latent";
 
 const VAR = join(process.cwd(), "var", "gunca-test");
 let imgRef: string, audioRef: string, videoRef: string;
 
-beforeAll(() => {
+beforeAll(async () => {
   mkdirSync(VAR, { recursive: true });
   // Image réelle (sharp) : dégradé dégradé en PNG via un bitmap 64x64.
   imgRef = join(VAR, "test.png");
@@ -32,7 +32,7 @@ beforeAll(() => {
   // Vidéo réelle : mp4 1 s généré par ffmpeg.
   videoRef = join(VAR, "test.mp4");
   try {
-    const { path: ffmpegPath } = require("ffmpeg-static") as { path: string };
+    const { path: ffmpegPath } = (await import("ffmpeg-static")) as unknown as { path: string };
     execFileSync(ffmpegPath, ["-y", "-v", "error", "-f", "lavfi", "-i", "testsrc=duration=1:size=64x64:rate=10", videoRef]);
   } catch { /* vidéo absente → scénario 9 (dégradé) le couvrira */ }
 });
@@ -49,7 +49,7 @@ describe("GUNCA — les 12 scénarios obligatoires", () => {
       creerEvenement({ id: "e3", modalite: "audio", horodatage: t + 800, source: "test", session: "s1", ref: audioRef, contenu: "aboiement d'un chien" }),
     ];
     const p = await cerveau.percevoir(evenements);
-    const m = cerveau.mesures;
+    const _m = cerveau.mesures;
     console.log("S1:", JSON.stringify({ fenetres: p.synchronisation.fenetres.length, represente: p.representations.length, fusionCoherence: p.fusion.coherence.toFixed(2), souvenir: p.souvenir?.modalites, ms: p.ms.toFixed(1) }));
     expect(p.representations.length).toBe(3);          // les 3 modalités encodées
     expect(p.souvenir?.modalites.length).toBe(3);      // souvenir multimodal

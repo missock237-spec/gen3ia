@@ -172,7 +172,7 @@ export function construireReponse(
   }
 
   // Couche 2 — proposeur (moules à slots, mots ∈ V).
-  let candidats = proposerCandidats(plan, extraction, { nombre: config.nombreCandidats ?? 20 });
+  const candidats = proposerCandidats(plan, extraction, { nombre: config.nombreCandidats ?? 20 });
 
   // Couche 3 — évaluateur énergétique (phrases entières injectées).
   const poids: PoidsEnergie = { ...POIDS_DEFAUT, ...(config.poids ?? {}) };
@@ -274,7 +274,7 @@ export function construireReponse(
       second.candidat.jetons.map((j) => ({ forme: j.forme, pos: j.pos, origine: j.origine })),
       extraction.vocabulaire,
     );
-    let phrase2 = secondLin.texte.charAt(0).toLowerCase() + secondLin.texte.slice(1);
+    const phrase2 = secondLin.texte.charAt(0).toLowerCase() + secondLin.texte.slice(1);
     // AXE GÉNÉRATION — DISCOURS ADAPTÉ AU TYPE DE QUESTION : le connective
     // d'enchaînement n'invente aucun contenu, il adapte la LOGIQUE du
     // discours (causale pour « pourquoi », énumérative pour « liste »).

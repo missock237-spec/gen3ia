@@ -39,7 +39,7 @@ export interface MixageMultiPistes {
   readonly graine: number;
 }
 
-function hashGraine(texte: string): number {
+function _hashGraine(texte: string): number {
   let h = 5381;
   for (let i = 0; i < texte.length; i++) h = ((h << 5) + h + texte.charCodeAt(i)) >>> 0;
   return h % 2147483647;

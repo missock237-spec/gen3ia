@@ -341,7 +341,7 @@ export function stabiliteClassementSousBruit(
   const rng = createRng(opts.graine ?? 11);
   const vr = encoderTextePartage(espace, requete);
   const vecteurs = candidates.map((c) => encoderTextePartage(espace, c.texte));
-  const nom = candidates.map((c) => c.texte);
+  const _nom = candidates.map((c) => c.texte);
   let foisTop1 = 0;
   let sommeCorrelation = 0;
   for (let r = 0; r < replicas; r++) {

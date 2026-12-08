@@ -10,8 +10,11 @@
  * par propriétaire (les données personnelles ne nourrissent JAMAIS
  * l'entraînement global).
  */
+import { mkdirSync, writeFileSync, renameSync, existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { cosinus, MOTS_VIDES } from "./encodeurs";
-import { resonanceOndes, type VecteurLatent } from "./espace-latent";
+import { resonanceOndes } from "./espace-latent";
 import type { VerdictFusion } from "./fusion";
 import type { EvenementCognitif, Modalite } from "./evenements";
 
@@ -192,8 +195,6 @@ export function consolider(m: MemoireCognitive): { promus: number; retenu: numbe
 
 /** Persistance atomique (redémarrage — scénario 6). */
 export function persisterMemoire(m: MemoireCognitive): number {
-  const { mkdirSync, writeFileSync, renameSync } = require("node:fs") as typeof import("node:fs");
-  const { join } = require("node:path") as typeof import("node:path");
   const dir = join(process.cwd(), "var", "cognitif");
   mkdirSync(dir, { recursive: true });
   const data = {
@@ -207,8 +208,6 @@ export function persisterMemoire(m: MemoireCognitive): number {
 }
 
 export function chargerMemoire(hippocampus?: MemoireCognitive["hippocampus"]): MemoireCognitive | null {
-  const { existsSync, readFileSync } = require("node:fs") as typeof import("node:fs");
-  const { join } = require("node:path") as typeof import("node:path");
   const chemin = join(process.cwd(), "var", "cognitif", "gunca-v1.json");
   if (!existsSync(chemin)) return null;
   try {

@@ -67,7 +67,7 @@ export function fusionner(
   const scores = simMoyennes.map((s, i) => Math.exp(s * 2 * (latentsConf[i] ?? 1)));
   const somme = scores.reduce((x, y) => x + y, 0) || 1;
   let vecteur = new Map<number, number>();
-  let distincts: string[] = [];
+  const distincts: string[] = [];
   corriges.forEach((c, i) => {
     const p = scores[i] / somme;
     poids.push({ id: c.id, modalite: c.modalite, poids: p, contribution: simMoyennes[i] });
@@ -107,7 +107,7 @@ export function fusionner(
   return { vecteur, attentions: poids.filter((p) => p.poids > 0), coherence, contradictions, manquants, predictions, distincts };
 }
 
-function simMoyenne(a: { vecteur: Map<number, number> }, tous: ReadonlyArray<{ vecteur: Map<number, number> }>): number {
+function _simMoyenne(a: { vecteur: Map<number, number> }, tous: ReadonlyArray<{ vecteur: Map<number, number> }>): number {
   let s = 0;
   for (const b of tous) if (b !== a) s += cosinus(a.vecteur, b.vecteur);
   return s / Math.max(1, tous.length - 1);

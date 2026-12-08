@@ -15,7 +15,7 @@
  *            pas de génération vidéo : limite documentée, pas masquée).
  */
 
-import { readFile, writeFile, mkdir, copyFile, readdir, stat } from "node:fs/promises";
+import { readFile, writeFile, mkdir, copyFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { destinationPreuves } from "../lib/preuves/chemin-preuves";
 

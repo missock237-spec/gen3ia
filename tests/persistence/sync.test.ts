@@ -7,8 +7,8 @@
 import { expect, it } from "vitest";
 
 import { ClientPersistance, stockageMemoire } from "@/lib/persistence/client";
-import { dequantifier, erreurQuantification } from "@/lib/neural/compression/quantification";
-import { racineMerkle, cycleSync, deltaDepuis, appliquerDelta, resoudreParQuorum } from "@/lib/neural/distribue/sync";
+import {erreurQuantification } from "@/lib/neural/compression/quantification";
+import { racineMerkle, cycleSync, resoudreParQuorum } from "@/lib/neural/distribue/sync";
 
 const T = 1_700_000_000_000;
 
@@ -54,7 +54,7 @@ it("3 devices modifient les mêmes colonnes : convergence < 1 min, Merkle égale
     const traceId = `t${T + 500}-${nom}`;
     traceIds[nom] = traceId;
     await client.ecrireColonne(3, "col-0003", Float32Array.from({ length: 64 }, (_, i) => (i % 2 === 0 ? 0.9 : -0.9)), traceId, T + 500);
-    await client.ecrireColonne(5, "col-0005", Float32Array.from({ length: 64 }, (_, i) => (nom.length % 2 === 0 ? 0.8 : -0.8)), traceId, T + 500);
+    await client.ecrireColonne(5, "col-0005", Float32Array.from({ length: 64 }, (_, _i) => (nom.length % 2 === 0 ? 0.8 : -0.8)), traceId, T + 500);
   }
   // Delta sync complet : chaque device applique les deltas des 2 pairs.
   const conflits: Array<{ colonneId: number; traceIdRetenu: string; mode: string }> = [];
@@ -71,7 +71,7 @@ it("3 devices modifient les mêmes colonnes : convergence < 1 min, Merkle égale
   console.log("DIAG:", JSON.stringify({ racines: racines.map((r) => r.slice(0, 10)), traceCol3, conflits: conflits.slice(0, 6) }));
   expect(new Set(racines).size).toBe(1);
   // AUCUNE PERTE : les 8 colonnes × version ≥ 2 (colonnes modifiées) présentes partout.
-  for (const [nom, client] of clients) {
+  for (const [_nom, client] of clients) {
     for (const col of [3, 5]) {
       const c = await client.lireColonne(col);
       expect(c).not.toBeNull();
