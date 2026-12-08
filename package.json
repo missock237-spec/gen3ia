@@ -89,7 +89,7 @@
     "@webgpu/types": "^0.1.74",
     "eslint": "^9.0.0",
     "eslint-config-next": "16.4.3",
-    "eslint-plugin-react-hooks": "^5.2.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "fastify": "^5.12.7",
     "playwright": "^1.64.1",
     "prettier": "^3.9.9",
