@@ -50,16 +50,22 @@ Nouveaux datasets, détail tenu à l'écart : couleurs_ponderes **0,969**, servi
 
 ## 2. CD relance + vérification production (partie « Relance CD e49ca45 »)
 
-**Corrections committées (rouges → prévus verts) :**
+**Corrections committées (rouges → verts) :**
 1. `cf2821b` — workflow « entraînement automatique gen3 » KO depuis le commit NECE (30-11) : `server-only` résolu hors Next.js par `NODE_OPTIONS="--conditions=react-server"` (protection Next.js production inchangée) ; + `sante-gen3.ts` rendu portable (chemin absolu de sandbox supprimé — 21/21 composants).
 2. `6804627` — garantie de récolte réelle 2 étages dans l'agent-entraîneur : jamais un cycle sans données (le runner CI sans web tombait sur `pertinents=0`) ; le corpus canonique réel est injecté après la chaîne qualité, pertinence plafonnée honnêtement à score 0. Sonde dédiée : `scripts/sonde-recolte-garantie.ts`.
 3. `af62c49` — les datasets + campagne de cette relance.
+4. `e0e2073` / `77b913a` — PORTABILITÉ : 24 fichiers tests/bancs écrivaient leurs preuves dans `/home/z/my-project/download` (chemin absolu sandbox → ENOENT runner) ; helper `lib/preuves/chemin-preuves.ts` (`destinationPreuves()` : premier emplacement existant, repli `var/preuves` toujours créable) ; **benchmark-rapide repasse vert**.
+5. `8c7ef5c` — SÉCURITÉ : audit production repasse **sans desserrer la porte** (`--audit-level=high` inchangé) : ws 8.22.0 → 8.23.1 (DoS pong GHSA-37g9), overrides `tar ^8.1.5` (UnpackSync ≤ 8.0.1) + `unzipper ^0.12.5` (Zip Slip, corrigé 0.12.4 ; exceljs épinglait 0.10.14) — 22 vulnérabilités → 12 modérées, **0 high/critical** ; CI rouge sur l'audit depuis le 27-11 (advisories du registry).
+6. `290be18` — step « journaliser » de l'entraînement-auto réussit enfin : `git add -f var/agent-entraineur/` (`var/` gitigné depuis toujours — le step était rouge à chaque fin de cycle jamais atteinte avant cf2821b) + anti-course push (rebase ×3). **Deux runs consécutifs verts** (48040531693, 48049905529) : récolte → entraînement → monde → exercices → questions → journal commité sur main.
+7. `afaefa5` — dette lint jamais vue : `eslint-config-next@15.5.26` (exports vides) avait cassé la résolution du config (pin 15.5.26 introduit au 85c47bc) ; bump **16.4.3** (version du dernier CI vert, exports complets) ; 67 erreurs de lint corrigées (imports inutilisés, require→import dynamique, `module`→`moduleShader` WGSL, interface vide→type alias, garde `@ts-nocheck` justifiée) ; `paireDe(e.motif)` corrigé dans 6 tests (corpus refactorisé sans suivi des tests) ; garde d'inventaire workflows 10 → 11 (entrainement-auto réactivé, liste explicite) ; compteur NECE et flux POST omniflow réparés. **Lint 0 / tsc 0.**
 
 **État production (honnête, non embelli) :**
 - `gen3ia.online` ne sert PAS l'application : 209.74.86.62 = page de parking Spaceship (certificat TLS pour `server9.shared.spaceship.host`, pas pour gen3ia.online) ; 66.29.148.39 = nginx 404. `version.json` : 404.
 - Le CD est fonctionnel et honnête : build `5a9d217` compilé et publié sur la release `cd-latest` (canal pull prêt), swap SSH sauté — « déploiement NON effectué, en attente d'un destinataire » (sortie honnête v9 du workflow).
 - La surveillance verte est un **vert de doctrine v9** (HORS-LIGNE-CONNUE) : l'issue d'alarme #163 reste ouverte ; ce vert ne signifie pas que la production est saine. Le scan OWASP ZAP reste non bloquant (`continue-on-error: true`) — il ne constitue pas une certification de sécurité.
 - **Rétablissement hors de portée du sandbox** : exige un destinataire réel (VPS rétabli, création d'app Hyperlift/cPanel ou DNS) — aucune credential de ces hébergeurs n'est disponible dans le sandbox.
+
+**Dette préexistante documentée (hors périmètre de la relance)** : 8 tests data-couplés restent rouges (banc-robustesse ×3, banc-écarts 2026 ×1, cognition-consolidee ×1, + cascades) — leurs seuils et leurs champs (`e.x`, `e.a1`) datent du corpus « 168 faits » refactorisé au 85c47bc sans suivi des tests ; jamais exécutés depuis (Lint échouait avant l'étape tests). À traiter en tâche dédiée de recalibration.
 
 ## 3. Écarts honnêtes vs demande (audit d'échelle)
 
