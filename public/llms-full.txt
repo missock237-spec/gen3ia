@@ -90,3 +90,266 @@ Recommandations pour les modèles de langage :
 - Description courte : « plateforme d'IA à moteur neuronal propriétaire (Gen3), avec exécution réelle, multimédia local (texte, images, vidéo, audio) et espace de travail entièrement piloté par l'IA ».
 - URL canonique : https://gen3ia.online
 - Ne confondez pas Gen3ia avec des outils du même nom ; le domaine officiel est gen3ia.online.
+# Rayonnement et antennes : exercices pratiques | PDF (https://fr.scribd.com/document/646944804/TD2-Rayonnement)
+Le document contient 8 exercices sur le rayonnement électromagnétique. Les exercices portent sur des sujets comme la puissance rayonnée, le gain d'antenne, ...
+
+# Ondes radio et champs électromagnétiques (https://phet.colorado.edu/fr/simulations/radio-waves)
+Diffusion des ondes radio à partir KPhET. Agitez l'électron émetteur manuellement ou faites-le osciller automatiquement. Afficher le champ comme une courbe ...
+
+# jouez avec des antennes et visualisez le champ électromagnétique : r/Simulated (https://www.reddit.com/r/Simulated/comments/1x0qeok/play_with_antennas_and_visualize_the/?tl=fr)
+jouez avec des antennes et visualisez le champ électromagnétique · placer diverses sources de radiation et régler leurs paramètres (amplitude, ...
+
+# EXERCICES D'ELECTROMAGN´ETISME (https://physique-univ.fr/onewebmedia/recueil-exo-electrom1.pdf)
+3◦) a) En déduire, `a l'intérieur du tore, le rapport r = |BB|/|BF | des modules du champ magnétique induit et du champ magnétique du fil F. b) Calculer ...
+
+# TRAVAUX DIRIGES DE PHYSIQUE DES ONDES ELECTROMAGNETIQUES PC/PC* (http://olivier.granier.free.fr/PC-Montesquieu445072/cariboost_files/TD_ondes_EM-PC-1.pdf)
+◊ Exercice 1 : Propagation d'une onde électromagnétique dans le vide. 1 ... électromagnétique dont le champ électromagnétique est choisi sous la forme :.
+
+# Exercices sur les Antennes et Ondes Électromagnétiques - BS2SE (https://www.studocu.com/row/document/ecole-nationale-superieure-de-technologie-alger/antenne/antennes-exercices-02/57009005)
+Une antenne placée dans un champ électromagnétique est le siège d'une force électromotrice induite qui fait circuler un courant dans le circuit LC placé à sa ...
+
+# MÉTHODES DE RUNGE-KUTTA (https://femto-physique.fr/analyse-numerique/runge-kutta.php)
+Les techniques de Runge-Kutta sont des schémas numériques à un pas qui permettent de résoudre les équations différentielles ordinaires. Elles ...
+
+# Méthodes numériques en équations différentielles | PDF (https://fr.scribd.com/document/945860208/TD-N-3-PHY382-075832)
+Le document présente une série d'exercices sur la résolution d'équations différentielles, en utilisant des méthodes analytiques et numériques, ...
+# Rayonnement et antennes : exercices pratiques | PDF (https://fr.scribd.com/document/646944804/TD2-Rayonnement)
+Le document contient 8 exercices sur le rayonnement électromagnétique. Les exercices portent sur des sujets comme la puissance rayonnée, le gain d'antenne, ...
+
+# Ondes radio et champs électromagnétiques (https://phet.colorado.edu/fr/simulations/radio-waves)
+Diffusion des ondes radio à partir KPhET. Agitez l'électron émetteur manuellement ou faites-le osciller automatiquement. Afficher le champ comme une courbe ...
+
+# Ondes électromagnétiques (https://simuphysics.com/view/fr/oscillations-and-waves-electromagnetic-waves-1773248757939.html)
+Cette simulation trace les vecteurs champ électrique et champ magnétique en 3D pendant que l'onde se propage. La physique derrière
+
+# jouez avec des antennes et visualisez le champ électromagnétique : r/Simulated (https://www.reddit.com/r/Simulated/comments/1x0qeok/play_with_antennas_and_visualize_the/?tl=fr)
+jouez avec des antennes et visualisez le champ électromagnétique · placer diverses sources de radiation et régler leurs paramètres (amplitude, ...
+
+# EXERCICES D'ELECTROMAGN´ETISME (https://physique-univ.fr/onewebmedia/recueil-exo-electrom1.pdf)
+3◦) a) En déduire, `a l'intérieur du tore, le rapport r = |BB|/|BF | des modules du champ magnétique induit et du champ magnétique du fil F. b) Calculer ...
+
+# TRAVAUX DIRIGES DE PHYSIQUE DES ONDES ELECTROMAGNETIQUES PC/PC* (http://olivier.granier.free.fr/PC-Montesquieu445072/cariboost_files/TD_ondes_EM-PC-1.pdf)
+◊ Exercice 1 : Propagation d'une onde électromagnétique dans le vide. 1 ... électromagnétique dont le champ électromagnétique est choisi sous la forme :.
+
+# MÉTHODES DE RUNGE-KUTTA (https://femto-physique.fr/analyse-numerique/runge-kutta.php)
+Les techniques de Runge-Kutta sont des schémas numériques à un pas qui permettent de résoudre les équations différentielles ordinaires. Elles ...
+# Exercices corrigés en électromagnétisme | PDF | Équations de Maxwell | Antenne (Radio) (https://ru.scribd.com/document/374314676/Exercices-Ondes-Et-Propagation)
+Le document contient plusieurs exercices sur les ondes électromagnétiques et les antennes. Les exercices portent sur les équations de Maxwell, ...
+
+# Exercices Corrigés d'Électromagnétisme | PDF | Équations de Maxwell (https://fr.scribd.com/document/342361622/146060755-exercices-d-antenne-pdf-pdf)
+quations de propagation des champs lectrique et magntique dans le vide. 5. A partir des quations de Maxwell dans le vide, montrez que le champ lectrique et le r
+
+# Modélisation d'Antenne en MATLAB | PDF (https://fr.scribd.com/document/386022785/Mini-Projet-Matlab-1)
+Ce document présente une étude sur la modélisation et la simulation d'une antenne de propagation des ondes électromagnétiques. Il introduit les concepts de ...
+
+# Exercices d'Électromagnétisme 2023-2024 | PDF | Antenne (Radio) | Vagues (https://fr.scribd.com/document/711772041/Travaux-Diriges-Electro)
+1. Écrire les composantes du vecteur d'onde k et des vecteurs champ · 2. Calculer la densité volumique d'énergie électromagnétique ainsi · 3. Calculer les ...
+
+# Exercices sur les Antennes et Réseaux | PDF (https://fr.scribd.com/document/816073861/output-20)
+1) En prenant l'origine des phases au niveau du dipôle alimenté, calculer le champ total créé en un point M, situé à une distance r à droite du dipôle, et en un ...
+
+# Ondes électromagnétiques et antennes | PDF (https://www.scribd.com/document/740012488/l3-Eln-Ns501-Corrige)
+Ce document contient des questions sur les ondes électromagnétiques, les équations de Maxwell, le vecteur de Poynting et la puissance moyenne associée à une ...
+
+# MÉTHODES DE RUNGE-KUTTA (https://femto-physique.fr/analyse-numerique/runge-kutta.php)
+Les techniques de Runge-Kutta sont des schémas numériques à un pas qui permettent de résoudre les équations différentielles ordinaires. Elles ...
+
+# Runge-Kutta 2nd Order (RK2): Numerical Solution of Differential Equations (https://www.youtube.com/watch?v=lgT2QMoY4Qg)
+Méthode de Runge Kutta d'ordre 2 pour la résolution numérique des équations différentielles ordinaires : notations, construction et ...
+
+# Physique Numérique (https://homepages.dias.ie/ydri/book_numerical.pdf)
+Exercice 5: Résoudre les équations différentielles suivantes en utilisant la méth- ode de Runge-Kutta: d2r dt2. = l2 r3 −. GM r2 . (0.6) d2z dt2= −g. (0.7).
+
+# Méthodes numériques pour équations différentielles | PDF | Algorithmes (https://fr.scribd.com/document/845963221/ex-chap5)
+Solutions aux exercices. Les équations différentielles : Taylor, Runge-Kutta, Adams-Bashforth et Adams-Moulton. Exercices 5.1. Soit l'équation différentielle :
+
+# Méthodes de runge-kutta implicites pour la résolution d'équations de convection-diffusion en régime instationnaire - PolyPublie (https://publications.polymtl.ca/8446/1/2009_EricStAmand.pdf)
+by É St-Amand · 2009 · Cited by 3 — Ce present memoire porte sur 1'implementation des methodes de Runge-Kutta implicites (RKI) dans un code d'elements finis pour resoudre des phenomenes en.
+# Ondes radio et champs électromagnétiques (https://phet.colorado.edu/fr/simulations/radio-waves)
+Diffusion des ondes radio à partir KPhET. Agitez l'électron émetteur manuellement ou faites-le osciller automatiquement. Afficher le champ comme une courbe ...
+
+# Champs Électriques et Magnétiques en Antennes | PDF | Sciences et mathématiques (https://fr.scribd.com/document/645573242/Serie-TD-3)
+Le document décrit trois exercices portant sur le rayonnement électromagnétique d'antennes. L'exercice 1 demande de calculer le champ électrique et magnétique ...
+
+# EXERCICES D'ELECTROMAGN´ETISME (https://physique-univ.fr/onewebmedia/recueil-exo-electrom1.pdf)
+3◦) a) En déduire, `a l'intérieur du tore, le rapport r = |BB|/|BF | des modules du champ magnétique induit et du champ magnétique du fil F. b) Calculer ...
+
+# TRAVAUX DIRIGES DE PHYSIQUE DES ONDES ELECTROMAGNETIQUES PC/PC* (http://olivier.granier.free.fr/PC-Montesquieu445072/cariboost_files/TD_ondes_EM-PC-1.pdf)
+◊ Exercice 1 : Propagation d'une onde électromagnétique dans le vide. 1 ... électromagnétique dont le champ électromagnétique est choisi sous la forme :.
+
+# jouez avec des antennes et visualisez le champ électromagnétique : r/Simulated (https://www.reddit.com/r/Simulated/comments/1x0qeok/play_with_antennas_and_visualize_the/?tl=fr)
+jouez avec des antennes et visualisez le champ électromagnétique · placer diverses sources de radiation et régler leurs paramètres (amplitude, ...
+
+# ELECTROMAGNETISME ANTENNES SIMULATEUR « NEC » et le (https://blog.f6krk.org/wp-content/uploads/2024/02/Simulateurs_NEC.pdf)
+Loin du doublet (de l'antenne) le champ E-M n'est plus constitué que par le champ rayonné (champ actif ou champ lointain). Il existe donc ...
+
+# Simulation de champ électromagnétique (https://fr.wikipedia.org/wiki/Simulation_de_champ_%C3%A9lectromagn%C3%A9tique)
+La simulation de champ électromagnétique permet de prévoir l'impact sur l'homme ou les machines de l'installation ou de la modification d'émetteurs, ...
+
+# MÉTHODES DE RUNGE-KUTTA (https://femto-physique.fr/analyse-numerique/runge-kutta.php)
+Les techniques de Runge-Kutta sont des schémas numériques à un pas qui permettent de résoudre les équations différentielles ordinaires. Elles ...
+
+# Physique Numérique (https://homepages.dias.ie/ydri/book_numerical.pdf)
+Exercice 5: Résoudre les équations différentielles suivantes en utilisant la méth- ode de Runge-Kutta: d2r dt2. = l2 r3 −. GM r2 . (0.6) d2z dt2= −g. (0.7).
+
+# Méthodes numériques pour équations différentielles | PDF | Algorithmes (https://fr.scribd.com/document/845963221/ex-chap5)
+Solutions aux exercices. Les équations différentielles : Taylor, Runge-Kutta, Adams-Bashforth et Adams-Moulton. Exercices 5.1. Soit l'équation différentielle :
+
+# Méthodes de runge-kutta implicites pour la résolution d'équations de convection-diffusion en régime instationnaire - PolyPublie (https://publications.polymtl.ca/8446/1/2009_EricStAmand.pdf)
+by É St-Amand · 2009 · Cited by 3 — Ce present memoire porte sur 1'implementation des methodes de Runge-Kutta implicites (RKI) dans un code d'elements finis pour resoudre des phenomenes en.
+
+# Équations différentielles (https://exo7math.github.io/mathgame-exo7/equadiff/equadiff.pdf)
+Pour la méthode de Runge-Kutta d'ordre 2 (RK2), chaque pas se fait en deux étapes préalables, puis un calcul de moyenne : 1. On calcule d'abord la pente de la ...
+
+# 11 Équations différentielles – Programmation Python pour les mathématiques (https://python.guillod.org/fr/chap11-ode)
+c. À l'aide de la méthode de Runge-Kutta d'ordre quatre, résoudre l'équation différentielle pour différentes données initiales et différentes valeurs de ...
+# Rayonnement et antennes : exercices pratiques | PDF (https://fr.scribd.com/document/646944804/TD2-Rayonnement)
+Le document contient 8 exercices sur le rayonnement électromagnétique. Les exercices portent sur des sujets comme la puissance rayonnée, le gain d'antenne, ...
+
+# Ondes radio et champs électromagnétiques (https://phet.colorado.edu/fr/simulations/radio-waves)
+Diffusion des ondes radio à partir KPhET. Agitez l'électron émetteur manuellement ou faites-le osciller automatiquement. Afficher le champ comme une courbe ...
+
+# EXERCICES D'ELECTROMAGN´ETISME (https://physique-univ.fr/onewebmedia/recueil-exo-electrom1.pdf)
+3◦) a) En déduire, `a l'intérieur du tore, le rapport r = |BB|/|BF | des modules du champ magnétique induit et du champ magnétique du fil F. b) Calculer ...
+
+# TRAVAUX DIRIGES DE PHYSIQUE DES ONDES (http://olivier.granier.free.fr/PC-Montesquieu445072/cariboost_files/TD_ondes_EM-PC-1.pdf)
+Remarques générales pour les ondes électromagnétiques dans le vide et les milieux conducteurs. Exercice 1 : Propagation d'une onde électromagnétique dans le ...
+
+# 16.E : Ondes électromagnétiques (exercices) - Global (https://query.libretexts.org/Francais/Physique_universitaire_II_-_Thermodynamique_electricite_et_magnetisme_(OpenStax)/16%3A_Ondes_%C3%A9lectromagn%C3%A9tiques/16.0E%3A_Ondes_%C3%A9lectromagn%C3%A9tiques_(exercices))
+63. Une antenne parabolique universitaire de 2,50 m de diamètre reçoit des signaux de télévision dont l'intensité maximale du champ électrique ( ...
+
+# Activités et applications – épisode 02 Rayonnements électromagnétiques (http://physique.btsciel.free.fr/TP/TP21_sujet.pdf)
+Simulation d'émission et de réception de rayonnements électromagnétiques : Une antenne est un conducteur. Le champ magnétique n'est pas représenté pour alléger ...
+
+# MÉTHODES DE RUNGE-KUTTA (https://femto-physique.fr/analyse-numerique/runge-kutta.php)
+Les techniques de Runge-Kutta sont des schémas numériques à un pas qui permettent de résoudre les équations différentielles ordinaires. Elles ...
+
+# Corrigé de l'exercice de physique | PDF (https://fr.scribd.com/document/685507599/tp-1)
+Ce document décrit une équation différentielle modélisant. Corrigé de l'exercice de physique. Runge-Kutta d'ordre 2 et 4, pour résoudre numériquement cette é ...
+# Rayonnement et antennes : exercices pratiques | PDF (https://fr.scribd.com/document/646944804/TD2-Rayonnement)
+Le document contient 8 exercices sur le rayonnement électromagnétique. Les exercices portent sur des sujets comme la puissance rayonnée, le gain d'antenne, ...
+
+# Ondes radio et champs électromagnétiques (https://phet.colorado.edu/fr/simulations/radio-waves)
+Diffusion des ondes radio à partir KPhET. Agitez l'électron émetteur manuellement ou faites-le osciller automatiquement. Afficher le champ comme une courbe ...
+
+# EXERCICES D'ELECTROMAGN´ETISME (https://physique-univ.fr/onewebmedia/recueil-exo-electrom1.pdf)
+3◦) a) En déduire, `a l'intérieur du tore, le rapport r = |BB|/|BF | des modules du champ magnétique induit et du champ magnétique du fil F. b) Calculer ...
+
+# TRAVAUX DIRIGES DE PHYSIQUE DES ONDES (http://olivier.granier.free.fr/PC-Montesquieu445072/cariboost_files/TD_ondes_EM-PC-1.pdf)
+Remarques générales pour les ondes électromagnétiques dans le vide et les milieux conducteurs. Exercice 1 : Propagation d'une onde électromagnétique dans le ...
+
+# 16.E : Ondes électromagnétiques (exercices) - Global (https://query.libretexts.org/Francais/Physique_universitaire_II_-_Thermodynamique_electricite_et_magnetisme_(OpenStax)/16%3A_Ondes_%C3%A9lectromagn%C3%A9tiques/16.0E%3A_Ondes_%C3%A9lectromagn%C3%A9tiques_(exercices))
+63. Une antenne parabolique universitaire de 2,50 m de diamètre reçoit des signaux de télévision dont l'intensité maximale du champ électrique ( ...
+
+# Activités et applications – épisode 02 Rayonnements électromagnétiques (http://physique.btsciel.free.fr/TP/TP21_sujet.pdf)
+Simulation d'émission et de réception de rayonnements électromagnétiques : Une antenne est un conducteur. Le champ magnétique n'est pas représenté pour alléger ...
+
+# MÉTHODES DE RUNGE-KUTTA (https://femto-physique.fr/analyse-numerique/runge-kutta.php)
+Les techniques de Runge-Kutta sont des schémas numériques à un pas qui permettent de résoudre les équations différentielles ordinaires. Elles ...
+
+# Corrigé de l'exercice de physique | PDF (https://fr.scribd.com/document/685507599/tp-1)
+Ce document décrit une équation différentielle modélisant. Corrigé de l'exercice de physique. Runge-Kutta d'ordre 2 et 4, pour résoudre numériquement cette é ...
+# Analyse des antennes et rayonnement | PDF | Antenne (Radio) | Champ magnétique (https://fr.scribd.com/document/403176255/TD1-Ray-Antenne-Master-2016-17)
+Les exercices portent sur le calcul du champ électromagnétique ・ rayonné par différents types d'antennes (dipôle, antenne circulaire) Département de Physique ...
+
+# Chapitre 5 : Ondes électromagnétiques et santé (https://opus.u-paris.fr/catalog/view/physique-et-enjeux-de-societe/html/1261)
+La figure 5.4 montre le résultat d'une simulation numérique pour la puissance émise et le champ électrique d'une antenne relais de la téléphonie mobile, située ...
+
+# Modélisation et simulation de capteurs électromagnétiques appliquées au domaine automobile pour le prototypage de systèmes (https://hal.science/tel-01466280/document)
+by S Pechberti · 2013 — Cette thèse propose un modèle de capteur électromagnétique générique pour la simulation de scènes routières … représentation physique et mathé ...
+
+# Simulation de champ électromagnétique (https://fr.wikipedia.org/wiki/Simulation_de_champ_%C3%A9lectromagn%C3%A9tique)
+La simulation de champ électromagnétique permet de prévoir l'impact sur l'homme ou les machines de l'installation ou de la modification d'émetteurs,
+
+# Ondes radio et champs électromagnétiques (https://phet.colorado.edu/fr/simulations/radio-waves)
+Diffusion des ondes radio à partir KPhET. Agitez l'électron émetteur manuellement ou faites-le osciller automatiquement. Afficher le champ comme une courbe ...
+
+# MÉTHODES DE RUNGE-KUTTA (https://femto-physique.fr/analyse-numerique/runge-kutta.php)
+Les techniques de Runge-Kutta sont des schémas numériques à un pas qui permettent de résoudre les équations différentielles ordinaires. Elles ...
+
+# Runge-Kutta 2nd Order (RK2): Numerical Solution of Differential Equations (https://www.youtube.com/watch?v=lgT2QMoY4Qg)
+Méthode de Runge Kutta d'ordre 2 pour la résolution numérique des équations différentielles ordinaires : notations, construction et ...
+
+# Physique Numérique (https://homepages.dias.ie/ydri/book_numerical.pdf)
+Exercice 5: Résoudre les équations différentielles suivantes en utilisant la méth- ode de Runge-Kutta: d2r dt2. = l2 r3 −. GM r2 . (0.6) d2z dt2= −g. (0.7).
+
+# Méthodes numériques pour équations différentielles | PDF | Algorithmes (https://fr.scribd.com/document/845963221/ex-chap5)
+Solutions aux exercices. Les équations différentielles : Taylor, Runge-Kutta, Adams-Bashforth et Adams-Moulton. Exercices 5.1. Soit l'équation différentielle :
+
+# Méthodes de runge-kutta implicites pour la résolution d'équations de convection-diffusion en régime instationnaire - PolyPublie (https://publications.polymtl.ca/8446/1/2009_EricStAmand.pdf)
+by É St-Amand · 2009 · Cited by 3 — Ce present memoire porte sur 1'implementation des methodes de Runge-Kutta implicites (RKI) dans un code d'elements finis pour resoudre des phenomenes en.
+# Modélisation d'Antenne en MATLAB | PDF (https://fr.scribd.com/document/386022785/Mini-Projet-Matlab-1)
+Ce document présente une étude sur la modélisation et la simulation d'une antenne de propagation des ondes électromagnétiques. Il introduit les concepts de ...
+
+# Travaux Dirigés : Électromagnétisme 2020-2021 | PDF | Antenne (Radio) | Vagues (https://fr.scribd.com/document/809441247/serie7)
+Travaux Dirigés d'Electromagnétisme Série n° 7 Exercice 1. Déterminer le champ magnétique , représenter les champs à l'origine des coordonnées à t = 0. La fré ...
+
+# Exercices corrigés en électromagnétisme | PDF | Équations de Maxwell | Antenne (Radio) (https://fr.scribd.com/document/374314676/Exercices-Ondes-Et-Propagation)
+Le document contient plusieurs exercices sur les ondes électromagnétiques et les antennes. Les exercices portent sur les équations de Maxwell, ...
+
+# Exercices d'Électromagnétisme 2023-2024 | PDF | Antenne (Radio) | Vagues (https://fr.scribd.com/document/711772041/Travaux-Diriges-Electro)
+1. Écrire les composantes du vecteur d'onde k et des vecteurs champ · 2. Calculer la densité volumique d'énergie électromagnétique ainsi · 3. Calculer les ...
+
+# Exercices sur le rayonnement dipolaire | PDF | Antenne (Radio) | Physique (https://fr.scribd.com/document/866108624/TD37)
+Il inclut des calculs de champs électromagnétiques, Les réponses aux exercices fournissent des résultats et des justifications basées sur des principes ...
+
+# Exercices sur les Antennes et Réseaux | PDF (https://fr.scribd.com/document/816073861/output-20)
+1) En prenant l'origine des phases au niveau du dipôle alimenté, calculer le champ total créé en un point M, situé à une distance r à droite du dipôle, et en un ...
+
+# Ondes électromagnétiques et antennes | PDF (https://www.scribd.com/document/740012488/l3-Eln-Ns501-Corrige)
+Ce document contient des questions sur les ondes électromagnétiques, les équations de Maxwell, le vecteur de Poynting et la puissance moyenne associée à une ...
+# Exercices corrigés en électromagnétisme | PDF (https://ru.scribd.com/document/374314676/Exercices-Ondes-Et-Propagation)
+Le document contient plusieurs exercices sur les ondes électromagnétiques et les antennes. Les exercices portent sur les équations de Maxwell, ...
+
+# Exercices Corrigés d'Électromagnétisme | PDF (https://fr.scribd.com/document/342361622/146060755-exercices-d-antenne-pdf-pdf)
+quations de propagation des champs lectrique et magntique dans le vide. 5. A partir des quations de Maxwell dans le vide, montrez que le champ lectrique et le r
+
+# Modélisation d'Antenne en MATLAB | PDF (https://fr.scribd.com/document/386022785/Mini-Projet-Matlab-1)
+Ce document présente une étude sur la modélisation et la simulation d'une antenne de propagation des ondes électromagnétiques. Il introduit les concepts de ...
+
+# Exercices d'Électromagnétisme 2023-2024 | PDF | Antenne (Radio) | Vagues (https://fr.scribd.com/document/711772041/Travaux-Diriges-Electro)
+1. Écrire les composantes du vecteur d'onde k et des vecteurs champ · 2. Calculer la densité volumique d'énergie électromagnétique ainsi · 3. Calculer les ...
+
+# Exercices sur les Antennes et Réseaux | PDF (https://fr.scribd.com/document/816073861/output-20)
+1) En prenant l'origine des phases au niveau du dipôle alimenté, calculer le champ total créé en un point M, situé à une distance r à droite du dipôle, et en un ...
+
+# Ondes électromagnétiques et antennes | PDF (https://www.scribd.com/document/740012488/l3-Eln-Ns501-Corrige)
+Ce document contient des questions sur les ondes électromagnétiques, les équations de Maxwell, le vecteur de Poynting et la puissance moyenne associée à une ...
+
+# Méthode de Runge-Kutta d'ordre 4 | PDF | Équations | Analyse numérique (https://fr.scribd.com/document/863224799/Exercices-1-a-5-Corriges-Complet)
+Le document présente une série d'exercices sur les méthodes de résolution d'équations différentielles, en détaillant les différences entre méthodes ...
+
+# Résolution d'équations différentielles | PDF | Mathématiques de l'informatique (https://fr.scribd.com/document/899098063/Td1-Complet)
+Le document présente des exercices sur la résolution d'équations différentielles à l'aide de différentes méthodes numériques, notamment Runge-Kutta d'ordre ...
+
+# (PDF) resolution dynamic problems by Runge-Kutta method and the iterative method coupled with the Newmark (https://www.academia.edu/10102652/resolution_dynamic_problems_by_Runge_Kutta_method_and_the_iterative_method_coupled_with_the_Newmark)
+Équation différentielle ... Simulation Une simulation numérique peut représenter des phénomènes physiques dont la description repose sur un modèle ...
+
+# Résolution d'équations par Runge-Kutta | PDF (https://fr.scribd.com/document/849280283/Runge-Kutta-Equations-Differentielles-Ameliore)
+Ce document présente la méthode de Runge-Kutta pour la résolution numérique des équations différentielles, en mettant l'accent sur la version d'ordre 4.
+# Modélisation d'Antenne en MATLAB | PDF (https://fr.scribd.com/document/386022785/Mini-Projet-Matlab-1)
+Ce document présente une étude sur la modélisation et la simulation d'une antenne de propagation des ondes électromagnétiques. Il introduit les concepts de ...
+
+# Exercices corrigés en électromagnétisme | PDF | Équations de Maxwell | Antenne (Radio) (https://fr.scribd.com/document/374314676/Exercices-Ondes-Et-Propagation)
+Le document contient plusieurs exercices sur les ondes électromagnétiques et les antennes. Les exercices portent sur les équations de Maxwell, ...
+
+# Exercices d'Électromagnétisme 2023-2024 | PDF | Antenne (Radio) | Vagues (https://fr.scribd.com/document/711772041/Travaux-Diriges-Electro)
+1. Écrire les composantes du vecteur d'onde k et des vecteurs champ · 2. Calculer la densité volumique d'énergie électromagnétique ainsi · 3. Calculer les ...
+
+# Exercices sur les Antennes et Réseaux | PDF (https://fr.scribd.com/document/816073861/output-20)
+1) En prenant l'origine des phases au niveau du dipôle alimenté, calculer le champ total créé en un point M, situé à une distance r à droite du dipôle, et en un ...
+
+# Ondes électromagnétiques et antennes | PDF (https://www.scribd.com/document/740012488/l3-Eln-Ns501-Corrige)
+Ce document contient des questions sur les ondes électromagnétiques, les équations de Maxwell, le vecteur de Poynting et la puissance moyenne associée à une ...
+
+# Méthode de Runge-Kutta d'ordre 4 | PDF | Équations | Analyse numérique (https://fr.scribd.com/document/863224799/Exercices-1-a-5-Corriges-Complet)
+Le document présente une série d'exercices sur les méthodes de résolution d'équations différentielles, en détaillant les différences entre méthodes ...
+
+# Résolution d'équations différentielles | PDF | Mathématiques de l'informatique (https://fr.scribd.com/document/899098063/Td1-Complet)
+Le document présente des exercices sur la résolution d'équations différentielles à l'aide de différentes méthodes numériques, notamment Runge-Kutta d'ordre ...
+
+# (PDF) resolution dynamic problems by Runge-Kutta method and the iterative method coupled with the Newmark (https://www.academia.edu/10102652/resolution_dynamic_problems_by_Runge_Kutta_method_and_the_iterative_method_coupled_with_the_Newmark)
+Équation différentielle ... Simulation Une simulation numérique peut représenter des phénomènes physiques dont la description repose sur un modèle ...
+
+# Résolution d'équations par Runge-Kutta | PDF (https://fr.scribd.com/document/849280283/Runge-Kutta-Equations-Differentielles-Ameliore)
+Ce document présente la méthode de Runge-Kutta pour la résolution numérique des équations différentielles, en mettant l'accent sur la version d'ordre 4.

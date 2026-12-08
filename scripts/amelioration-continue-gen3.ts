@@ -87,29 +87,33 @@ const SANS_SONDE = process.argv.includes("--sans-sonde");
 const DEBUT_MS = Date.now();
 
 /* ------------------------------------------------------------------ */
-/* Datasets du dépôt (« ta propre base de données »)                   */
+/* Datasets du dépôt (« ta propre base de données »).                    */
+/* images_mode/images_objets : les lignes référencent des images réelles */
+/* sur disque (datasets/<jeu>/images/*.png) pour le pont multimodal —    */
+/* l'entraînement des domaines passe par la concaténation instruction+   */
+/* output, l'image réelle reste lisible par sharp.                       */
 /* ------------------------------------------------------------------ */
 
 const DEPOT_PAR_DOMAINE: Record<string, string[]> = {
   "recherche-web": ["contextual_understanding", "rag_documents", "knowledge"],
-  "controle-donnees": ["databases", "ml_data", "ml_evaluation"],
-  "redaction-texte": ["writing", "text_generation", "abbreviations"],
+  "controle-donnees": ["databases", "ml_data", "ml_evaluation", "pratiques_ml"],
+  "redaction-texte": ["writing", "text_generation", "abbreviations", "texte_assistant"],
   "analyse-documents": ["rag_documents", "contextual_understanding", "knowledge"],
   "generation-code": ["code", "tools", "databases"],
-  "analyse-donnees": ["ml_data", "ml_evaluation", "math"],
+  "analyse-donnees": ["ml_data", "ml_evaluation", "math", "pratiques_ml"],
   cybersecurite: ["security", "security_v4"],
   "medecine-sante": ["knowledge"],
-  "commerce-economie": ["business"],
-  "langue-communication": ["abbreviations", "nlp_comprehension", "conversational_memory"],
-  "ingenierie-industrie": ["sciences", "problem_solving", "reasoning"],
-  "art-creation-multimedia": ["music", "video", "multimodal", "image_generation"],
+  "commerce-economie": ["business", "service_client"],
+  "langue-communication": ["abbreviations", "nlp_comprehension", "conversational_memory", "service_client"],
+  "ingenierie-industrie": ["sciences", "problem_solving", "reasoning", "raisonnement_commun", "couleurs_ponderes"],
+  "art-creation-multimedia": ["music", "video", "multimodal", "image_generation", "couleurs_ponderes", "images_mode", "images_objets"],
   "agriculture-environnement": ["sciences"],
   "droit-administration": ["knowledge"],
-  "education-recherche": ["knowledge", "intent_recognition", "sciences"],
+  "education-recherche": ["knowledge", "intent_recognition", "sciences", "couleurs_ponderes"],
   "transport-immobilier": [],
   "sciences-humaines-sociales": ["professions", "knowledge"],
-  "ia-specialisee-emergente": ["ml_training", "multimodal_v4", "tools"],
-  "apprentissage-entre-ia": ["ml_management", "ml_evaluation", "reasoning"],
+  "ia-specialisee-emergente": ["ml_training", "multimodal_v4", "tools", "images_mode", "images_objets"],
+  "apprentissage-entre-ia": ["ml_management", "ml_evaluation", "reasoning", "raisonnement_commun"],
 };
 
 function normaliser(texte: string): string {

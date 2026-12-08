@@ -1,5 +1,5 @@
 {
-  "date": "2026-10-31T14:49:31.996Z",
+  "date": "2026-12-08T09:27:56.092Z",
   "methode": "EOD (it.57/63) — analyse des ondes, traitement colonnaire, consolidation plastique + bus inter-régions ; phase 1 masse interclassée, phase 2 consolidation par époques",
   "contexte": "it.65 — demande propriétaire : « crée un système qui va permettre à gen3 d'apprendre du générateur de dataset, pour qu'il puisse toujours continuer à s'améliorer en continu... crée 5 millions de données et de dataset... entraîne gen3 dans ta propre base de données et utilise tes outils... continue jusqu'à ce qu'il atteigne le niveau requis »",
   "environnement": "local-sandbox — SNN purement local, zéro service IA externe",
@@ -12,32 +12,34 @@
     "plasticiteFenetre": 2,
     "lrBoost": 0.15,
     "seed": 42,
-    "bandes": 32
+    "bandes": 32,
+    "normalisationHomeostatique": false,
+    "budgetPoidsSortants": 6
   },
   "options": {
     "cyclesParEchantillon": 3,
-    "lrBoost": 0.05,
+    "lrBoost": 0.15,
     "tailleLot": 2000,
     "plan": "phase 1 interclassée round-robin (ordre de la charte) + phase 2 époques de consolidation sur le cœur du corpus",
     "graine": 20261031,
-    "epoquesConsolidation": 5,
-    "epoquesMax": 10,
-    "budgetMinutes": 9
+    "epoquesConsolidation": 380,
+    "epoquesMax": 100,
+    "budgetMinutes": 45
   },
   "sources": {
     "generateur": 5000000,
-    "depot": 86939,
-    "totalSession": 5086939,
+    "depot": 182737,
+    "totalSession": 5182737,
     "manifeste": "var/datasets-generateur/manifeste.json (SHA-256 audités, recompte intégral 5 000 000 ✓)",
     "note": "Sources = générateur interne (synthétique, étiqueté) + datasets réels du dépôt (datasets/) — « ta propre base de données ». Hugging Face non utilisé dans cette campagne."
   },
-  "totalEchantillons": 5276939,
-  "horlogeFinale": 15830817,
+  "totalEchantillons": 19622737,
+  "horlogeFinale": 58868211,
   "metabolisme": {
-    "evaluees": 600676704,
-    "reposes": 16599214089888,
-    "transmissions": 481302012,
-    "ms": 109307.186
+    "evaluees": 2244194817,
+    "reposes": 61725549022719,
+    "transmissions": 1818300372,
+    "ms": 385935.499
   },
   "bilan": {
     "donneesParDomaine": {
@@ -48,7 +50,7 @@
     "porteursRenforces": {
       "ok": 19,
       "total": 19,
-      "renfortsTotaux": 2644970131,
+      "renfortsTotaux": 9835083890,
       "critere": "porteur du domaine émis dans le bus inter-régions et renforcé (mesuré)"
     },
     "stabiliteBandes": {
@@ -57,7 +59,7 @@
       "critere": "lecture du porteur ≥ 2.5 en fin de session"
     },
     "traceParDomaine": {
-      "ok": 10,
+      "ok": 12,
       "total": 19,
       "critere": "sonde de rejeu it.61 (gain > 1) — rejeu horloge exacte vs témoin vierge"
     },
@@ -70,7 +72,7 @@
   "niveauRequis": {
     "C1_donnees_5M": {
       "requis": "≥ 5 000 000 échantillons générés réellement traités",
-      "constate": "5 086 939 passés (5 000 000 générés + 86 939 dépôt), compteur de session 5 276 939",
+      "constate": "5 182 737 passés (5 000 000 générés + 182 737 dépôt), compteur de session 19 622 737",
       "atteint": true
     },
     "C2_porteurs": {
@@ -85,7 +87,7 @@
     },
     "C4_trace": {
       "requis": "19/19 gain trace > 1",
-      "constate": "10/19",
+      "constate": "12/19",
       "atteint": false
     },
     "C5_vocabulaire": {
@@ -100,15 +102,15 @@
       "label": "Recherche web",
       "bande": 1,
       "porteurFrequence": 0.4375,
-      "echantillons": 276558,
+      "echantillons": 1026558,
       "depot": 3400,
-      "renforts": 138506876,
-      "annulations": 138507124,
-      "porteurLecture": 0.09326809658610308,
+      "renforts": 514159221,
+      "annulations": 514158779,
+      "porteurLecture": 0.09408392672205694,
       "sondeTrace": {
-        "avant": 3.4726961059379176,
-        "apres": 3.1887165139808644,
-        "gain": 0.9182250380413419
+        "avant": 3.2371361573973365,
+        "apres": 3.2195054425189853,
+        "gain": 0.994553607256197
       },
       "sondeVocabulaire": {
         "avant": 4.245441736624129,
@@ -132,15 +134,15 @@
       "label": "Contrôle de données",
       "bande": 4,
       "porteurFrequence": 1,
-      "echantillons": 273758,
-      "depot": 600,
-      "renforts": 137110956,
-      "annulations": 137111044,
-      "porteurLecture": 0.11617976471489005,
+      "echantillons": 1023784,
+      "depot": 626,
+      "renforts": 512940004,
+      "annulations": 512939996,
+      "porteurLecture": 0.11824289546073163,
       "sondeTrace": {
-        "avant": 2.7522260461979404,
-        "apres": 4.0750059371516505,
-        "gain": 1.4806218198469063
+        "avant": 3.360061469303459,
+        "apres": 4.157074255951673,
+        "gain": 1.237201847028541
       },
       "sondeVocabulaire": {
         "avant": 3.62692672628293,
@@ -156,7 +158,8 @@
       "depotFichiers": [
         "datasets/databases/sample.jsonl:200",
         "datasets/ml_data/sample.jsonl:200",
-        "datasets/ml_evaluation/sample.jsonl:200"
+        "datasets/ml_evaluation/sample.jsonl:200",
+        "datasets/pratiques_ml/train.jsonl:26"
       ]
     },
     {
@@ -164,15 +167,15 @@
       "label": "Rédaction de texte",
       "bande": 5,
       "porteurFrequence": 1.1875,
-      "echantillons": 283503,
-      "depot": 10345,
-      "renforts": 141975467,
-      "annulations": 141975533,
-      "porteurLecture": 0.08223348523389766,
+      "echantillons": 1044617,
+      "depot": 21459,
+      "renforts": 523456490,
+      "annulations": 523456510,
+      "porteurLecture": 0.08345868297398007,
       "sondeTrace": {
-        "avant": 2.783309025243906,
-        "apres": 2.77765423039052,
-        "gain": 0.9979683194348531
+        "avant": 2.8086272391845255,
+        "apres": 2.8228069200288255,
+        "gain": 1.0050486161518597
       },
       "sondeVocabulaire": {
         "avant": 2.9944864791646633,
@@ -188,7 +191,8 @@
       "depotFichiers": [
         "datasets/writing/train.jsonl:8000",
         "datasets/text_generation/sample.jsonl:200",
-        "datasets/abbreviations/train.jsonl:2145"
+        "datasets/abbreviations/train.jsonl:2145",
+        "datasets/texte_assistant/train.jsonl:11114"
       ]
     },
     {
@@ -196,15 +200,15 @@
       "label": "Analyse de documents",
       "bande": 1,
       "porteurFrequence": 0.4375,
-      "echantillons": 276558,
+      "echantillons": 1026558,
       "depot": 3400,
-      "renforts": 138787132,
-      "annulations": 138786868,
-      "porteurLecture": 0.10115751779505944,
+      "renforts": 514854871,
+      "annulations": 514855129,
+      "porteurLecture": 0.10072451972029238,
       "sondeTrace": {
-        "avant": 3.0020751120697926,
-        "apres": 3.4888015572586677,
-        "gain": 1.162130002421325
+        "avant": 2.7806750084007854,
+        "apres": 3.4721953170099376,
+        "gain": 1.2486879288374146
       },
       "sondeVocabulaire": {
         "avant": 3.6906700872753113,
@@ -228,15 +232,15 @@
       "label": "Génération de code",
       "bande": 3,
       "porteurFrequence": 0.8125,
-      "echantillons": 285558,
+      "echantillons": 1035558,
       "depot": 12400,
-      "renforts": 143159059,
-      "annulations": 143158941,
-      "porteurLecture": 0.09730458023413084,
+      "renforts": 518887008,
+      "annulations": 518886992,
+      "porteurLecture": 0.09716759744119767,
       "sondeTrace": {
-        "avant": 2.9240836509349197,
-        "apres": 3.3415944306446415,
-        "gain": 1.1427834595553485
+        "avant": 3.3414770628656165,
+        "apres": 3.3363839314362007,
+        "gain": 0.9984757844110269
       },
       "sondeVocabulaire": {
         "avant": 3.3025836834245386,
@@ -260,15 +264,15 @@
       "label": "Analyse de données",
       "bande": 3,
       "porteurFrequence": 0.8125,
-      "echantillons": 273758,
-      "depot": 600,
-      "renforts": 137062999,
-      "annulations": 137063001,
-      "porteurLecture": 0.09650978108616899,
+      "echantillons": 1023784,
+      "depot": 626,
+      "renforts": 512631962,
+      "annulations": 512632038,
+      "porteurLecture": 0.09649390292086868,
       "sondeTrace": {
-        "avant": 3.180814983788894,
-        "apres": 3.3113841755453213,
-        "gain": 1.041048974059125
+        "avant": 2.9263854664526923,
+        "apres": 3.310781189210882,
+        "gain": 1.1313551229545118
       },
       "sondeVocabulaire": {
         "avant": 3.321449419558463,
@@ -284,7 +288,8 @@
       "depotFichiers": [
         "datasets/ml_data/sample.jsonl:200",
         "datasets/ml_evaluation/sample.jsonl:200",
-        "datasets/math/sample.jsonl:200"
+        "datasets/math/sample.jsonl:200",
+        "datasets/pratiques_ml/train.jsonl:26"
       ]
     },
     {
@@ -292,15 +297,15 @@
       "label": "Cybersécurité",
       "bande": 0,
       "porteurFrequence": 0.25,
-      "echantillons": 279358,
+      "echantillons": 1029358,
       "depot": 6200,
-      "renforts": 140055010,
-      "annulations": 140054990,
-      "porteurLecture": 0.09634892856431376,
+      "renforts": 516014938,
+      "annulations": 516015062,
+      "porteurLecture": 0.09634368892749656,
       "sondeTrace": {
-        "avant": 2.834384651357403,
-        "apres": 3.3052766492584205,
-        "gain": 1.166135530572925
+        "avant": 3.386336521049894,
+        "apres": 3.305077738247284,
+        "gain": 0.9760039256885737
       },
       "sondeVocabulaire": {
         "avant": 3.048398697350726,
@@ -323,15 +328,15 @@
       "label": "Médecine et santé",
       "bande": 1,
       "porteurFrequence": 0.4375,
-      "echantillons": 276158,
+      "echantillons": 1026158,
       "depot": 3000,
-      "renforts": 138359043,
-      "annulations": 138358957,
-      "porteurLecture": 0.0963808713563523,
+      "renforts": 514011138,
+      "annulations": 514010862,
+      "porteurLecture": 0.09638971970362537,
       "sondeTrace": {
-        "avant": 3.403111141159146,
-        "apres": 3.3064893353150744,
-        "gain": 0.9716078018506439
+        "avant": 2.664058826614228,
+        "apres": 3.3068252718775257,
+        "gain": 1.241273367855842
       },
       "sondeVocabulaire": {
         "avant": 3.769695145923357,
@@ -353,15 +358,15 @@
       "label": "Commerce et économie",
       "bande": 6,
       "porteurFrequence": 1.375,
-      "echantillons": 284758,
-      "depot": 11600,
-      "renforts": 142791024,
-      "annulations": 142790976,
-      "porteurLecture": 0.09632727258960798,
+      "echantillons": 1056712,
+      "depot": 33554,
+      "renforts": 529771879,
+      "annulations": 529772121,
+      "porteurLecture": 0.09644850387747071,
       "sondeTrace": {
-        "avant": 4.035193623865349,
-        "apres": 3.3044545438868003,
-        "gain": 0.8189085461335144
+        "avant": 2.9825353846942,
+        "apres": 3.3090572402706036,
+        "gain": 1.1094779486111217
       },
       "sondeVocabulaire": {
         "avant": 2.798557987571438,
@@ -375,7 +380,8 @@
       },
       "lectureBandeStable": false,
       "depotFichiers": [
-        "datasets/business/train.jsonl:11600"
+        "datasets/business/train.jsonl:11600",
+        "datasets/service_client/train.jsonl:21954"
       ]
     },
     {
@@ -383,15 +389,15 @@
       "label": "Langue et communication",
       "bande": 6,
       "porteurFrequence": 1.375,
-      "echantillons": 275703,
-      "depot": 2545,
-      "renforts": 138123514,
-      "annulations": 138123486,
-      "porteurLecture": 0.09634875250462886,
+      "echantillons": 1047657,
+      "depot": 24499,
+      "renforts": 525020622,
+      "annulations": 525020378,
+      "porteurLecture": 0.09659424780795976,
       "sondeTrace": {
-        "avant": 3.356887506057259,
-        "apres": 3.3052699655115507,
-        "gain": 0.9846233928147523
+        "avant": 3.068924868309359,
+        "apres": 3.3145922247905033,
+        "gain": 1.0800499741841123
       },
       "sondeVocabulaire": {
         "avant": 3.220704085986109,
@@ -407,7 +413,8 @@
       "depotFichiers": [
         "datasets/abbreviations/train.jsonl:2145",
         "datasets/nlp_comprehension/sample.jsonl:200",
-        "datasets/conversational_memory/sample.jsonl:200"
+        "datasets/conversational_memory/sample.jsonl:200",
+        "datasets/service_client/train.jsonl:21954"
       ]
     },
     {
@@ -415,15 +422,15 @@
       "label": "Ingénierie et industrie",
       "bande": 2,
       "porteurFrequence": 0.625,
-      "echantillons": 273758,
-      "depot": 600,
-      "renforts": 137207349,
-      "annulations": 137206651,
-      "porteurLecture": 0.09630351363874477,
+      "echantillons": 1034363,
+      "depot": 11205,
+      "renforts": 518525320,
+      "annulations": 518525680,
+      "porteurLecture": 0.09634221129437921,
       "sondeTrace": {
-        "avant": 3.2102206509418836,
-        "apres": 3.303552650538537,
-        "gain": 1.0290733908179395
+        "avant": 3.1359638025652345,
+        "apres": 3.3050216436508646,
+        "gain": 1.0539093725977768
       },
       "sondeVocabulaire": {
         "avant": 3.6898040193186867,
@@ -439,7 +446,9 @@
       "depotFichiers": [
         "datasets/sciences/sample.jsonl:200",
         "datasets/problem_solving/sample.jsonl:200",
-        "datasets/reasoning/sample.jsonl:200"
+        "datasets/reasoning/sample.jsonl:200",
+        "datasets/raisonnement_commun/train.jsonl:9741",
+        "datasets/couleurs_ponderes/train.jsonl:864"
       ]
     },
     {
@@ -447,15 +456,15 @@
       "label": "Art et création multimédia",
       "bande": 0,
       "porteurFrequence": 0.25,
-      "echantillons": 294407,
-      "depot": 21249,
-      "renforts": 147551515,
-      "annulations": 147551485,
-      "porteurLecture": 0.09644950101168237,
+      "echantillons": 1051921,
+      "depot": 28763,
+      "renforts": 526944513,
+      "annulations": 526944487,
+      "porteurLecture": 0.09631338944516227,
       "sondeTrace": {
-        "avant": 2.7213277522761103,
-        "apres": 3.309095102830341,
-        "gain": 1.215985505627767
+        "avant": 3.6889820120149306,
+        "apres": 3.3039275318762193,
+        "gain": 0.8956203963899533
       },
       "sondeVocabulaire": {
         "avant": 1.6435329224631894,
@@ -471,8 +480,11 @@
       "depotFichiers": [
         "datasets/music/train.jsonl:7300",
         "datasets/video/train.jsonl:8349",
-        "datasets/multimodal/train.jsonl:5400",
-        "datasets/image_generation/sample.jsonl:200"
+        "datasets/multimodal/train.jsonl:50",
+        "datasets/image_generation/sample.jsonl:200",
+        "datasets/couleurs_ponderes/train.jsonl:864",
+        "datasets/images_mode/train.jsonl:6000",
+        "datasets/images_objets/train.jsonl:6000"
       ]
     },
     {
@@ -480,15 +492,15 @@
       "label": "Agriculture et environnement",
       "bande": 7,
       "porteurFrequence": 1.5625,
-      "echantillons": 273358,
+      "echantillons": 1023358,
       "depot": 200,
-      "renforts": 137147116,
-      "annulations": 137146884,
-      "porteurLecture": 0.09654597973345165,
+      "renforts": 513255323,
+      "annulations": 513254677,
+      "porteurLecture": 0.09627207681778945,
       "sondeTrace": {
-        "avant": 3.285915126796531,
-        "apres": 3.312758928068072,
-        "gain": 1.0081693532047222
+        "avant": 3.0523189751771365,
+        "apres": 3.3023593769711908,
+        "gain": 1.081918175599437
       },
       "sondeVocabulaire": {
         "avant": 4.624389519714947,
@@ -510,15 +522,15 @@
       "label": "Droit et administration",
       "bande": 2,
       "porteurFrequence": 0.625,
-      "echantillons": 276158,
+      "echantillons": 1026158,
       "depot": 3000,
-      "renforts": 138307126,
-      "annulations": 138306874,
-      "porteurLecture": 0.09631097358871961,
+      "renforts": 514130976,
+      "annulations": 514131024,
+      "porteurLecture": 0.09629301889441418,
       "sondeTrace": {
-        "avant": 3.3776451484502363,
-        "apres": 3.303835826254135,
-        "gain": 0.9781476978924305
+        "avant": 2.643271911281099,
+        "apres": 3.303154283565364,
+        "gain": 1.249646042644339
       },
       "sondeVocabulaire": {
         "avant": 2.592880378788552,
@@ -540,15 +552,15 @@
       "label": "Éducation et recherche",
       "bande": 1,
       "porteurFrequence": 0.4375,
-      "echantillons": 276558,
-      "depot": 3400,
-      "renforts": 138531085,
-      "annulations": 138530915,
-      "porteurLecture": 0.0963435549786602,
+      "echantillons": 1027422,
+      "depot": 4264,
+      "renforts": 514758711,
+      "annulations": 514759289,
+      "porteurLecture": 0.0963504576472924,
       "sondeTrace": {
-        "avant": 3.120748859823336,
-        "apres": 3.305072653211627,
-        "gain": 1.059063962423021
+        "avant": 3.4049815795579472,
+        "apres": 3.3053346978847338,
+        "gain": 0.9707349718801855
       },
       "sondeVocabulaire": {
         "avant": 3.465983261991638,
@@ -564,7 +576,8 @@
       "depotFichiers": [
         "datasets/knowledge/train.jsonl:3000",
         "datasets/intent_recognition/sample.jsonl:200",
-        "datasets/sciences/sample.jsonl:200"
+        "datasets/sciences/sample.jsonl:200",
+        "datasets/couleurs_ponderes/train.jsonl:864"
       ]
     },
     {
@@ -572,15 +585,15 @@
       "label": "Transport et immobilier",
       "bande": 2,
       "porteurFrequence": 0.625,
-      "echantillons": 273158,
+      "echantillons": 1023158,
       "depot": 0,
-      "renforts": 136918826,
-      "annulations": 136919174,
-      "porteurLecture": 0.09629206344973142,
+      "renforts": 512751056,
+      "annulations": 512750944,
+      "porteurLecture": 0.0962921103617746,
       "sondeTrace": {
-        "avant": 3.939358569991188,
-        "apres": 3.3031180165757346,
-        "gain": 0.8384913325072421
+        "avant": 3.3202581696792173,
+        "apres": 3.3031197972721,
+        "gain": 0.994838241024862
       },
       "sondeVocabulaire": {
         "avant": 2.4522156690554073,
@@ -600,15 +613,15 @@
       "label": "Sciences humaines et sociales",
       "bande": 1,
       "porteurFrequence": 0.4375,
-      "echantillons": 276358,
+      "echantillons": 1026358,
       "depot": 3200,
-      "renforts": 138679062,
-      "annulations": 138678938,
-      "porteurLecture": 0.09635899787003495,
+      "renforts": 515026668,
+      "annulations": 515027332,
+      "porteurLecture": 0.09635609227706837,
       "sondeTrace": {
-        "avant": 3.32155291666261,
-        "apres": 3.3056589142481863,
-        "gain": 0.9952148880920454
+        "avant": 3.12381522212248,
+        "apres": 3.305548607211971,
+        "gain": 1.0581767397131805
       },
       "sondeVocabulaire": {
         "avant": 3.432368082272252,
@@ -631,15 +644,15 @@
       "label": "Domaines spécialisés et émergents en IA",
       "bande": 4,
       "porteurFrequence": 1,
-      "echantillons": 273757,
-      "depot": 600,
-      "renforts": 137418524,
-      "annulations": 137418476,
-      "porteurLecture": 0.09633251914087605,
+      "echantillons": 1035757,
+      "depot": 12600,
+      "renforts": 519714400,
+      "annulations": 519714600,
+      "porteurLecture": 0.09633199603185331,
       "sondeTrace": {
-        "avant": 3.449018519686621,
-        "apres": 3.3046537101545916,
-        "gain": 0.9581432199601102
+        "avant": 3.2739333892209426,
+        "apres": 3.304633852116243,
+        "gain": 1.0093772411486372
       },
       "sondeVocabulaire": {
         "avant": 2.30731678292613,
@@ -655,7 +668,9 @@
       "depotFichiers": [
         "datasets/ml_training/sample.jsonl:200",
         "datasets/multimodal_v4/sample.jsonl:200",
-        "datasets/tools/sample.jsonl:200"
+        "datasets/tools/sample.jsonl:200",
+        "datasets/images_mode/train.jsonl:6000",
+        "datasets/images_objets/train.jsonl:6000"
       ]
     },
     {
@@ -663,15 +678,15 @@
       "label": "Apprentissage autonome avec d'autres IA",
       "bande": 3,
       "porteurFrequence": 0.8125,
-      "echantillons": 273757,
-      "depot": 600,
-      "renforts": 137278448,
-      "annulations": 137278552,
-      "porteurLecture": 0.09621165909223772,
+      "echantillons": 1033498,
+      "depot": 10341,
+      "renforts": 518228790,
+      "annulations": 518229210,
+      "porteurLecture": 0.09621470546325528,
       "sondeTrace": {
-        "avant": 2.829186224117388,
-        "apres": 3.3000662841741177,
-        "gain": 1.1664365731893906
+        "avant": 4.017410856661608,
+        "apres": 3.300181898721577,
+        "gain": 0.8214698512225272
       },
       "sondeVocabulaire": {
         "avant": 3.266001494221445,
@@ -687,7 +702,8 @@
       "depotFichiers": [
         "datasets/ml_management/sample.jsonl:200",
         "datasets/ml_evaluation/sample.jsonl:200",
-        "datasets/reasoning/sample.jsonl:200"
+        "datasets/reasoning/sample.jsonl:200",
+        "datasets/raisonnement_commun/train.jsonl:9741"
       ]
     }
   ],

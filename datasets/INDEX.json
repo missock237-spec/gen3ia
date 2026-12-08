@@ -1,7 +1,7 @@
 {
   "gen3ia-media-datasets": {
-    "version": 4,
-    "generated_at": "2026-10-25T19:19:40+00:00",
+    "version": 5,
+    "generated_at": "2026-12-08T09:00:00+00:00",
     "datasets": [
       {
         "id": "abbreviations",
@@ -239,6 +239,63 @@
         "id": "writing",
         "path": "datasets/writing/train.jsonl",
         "rows": 8000
+      },
+      {
+        "id": "raisonnement_commun",
+        "path": "datasets/raisonnement_commun/train.jsonl",
+        "rows": 9741,
+        "phase": "6-raisonnement",
+        "data": "huggingface:tau/commonsense_qa#train",
+        "licence": "CC-BY-4.0"
+      },
+      {
+        "id": "texte_assistant",
+        "path": "datasets/texte_assistant/train.jsonl",
+        "rows": 11114,
+        "phase": "1-langage",
+        "data": "huggingface:nvidia/HelpSteer2#train",
+        "licence": "CC-BY-4.0"
+      },
+      {
+        "id": "service_client",
+        "path": "datasets/service_client/train.jsonl",
+        "rows": 21954,
+        "phase": "9-pratiques",
+        "data": "huggingface:bitext/Bitext-customer-support-llm-chatbot-training-dataset#train (échantillon 21 954/26 872)",
+        "licence": "CC-BY-4.0"
+      },
+      {
+        "id": "images_mode",
+        "path": "datasets/images_mode/train.jsonl",
+        "rows": 6000,
+        "images": "datasets/images_mode/images/*.png (300 PNG réels)",
+        "phase": "5-vision",
+        "data": "huggingface:zalando-datasets/fashion_mnist#test",
+        "licence": "MIT"
+      },
+      {
+        "id": "images_objets",
+        "path": "datasets/images_objets/train.jsonl",
+        "rows": 6000,
+        "images": "datasets/images_objets/images/*.png (300 PNG réels)",
+        "phase": "5-vision",
+        "data": "huggingface:uoft-cs/cifar10#test",
+        "licence": "MIT"
+      },
+      {
+        "id": "couleurs_ponderes",
+        "path": "datasets/couleurs_ponderes/train.jsonl",
+        "rows": 864,
+        "phase": "10-couleurs",
+        "data": "gen3ia-calcule (colorsys stdlib — HSL/CMYK/luminance/complément/mélanges additif+soustractif, valeurs exactes vérifiables)"
+      },
+      {
+        "id": "pratiques_ml",
+        "path": "datasets/pratiques_ml/train.jsonl",
+        "rows": 26,
+        "phase": "9-pratiques",
+        "data": "kaggle:yasserh/titanic-dataset + kaggle:camnugent/california-housing-prices (calcul pandas réel)",
+        "licence": "kaggle TOU / public"
       }
     ],
     "schema_common": [
