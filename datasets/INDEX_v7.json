@@ -1,0 +1,88 @@
+{
+  "gen3ia-professional-v7": {
+    "version": 7,
+    "generated_at": "2026-12-09T00:30:00Z",
+    "note": "Datasets v7 — 2ᵉ site fourni (Kaggle) étendu à 4 domaines nouveaux (service_client, pratiques_ml, raisonnement_verbal, problem_solving), datasets 100 % CC0, PII exclue (tickets : noms/e-mails jamais copiés, âge ramené à tranche ; banque : uniquement des agrégats calculés pandas). Les 4 dossiers kaggle_* sont ingérés AU DÉMARRAGE du cerveau (lib/neural/connaissances-pro.ts SOURCES_V5) et entraînés par la campagne (DEPOT_PAR_DOMAINE). Preuves : scripts/verification-kaggle-v7.ts.",
+    "total_lignes": 4802,
+            "datasets": [
+      {
+        "id": "kaggle_service_client",
+        "path": "datasets/kaggle_service_client/train.jsonl",
+        "rows": 2033,
+        "media": null,
+        "sources": [
+          "kaggle:suraj520/customer-support-ticket-dataset"
+        ],
+        "license": "CC0",
+        "categorie": "tickets support réels + agrégats calculés"
+      },
+      {
+        "id": "kaggle_pratiques_ml",
+        "path": "datasets/kaggle_pratiques_ml/train.jsonl",
+        "rows": 228,
+        "media": null,
+        "sources": [
+          "kaggle:suraj520/customer-support-ticket-dataset"
+        ],
+        "license": "CC0",
+        "categorie": "marketing bancaire — Q&A agrégés calculés pandas"
+      },
+      {
+        "id": "kaggle_raisonnement_verbal",
+        "path": "datasets/kaggle_raisonnement_verbal/train.jsonl",
+        "rows": 2241,
+        "media": null,
+        "sources": [
+          "kaggle:suraj520/customer-support-ticket-dataset"
+        ],
+        "license": "CC0",
+        "categorie": "synonymes/antonymes/tri lexical (588 mots)"
+      },
+      {
+        "id": "kaggle_problem_solving",
+        "path": "datasets/kaggle_problem_solving/train.jsonl",
+        "rows": 300,
+        "media": null,
+        "sources": [
+          "kaggle:suraj520/customer-support-ticket-dataset"
+        ],
+        "license": "CC0",
+        "categorie": "100 énigmes logiques réelles (arabe/anglais)"
+      }
+    ],
+    "provenance": [
+      {
+        "ref": "kaggle:suraj520/customer-support-ticket-dataset",
+        "zip": "customer-support-ticket-dataset.zip",
+        "sha256": "99e848c33601eb8863d00f1b8304faa7d1336243b985c2e3ceabe35806149df8",
+        "license": "CC0: Public Domain",
+        "url": "https://www.kaggle.com/datasets/suraj520/customer-support-ticket-dataset"
+      },
+      {
+        "ref": "kaggle:prakharrathi25/banking-dataset-marketing-targets",
+        "zip": "banking-dataset-marketing-targets.zip",
+        "sha256": "69580f3f3861cf6e6f71f3dc4a0e2c22ea9f2ce0a361b73c29b9e431aea8ce34",
+        "license": "CC0: Public Domain",
+        "url": "https://www.kaggle.com/datasets/prakharrathi25/banking-dataset-marketing-targets"
+      },
+      {
+        "ref": "kaggle:christernyc/comprehensive-synonyms-antonyms-dictionary-list",
+        "zip": "comprehensive-synonyms-antonyms-dictionary-list.zip",
+        "sha256": "c0d2b6f016995d6d527e1b75142916345d169ee82aa6361b92c1b7b1a3268831",
+        "license": "CC0: Public Domain",
+        "url": "https://www.kaggle.com/datasets/christernyc/comprehensive-synonyms-antonyms-dictionary-list"
+      },
+      {
+        "ref": "kaggle:youneseloiarm/moroccan-riddles-logic-challenge-01",
+        "zip": "moroccan-riddles-logic-challenge-01.zip",
+        "sha256": "8d01a1fa59d2af4205dded4aae40d4aa5c351b93f99a8666a14e72af095c6f02",
+        "license": "CC0: Public Domain",
+        "url": "https://www.kaggle.com/datasets/youneseloiarm/moroccan-riddles-logic-challenge-01"
+      }
+    ],
+    "quotas_10M_par_domaine": {
+      "etat": "cible de mission (10 M/modalité/domaine) hors portée sandbox 2 CPU ~7 Go — échelle réelle documentée dans rapport-relance-datasets-478451-2026-12-08.md ; v7 ajoute 4802 lignes réelles vérifiables (dédup déterministe incluse)",
+      "politique_pii": "aucun nom/e-mail copié ; agrégats seulement pour la banque ; tranches d'âge pour les tickets"
+    }
+  }
+}

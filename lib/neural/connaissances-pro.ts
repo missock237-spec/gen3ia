@@ -13,6 +13,11 @@ import "server-only";
  *   - vision_professionnel        : images réelles CIFAR-10 étiquetées ;
  *   - parole_professionnelle      : LibriSpeech réel (transcriptions vérifiées) ;
  *   - texte_professionnel         : wikitext-2 + dbpedia_14 réels.
+ *   - kaggle_service_client / kaggle_raisonnement_verbal / kaggle_pratiques_ml
+ *     / kaggle_problem_solving : v7 (session 2026-12-09) — 4 datasets Kaggle
+ *     CC0 réels (tickets support PII-free, synonymes/antonymes, agrégats
+ *     bancaires calculés, 100 énigmes logiques) — provenance complète dans
+ *     datasets/INDEX_v7.json (sha256 des zips bruts).
  *
  * Idempotent via marqueur var/neural/connaissances-pro-v1.json. Les quotas
  * restent sous MAX_PAIRES_PERSONNALISEES (20 000) pour laisser la place aux
@@ -45,6 +50,13 @@ const SOURCES_V5: Array<{ dossier: string; theme: string; quota: number; priorit
   { dossier: "vision_professionnel", theme: "vision-professionnel", quota: 800, priorite: 5 },
   { dossier: "texte_professionnel", theme: "texte-professionnel", quota: 500, priorite: 6 },
   { dossier: "parole_professionnelle", theme: "parole-professionnelle", quota: 200, priorite: 7 },
+  // v7 (Job 478451, session 2026-12-09) — 2ᵉ site fourni (Kaggle) étendu à
+  // 4 domaines nouveaux, datasets 100 % CC0, PII exclue (voir
+  // scripts/integrer_kaggle_v7.py + datasets/INDEX_v7.json) :
+  { dossier: "kaggle_service_client", theme: "kaggle-service-client", quota: 2400, priorite: 8 },
+  { dossier: "kaggle_raisonnement_verbal", theme: "kaggle-raisonnement-verbal", quota: 2200, priorite: 9 },
+  { dossier: "kaggle_pratiques_ml", theme: "kaggle-pratiques-ml", quota: 300, priorite: 10 },
+  { dossier: "kaggle_problem_solving", theme: "kaggle-problem-solving", quota: 400, priorite: 11 },
 ];
 
 const FICHIER_MARQUEUR = path.join(
