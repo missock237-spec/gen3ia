@@ -87,8 +87,16 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      # Borne de gel (Job 478451, 2026-12-09) : sur le runner, un test
+      # env-dépendant peut suspendre un worker SANS aucune sortie (constaté :
+      # stdout figé 60+ min sur job-domaines pendant qu'il passe localement
+      # en 7 s — dette « CI vs local : env » documentée). Sans borne, le run
+      # restait in_progress des heures (run 48067451607 gelé 3 h sans job ;
+      # run 48109798650 : Tests figé > 1 h). La suite saine passe largement
+      # sous 45 min ; un dépassement = échec explicite au lieu d'un gel.
       - name: Tests (couverture avec seuils)
         run: npm run test:coverage
+        timeout-minutes: 45
 
       # Prototype cognitif CPU-only : le rapport dans les logs vérifie aussi
       # les rappels exacts, quelques variantes lexicales et le rejet d'inconnues.
