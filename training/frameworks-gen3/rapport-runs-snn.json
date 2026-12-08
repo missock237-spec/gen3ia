@@ -1,0 +1,412 @@
+{
+ "genereLe": "2026-12-08T21:30:16.439Z",
+ "baseline": {
+  "artefact": "assets/neural-pretrained/brain-domaines-v1.json",
+  "accuracyTest": 0.0611,
+  "note": "miroir trainer.ts, 18 domaines, 6120 échantillons — re-évalué en AVANT de chaque run sur le split partagé"
+ },
+ "corpus": {
+  "train": 3656,
+  "test": 645,
+  "seed": 2024,
+  "testRatio": 0.15
+ },
+ "runs": [
+  {
+   "framework": "reference-miroir",
+   "avant": {
+    "accuracy": 0.0713,
+    "parDomaine": {
+     "vente": 0,
+     "recherche_scientifique": 0.1538,
+     "test": 0,
+     "sante_medical": 0,
+     "multimodal": 0,
+     "cybersecurite": 0,
+     "developpement_web": 0.1159,
+     "son": 0,
+     "recherche_web": 0,
+     "construction_machines": 0,
+     "redaction_documents": 0,
+     "sciences_humaines": 0.0625,
+     "clips_musicaux": 0,
+     "generation_images": 0.122,
+     "conseiller_commercial": 0,
+     "hacker": 0,
+     "analyse_donnees": 0,
+     "video": 0.4912
+    },
+    "parSource": {
+     "echantillons": 0.035,
+     "dataset": 0.1051,
+     "ancre-lexicale": 0.1176
+    },
+    "synapses": 1906,
+    "tokensAncres": 2446
+   },
+   "apres": {
+    "accuracy": 0.0915,
+    "parDomaine": {
+     "vente": 0,
+     "recherche_scientifique": 0,
+     "test": 0,
+     "sante_medical": 0,
+     "multimodal": 0,
+     "cybersecurite": 0,
+     "developpement_web": 0,
+     "son": 0.0972,
+     "recherche_web": 0,
+     "construction_machines": 0,
+     "redaction_documents": 0,
+     "sciences_humaines": 0,
+     "clips_musicaux": 0.0526,
+     "generation_images": 1,
+     "conseiller_commercial": 0,
+     "hacker": 0,
+     "analyse_donnees": 0,
+     "video": 0.1404
+    },
+    "parSource": {
+     "echantillons": 0.0828,
+     "dataset": 0.0955,
+     "ancre-lexicale": 0.1765
+    },
+    "synapses": 2475,
+    "tokensAncres": 2446
+   },
+   "gainPoints": 2.02,
+   "history": [
+    {
+     "epoch": 1,
+     "accuracy": 0.1209
+    },
+    {
+     "epoch": 2,
+     "accuracy": 0.1209
+    },
+    {
+     "epoch": 3,
+     "accuracy": 0.1209
+    },
+    {
+     "epoch": 4,
+     "accuracy": 0.1209
+    }
+   ],
+   "dureeMs": 13816,
+   "recipe": {
+    "epochs": 4,
+    "note": "référence-miroir production : boost constant 0.15, punition immédiate, 4 époques (miroir exact de scripts/pretrain-brain-domaines.ts / NeuralTrainer.trainDomaines)",
+    "pasTotaux": 14624,
+    "batchEffectif": 1
+   }
+  },
+  {
+   "framework": "axolotl",
+   "avant": {
+    "accuracy": 0.0713,
+    "parDomaine": {
+     "vente": 0,
+     "recherche_scientifique": 0.1538,
+     "test": 0,
+     "sante_medical": 0,
+     "multimodal": 0,
+     "cybersecurite": 0,
+     "developpement_web": 0.1159,
+     "son": 0,
+     "recherche_web": 0,
+     "construction_machines": 0,
+     "redaction_documents": 0,
+     "sciences_humaines": 0.0625,
+     "clips_musicaux": 0,
+     "generation_images": 0.122,
+     "conseiller_commercial": 0,
+     "hacker": 0,
+     "analyse_donnees": 0,
+     "video": 0.4912
+    },
+    "parSource": {
+     "echantillons": 0.035,
+     "dataset": 0.1051,
+     "ancre-lexicale": 0.1176
+    },
+    "synapses": 1906,
+    "tokensAncres": 2446
+   },
+   "apres": {
+    "accuracy": 0.0915,
+    "parDomaine": {
+     "vente": 0,
+     "recherche_scientifique": 0,
+     "test": 0,
+     "sante_medical": 0,
+     "multimodal": 0,
+     "cybersecurite": 0,
+     "developpement_web": 0,
+     "son": 0.0972,
+     "recherche_web": 0,
+     "construction_machines": 0,
+     "redaction_documents": 0,
+     "sciences_humaines": 0,
+     "clips_musicaux": 0.0526,
+     "generation_images": 1,
+     "conseiller_commercial": 0,
+     "hacker": 0,
+     "analyse_donnees": 0,
+     "video": 0.1404
+    },
+    "parSource": {
+     "echantillons": 0.0828,
+     "dataset": 0.0955,
+     "ancre-lexicale": 0.1765
+    },
+    "synapses": 2475,
+    "tokensAncres": 2446
+   },
+   "gainPoints": 2.02,
+   "history": [
+    {
+     "epoch": 1,
+     "accuracy": 0.1209
+    },
+    {
+     "epoch": 2,
+     "accuracy": 0.1209
+    },
+    {
+     "epoch": 3,
+     "accuracy": 0.1209
+    },
+    {
+     "epoch": 4,
+     "accuracy": 0.1209
+    }
+   ],
+   "dureeMs": 17562,
+   "recipe": {
+    "epochs": 4,
+    "learning_rate": 0.0002,
+    "lr_scheduler": "cosine",
+    "warmup_ratio": 0.1,
+    "micro_batch_size": 2,
+    "gradient_accumulation_steps": 4,
+    "effective_batch": 8,
+    "seed": 42,
+    "max_grad_norm": 1,
+    "train_on_inputs": false,
+    "base_model": "./assets/neural-pretrained/brain-domaines-v1.json",
+    "pasTotaux": 14624,
+    "batchEffectif": 8
+   }
+  },
+  {
+   "framework": "autotrain",
+   "avant": {
+    "accuracy": 0.0713,
+    "parDomaine": {
+     "vente": 0,
+     "recherche_scientifique": 0.1538,
+     "test": 0,
+     "sante_medical": 0,
+     "multimodal": 0,
+     "cybersecurite": 0,
+     "developpement_web": 0.1159,
+     "son": 0,
+     "recherche_web": 0,
+     "construction_machines": 0,
+     "redaction_documents": 0,
+     "sciences_humaines": 0.0625,
+     "clips_musicaux": 0,
+     "generation_images": 0.122,
+     "conseiller_commercial": 0,
+     "hacker": 0,
+     "analyse_donnees": 0,
+     "video": 0.4912
+    },
+    "parSource": {
+     "echantillons": 0.035,
+     "dataset": 0.1051,
+     "ancre-lexicale": 0.1176
+    },
+    "synapses": 1906,
+    "tokensAncres": 2446
+   },
+   "apres": {
+    "accuracy": 0.0915,
+    "parDomaine": {
+     "vente": 0,
+     "recherche_scientifique": 0,
+     "test": 0,
+     "sante_medical": 0,
+     "multimodal": 0,
+     "cybersecurite": 0,
+     "developpement_web": 0,
+     "son": 0.0972,
+     "recherche_web": 0,
+     "construction_machines": 0,
+     "redaction_documents": 0,
+     "sciences_humaines": 0,
+     "clips_musicaux": 0.0526,
+     "generation_images": 1,
+     "conseiller_commercial": 0,
+     "hacker": 0,
+     "analyse_donnees": 0,
+     "video": 0.1404
+    },
+    "parSource": {
+     "echantillons": 0.0828,
+     "dataset": 0.0955,
+     "ancre-lexicale": 0.1765
+    },
+    "synapses": 2475,
+    "tokensAncres": 2446
+   },
+   "gainPoints": 2.02,
+   "history": [
+    {
+     "epoch": 1,
+     "accuracy": 0.1209
+    },
+    {
+     "epoch": 2,
+     "accuracy": 0.1209
+    }
+   ],
+   "dureeMs": 7223,
+   "recipe": {
+    "epochs": 2,
+    "batch_size": 2,
+    "gradient_accumulation": 4,
+    "effective_batch": 8,
+    "lr": "3e-5",
+    "scheduler": "linear",
+    "warmup_ratio": 0.1,
+    "seed": 42,
+    "max_grad_norm": 1,
+    "chat_template": "chatml",
+    "base_model": "./assets/neural-pretrained/brain-domaines-v1.json",
+    "pasTotaux": 7312,
+    "batchEffectif": 8
+   }
+  },
+  {
+   "framework": "nemo",
+   "avant": {
+    "accuracy": 0.0713,
+    "parDomaine": {
+     "vente": 0,
+     "recherche_scientifique": 0.1538,
+     "test": 0,
+     "sante_medical": 0,
+     "multimodal": 0,
+     "cybersecurite": 0,
+     "developpement_web": 0.1159,
+     "son": 0,
+     "recherche_web": 0,
+     "construction_machines": 0,
+     "redaction_documents": 0,
+     "sciences_humaines": 0.0625,
+     "clips_musicaux": 0,
+     "generation_images": 0.122,
+     "conseiller_commercial": 0,
+     "hacker": 0,
+     "analyse_donnees": 0,
+     "video": 0.4912
+    },
+    "parSource": {
+     "echantillons": 0.035,
+     "dataset": 0.1051,
+     "ancre-lexicale": 0.1176
+    },
+    "synapses": 1906,
+    "tokensAncres": 2446
+   },
+   "apres": {
+    "accuracy": 0.0915,
+    "parDomaine": {
+     "vente": 0,
+     "recherche_scientifique": 0,
+     "test": 0,
+     "sante_medical": 0,
+     "multimodal": 0,
+     "cybersecurite": 0,
+     "developpement_web": 0,
+     "son": 0.0972,
+     "recherche_web": 0,
+     "construction_machines": 0,
+     "redaction_documents": 0,
+     "sciences_humaines": 0,
+     "clips_musicaux": 0.0526,
+     "generation_images": 1,
+     "conseiller_commercial": 0,
+     "hacker": 0,
+     "analyse_donnees": 0,
+     "video": 0.1404
+    },
+    "parSource": {
+     "echantillons": 0.0828,
+     "dataset": 0.0955,
+     "ancre-lexicale": 0.1765
+    },
+    "synapses": 2475,
+    "tokensAncres": 2446
+   },
+   "gainPoints": 2.02,
+   "history": [
+    {
+     "epoch": 1,
+     "accuracy": 0.1597
+    },
+    {
+     "epoch": 2,
+     "accuracy": 0.1209
+    },
+    {
+     "epoch": 3,
+     "accuracy": 0.1209
+    },
+    {
+     "epoch": 4,
+     "accuracy": 0.1209
+    },
+    {
+     "epoch": 5,
+     "accuracy": 0.1209
+    },
+    {
+     "epoch": 6,
+     "accuracy": 0.1209
+    }
+   ],
+   "dureeMs": 13052,
+   "recipe": {
+    "max_epochs": 6,
+    "gradient_clip_val": 0.3,
+    "accelerator": "cpu",
+    "optim_name": "adamw",
+    "lr": 0.15,
+    "betas": [
+     0.9,
+     0.98
+    ],
+    "warmup_steps": 200,
+    "min_lr": 0.000001,
+    "bucketing_strategy": "synced_randomized",
+    "batch_size": 16,
+    "min_duration": 1,
+    "max_duration": 180,
+    "manifest": "training/frameworks-gen3/data/nemo-manifest.jsonl",
+    "manifest_stats": {
+     "lignes": 87,
+     "tombees_sans_duree_ou_hors_borne": 313,
+     "chemin": "training/frameworks-gen3/data/nemo-manifest.jsonl"
+    },
+    "sample_rate": 16000,
+    "n_fft": 512,
+    "features": 80,
+    "pasTotaux": 21936,
+    "batchEffectif": 16
+   }
+  }
+ ]
+}

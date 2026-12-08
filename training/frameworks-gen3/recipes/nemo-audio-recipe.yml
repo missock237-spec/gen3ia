@@ -1,0 +1,71 @@
+# RECIPE NEMO SPEECH POUR GEN3 — structure du YAML officiel NeMo Speech
+# (NVIDIA-NeMo/Speech) : examples/asr/conf/lstm/lstm_ctc_bpe.yaml.
+#
+# ADAPTATION GEN3 (documentée, honnête) :
+#  - NeMo entraîne un ASR acoustique (mel-spectrogrammes de WAV) ; le sandbox
+#    gen3 ne contient AUCUN fichier audio (datasets/ : JSONL texte uniquement,
+#    vérifié : aucun .wav/.mp3/.flac). L'entraînement acoustique NeMo est donc
+#    IMPOSSIBLE ici — ce qui est réellement appliqué : le schéma de manifest
+#    NeMo (audio_filepath/text/duration/lang, docs/source/asr/datasets.rst),
+#    les filtres de durée min/max de train_ds, le bucketing
+#    synced_randomized (ordre du curriculum), et les hyperparamètres
+#    optim/sched/trainer mis à l'échelle pour la plasticité gen3
+#    (scripts/pretrain-frameworks.ts, run « nemo »).
+#  - Les durées sont celles ÉNONCÉES par les données elles-mêmes
+#    (« Audio de 120 s … ») — aucune durée inventée ; les lignes sans durée
+#    énoncée sont écartées (NeMo exige la clé duration : manifest.py:143-147).
+#  - max/min_duration recalibrés à la collection (segments 30–180 s) —
+#    les défauts NeMo (0.1–16.7 s) écartaient 100 % des lignes réelles.
+
+model:
+  sample_rate: 16000
+  ctc_reduction: mean_batch
+
+  train_ds:
+    manifest_filepath: training/frameworks-gen3/data/nemo-manifest.jsonl
+    sample_rate: 16000
+    batch_size: 16
+    shuffle: true
+    num_workers: 1
+    max_duration: 180.0        # recalibré (défaut NeMo 16.7 s → 0 ligne réelle)
+    min_duration: 1.0
+    bucketing_strategy: synced_randomized   # ordre du curriculum audio réel
+    bucketing_batch_size: 8
+
+  preprocessor:                 # recette NeMo conservée (référence acoustique)
+    normalize: per_feature
+    window_size: 0.025
+    window_stride: 0.01
+    window: hann
+    features: 80
+    n_fft: 512
+    dither: 0.00001
+
+  optim:
+    name: adamw
+    lr: 0.15                    # lr Noam de NeMo (5.0 @ d_model 2048) re-échelonné pour la plasticité gen3 (boost synaptique)
+    betas: [0.9, 0.98]
+    weight_decay: 1e-2
+    sched:
+      name: NoamAnnealing
+      warmup_steps: 200         # 10000 (NeMo) mis à l'échelle au volume gen3 (~2 700 pas)
+      min_lr: 1e-6
+
+  spec_augment:                 # conservé tel quel (non applicable sans spectrogrammes — référence)
+    freq_masks: 2
+    time_masks: 10
+    freq_width: 27
+    time_width: 0.05
+
+trainer:
+  max_epochs: 6                 # 500 (NeMo) → budget CPU du sandbox, documenté
+  accumulate_grad_batches: 1
+  gradient_clip_val: 0.3        # plafond de renforcement synaptique par échantillon
+  precision: 32
+  accelerator: cpu              # (défaut NeMo: gpu — aucun GPU dans ce sandbox)
+  sync_batchnorm: false
+
+gen3_adaptation:
+  couche_entrainee: "pools DOM_SON [104,105] + DOM_CLIPS_MUSICAUX [106,107] (+ autres domaines pour comparabilité d'évaluation)"
+  manifest_audio_disponible: false   # aucun WAV dans le sandbox — manifest texte (durées énoncées)
+  curriculum: "bucketing synced_randomized sur les durées énoncées"

@@ -1,0 +1,48 @@
+{
+ "genereLe": "2026-12-08T21:31:43.635400",
+ "framework": "deepspeed",
+ "moteur": {
+  "version": "0.20.2",
+  "zero_stage": 1,
+  "accelerateur": "cpu",
+  "optimizer": "AdamW (torch_adam)",
+  "scheduler": "WarmupLR"
+ },
+ "corpus": {
+  "train": 3656,
+  "test": 645
+ },
+ "accuracy_avant": 0.0822,
+ "accuracy_apres": 0.7457,
+ "gain_points": 66.35,
+ "historique": [
+  {
+   "epoch": 1,
+   "loss_moyenne": 2.33432,
+   "accuracy_test": 0.6171,
+   "lr": 0.002
+  },
+  {
+   "epoch": 2,
+   "loss_moyenne": 1.50984,
+   "accuracy_test": 0.6946,
+   "lr": 0.002
+  },
+  {
+   "epoch": 3,
+   "loss_moyenne": 1.1216,
+   "accuracy_test": 0.7256,
+   "lr": 0.002
+  },
+  {
+   "epoch": 4,
+   "loss_moyenne": 0.90536,
+   "accuracy_test": 0.7457,
+   "lr": 0.002
+  }
+ ],
+ "connaissances": {
+  "chemin": "assets/neural-pretrained/connaissances-deepspeed-v1.json",
+  "tokens": 432
+ }
+}

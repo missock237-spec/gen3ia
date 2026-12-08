@@ -13,6 +13,11 @@ maîtrise en ligne (`lib/entrainement-auto/`) ne le consolide.
 | `multimodal-lexique-v1.json` | oui | Lexique multimodal appris hors production (chargé au runtime par `lib/neural/generation/lexique-serveur.ts`) |
 | `pretrain-report.json` | oui | Rapport du pré-entraînement cortex v2 (précision train/test, époques) |
 | `pretrain-multimodal-report.json` | oui | Rapport honnête du pré-entraînement multimodal |
+| `brain-frameworks-reference-miroir-v1.json` | oui | Couche domaine — run référence production (miroir trainer, boost constant) — cf. `training/frameworks-gen3/` |
+| `brain-frameworks-axolotl-v1.json` | oui | Couche domaine — recette Axolotl (cosine, batch effectif 8, 4 époques) |
+| `brain-frameworks-autotrain-v1.json` | oui | Couche domaine — recette AutoTrain (linear, batch effectif 8, 2 époques) |
+| `brain-frameworks-nemo-v1.json` | oui | Couche domaine — recette NeMo Speech (Noam warmup 200, clip 0.3, bucketing durées) |
+| `connaissances-deepspeed-v1.json` | oui | Connaissances (PAS des poids) : affinités token→domaine vérifiées par le jumeau torch DeepSpeed ZeRO-1, avec confiance softmax et provenance |
 
 > **Pourquoi `cortex-v2.bin` n'est plus versionné ?** À ≈ 12 Mo, il alourdissait
 > chaque clone et chaque exécution CI. Il est désormais **hors dépôt git** :

@@ -1,0 +1,49 @@
+# CONFIG AUTOTRAIN POUR GEN3 — format YAML officiel d'AutoTrain Advanced
+# (huggingface/autotrain-advanced).
+#
+# Schéma : src/autotrain/trainers/clm/params.py (LLMTrainingParams) + parser.py
+# (task "llm-sft") du dépôt cloné (workspace/frameworks/autotrain-advanced),
+# exemple réel : configs/llm_finetuning/smollm2.yml. Le corpus gen3 est
+# converti au format AutoTrain (colonne `messages`, JSONL {train_split}.jsonl)
+# par training/frameworks-gen3/preparer.py.
+#
+# ADAPTATION GEN3 (documentée) : AutoTrain fine-tune des LLM HF avec le
+# Trainer ; ici les mêmes hyperparamètres (scheduler linear, warmup_ratio,
+# batch effectif, seed) pilotent la plasticité supervisée du réseau gen3
+# via scripts/pretrain-frameworks.ts. La boucle applique le renforcement
+# par lot effectif (batch_size × gradient_accumulation = 8).
+
+task: llm-sft
+base_model: ./assets/neural-pretrained/brain-domaines-v1.json   # poids de départ gen3
+project_name: autotrain-gen3-domaines
+log: jsonl
+backend: local
+
+data:
+  path: training/frameworks-gen3/data
+  train_split: train
+  valid_split: valid
+  chat_template: chatml                      # utils.py: <|im_start|>...<|im_end|>
+  column_mapping:
+    text_column: messages                    # README: colonne messages {role, content}
+
+params:
+  epochs: 2                                  # défaut params.py: 1 — 2 pour signal d'apprentissage mesurable
+  batch_size: 2                              # défaut params.py: 2
+  gradient_accumulation: 4                   # défaut params.py: 4 → batch effectif 8
+  lr: 3e-5                                   # défaut params.py
+  optimizer: adamw_torch                     # défaut params.py
+  scheduler: linear                          # défaut params.py
+  warmup_ratio: 0.1                          # défaut params.py
+  weight_decay: 0.0
+  max_grad_norm: 1.0
+  seed: 42                                   # défaut params.py
+  block_size: -1                             # pas de découpage de séquence
+  model_max_length: 2048                     # défaut params.py
+  padding: right
+  peft: false                                # SNN : pas d'adaptateurs LoRA (plasticité directe)
+
+hub:
+  username: ${HF_USERNAME}
+  token: ${HF_TOKEN}
+  push_to_hub: false

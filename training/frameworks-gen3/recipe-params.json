@@ -1,0 +1,69 @@
+{
+  "axolotl": {
+    "epochs": 4,
+    "learning_rate": 0.0002,
+    "lr_scheduler": "cosine",
+    "warmup_ratio": 0.1,
+    "micro_batch_size": 2,
+    "gradient_accumulation_steps": 4,
+    "effective_batch": 8,
+    "seed": 42,
+    "max_grad_norm": 1.0,
+    "train_on_inputs": false,
+    "base_model": "./assets/neural-pretrained/brain-domaines-v1.json"
+  },
+  "autotrain": {
+    "epochs": 2,
+    "batch_size": 2,
+    "gradient_accumulation": 4,
+    "effective_batch": 8,
+    "lr": "3e-5",
+    "scheduler": "linear",
+    "warmup_ratio": 0.1,
+    "seed": 42,
+    "max_grad_norm": 1.0,
+    "chat_template": "chatml",
+    "base_model": "./assets/neural-pretrained/brain-domaines-v1.json"
+  },
+  "nemo": {
+    "max_epochs": 6,
+    "gradient_clip_val": 0.3,
+    "accelerator": "cpu",
+    "optim_name": "adamw",
+    "lr": 0.15,
+    "betas": [
+      0.9,
+      0.98
+    ],
+    "warmup_steps": 200,
+    "min_lr": 1e-06,
+    "bucketing_strategy": "synced_randomized",
+    "batch_size": 16,
+    "min_duration": 1.0,
+    "max_duration": 180.0,
+    "manifest": "training/frameworks-gen3/data/nemo-manifest.jsonl",
+    "manifest_stats": {
+      "lignes": 87,
+      "tombees_sans_duree_ou_hors_borne": 313,
+      "chemin": "training/frameworks-gen3/data/nemo-manifest.jsonl"
+    },
+    "sample_rate": 16000,
+    "n_fft": 512,
+    "features": 80
+  },
+  "deepspeed": {
+    "train_batch_size": 16,
+    "gradient_accumulation_steps": 1,
+    "lr": 0.002,
+    "weight_decay": 0.01,
+    "betas": [
+      0.9,
+      0.98
+    ],
+    "torch_adam": true,
+    "warmup_num_steps": 25,
+    "warmup_max_lr": 0.002,
+    "gradient_clipping": 1.0,
+    "zero_stage": 1
+  }
+}

@@ -1,0 +1,355 @@
+{
+ "genereLe": "2026-12-08T21:30:16.439Z",
+ "corpus": {
+  "train": 3656,
+  "test": 645,
+  "seed": 2024,
+  "testRatio": 0.15
+ },
+ "composition_test": {
+  "n_test": 645,
+  "n_ancres_pauvres_le2": 233,
+  "n_ancres_riches_ge4": 345,
+  "par_domaine": {
+   "multimodal": 53,
+   "son": 72,
+   "video": 57,
+   "generation_images": 41,
+   "clips_musicaux": 57,
+   "vente": 20,
+   "recherche_scientifique": 26,
+   "test": 19,
+   "sante_medical": 18,
+   "cybersecurite": 58,
+   "developpement_web": 69,
+   "recherche_web": 18,
+   "construction_machines": 18,
+   "redaction_documents": 53,
+   "sciences_humaines": 16,
+   "conseiller_commercial": 17,
+   "hacker": 21,
+   "analyse_donnees": 12
+  },
+  "source_dataset_v4": 314,
+  "source_echantillons": 314,
+  "source_ancre_lexicale": 17
+ },
+ "resultats": [
+  {
+   "framework": "reference-miroir",
+   "type": "SNN (miroir trainer.ts)",
+   "precision": {
+    "accuracy_avant": 0.0713,
+    "accuracy_apres": 0.0915,
+    "gain_points": 2.02
+   },
+   "generalisation": {
+    "accuracy_source_dataset_v4": 0.0955,
+    "accuracy_source_echantillons": 0.0828,
+    "accuracy_source_ancre_lexicale": 0.1765
+   },
+   "raisonnement_proxy": {
+    "accuracy_moyenne_domaines": 0.0,
+    "detail": {
+     "test": 0,
+     "recherche_scientifique": 0,
+     "analyse_donnees": 0
+    }
+   },
+   "multimodal": {
+    "accuracy_moyenne_domaines": 0.258,
+    "detail": {
+     "multimodal": 0,
+     "son": 0.0972,
+     "video": 0.1404,
+     "generation_images": 1,
+     "clips_musicaux": 0.0526
+    }
+   },
+   "capacite_memoire": {
+    "synapses_couche_domaine": 2475,
+    "tokens_ancres_test_couverts": 2446
+   },
+   "entrainement": {
+    "pas": 14624,
+    "duree_ms": 13816,
+    "history": [
+     {
+      "epoch": 1,
+      "accuracy": 0.1209
+     },
+     {
+      "epoch": 2,
+      "accuracy": 0.1209
+     },
+     {
+      "epoch": 3,
+      "accuracy": 0.1209
+     },
+     {
+      "epoch": 4,
+      "accuracy": 0.1209
+     }
+    ]
+   }
+  },
+  {
+   "framework": "axolotl",
+   "type": "SNN (recette framework)",
+   "precision": {
+    "accuracy_avant": 0.0713,
+    "accuracy_apres": 0.0915,
+    "gain_points": 2.02
+   },
+   "generalisation": {
+    "accuracy_source_dataset_v4": 0.0955,
+    "accuracy_source_echantillons": 0.0828,
+    "accuracy_source_ancre_lexicale": 0.1765
+   },
+   "raisonnement_proxy": {
+    "accuracy_moyenne_domaines": 0.0,
+    "detail": {
+     "test": 0,
+     "recherche_scientifique": 0,
+     "analyse_donnees": 0
+    }
+   },
+   "multimodal": {
+    "accuracy_moyenne_domaines": 0.258,
+    "detail": {
+     "multimodal": 0,
+     "son": 0.0972,
+     "video": 0.1404,
+     "generation_images": 1,
+     "clips_musicaux": 0.0526
+    }
+   },
+   "capacite_memoire": {
+    "synapses_couche_domaine": 2475,
+    "tokens_ancres_test_couverts": 2446
+   },
+   "entrainement": {
+    "pas": 14624,
+    "duree_ms": 17562,
+    "history": [
+     {
+      "epoch": 1,
+      "accuracy": 0.1209
+     },
+     {
+      "epoch": 2,
+      "accuracy": 0.1209
+     },
+     {
+      "epoch": 3,
+      "accuracy": 0.1209
+     },
+     {
+      "epoch": 4,
+      "accuracy": 0.1209
+     }
+    ]
+   }
+  },
+  {
+   "framework": "autotrain",
+   "type": "SNN (recette framework)",
+   "precision": {
+    "accuracy_avant": 0.0713,
+    "accuracy_apres": 0.0915,
+    "gain_points": 2.02
+   },
+   "generalisation": {
+    "accuracy_source_dataset_v4": 0.0955,
+    "accuracy_source_echantillons": 0.0828,
+    "accuracy_source_ancre_lexicale": 0.1765
+   },
+   "raisonnement_proxy": {
+    "accuracy_moyenne_domaines": 0.0,
+    "detail": {
+     "test": 0,
+     "recherche_scientifique": 0,
+     "analyse_donnees": 0
+    }
+   },
+   "multimodal": {
+    "accuracy_moyenne_domaines": 0.258,
+    "detail": {
+     "multimodal": 0,
+     "son": 0.0972,
+     "video": 0.1404,
+     "generation_images": 1,
+     "clips_musicaux": 0.0526
+    }
+   },
+   "capacite_memoire": {
+    "synapses_couche_domaine": 2475,
+    "tokens_ancres_test_couverts": 2446
+   },
+   "entrainement": {
+    "pas": 7312,
+    "duree_ms": 7223,
+    "history": [
+     {
+      "epoch": 1,
+      "accuracy": 0.1209
+     },
+     {
+      "epoch": 2,
+      "accuracy": 0.1209
+     }
+    ]
+   }
+  },
+  {
+   "framework": "nemo",
+   "type": "SNN (recette framework)",
+   "precision": {
+    "accuracy_avant": 0.0713,
+    "accuracy_apres": 0.0915,
+    "gain_points": 2.02
+   },
+   "generalisation": {
+    "accuracy_source_dataset_v4": 0.0955,
+    "accuracy_source_echantillons": 0.0828,
+    "accuracy_source_ancre_lexicale": 0.1765
+   },
+   "raisonnement_proxy": {
+    "accuracy_moyenne_domaines": 0.0,
+    "detail": {
+     "test": 0,
+     "recherche_scientifique": 0,
+     "analyse_donnees": 0
+    }
+   },
+   "multimodal": {
+    "accuracy_moyenne_domaines": 0.258,
+    "detail": {
+     "multimodal": 0,
+     "son": 0.0972,
+     "video": 0.1404,
+     "generation_images": 1,
+     "clips_musicaux": 0.0526
+    }
+   },
+   "capacite_memoire": {
+    "synapses_couche_domaine": 2475,
+    "tokens_ancres_test_couverts": 2446
+   },
+   "entrainement": {
+    "pas": 21936,
+    "duree_ms": 13052,
+    "history": [
+     {
+      "epoch": 1,
+      "accuracy": 0.1597
+     },
+     {
+      "epoch": 2,
+      "accuracy": 0.1209
+     },
+     {
+      "epoch": 3,
+      "accuracy": 0.1209
+     },
+     {
+      "epoch": 4,
+      "accuracy": 0.1209
+     },
+     {
+      "epoch": 5,
+      "accuracy": 0.1209
+     },
+     {
+      "epoch": 6,
+      "accuracy": 0.1209
+     }
+    ]
+   }
+  },
+  {
+   "framework": "deepspeed",
+   "type": "jumeau torch ZeRO-1 (vérification croisée, aucun poids copié)",
+   "precision": {
+    "accuracy_avant": 0.0822,
+    "accuracy_apres": 0.7457,
+    "gain_points": 66.35
+   },
+   "generalisation": {
+    "note": "jumeau évalué sur le même test split — voir run-deepspeed-rapport.json"
+   },
+   "raisonnement_proxy": {
+    "note": "classifieur linéaire 38→18 : proxy non applicable"
+   },
+   "multimodal": {
+    "note": "zones d'entrée identiques aux SNN — même corpus multimodal"
+   },
+   "capacite_memoire": {
+    "parametres_torch": 702,
+    "connaissances_exportees": 432
+   },
+   "connaissances_consensus": {
+    "tokens_evalues": 432,
+    "consensus_argmax_domaine_attendu": 66,
+    "taux": 0.1528
+   },
+   "entrainement": {
+    "pas": {
+     "version": "0.20.2",
+     "zero_stage": 1,
+     "accelerateur": "cpu",
+     "optimizer": "AdamW (torch_adam)",
+     "scheduler": "WarmupLR"
+    },
+    "historique": [
+     {
+      "epoch": 1,
+      "loss_moyenne": 2.33432,
+      "accuracy_test": 0.6171,
+      "lr": 0.002
+     },
+     {
+      "epoch": 2,
+      "loss_moyenne": 1.50984,
+      "accuracy_test": 0.6946,
+      "lr": 0.002
+     },
+     {
+      "epoch": 3,
+      "loss_moyenne": 1.1216,
+      "accuracy_test": 0.7256,
+      "lr": 0.002
+     },
+     {
+      "epoch": 4,
+      "loss_moyenne": 0.90536,
+      "accuracy_test": 0.7457,
+      "lr": 0.002
+     }
+    ]
+   }
+  }
+ ],
+ "classement_par_gain": [
+  [
+   "deepspeed",
+   66.35
+  ],
+  [
+   "reference-miroir",
+   2.02
+  ],
+  [
+   "axolotl",
+   2.02
+  ],
+  [
+   "autotrain",
+   2.02
+  ],
+  [
+   "nemo",
+   2.02
+  ]
+ ]
+}

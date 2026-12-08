@@ -1,0 +1,5228 @@
+{
+ "version": 1,
+ "genereLe": "2026-12-08T21:31:43.631165",
+ "type": "connaissances (affinités token→domaine, confiance softmax — PAS des poids)",
+ "note_architecture": "Règle GMAL : aucune copie de poids entre architectures ; ces affinités sont des connaissances vérifiées par le jumeau torch, intégrables au cerveau gen3 avec provenance.",
+ "run": {
+  "zero_stage": 1,
+  "epoques": 4,
+  "pas_total": 916,
+  "batch": 16,
+  "lr": 0.002,
+  "warmup": 25,
+  "accuracy_avant": 0.0822,
+  "accuracy_apres": 0.7457,
+  "historique": [
+   {
+    "epoch": 1,
+    "loss_moyenne": 2.33432,
+    "accuracy_test": 0.6171,
+    "lr": 0.002
+   },
+   {
+    "epoch": 2,
+    "loss_moyenne": 1.50984,
+    "accuracy_test": 0.6946,
+    "lr": 0.002
+   },
+   {
+    "epoch": 3,
+    "loss_moyenne": 1.1216,
+    "accuracy_test": 0.7256,
+    "lr": 0.002
+   },
+   {
+    "epoch": 4,
+    "loss_moyenne": 0.90536,
+    "accuracy_test": 0.7457,
+    "lr": 0.002
+   }
+  ]
+ },
+ "connaissances": [
+  {
+   "token": "axes",
+   "domaine": "generation_images",
+   "confiance": 0.0507,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.612916",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "criterion",
+   "domaine": "generation_images",
+   "confiance": 0.1506,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.613057",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "illustration",
+   "domaine": "generation_images",
+   "confiance": 0.1426,
+   "argmax_model": "generation_images",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.613115",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "image",
+   "domaine": "generation_images",
+   "confiance": 0.1433,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.613156",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "lens",
+   "domaine": "generation_images",
+   "confiance": 0.0918,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.613195",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "lumiere",
+   "domaine": "generation_images",
+   "confiance": 0.1238,
+   "argmax_model": "clips_musicaux",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.613234",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "material",
+   "domaine": "generation_images",
+   "confiance": 0.1253,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.613271",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "matiere",
+   "domaine": "generation_images",
+   "confiance": 0.0666,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.613307",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "optique",
+   "domaine": "generation_images",
+   "confiance": 0.2094,
+   "argmax_model": "generation_images",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.613347",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "palette",
+   "domaine": "generation_images",
+   "confiance": 0.1506,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.613383",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "photo",
+   "domaine": "generation_images",
+   "confiance": 0.0529,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.613418",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "photorealiste",
+   "domaine": "generation_images",
+   "confiance": 0.1358,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.613457",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "photorealistic",
+   "domaine": "generation_images",
+   "confiance": 0.1232,
+   "argmax_model": "test",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.613496",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "prompt",
+   "domaine": "generation_images",
+   "confiance": 0.0249,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.613530",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "propose",
+   "domaine": "generation_images",
+   "confiance": 0.0676,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.613563",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "render",
+   "domaine": "generation_images",
+   "confiance": 0.0614,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.613596",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "style",
+   "domaine": "generation_images",
+   "confiance": 0.1253,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.613652",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "subject",
+   "domaine": "generation_images",
+   "confiance": 0.1426,
+   "argmax_model": "generation_images",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.613704",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "sujet",
+   "domaine": "generation_images",
+   "confiance": 0.1358,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.613741",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "traitement",
+   "domaine": "generation_images",
+   "confiance": 0.027,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.613777",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "transforme",
+   "domaine": "generation_images",
+   "confiance": 0.2094,
+   "argmax_model": "generation_images",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.613840",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "turn",
+   "domaine": "generation_images",
+   "confiance": 0.2094,
+   "argmax_model": "generation_images",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.613885",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "variations",
+   "domaine": "generation_images",
+   "confiance": 0.1242,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.613927",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "visuel",
+   "domaine": "generation_images",
+   "confiance": 0.0529,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.613964",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "20s",
+   "domaine": "video",
+   "confiance": 0.0343,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.614013",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "break",
+   "domaine": "video",
+   "confiance": 0.2411,
+   "argmax_model": "video",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.614049",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "clip",
+   "domaine": "video",
+   "confiance": 0.1217,
+   "argmax_model": "video",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.614084",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "coherent",
+   "domaine": "video",
+   "confiance": 0.0735,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.614120",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "coherentes",
+   "domaine": "video",
+   "confiance": 0.1217,
+   "argmax_model": "video",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.614155",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "decoupe",
+   "domaine": "video",
+   "confiance": 0.2411,
+   "argmax_model": "video",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.614188",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "feuille",
+   "domaine": "video",
+   "confiance": 0.1217,
+   "argmax_model": "video",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.614236",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "film",
+   "domaine": "video",
+   "confiance": 0.0345,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.614282",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "format",
+   "domaine": "video",
+   "confiance": 0.2411,
+   "argmax_model": "video",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.614317",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "keyframes",
+   "domaine": "video",
+   "confiance": 0.1314,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.614352",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "montage",
+   "domaine": "video",
+   "confiance": 0.0562,
+   "argmax_model": "generation_images",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.614386",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "photorealistes",
+   "domaine": "video",
+   "confiance": 0.0712,
+   "argmax_model": "generation_images",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.614420",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "photorealistic",
+   "domaine": "video",
+   "confiance": 0.0892,
+   "argmax_model": "test",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.614455",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "portrait",
+   "domaine": "video",
+   "confiance": 0.0569,
+   "argmax_model": "clips_musicaux",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.614488",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "prepare",
+   "domaine": "video",
+   "confiance": 0.0955,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.614520",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "rendu",
+   "domaine": "video",
+   "confiance": 0.0656,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.614552",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "rythme",
+   "domaine": "video",
+   "confiance": 0.0918,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.614585",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "scenario",
+   "domaine": "video",
+   "confiance": 0.1082,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.614618",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "scene",
+   "domaine": "video",
+   "confiance": 0.1082,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.614689",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "script",
+   "domaine": "video",
+   "confiance": 0.0549,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.614727",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "storyboard",
+   "domaine": "video",
+   "confiance": 0.0665,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.614764",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "ton",
+   "domaine": "video",
+   "confiance": 0.1655,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.614808",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "video",
+   "domaine": "video",
+   "confiance": 0.1655,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.614856",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "vif",
+   "domaine": "video",
+   "confiance": 0.1314,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.614895",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "ambiance",
+   "domaine": "son",
+   "confiance": 0.1687,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.614942",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "annote",
+   "domaine": "son",
+   "confiance": 0.0763,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.614978",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "audio",
+   "domaine": "son",
+   "confiance": 0.1687,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.615013",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "emphase",
+   "domaine": "son",
+   "confiance": 0.1445,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.615046",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "hauteur",
+   "domaine": "son",
+   "confiance": 0.0853,
+   "argmax_model": "generation_images",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.615088",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "humaine",
+   "domaine": "son",
+   "confiance": 0.1801,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.615138",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "human",
+   "domaine": "son",
+   "confiance": 0.1168,
+   "argmax_model": "clips_musicaux",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.615184",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "narration",
+   "domaine": "son",
+   "confiance": 0.0489,
+   "argmax_model": "test",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.615222",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "parameters",
+   "domaine": "son",
+   "confiance": 0.0997,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.615261",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "parametres",
+   "domaine": "son",
+   "confiance": 0.0932,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.615298",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "pauses",
+   "domaine": "son",
+   "confiance": 0.1801,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.615332",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "produce",
+   "domaine": "son",
+   "confiance": 0.1882,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.615366",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "produis",
+   "domaine": "son",
+   "confiance": 0.1641,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.615399",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "prosodie",
+   "domaine": "son",
+   "confiance": 0.1445,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.615433",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "relative",
+   "domaine": "son",
+   "confiance": 0.1882,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.615466",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "son",
+   "domaine": "son",
+   "confiance": 0.0588,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.615502",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "sonore",
+   "domaine": "son",
+   "confiance": 0.1882,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.615535",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "sound",
+   "domaine": "son",
+   "confiance": 0.1155,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.615568",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "speech",
+   "domaine": "son",
+   "confiance": 0.0788,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.615600",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "style",
+   "domaine": "son",
+   "confiance": 0.1155,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.615653",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "synthese",
+   "domaine": "son",
+   "confiance": 0.1748,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.615698",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "synthesis",
+   "domaine": "son",
+   "confiance": 0.1204,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.615736",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "vocale",
+   "domaine": "son",
+   "confiance": 0.1641,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.615770",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "voix",
+   "domaine": "son",
+   "confiance": 0.0657,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.615815",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "110",
+   "domaine": "clips_musicaux",
+   "confiance": 0.0868,
+   "argmax_model": "generation_images",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.615867",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "bpm",
+   "domaine": "clips_musicaux",
+   "confiance": 0.1576,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.615903",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "clip",
+   "domaine": "clips_musicaux",
+   "confiance": 0.0742,
+   "argmax_model": "video",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.615941",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "folk",
+   "domaine": "clips_musicaux",
+   "confiance": 0.0475,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.615978",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "genre",
+   "domaine": "clips_musicaux",
+   "confiance": 0.1245,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.616012",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "hip",
+   "domaine": "clips_musicaux",
+   "confiance": 0.0874,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.616047",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "instrumentation",
+   "domaine": "clips_musicaux",
+   "confiance": 0.1775,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.616084",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "key",
+   "domaine": "clips_musicaux",
+   "confiance": 0.1463,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.616122",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "memorable",
+   "domaine": "clips_musicaux",
+   "confiance": 0.0868,
+   "argmax_model": "generation_images",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.616158",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "mineur",
+   "domaine": "clips_musicaux",
+   "confiance": 0.0742,
+   "argmax_model": "video",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.616192",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "minor",
+   "domaine": "clips_musicaux",
+   "confiance": 0.0435,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.616224",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "mix",
+   "domaine": "clips_musicaux",
+   "confiance": 0.0275,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.616256",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "mixage",
+   "domaine": "clips_musicaux",
+   "confiance": 0.0264,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.616288",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "morceau",
+   "domaine": "clips_musicaux",
+   "confiance": 0.0816,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.616321",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "music",
+   "domaine": "clips_musicaux",
+   "confiance": 0.0413,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.616352",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "musical",
+   "domaine": "clips_musicaux",
+   "confiance": 0.0632,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.616385",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "musique",
+   "domaine": "clips_musicaux",
+   "confiance": 0.033,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.616418",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "refrain",
+   "domaine": "clips_musicaux",
+   "confiance": 0.0634,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.616450",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "song",
+   "domaine": "clips_musicaux",
+   "confiance": 0.0352,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.616482",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "tempo",
+   "domaine": "clips_musicaux",
+   "confiance": 0.1561,
+   "argmax_model": "clips_musicaux",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.616513",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "tonalite",
+   "domaine": "clips_musicaux",
+   "confiance": 0.0779,
+   "argmax_model": "test",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.616548",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "track",
+   "domaine": "clips_musicaux",
+   "confiance": 0.0735,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.616584",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "transforme",
+   "domaine": "clips_musicaux",
+   "confiance": 0.0903,
+   "argmax_model": "generation_images",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.616638",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "turn",
+   "domaine": "clips_musicaux",
+   "confiance": 0.0903,
+   "argmax_model": "generation_images",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.616685",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "api",
+   "domaine": "developpement_web",
+   "confiance": 0.1744,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.616729",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "bloque",
+   "domaine": "developpement_web",
+   "confiance": 0.1369,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.616765",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "bug",
+   "domaine": "developpement_web",
+   "confiance": 0.1653,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.616807",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "corrige",
+   "domaine": "developpement_web",
+   "confiance": 0.1116,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.616855",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "couvrant",
+   "domaine": "developpement_web",
+   "confiance": 0.1868,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.616892",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "css",
+   "domaine": "developpement_web",
+   "confiance": 0.1422,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.616927",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "diagnostique",
+   "domaine": "developpement_web",
+   "confiance": 0.1693,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.616966",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "endpoint",
+   "domaine": "developpement_web",
+   "confiance": 0.0808,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.617001",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "erreurs",
+   "domaine": "developpement_web",
+   "confiance": 0.1536,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.617035",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "html",
+   "domaine": "developpement_web",
+   "confiance": 0.0855,
+   "argmax_model": "generation_images",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.617068",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "intermittent",
+   "domaine": "developpement_web",
+   "confiance": 0.2142,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.617104",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "javascript",
+   "domaine": "developpement_web",
+   "confiance": 0.0677,
+   "argmax_model": "video",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.617140",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "metier",
+   "domaine": "developpement_web",
+   "confiance": 0.1041,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.617174",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "min",
+   "domaine": "developpement_web",
+   "confiance": 0.1522,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.617208",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "mysql",
+   "domaine": "developpement_web",
+   "confiance": 0.1477,
+   "argmax_model": "test",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.617242",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "nominal",
+   "domaine": "developpement_web",
+   "confiance": 0.1536,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.617278",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "pagination",
+   "domaine": "developpement_web",
+   "confiance": 0.134,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.617314",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "question",
+   "domaine": "developpement_web",
+   "confiance": 0.1534,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.617347",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "react",
+   "domaine": "developpement_web",
+   "confiance": 0.1939,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.617386",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "site",
+   "domaine": "developpement_web",
+   "confiance": 0.0596,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.617422",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "type",
+   "domaine": "developpement_web",
+   "confiance": 0.1104,
+   "argmax_model": "generation_images",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.617455",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "validation",
+   "domaine": "developpement_web",
+   "confiance": 0.1463,
+   "argmax_model": "clips_musicaux",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.617489",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "vitest",
+   "domaine": "developpement_web",
+   "confiance": 0.1369,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.617522",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "web",
+   "domaine": "developpement_web",
+   "confiance": 0.1104,
+   "argmax_model": "generation_images",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.617554",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "cas",
+   "domaine": "test",
+   "confiance": 0.0779,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.617597",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "case",
+   "domaine": "test",
+   "confiance": 0.0942,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.617650",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "cases",
+   "domaine": "test",
+   "confiance": 0.0513,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.617692",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "couverture",
+   "domaine": "test",
+   "confiance": 0.0545,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.617730",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "csv",
+   "domaine": "test",
+   "confiance": 0.1,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.617767",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "double",
+   "domaine": "test",
+   "confiance": 0.0737,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.617814",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "emoji",
+   "domaine": "test",
+   "confiance": 0.0699,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.617860",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "etablis",
+   "domaine": "test",
+   "confiance": 0.0852,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.617916",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "importer",
+   "domaine": "test",
+   "confiance": 0.0521,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.617966",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "include",
+   "domaine": "test",
+   "confiance": 0.0545,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.618005",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "inclure",
+   "domaine": "test",
+   "confiance": 0.0617,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.618040",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "jest",
+   "domaine": "test",
+   "confiance": 0.1799,
+   "argmax_model": "test",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.618075",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "payments",
+   "domaine": "test",
+   "confiance": 0.0779,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.618110",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "priorite",
+   "domaine": "test",
+   "confiance": 0.0837,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.618146",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "priority",
+   "domaine": "test",
+   "confiance": 0.052,
+   "argmax_model": "video",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.618180",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "pytest",
+   "domaine": "test",
+   "confiance": 0.0188,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.618214",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "qa",
+   "domaine": "test",
+   "confiance": 0.0187,
+   "argmax_model": "generation_images",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.618246",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "qualite",
+   "domaine": "test",
+   "confiance": 0.0255,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.618297",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "requested",
+   "domaine": "test",
+   "confiance": 0.1337,
+   "argmax_model": "test",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.618340",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "set",
+   "domaine": "test",
+   "confiance": 0.0942,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.618376",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "test",
+   "domaine": "test",
+   "confiance": 0.1799,
+   "argmax_model": "test",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.618410",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "tests",
+   "domaine": "test",
+   "confiance": 0.0737,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.618443",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "unicode",
+   "domaine": "test",
+   "confiance": 0.0658,
+   "argmax_model": "clips_musicaux",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.618477",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "vide",
+   "domaine": "test",
+   "confiance": 0.0837,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.618513",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "addressed",
+   "domaine": "redaction_documents",
+   "confiance": 0.2558,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.618557",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "adresse",
+   "domaine": "redaction_documents",
+   "confiance": 0.2176,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.618591",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "blog",
+   "domaine": "redaction_documents",
+   "confiance": 0.1104,
+   "argmax_model": "video",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.618638",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "consigne",
+   "domaine": "redaction_documents",
+   "confiance": 0.1475,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.618684",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "construis",
+   "domaine": "redaction_documents",
+   "confiance": 0.2386,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.618721",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "containing",
+   "domaine": "redaction_documents",
+   "confiance": 0.2389,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.618758",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "contenant",
+   "domaine": "redaction_documents",
+   "confiance": 0.1904,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.618793",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "courrier",
+   "domaine": "redaction_documents",
+   "confiance": 0.0494,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.618853",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "direct",
+   "domaine": "redaction_documents",
+   "confiance": 0.2038,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.618892",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "document",
+   "domaine": "redaction_documents",
+   "confiance": 0.0705,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.618929",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "instruction",
+   "domaine": "redaction_documents",
+   "confiance": 0.2953,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.618966",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "manuel",
+   "domaine": "redaction_documents",
+   "confiance": 0.2386,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.619000",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "outline",
+   "domaine": "redaction_documents",
+   "confiance": 0.2953,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.619037",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "pages",
+   "domaine": "redaction_documents",
+   "confiance": 0.2386,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.619070",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "plus",
+   "domaine": "redaction_documents",
+   "confiance": 0.2058,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.619106",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "rapport",
+   "domaine": "redaction_documents",
+   "confiance": 0.2058,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.619140",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "rediger",
+   "domaine": "redaction_documents",
+   "confiance": 0.0664,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.619174",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "reecris",
+   "domaine": "redaction_documents",
+   "confiance": 0.2038,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.619207",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "rewrite",
+   "domaine": "redaction_documents",
+   "confiance": 0.2058,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.619240",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "section",
+   "domaine": "redaction_documents",
+   "confiance": 0.3458,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.619274",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "ton",
+   "domaine": "redaction_documents",
+   "confiance": 0.2162,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.619306",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "tone",
+   "domaine": "redaction_documents",
+   "confiance": 0.1942,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.619338",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "version",
+   "domaine": "redaction_documents",
+   "confiance": 0.1909,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.619370",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "writing",
+   "domaine": "redaction_documents",
+   "confiance": 0.07,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.619409",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "administrative",
+   "domaine": "sciences_humaines",
+   "confiance": 0.0512,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.619454",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "annoncees",
+   "domaine": "sciences_humaines",
+   "confiance": 0.0949,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.619491",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "anthropology",
+   "domaine": "sciences_humaines",
+   "confiance": 0.0471,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.619530",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "archives",
+   "domaine": "sciences_humaines",
+   "confiance": 0.0671,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.619564",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "based",
+   "domaine": "sciences_humaines",
+   "confiance": 0.1609,
+   "argmax_model": "video",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.619597",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "culture",
+   "domaine": "sciences_humaines",
+   "confiance": 0.0276,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.619648",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "diasporas",
+   "domaine": "sciences_humaines",
+   "confiance": 0.0758,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.619695",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "entretiens",
+   "domaine": "sciences_humaines",
+   "confiance": 0.1091,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.619733",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "epoque",
+   "domaine": "sciences_humaines",
+   "confiance": 0.1609,
+   "argmax_model": "video",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.619769",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "family",
+   "domaine": "sciences_humaines",
+   "confiance": 0.0949,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.619817",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "histoire",
+   "domaine": "sciences_humaines",
+   "confiance": 0.1609,
+   "argmax_model": "video",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.619863",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "limitations",
+   "domaine": "sciences_humaines",
+   "confiance": 0.0763,
+   "argmax_model": "generation_images",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.619903",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "limites",
+   "domaine": "sciences_humaines",
+   "confiance": 0.0972,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.619939",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "official",
+   "domaine": "sciences_humaines",
+   "confiance": 0.0735,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.619974",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "oraux",
+   "domaine": "sciences_humaines",
+   "confiance": 0.0474,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.620008",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "partir",
+   "domaine": "sciences_humaines",
+   "confiance": 0.09,
+   "argmax_model": "generation_images",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.620042",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "philosophie",
+   "domaine": "sciences_humaines",
+   "confiance": 0.0758,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.620082",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "presse",
+   "domaine": "sciences_humaines",
+   "confiance": 0.0775,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.620115",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "science",
+   "domaine": "sciences_humaines",
+   "confiance": 0.09,
+   "argmax_model": "generation_images",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.620148",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "simplification",
+   "domaine": "sciences_humaines",
+   "confiance": 0.1091,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.620183",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "societe",
+   "domaine": "sciences_humaines",
+   "confiance": 0.0758,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.620222",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "sociologie",
+   "domaine": "sciences_humaines",
+   "confiance": 0.0781,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.620262",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "stated",
+   "domaine": "sciences_humaines",
+   "confiance": 0.1047,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.620298",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "statistics",
+   "domaine": "sciences_humaines",
+   "confiance": 0.0833,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.620332",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "adoption",
+   "domaine": "recherche_scientifique",
+   "confiance": 0.0659,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.620376",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "attendu",
+   "domaine": "recherche_scientifique",
+   "confiance": 0.0375,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.620410",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "deformer",
+   "domaine": "recherche_scientifique",
+   "confiance": 0.0758,
+   "argmax_model": "video",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.620457",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "distorting",
+   "domaine": "recherche_scientifique",
+   "confiance": 0.082,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.620508",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "effect",
+   "domaine": "recherche_scientifique",
+   "confiance": 0.0239,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.620552",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "effet",
+   "domaine": "recherche_scientifique",
+   "confiance": 0.072,
+   "argmax_model": "generation_images",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.620598",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "expected",
+   "domaine": "recherche_scientifique",
+   "confiance": 0.118,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.620663",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "experience",
+   "domaine": "recherche_scientifique",
+   "confiance": 0.0175,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.620708",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "experimental",
+   "domaine": "recherche_scientifique",
+   "confiance": 0.1005,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.620747",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "finding",
+   "domaine": "recherche_scientifique",
+   "confiance": 0.0601,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.620783",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "hypothese",
+   "domaine": "recherche_scientifique",
+   "confiance": 0.0635,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.620838",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "measure",
+   "domaine": "recherche_scientifique",
+   "confiance": 0.0758,
+   "argmax_model": "video",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.620883",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "mesurer",
+   "domaine": "recherche_scientifique",
+   "confiance": 0.0782,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.620920",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "popularize",
+   "domaine": "recherche_scientifique",
+   "confiance": 0.0635,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.620957",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "protocol",
+   "domaine": "recherche_scientifique",
+   "confiance": 0.0561,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.621001",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "protocole",
+   "domaine": "recherche_scientifique",
+   "confiance": 0.0553,
+   "argmax_model": "clips_musicaux",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.621040",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "repetitions",
+   "domaine": "recherche_scientifique",
+   "confiance": 0.0783,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.621076",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "replicates",
+   "domaine": "recherche_scientifique",
+   "confiance": 0.0659,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.621113",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "research",
+   "domaine": "recherche_scientifique",
+   "confiance": 0.0217,
+   "argmax_model": "generation_images",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.621154",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "resultat",
+   "domaine": "recherche_scientifique",
+   "confiance": 0.118,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.621190",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "science",
+   "domaine": "recherche_scientifique",
+   "confiance": 0.072,
+   "argmax_model": "generation_images",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.621225",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "study",
+   "domaine": "recherche_scientifique",
+   "confiance": 0.0217,
+   "argmax_model": "generation_images",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.621259",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "temperature",
+   "domaine": "recherche_scientifique",
+   "confiance": 0.0314,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.621294",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "vulgarise",
+   "domaine": "recherche_scientifique",
+   "confiance": 0.118,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.621328",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "concerne",
+   "domaine": "cybersecurite",
+   "confiance": 0.1075,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.621372",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "couche",
+   "domaine": "cybersecurite",
+   "confiance": 0.2006,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.621410",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "ctf",
+   "domaine": "cybersecurite",
+   "confiance": 0.1903,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.621446",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "cve",
+   "domaine": "cybersecurite",
+   "confiance": 0.0503,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.621479",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "cyber",
+   "domaine": "cybersecurite",
+   "confiance": 0.1927,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.621516",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "defensive",
+   "domaine": "cybersecurite",
+   "confiance": 0.1927,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.621554",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "durcissement",
+   "domaine": "cybersecurite",
+   "confiance": 0.1274,
+   "argmax_model": "generation_images",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.621598",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "face",
+   "domaine": "cybersecurite",
+   "confiance": 0.2837,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.621652",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "hygiene",
+   "domaine": "cybersecurite",
+   "confiance": 0.1903,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.621708",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "incident",
+   "domaine": "cybersecurite",
+   "confiance": 0.0799,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.621748",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "menaces",
+   "domaine": "cybersecurite",
+   "confiance": 0.1575,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.621784",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "mfa",
+   "domaine": "cybersecurite",
+   "confiance": 0.249,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.621834",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "numerique",
+   "domaine": "cybersecurite",
+   "confiance": 0.2837,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.621876",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "patch",
+   "domaine": "cybersecurite",
+   "confiance": 0.0533,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.621912",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "perimetre",
+   "domaine": "cybersecurite",
+   "confiance": 0.1198,
+   "argmax_model": "generation_images",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.621947",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "piste",
+   "domaine": "cybersecurite",
+   "confiance": 0.2837,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.621989",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "protect",
+   "domaine": "cybersecurite",
+   "confiance": 0.2006,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.622023",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "risque",
+   "domaine": "cybersecurite",
+   "confiance": 0.2006,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.622057",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "scope",
+   "domaine": "cybersecurite",
+   "confiance": 0.0953,
+   "argmax_model": "video",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.622090",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "securite",
+   "domaine": "cybersecurite",
+   "confiance": 0.249,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.622125",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "security",
+   "domaine": "cybersecurite",
+   "confiance": 0.1214,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.622163",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "via",
+   "domaine": "cybersecurite",
+   "confiance": 0.1847,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.622197",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "vulnerabilite",
+   "domaine": "cybersecurite",
+   "confiance": 0.2388,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.622236",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "vulnerability",
+   "domaine": "cybersecurite",
+   "confiance": 0.1171,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.622271",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "automatiser",
+   "domaine": "hacker",
+   "confiance": 0.0405,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.622315",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "challenge",
+   "domaine": "hacker",
+   "confiance": 0.0628,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.622350",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "ctf",
+   "domaine": "hacker",
+   "confiance": 0.0733,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.622382",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "detection",
+   "domaine": "hacker",
+   "confiance": 0.056,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.622416",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "document",
+   "domaine": "hacker",
+   "confiance": 0.0368,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.622481",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "environment",
+   "domaine": "hacker",
+   "confiance": 0.0165,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.622524",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "environnement",
+   "domaine": "hacker",
+   "confiance": 0.0431,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.622561",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "exercice",
+   "domaine": "hacker",
+   "confiance": 0.0371,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.622599",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "exploit",
+   "domaine": "hacker",
+   "confiance": 0.0841,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.622653",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "flag",
+   "domaine": "hacker",
+   "confiance": 0.0314,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.622694",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "goal",
+   "domaine": "hacker",
+   "confiance": 0.1079,
+   "argmax_model": "video",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.622731",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "hacker",
+   "domaine": "hacker",
+   "confiance": 0.0151,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.622767",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "isolated",
+   "domaine": "hacker",
+   "confiance": 0.0501,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.622814",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "isole",
+   "domaine": "hacker",
+   "confiance": 0.0443,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.622860",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "objectif",
+   "domaine": "hacker",
+   "confiance": 0.0627,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.622901",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "only",
+   "domaine": "hacker",
+   "confiance": 0.048,
+   "argmax_model": "generation_images",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.622936",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "pedagogical",
+   "domaine": "hacker",
+   "confiance": 0.0443,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.622972",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "pedagogique",
+   "domaine": "hacker",
+   "confiance": 0.0841,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.623008",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "pentest",
+   "domaine": "hacker",
+   "confiance": 0.0165,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.623042",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "practice",
+   "domaine": "hacker",
+   "confiance": 0.0412,
+   "argmax_model": "generation_images",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.623076",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "resolution",
+   "domaine": "hacker",
+   "confiance": 0.0531,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.623111",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "stego",
+   "domaine": "hacker",
+   "confiance": 0.0271,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.623148",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "uniquement",
+   "domaine": "hacker",
+   "confiance": 0.0189,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.623185",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "walkthrough",
+   "domaine": "hacker",
+   "confiance": 0.048,
+   "argmax_model": "generation_images",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.623222",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "browse",
+   "domaine": "recherche_web",
+   "confiance": 0.0226,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.623266",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "compare",
+   "domaine": "recherche_web",
+   "confiance": 0.1047,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.623302",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "comparer",
+   "domaine": "recherche_web",
+   "confiance": 0.0808,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.623336",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "documentation",
+   "domaine": "recherche_web",
+   "confiance": 0.1088,
+   "argmax_model": "test",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.623371",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "equipement",
+   "domaine": "recherche_web",
+   "confiance": 0.0336,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.623411",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "equipment",
+   "domaine": "recherche_web",
+   "confiance": 0.0629,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.623446",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "fact-check",
+   "domaine": "recherche_web",
+   "confiance": 0.007,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.623487",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "fiable",
+   "domaine": "recherche_web",
+   "confiance": 0.0939,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.623521",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "fournisseurs",
+   "domaine": "recherche_web",
+   "confiance": 0.1088,
+   "argmax_model": "test",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.623556",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "information",
+   "domaine": "recherche_web",
+   "confiance": 0.0343,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.623590",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "internet",
+   "domaine": "recherche_web",
+   "confiance": 0.0283,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.623635",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "officielle",
+   "domaine": "recherche_web",
+   "confiance": 0.0351,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.623681",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "online",
+   "domaine": "recherche_web",
+   "confiance": 0.0144,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.623718",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "partage",
+   "domaine": "recherche_web",
+   "confiance": 0.0236,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.623753",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "recherche",
+   "domaine": "recherche_web",
+   "confiance": 0.0903,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.623788",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "reliable",
+   "domaine": "recherche_web",
+   "confiance": 0.1022,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.623839",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "sharing",
+   "domaine": "recherche_web",
+   "confiance": 0.1088,
+   "argmax_model": "test",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.623879",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "strategie",
+   "domaine": "recherche_web",
+   "confiance": 0.0901,
+   "argmax_model": "video",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.623915",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "strategy",
+   "domaine": "recherche_web",
+   "confiance": 0.1047,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.623953",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "suppliers",
+   "domaine": "recherche_web",
+   "confiance": 0.0365,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.623988",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "trouver",
+   "domaine": "recherche_web",
+   "confiance": 0.0939,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.624021",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "verifier",
+   "domaine": "recherche_web",
+   "confiance": 0.0629,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.624057",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "verify",
+   "domaine": "recherche_web",
+   "confiance": 0.0808,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.624090",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "virale",
+   "domaine": "recherche_web",
+   "confiance": 0.0641,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.624123",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "alignement",
+   "domaine": "multimodal",
+   "confiance": 0.0692,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.624167",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "brand",
+   "domaine": "multimodal",
+   "confiance": 0.1673,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.624202",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "cas",
+   "domaine": "multimodal",
+   "confiance": 0.1239,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.624234",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "case",
+   "domaine": "multimodal",
+   "confiance": 0.143,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.624267",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "cross-modal",
+   "domaine": "multimodal",
+   "confiance": 0.0562,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.624303",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "example",
+   "domaine": "multimodal",
+   "confiance": 0.1957,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.624337",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "exemple",
+   "domaine": "multimodal",
+   "confiance": 0.2216,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.624369",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "exigence",
+   "domaine": "multimodal",
+   "confiance": 0.0913,
+   "argmax_model": "video",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.624403",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "keyframes",
+   "domaine": "multimodal",
+   "confiance": 0.2824,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.624436",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "marque",
+   "domaine": "multimodal",
+   "confiance": 0.1239,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.624469",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "modalite",
+   "domaine": "multimodal",
+   "confiance": 0.2723,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.624502",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "multimedia",
+   "domaine": "multimodal",
+   "confiance": 0.2824,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.624535",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "multimodal",
+   "domaine": "multimodal",
+   "confiance": 0.2234,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.624569",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "ocr",
+   "domaine": "multimodal",
+   "confiance": 0.1957,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.624602",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "orchestre",
+   "domaine": "multimodal",
+   "confiance": 0.2723,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.624654",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "output",
+   "domaine": "multimodal",
+   "confiance": 0.0934,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.624695",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "pipeline",
+   "domaine": "multimodal",
+   "confiance": 0.1405,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.626146",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "requirement",
+   "domaine": "multimodal",
+   "confiance": 0.1418,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.626282",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "scene",
+   "domaine": "multimodal",
+   "confiance": 0.1434,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.626332",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "sortie",
+   "domaine": "multimodal",
+   "confiance": 0.143,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.626373",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "storyboard",
+   "domaine": "multimodal",
+   "confiance": 0.2183,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.626413",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "usage",
+   "domaine": "multimodal",
+   "confiance": 0.1383,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.626458",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "use",
+   "domaine": "multimodal",
+   "confiance": 0.2183,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.626496",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "voix",
+   "domaine": "multimodal",
+   "confiance": 0.1957,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.626531",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "200",
+   "domaine": "construction_machines",
+   "confiance": 0.0435,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.626583",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "arduino",
+   "domaine": "construction_machines",
+   "confiance": 0.0415,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.626638",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "boucle",
+   "domaine": "construction_machines",
+   "confiance": 0.0453,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.626687",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "capteur",
+   "domaine": "construction_machines",
+   "confiance": 0.0645,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.626737",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "chaleur",
+   "domaine": "construction_machines",
+   "confiance": 0.0611,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.626775",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "control",
+   "domaine": "construction_machines",
+   "confiance": 0.0688,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.626829",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "controle",
+   "domaine": "construction_machines",
+   "confiance": 0.0973,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.626875",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "environment",
+   "domaine": "construction_machines",
+   "confiance": 0.1689,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.626914",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "environnement",
+   "domaine": "construction_machines",
+   "confiance": 0.0816,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.626952",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "fdm",
+   "domaine": "construction_machines",
+   "confiance": 0.0579,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.626988",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "firmware",
+   "domaine": "construction_machines",
+   "confiance": 0.0369,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.627023",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "humidite",
+   "domaine": "construction_machines",
+   "confiance": 0.0395,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.627059",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "logic",
+   "domaine": "construction_machines",
+   "confiance": 0.0819,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.627093",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "logique",
+   "domaine": "construction_machines",
+   "confiance": 0.1118,
+   "argmax_model": "test",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.627128",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "loop",
+   "domaine": "construction_machines",
+   "confiance": 0.1087,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.627162",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "machine",
+   "domaine": "construction_machines",
+   "confiance": 0.0274,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.627196",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "moteur",
+   "domaine": "construction_machines",
+   "confiance": 0.021,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.627230",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "pid",
+   "domaine": "construction_machines",
+   "confiance": 0.0579,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.627264",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "poussiere",
+   "domaine": "construction_machines",
+   "confiance": 0.0779,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.627300",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "robot",
+   "domaine": "construction_machines",
+   "confiance": 0.1118,
+   "argmax_model": "test",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.627333",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "sensor",
+   "domaine": "construction_machines",
+   "confiance": 0.0973,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.627368",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "stable",
+   "domaine": "construction_machines",
+   "confiance": 0.1689,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.627403",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "station",
+   "domaine": "construction_machines",
+   "confiance": 0.0502,
+   "argmax_model": "video",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.627440",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "temperature",
+   "domaine": "construction_machines",
+   "confiance": 0.0669,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.627480",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "agricole",
+   "domaine": "vente",
+   "confiance": 0.0705,
+   "argmax_model": "video",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.627524",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "benefices",
+   "domaine": "vente",
+   "confiance": 0.05,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.627560",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "benefits",
+   "domaine": "vente",
+   "confiance": 0.055,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.627594",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "certifiante",
+   "domaine": "vente",
+   "confiance": 0.0705,
+   "argmax_model": "video",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.627644",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "cible",
+   "domaine": "vente",
+   "confiance": 0.0575,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.627688",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "deal",
+   "domaine": "vente",
+   "confiance": 0.0952,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.627725",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "derniere",
+   "domaine": "vente",
+   "confiance": 0.0386,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.627760",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "domestique",
+   "domaine": "vente",
+   "confiance": 0.0446,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.627803",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "fois",
+   "domaine": "vente",
+   "confiance": 0.0711,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.627854",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "froide",
+   "domaine": "vente",
+   "confiance": 0.0639,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.627893",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "kit",
+   "domaine": "vente",
+   "confiance": 0.0656,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.627929",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "machine",
+   "domaine": "vente",
+   "confiance": 0.0487,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.627967",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "measurable",
+   "domaine": "vente",
+   "confiance": 0.0892,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.628010",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "mesurables",
+   "domaine": "vente",
+   "confiance": 0.0771,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.628051",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "objection",
+   "domaine": "vente",
+   "confiance": 0.0214,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.628088",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "pitch",
+   "domaine": "vente",
+   "confiance": 0.0952,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.628124",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "private",
+   "domaine": "vente",
+   "confiance": 0.0639,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.628158",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "prospect",
+   "domaine": "vente",
+   "confiance": 0.0317,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.628194",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "quartier",
+   "domaine": "vente",
+   "confiance": 0.0602,
+   "argmax_model": "video",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.628227",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "reponds",
+   "domaine": "vente",
+   "confiance": 0.0992,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.628260",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "sales",
+   "domaine": "vente",
+   "confiance": 0.0446,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.628293",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "subscription",
+   "domaine": "vente",
+   "confiance": 0.0435,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.628328",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "targeting",
+   "domaine": "vente",
+   "confiance": 0.0534,
+   "argmax_model": "generation_images",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.628362",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "vente",
+   "domaine": "vente",
+   "confiance": 0.0287,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.628397",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "checklist",
+   "domaine": "sante_medical",
+   "confiance": 0.0764,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.628443",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "consultation",
+   "domaine": "sante_medical",
+   "confiance": 0.0615,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.628479",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "dire",
+   "domaine": "sante_medical",
+   "confiance": 0.0778,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.628513",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "explain",
+   "domaine": "sante_medical",
+   "confiance": 0.1199,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.628548",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "explaining",
+   "domaine": "sante_medical",
+   "confiance": 0.0965,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.628583",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "expliquant",
+   "domaine": "sante_medical",
+   "confiance": 0.0868,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.628631",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "explique",
+   "domaine": "sante_medical",
+   "confiance": 0.0868,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.628678",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "faut",
+   "domaine": "sante_medical",
+   "confiance": 0.0181,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.628715",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "general",
+   "domaine": "sante_medical",
+   "confiance": 0.0778,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.628751",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "generale",
+   "domaine": "sante_medical",
+   "confiance": 0.0838,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.628786",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "health",
+   "domaine": "sante_medical",
+   "confiance": 0.0778,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.628839",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "imprimable",
+   "domaine": "sante_medical",
+   "confiance": 0.0336,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.628880",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "information",
+   "domaine": "sante_medical",
+   "confiance": 0.0764,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.628917",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "medical",
+   "domaine": "sante_medical",
+   "confiance": 0.0965,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.628952",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "points",
+   "domaine": "sante_medical",
+   "confiance": 0.0601,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.628986",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "printable",
+   "domaine": "sante_medical",
+   "confiance": 0.0431,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.629021",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "sante",
+   "domaine": "sante_medical",
+   "confiance": 0.0195,
+   "argmax_model": "video",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.629054",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "simples",
+   "domaine": "sante_medical",
+   "confiance": 0.1199,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.629088",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "soignant",
+   "domaine": "sante_medical",
+   "confiance": 0.0098,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.629124",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "symptome",
+   "domaine": "sante_medical",
+   "confiance": 0.0778,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.629159",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "techniques",
+   "domaine": "sante_medical",
+   "confiance": 0.0144,
+   "argmax_model": "generation_images",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.629193",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "traitement",
+   "domaine": "sante_medical",
+   "confiance": 0.0868,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.629231",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "wellness",
+   "domaine": "sante_medical",
+   "confiance": 0.0259,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.629266",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "worker",
+   "domaine": "sante_medical",
+   "confiance": 0.0336,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.629300",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "10000",
+   "domaine": "analyse_donnees",
+   "confiance": 0.0483,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.629341",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "2000",
+   "domaine": "analyse_donnees",
+   "confiance": 0.0922,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.629375",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "500",
+   "domaine": "analyse_donnees",
+   "confiance": 0.0541,
+   "argmax_model": "clips_musicaux",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.629408",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "50000",
+   "domaine": "analyse_donnees",
+   "confiance": 0.08,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.629443",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "answers",
+   "domaine": "analyse_donnees",
+   "confiance": 0.0438,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.629481",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "chart",
+   "domaine": "analyse_donnees",
+   "confiance": 0.03,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.629515",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "cleaning",
+   "domaine": "analyse_donnees",
+   "confiance": 0.0756,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.629554",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "csv",
+   "domaine": "analyse_donnees",
+   "confiance": 0.0287,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.629595",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "dataset",
+   "domaine": "analyse_donnees",
+   "confiance": 0.0922,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.629646",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "donnees",
+   "domaine": "analyse_donnees",
+   "confiance": 0.0299,
+   "argmax_model": "test",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.629690",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "graphique",
+   "domaine": "analyse_donnees",
+   "confiance": 0.0741,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.629729",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "lignes",
+   "domaine": "analyse_donnees",
+   "confiance": 0.0855,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.629765",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "logs",
+   "domaine": "analyse_donnees",
+   "confiance": 0.0651,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.629812",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "manquantes",
+   "domaine": "analyse_donnees",
+   "confiance": 0.0633,
+   "argmax_model": "generation_images",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.629862",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "missing",
+   "domaine": "analyse_donnees",
+   "confiance": 0.0802,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.629901",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "monthly",
+   "domaine": "analyse_donnees",
+   "confiance": 0.0612,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.629937",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "multi",
+   "domaine": "analyse_donnees",
+   "confiance": 0.0822,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.629973",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "nettoyage",
+   "domaine": "analyse_donnees",
+   "confiance": 0.0884,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.630010",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "pandas",
+   "domaine": "analyse_donnees",
+   "confiance": 0.0822,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.630045",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "rows",
+   "domaine": "analyse_donnees",
+   "confiance": 0.08,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.630079",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "statistique",
+   "domaine": "analyse_donnees",
+   "confiance": 0.0855,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.630118",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "survey",
+   "domaine": "analyse_donnees",
+   "confiance": 0.0481,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.630153",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "valeurs",
+   "domaine": "analyse_donnees",
+   "confiance": 0.0741,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.630187",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "values",
+   "domaine": "analyse_donnees",
+   "confiance": 0.0513,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.630219",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "advisor",
+   "domaine": "conseiller_commercial",
+   "confiance": 0.0294,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.630261",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "conseil",
+   "domaine": "conseiller_commercial",
+   "confiance": 0.0589,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.630299",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "consulting",
+   "domaine": "conseiller_commercial",
+   "confiance": 0.0149,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.630339",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "contact",
+   "domaine": "conseiller_commercial",
+   "confiance": 0.051,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.630373",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "crm",
+   "domaine": "conseiller_commercial",
+   "confiance": 0.0294,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.630407",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "disponible",
+   "domaine": "conseiller_commercial",
+   "confiance": 0.0339,
+   "argmax_model": "son",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.630442",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "echange",
+   "domaine": "conseiller_commercial",
+   "confiance": 0.0689,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.630477",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "exprimee",
+   "domaine": "conseiller_commercial",
+   "confiance": 0.0689,
+   "argmax_model": "developpement_web",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.630510",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "faster",
+   "domaine": "conseiller_commercial",
+   "confiance": 0.0589,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.630543",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "peu",
+   "domaine": "conseiller_commercial",
+   "confiance": 0.0403,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.630575",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "place",
+   "domaine": "conseiller_commercial",
+   "confiance": 0.0394,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.630614",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "plus",
+   "domaine": "conseiller_commercial",
+   "confiance": 0.058,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.630671",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "pourquoi",
+   "domaine": "conseiller_commercial",
+   "confiance": 0.0403,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.630711",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "prioritaire",
+   "domaine": "conseiller_commercial",
+   "confiance": 0.0274,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.630748",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "priorite",
+   "domaine": "conseiller_commercial",
+   "confiance": 0.0706,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.630784",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "priority",
+   "domaine": "conseiller_commercial",
+   "confiance": 0.0624,
+   "argmax_model": "video",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.630840",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "recommandation",
+   "domaine": "conseiller_commercial",
+   "confiance": 0.0394,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.630886",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "recommendation",
+   "domaine": "conseiller_commercial",
+   "confiance": 0.0499,
+   "argmax_model": "multimodal",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.630928",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "reduite",
+   "domaine": "conseiller_commercial",
+   "confiance": 0.0624,
+   "argmax_model": "video",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.630966",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "stated",
+   "domaine": "conseiller_commercial",
+   "confiance": 0.0645,
+   "argmax_model": "cybersecurite",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.631002",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "stock",
+   "domaine": "conseiller_commercial",
+   "confiance": 0.0624,
+   "argmax_model": "video",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.631039",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "suivi",
+   "domaine": "conseiller_commercial",
+   "confiance": 0.0197,
+   "argmax_model": "generation_images",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.631078",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "vite",
+   "domaine": "conseiller_commercial",
+   "confiance": 0.0403,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.631113",
+    "type": "affinite_token_domaine"
+   }
+  },
+  {
+   "token": "why",
+   "domaine": "conseiller_commercial",
+   "confiance": 0.058,
+   "argmax_model": "redaction_documents",
+   "provenance": {
+    "framework": "deepspeed",
+    "run": "run_deepspeed.py (ZeRO-1 CPU, jumeau torch)",
+    "date": "2026-12-08T21:31:43.631146",
+    "type": "affinite_token_domaine"
+   }
+  }
+ ]
+}

@@ -1,0 +1,150 @@
+{
+ "generation_images": [
+  "image",
+  "visuel",
+  "prompt",
+  "style",
+  "photo",
+  "illustration"
+ ],
+ "video": [
+  "video",
+  "clip",
+  "film",
+  "storyboard",
+  "montage",
+  "rendu"
+ ],
+ "son": [
+  "son",
+  "audio",
+  "voix",
+  "ambiance",
+  "sonore",
+  "sound"
+ ],
+ "clips_musicaux": [
+  "musique",
+  "refrain",
+  "bpm",
+  "genre",
+  "music",
+  "song"
+ ],
+ "developpement_web": [
+  "web",
+  "html",
+  "css",
+  "javascript",
+  "react",
+  "api",
+  "site"
+ ],
+ "test": [
+  "test",
+  "tests",
+  "qualite",
+  "couverture",
+  "qa",
+  "pytest",
+  "jest"
+ ],
+ "redaction_documents": [
+  "document",
+  "rapport",
+  "rediger",
+  "courrier",
+  "manuel",
+  "writing"
+ ],
+ "sciences_humaines": [
+  "histoire",
+  "sociologie",
+  "philosophie",
+  "culture",
+  "societe",
+  "anthropology"
+ ],
+ "recherche_scientifique": [
+  "science",
+  "protocole",
+  "hypothese",
+  "experience",
+  "research",
+  "study"
+ ],
+ "cybersecurite": [
+  "securite",
+  "cyber",
+  "incident",
+  "vulnerabilite",
+  "patch",
+  "cve",
+  "mfa"
+ ],
+ "hacker": [
+  "ctf",
+  "hacker",
+  "flag",
+  "challenge",
+  "pentest",
+  "exploit",
+  "stego"
+ ],
+ "recherche_web": [
+  "recherche",
+  "internet",
+  "verifier",
+  "fact-check",
+  "browse",
+  "online"
+ ],
+ "multimodal": [
+  "multimodal",
+  "ocr",
+  "alignement",
+  "modalite",
+  "cross-modal"
+ ],
+ "construction_machines": [
+  "machine",
+  "robot",
+  "moteur",
+  "capteur",
+  "arduino",
+  "pid",
+  "firmware"
+ ],
+ "vente": [
+  "vente",
+  "objection",
+  "pitch",
+  "prospect",
+  "sales",
+  "deal"
+ ],
+ "sante_medical": [
+  "sante",
+  "medical",
+  "symptome",
+  "traitement",
+  "consultation",
+  "wellness"
+ ],
+ "analyse_donnees": [
+  "donnees",
+  "graphique",
+  "statistique",
+  "csv",
+  "pandas",
+  "chart"
+ ],
+ "conseiller_commercial": [
+  "conseil",
+  "recommandation",
+  "suivi",
+  "advisor",
+  "crm",
+  "consulting"
+ ]
+}

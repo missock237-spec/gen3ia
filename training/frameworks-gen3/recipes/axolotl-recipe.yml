@@ -1,0 +1,46 @@
+# RECIPE AXOLOTL POUR GEN3 — format YAML officiel d'Axolotl (axolotl-ai-cloud/axolotl).
+#
+# Schéma : src/axolotl/utils/schemas/{config,model,training,datasets}.py du dépôt
+# cloné (workspace/frameworks/axolotl). Les champs et leurs sémantiques sont
+# ceux du InputSchema pydantic d'Axolotl ; le corpus pointe vers les datasets
+# gen3 (echantillons commis + datasets v4) convertis au format Alpaca par
+# training/frameworks-gen3/preparer.py.
+#
+# ADAPTATION GEN3 (documentée) : `base_model` désigne ici le réseau neuronal
+# gen3 (SNN 140 neurones, couche domaines 100..135) — Axolotl entraîne des
+# LLM HuggingFace ; le schema exige la clé, la valeur locale est un chemin
+# d'artefact gen3. La boucle d'entraînement exécutée est le miroir exact
+# documenté de lib/neural/training/trainer.ts (renforcement synaptique
+# supervisé), piloté par scripts/pretrain-frameworks.ts avec les
+# hyperparamètres ci-dessous (schedule cosine, warmup_ratio, seed, batching).
+
+base_model: ./assets/neural-pretrained/brain-domaines-v1.json   # poids de départ gen3 (artefact local)
+model_type: Gen3SnnForDomainClassification                      # adaptateur local (miroir trainer.ts)
+tokenizer_type: Gen3FnvTokenizer                                # hachage FNV-1a 32 bits (lib/neural/encoding/text-encoder.ts)
+
+# ─── Dataset (format officiel SFTDataset) ────────────────────────────────────
+datasets:
+  - path: training/frameworks-gen3/data/axolotl-corpus.jsonl
+    type: alpaca            # prompt_tokenizers.py: {instruction, input, output}
+    ds_type: jsonl
+dataset_prepared_path: training/frameworks-gen3/data/prepared-axolotl
+val_set_size: 0.15          # découpe train/test (miroir TEST_RATIO 0.15 du trainer)
+seed: 42
+
+# ─── Hyperparamètres (schemas/training.py) ───────────────────────────────────
+gradient_accumulation_steps: 4
+micro_batch_size: 2         # batch effectif = 8 (micro × grad-accum)
+num_epochs: 4
+optimizer: adamw_torch      # CPU : pas d'adamw_torch_fused (CUDA)
+lr_scheduler: cosine
+learning_rate: 0.0002       # valeur de référence examples/llama-2/lora.yml
+warmup_ratio: 0.1
+weight_decay: 0.0
+max_grad_norm: 1.0
+sequence_len: 512
+sample_packing: false       # SNN : échantillons indépendants (reset des énergies)
+train_on_inputs: false      # le prompt est masqué — seuls les ancres de domaine sont renforcées
+
+# ─── Sortie ──────────────────────────────────────────────────────────────────
+output_dir: ./assets/neural-pretrained/axolotl-out
+logging_steps: 1
