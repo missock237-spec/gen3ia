@@ -79,3 +79,7 @@ Nouveaux datasets, détail tenu à l'écart : couleurs_ponderes **0,969**, servi
 
 - **Dépôt** (committés) : datasets v5, artefact de campagne, 4 correctifs (workflow CI, sante portable, récolte garantie, datasets), scripts de vérification (`evaluation-routing-1m-par-domaine.ts`, `verification-relance-478451.ts`, `sonde-photoreal-relance.ts`, `sonde-recolte-garantie.ts`), 5 fichiers de preuve dans `var-copie/`.
 - **`download/relance-478451/`** : image photoréaliste réelle, voix MP3 + WAV réelles, 4 rapports JSON de mesure.
+
+## 5. Statut CI au moment du wrap-up (12:35 UTC)
+
+Run `6707069` : Audit ✓ · Typecheck ✓ · Lint ✓ · benchmark-rapide ✓ · CodeQL ✓ · Hyperlift ✓ · Ménage ✓ ; entraînement-auto ✓ ×2 consécutifs (boucle complète journalisée sur main). L'étape « Tests (couverture avec seuils) » est toujours en cours après ~45 min (suite 5 000+ tests) ; le log en direct montre les échecs préexistants documentés (dette corpus §2) ; si le job dépassait son `timeout-minutes`, il serait coupé par GitHub — statut final visible sur la page Actions.
