@@ -43,6 +43,14 @@ jobs:
         run: |
           git config user.name "agent-entraineur"
           git config user.email "agent@gen3.local"
-          git add var/agent-entraineur/ public/llms-full.txt public/llms.txt
+          # -f : var/ est gitigné (état runtime) — le JOURNAL est l'exception
+          # de traçabilité voulue par ce workflow (commentaire d'origine).
+          git add -f var/agent-entraineur/ public/llms-full.txt public/llms.txt
           git diff --cached --quiet || git commit -m "chore(agent-entraineur): cycles réels journalisés + corpus nourri (traceId)"
-          git push
+          # anti-course : le CD et les autres workflows poussent aussi sur main
+          for i in 1 2 3; do
+            if git push; then break; fi
+            echo "push refusé (essai $i) — rebase puis nouvel essai"
+            git pull --rebase origin main || git pull --rebase || true
+            sleep 10
+          done
