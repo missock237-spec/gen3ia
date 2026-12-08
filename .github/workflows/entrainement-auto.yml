@@ -30,10 +30,15 @@ jobs:
       - name: dépendances
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: cycle complet (boucle continue, sans délai entre cycles)
+        # --conditions=react-server : lib/neural/* et lib/billing/* importent
+        # « server-only » pour la protection Next.js ; hors bundler, Node
+        # résout sinon la branche default qui lève. Le flag fait résoudre
+        # la branche react-server (server-only/empty) — protection Next
+        # inchangée en production, worker tsx fonctionnel en CI.
         run: |
-          npx tsx scripts/run-agent-entraineur.ts --cycles 3 --journal var/agent-entraineur/journal.jsonl
+          NODE_OPTIONS="--conditions=react-server" npx tsx scripts/run-agent-entraineur.ts --cycles 3 --journal var/agent-entraineur/journal.jsonl
       - name: vérification du système (tests verts)
-        run: npx vitest run tests/agent-entraineur/
+        run: NODE_OPTIONS="--conditions=react-server" npx vitest run tests/agent-entraineur/
       - name: journaliser (traçabilité 100 % — traceId par cycle)
         run: |
           git config user.name "agent-entraineur"

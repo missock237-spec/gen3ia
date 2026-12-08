@@ -80,9 +80,26 @@ async function principale() {
     verifs.push({ composant: `preuve ${nom}`, ok: await fichierExiste(chemin), detail: chemin });
   }
 
-  // Artéfacts de validation récents (download).
-  const artéfacts = await plusRecent("/home/z/my-project/download");
-  verifs.push({ composant: "artéfacts download", ok: !!artéfacts, detail: artéfacts ? `dernier : ${artéfacts}` : "aucun" });
+  // Artéfacts de validation récents — PORTABLE : on accepte plusieurs
+  // emplacements réels selon l'environnement (dépôt commité ou sandbox),
+  // jamais un chemin absolu d'une seule machine.
+  const lieuxArtéfacts: Array<[string, string]> = [
+    ["download (dépôt)", join(RACINE, "download")],
+    ["var-copie (vérifications commitées)", join(RACINE, "var-copie")],
+    ["docs/rapports", join(RACINE, "docs", "rapports")],
+    ["download (sandbox)", "/home/z/my-project/download"],
+  ];
+  let artéfactsDernier: string | null = null;
+  let artéfactsDétail = "aucun";
+  for (const [nom, lieu] of lieuxArtéfacts) {
+    const dernier = await plusRecent(lieu);
+    if (dernier) {
+      artéfactsDernier = dernier;
+      artéfactsDétail = `${nom} — dernier : ${dernier}`;
+      break;
+    }
+  }
+  verifs.push({ composant: "artéfacts de validation", ok: !!artéfactsDernier, detail: artéfactsDétail });
 
   const ok = verifs.filter((v) => v.ok).length;
   console.log("SANTÉ GEN3 — autodiagnostic");
