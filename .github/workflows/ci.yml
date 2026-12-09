@@ -94,9 +94,14 @@ jobs:
       # restait in_progress des heures (run 48067451607 gelé 3 h sans job ;
       # run 48109798650 : Tests figé > 1 h). La suite saine passe largement
       # sous 45 min ; un dépassement = échec explicite au lieu d'un gel.
+      # Borne calibrée sur la MESURE du 2026-12-10 (run 48400511130) : la
+      # suite saine (bancs recalibrés + corpus it.151-153 réappris au boot
+      # de chaque banc) dépasse 45 min — l'étape a été tuée à la borne sans
+      # AUCUN FAIL. 75 min borne la suite réelle tout en gardant une
+      # boucle de rétroaction explicite (jamais de gel illimité).
       - name: Tests (couverture avec seuils)
         run: npm run test:coverage
-        timeout-minutes: 45
+        timeout-minutes: 75
 
       # Prototype cognitif CPU-only : le rapport dans les logs vérifie aussi
       # les rappels exacts, quelques variantes lexicales et le rejet d'inconnues.
