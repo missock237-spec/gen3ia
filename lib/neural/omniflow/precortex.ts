@@ -25,7 +25,6 @@ const CORPUS: PaireApprise[] = DOMAINES.flatMap((d) => d.entrees.map((e) => pair
 
 const MOT_CLES_MODALITE: Array<[Modality, string[]]> = [
   ["image", ["image", "dessine", "visuel", "illustration", "peins"]],
-  ["video", ["video", "vidéo", "clip", "animation", "film"]],
   ["audio", ["audio", "son", "voix", "musique", "parle"]],
   ["text", ["question", "explique", "qu'est-ce", "pourquoi", "comment", "qui"]],
 ];

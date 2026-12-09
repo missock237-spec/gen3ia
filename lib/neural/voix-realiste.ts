@@ -61,7 +61,7 @@ export async function polirVoixRealiste(brut: { buffer: Buffer; mime: string }):
     const entree = join(dir, "voix_brute.source");
     const sortie = join(dir, "voix_polie.mp3");
     await writeFile(entree, brut.buffer);
-    const { runFfmpeg } = await import("@/lib/video/ffmpeg");
+    const { runFfmpeg } = await import("@/lib/media/ffmpeg");
     await runFfmpeg({
       args: ["-i", entree, "-af", CHAINE_VOIX_REALISTE, "-c:a", "libmp3lame", "-b:a", "192k", "-ar", "44100", "-y", sortie],
       cwd: dir,

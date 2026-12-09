@@ -13,10 +13,9 @@ import { describe, expect, it } from "vitest";
 import { inflateSync } from "node:zlib";
 
 import { ecrirePNG } from "./generateur-images";
-import { planifierScene, planifierVideo, motsSignificatifs } from "./encodeur-prompt-scene";
+import { planifierScene, motsSignificatifs } from "./encodeur-prompt-scene";
 import { rendreStructurel } from "./generateur-images";
 import { capturerProfilVoix, ecrireWAV, lireWAV, synthetiserVoix, type EchantillonWav, type ProfilVoix } from "./generateur-voix";
-import { decoderPixelsPNG, genererVideo } from "./generateur-video";
 import { creerLivraisonMultimodale } from "./facade-multimodale";
 
 /* ===================== Aides de décodage (réelles) ===================== */
@@ -183,15 +182,6 @@ describe("1 — planificateur de scène (prompt → plan structuré déterminist
     expect(planifierScene("couloir futuriste néon cyber").eclairage).toBe("neon");
     expect(motsSignificatifs("le chat de la voisine")).toEqual(["chat", "voisine"]);
   });
-
-  it("planifierVideo : séquence de scènes avec actions (zoom → entrante, panoramique)", () => {
-    const plan = planifierVideo("le village au bord du fleuve puis la caméra approche du marché puis panoramique sur les pirogues", 6, 8);
-    expect(plan.sequence).toBeDefined();
-    expect(plan.sequence!.scenes.length).toBe(3);
-    expect(plan.sequence!.scenes[1].action).toBe("entrante");
-    expect(plan.sequence!.scenes[2].action).toBe("panoramique");
-    expect(plan.sequence!.fps).toBe(8);
-  });
 });
 
 describe("2 — générateur d'images : PNG RÉEL décodé (signature, CRC, dimensions, pixels)", () => {
@@ -301,56 +291,15 @@ describe("3 — générateur de voix : profil RÉEL capturé, consentement exig�
   });
 });
 
-describe("4 — générateur de vidéo : AVI RÉEL parsé, frames exactes, ANIMATION PROUVÉE", () => {
-  it("l'AVI est parsé : RIFF/AVI , nb frames exact, fps, idx1 cohérent", async () => {
-    const video = await genererVideo("la ville au crépuscule puis zoom sur le marché", undefined, { dureeSecondes: 2, fps: 8, largeur: 128, hauteur: 96 });
-    expect(video.avi.length).toBeGreaterThan(50_000);
-    const parse = decoderAVI(video.avi);
-    expect(parse.nbFrames).toBe(video.nbFrames);
-    expect(parse.largeur).toBe(128);
-    expect(parse.hauteur).toBe(96);
-    expect(parse.fps).toBeCloseTo(8, 0);
-    expect(parse.indexValide).toBe(true);
-    expect(video.dureeSecondes).toBeCloseTo(2, 0);
-  });
-
-  it("ANIMATION PROUVÉE : le zoom entrant change réellement les pixels entre frames", async () => {
-    const _video = await genererVideo("un arbre baobab puis la caméra approche", undefined, { dureeSecondes: 2, fps: 6, largeur: 128, hauteur: 96 });
-    // Décoder la première et la dernière frame depuis l'AVI (movi) — via les PNG du compositeur :
-    const plan = planifierVideo("un arbre baobab puis la caméra approche", 2, 6);
-    const scene = plan.sequence!.scenes[0];
-    const debut = decoderPixelsPNG(rendreStructurel({ ...plan, sequence: undefined }, 128, 96).png);
-    const { rendrePixelsStructurel } = await import("./generateur-images");
-    const fin = rendrePixelsStructurel(plan, 128, 96, { decalageX: 0, zoom: 1.8 }).pixels;
-    void scene;
-    let differences = 0;
-    const total = Math.min(debut.length, fin.length);
-    for (let i = 0; i < total; i++) if (Math.abs(debut[i] - fin[i]) > 12) differences++;
-    expect(differences / total).toBeGreaterThan(0.02); // l'animation est réelle
-  });
-
-  it("panoramique : la caméra déplace réellement le sujet entre frames", async () => {
-    const { rendrePixelsStructurel } = await import("./generateur-images");
-    const plan = planifierScene("un chasseur dans la savane");
-    const f0 = rendrePixelsStructurel(plan, 128, 96, { decalageX: 0, zoom: 1 }).pixels;
-    const f1 = rendrePixelsStructurel(plan, 128, 96, { decalageX: 40, zoom: 1 }).pixels;
-    let differences = 0;
-    for (let i = 0; i < f0.length; i++) if (Math.abs(f0[i] - f1[i]) > 12) differences++;
-    expect(differences).toBeGreaterThan(500);
-  });
-});
 
 describe("5 — façade multimodale bout en bout", () => {
-  it("un prompt → image + audio + vidéo réels, niveaux de réalisme honnêtes", async () => {
+  it("un prompt → image + audio réels, niveaux de réalisme honnêtes (vidéo retirée it.153)", async () => {
     const livraison = await creerLivraisonMultimodale("une pêcheuse au lever du soleil sur le fleuve Congo puis zoom sur son filet", profilNeutre(), {}, { dureeSecondes: 2, fps: 6, largeur: 160, hauteur: 120 });
     const image = decoderPNG(livraison.image.png);
     expect(image.crcValide).toBe(true);
     expect(image.largeur).toBe(160);
     const audio = decoderWAV(livraison.audio.wav);
     expect(audio.duree).toBeGreaterThan(0.5);
-    const video = decoderAVI(livraison.video.avi);
-    expect(video.nbFrames).toBe(livraison.video.nbFrames);
-    expect(video.indexValide).toBe(true);
     expect(livraison.image.niveauRealisme).toBe("structurel-local");
     expect(livraison.plan.sujet).toBe("pecheuse");
     expect(livraison.textePrononce).toContain("pecheuse");
@@ -359,11 +308,9 @@ describe("5 — façade multimodale bout en bout", () => {
   it("fournisseurs branchés : les niveaux deviennent photoréaliste-réseau", async () => {
     const livraison = await creerLivraisonMultimodale("un pont la nuit", profilNeutre(), {
       images: { nom: "diffusion-reelle", generer: async () => ecrirePNG(4, 4, Buffer.alloc(48, 10)) },
-      video: { nom: "video-frontiere", generer: async () => Buffer.from("RIFFxxxx", "ascii") },
     });
     expect(livraison.image.niveauRealisme).toBe("photoréaliste-réseau");
     expect(livraison.image.fournisseur).toBe("diffusion-reelle");
-    expect(livraison.video.niveauRealisme).toBe("photoréaliste-réseau");
     expect(livraison.audio.niveauRealisme).toBe("structurel-local"); // pas de fournisseur voix → repli honnête
   });
 });

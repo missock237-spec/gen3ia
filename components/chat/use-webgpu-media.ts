@@ -3,7 +3,7 @@
 /**
  * HOOK MÉDIA WEBGPU — le GPU de l'utilisateur génère, gen3ia coordonne.
  *
- * V2 — ESSAIM : la requête photoréaliste/voix/vidéo est d'abord SOUMISE À
+ * V2 — ESSAIM : la requête photoréaliste/voix est d'abord SOUMISE À
  * L'IA CENTRALE (/api/essaim/job) qui la décompose et distribue les parts
  * aux 5 meilleurs GPU du maillage (l'appareil local participe via l'agent
  * gen3). L'IA centrale associe les signaux, persiste l'œuvre et livre le
@@ -22,7 +22,7 @@ import {
 export interface JobWebGpu {
   jobId: string;
   conversationId: string;
-  kind: "image" | "voice" | "video";
+  kind: "image" | "voice";
   prompt: string;
   ratio?: string;
   durationSeconds?: number;
@@ -106,7 +106,7 @@ export function useWebGpuMedia(options: {
       form.set("prompt", job.prompt);
       if (job.ratio) form.set("ratio", job.ratio);
       form.set("meta", JSON.stringify(méta));
-      const ext = blob.type === "video/mp4" ? "mp4" : blob.type === "audio/wav" ? "wav" : "png";
+      const ext = blob.type === "audio/wav" ? "wav" : "png";
       form.set("file", blob, `gen3-webgpu-${job.jobId.slice(0, 8)}.${ext}`);
       const r = await fetch("/api/media/webgpu-complete", { method: "POST", body: form });
       const data = (await r.json()) as RéponseComplète;
@@ -221,22 +221,6 @@ export function useWebGpuMedia(options: {
           await compléter(job, res.blob, {
             moteur: res.moteur,
             voix: res.voix,
-            duréeSecondes: res.duréeSecondes,
-            duréeMs: res.duréeMs,
-          });
-        } else {
-          const { générerVidéoWebGpu } = await import("@/lib/neural/webgpu/video-engine");
-          const res = await générerVidéoWebGpu({
-            prompt: job.prompt,
-            ratio: job.ratio ?? "16:9",
-            onProgress: (i) => {
-              onProgress?.({ jobId: job.jobId, étape: i.étape, pourcent: i.pourcent });
-              onStatut?.(i.étape);
-            },
-          });
-          await compléter(job, res.blob, {
-            moteur: res.moteur,
-            nbKeyframes: res.nbKeyframes,
             duréeSecondes: res.duréeSecondes,
             duréeMs: res.duréeMs,
           });

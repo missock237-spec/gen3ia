@@ -23,9 +23,8 @@ import { mkdtemp, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { PlanScene } from "./encodeur-prompt-scene";
-import { enrichirPromptImage, enrichirPromptVideo } from "./enrichissement-prompt";
+import { enrichirPromptImage } from "./enrichissement-prompt";
 import type { FournisseurImages } from "./generateur-images";
-import type { FournisseurVideo } from "./generateur-video";
 import type { FournisseurVoix, ProfilVoix, EchantillonWav } from "./generateur-voix";
 import { lireWAV, ecrireWAV } from "./generateur-voix";
 import { convertirVersWAV, mesurerRessemblance } from "./convertisseur-voix";
@@ -37,15 +36,6 @@ export type ExecCommande = (commande: string, args: string[]) => Promise<{ stdou
 
 /** Exécution réelle par défaut : CLI z-ai avec garde-fou de durée. */
 export const execReel: ExecCommande = (commande, args) => execFileAsync(commande, args, { timeout: 900_000, maxBuffer: 64 * 1024 * 1024 });
-
-/** Téléchargement injectable (vidéo par URL). */
-export type Telechargeur = (url: string) => Promise<Buffer>;
-
-const telechargeurReel: Telechargeur = async (url) => {
-  const reponse = await fetch(url);
-  if (!reponse.ok) throw new Error(`Téléchargement vidéo échoué : HTTP ${reponse.status}`);
-  return Buffer.from(await reponse.arrayBuffer());
-};
 
 /** Répertoire temporaire dédié aux sorties des moteurs réels. */
 async function dossierTemporaire(): Promise<string> {
@@ -138,58 +128,12 @@ export function vitessePourProfil(profil: ProfilVoix): number {
   return Math.max(0.5, Math.min(1.5, Math.round((profil.debitCrestesParSeconde / 2.5) * 10) / 10));
 }
 
-/** Fournisseur vidéo RÉEL : prompt cinématographique → vidéo avec audio. */
-export class FournisseurVideoReseau implements FournisseurVideo {
-  readonly nom = "gen3-video-reseau";
-  constructor(
-    private readonly exec: ExecCommande = execReel,
-    private readonly telecharger: Telechargeur = telechargeurReel,
-    private readonly binaire = "z-ai",
-  ) {}
 
-  async generer(plan: PlanScene): Promise<Buffer> {
-    const dossier = await dossierTemporaire();
-    const sortieJson = join(dossier, "video.json");
-    const duree = Math.min(10, Math.max(5, Math.round(plan.sequence?.scenes.reduce((a, s) => a + s.dureeSecondes, 0) ?? 5)));
-    await this.exec(this.binaire, [
-      "video",
-      "-p",
-      enrichirPromptVideo(plan),
-      "-q",
-      "quality",
-      "-s",
-      "1920x1080",
-      "--fps",
-      "30",
-      "-d",
-      String(duree),
-      "--with-audio",
-      "--poll",
-      "--poll-interval",
-      "5",
-      "--max-polls",
-      "90",
-      "-o",
-      sortieJson,
-    ]);
-    const contenu = await readFile(sortieJson, "utf8");
-    const url = trouverUrlVideo(contenu);
-    if (!url) throw new Error("Moteur vidéo : aucune URL de résultat dans la réponse");
-    return this.telecharger(url);
-  }
-}
-
-/** Trouve la première URL vidéo plausible dans une réponse JSON tolérante. */
-export function trouverUrlVideo(contenu: string): string | null {
-  const candidats = contenu.match(/https?:\/\/[^\s"']+\.(?:mp4|mov|webm)[^\s"']*/gi) ?? [];
-  return candidats[0] ?? null;
-}
 
 /** Ensemble de fournisseurs réels. */
 export interface FournisseursReseau {
   images: FournisseurImagesReseau;
   voix: FournisseurVoixReseau;
-  video: FournisseurVideoReseau;
 }
 
 /** Détection honnête du moteur réel (binaire présent et exécutable). */
@@ -202,12 +146,11 @@ export async function moteurReseauDisponible(exec: ExecCommande = execReel, bina
   }
 }
 
-/** Usine : les trois fournisseurs réels (exécution injectable). */
-export function creerFournisseursReseau(exec: ExecCommande = execReel, telecharger: Telechargeur = telechargeurReel): FournisseursReseau {
+/** Usine : les fournisseurs réels (exécution injectable). */
+export function creerFournisseursReseau(exec: ExecCommande = execReel): FournisseursReseau {
   return {
     images: new FournisseurImagesReseau(exec),
     voix: new FournisseurVoixReseau(exec),
-    video: new FournisseurVideoReseau(exec, telecharger),
   };
 }
 

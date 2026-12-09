@@ -17,7 +17,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const runFfmpegMock = vi.fn();
 
-vi.mock("@/lib/video/ffmpeg", () => ({
+vi.mock("@/lib/media/ffmpeg", () => ({
   runFfmpeg: (...args: unknown[]) => runFfmpegMock(...args),
 }));
 

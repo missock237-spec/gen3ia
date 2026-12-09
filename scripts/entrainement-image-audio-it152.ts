@@ -55,7 +55,7 @@ async function principal(): Promise<void> {
   const runtime = getNeuralRuntime();
   const ech = echantillon(40);
   const hold = readFileSync("/home/z/my-project/datasets/os-projets/holdout-image-audio.jsonl", "utf8")
-    .trim().split("\n").map((l) => JSON.parse(l) as PaireHoldout);
+    .trim().split("\n").map((l) => JSON.parse(l) as { motif: string });
 
   // ── AVANT ────────────────────────────────────────────────────────────────
   const themesAvant = mesurerScoresParTheme(runtime.cortex);

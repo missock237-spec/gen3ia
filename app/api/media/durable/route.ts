@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { protectRoute } from "@/lib/security/route-guard";
 import { errorStatus } from "@/lib/security/http-errors";
 import { createPermanentDownloadUrl } from "@/lib/storage/permanent-user-storage";
-import { createVideoPlaybackUrl } from "@/lib/video/storage";
+import { createVideoPlaybackUrl } from "@/lib/media/storage";
 import { estCleMediaProprietaire } from "@/lib/media/url-durable";
 
 export const runtime = "nodejs";

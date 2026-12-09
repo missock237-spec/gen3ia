@@ -6,7 +6,6 @@ import { getNeuralRuntime } from "./runtime";
 import { capturerSnapshot } from "./generation/snapshot";
 import { genererVisuelNeural, visuelVersDataUri } from "./generation/visual-engine";
 import { genererAudioNeural, audioVersDataUri } from "./generation/audio-engine";
-import { genererVideoNeural, videoVersDataUri } from "./generation/video-engine";
 import {
   analyserScene,
   analyserScenesMultiples,
@@ -15,13 +14,11 @@ import {
 } from "./generation/scene-spec";
 import { genererVisuelScene } from "./generation/visual-scene";
 import { genererAudioScene, sceneSonore } from "./generation/audio-composition";
-import { genererVideoScene } from "./generation/video-storyboard";
 import { lexiqueMultimodal } from "./generation/lexique-serveur";
 import { analyserIntentionAudio, type NatureAudio } from "./audio-intention";
 import {
   professeurDisponibleAsync,
   professeurImage,
-  professeurVideo,
   professeurVoix,
   professeurVoixEspace,
 } from "./professeur-media";
@@ -62,7 +59,7 @@ export interface MediaNeuralGenere {
   /** "r2" = archivage permanent réussi ; "inline" = repli data URI. */
   storage: "r2" | "inline";
   /** Type MIME du contenu généré. */
-  mime: "image/png" | "image/jpeg" | "image/svg+xml" | "audio/wav" | "audio/mpeg" | "video/mp4";
+  mime: "image/png" | "image/jpeg" | "image/svg+xml" | "audio/wav" | "audio/mpeg";
   /** Métadonnées réelles de génération (traçabilité honnête). */
   meta: Record<string, unknown>;
   /** Identifiant de génération (idempotence côté journalisation). */
@@ -156,7 +153,7 @@ function empreinteSnapshot(snapshot: NeuralSnapshot): string {
  */
 function cleCacheMedia(
   userId: string,
-  type: "visuel" | "audio" | "video",
+  type: "visuel" | "audio",
   ingredients: string,
   ext: string,
 ): string {
@@ -616,109 +613,6 @@ export async function genererAudioNeuralEtPersister(params: {
       cache: "miss",
     },
     generationId: `audio-${randomUUID()}`,
-    ...(persiste.storagePath ? { cleStockage: persiste.storagePath } : {}),
-  };
-}
-
-/**
- * Génère et archive une ANIMATION SCÉNIQUE (storyboard v2 : les scènes
- * reconnues du prompt sont rendues puis animées — caméra, météo vivante,
- * transitions ; repli honnête sur la constellation pulsante v1).
- * Cache de contenu identique (SVG = texte déterministe).
- */
-export async function genererVideoNeuralEtPersister(params: {
-  userId: string;
-  prompt: string;
-  dureeSecondes?: number;
-}): Promise<MediaNeuralGenere> {
-  // PROFESSEUR TEMPORAIRE : VIDÉO RÉALISTE RÉELLE tant que le signal
-  // d'onde gen3 n'a pas été distillé. Échec = storyboard neuronal honnête.
-  if (await professeurDisponibleAsync()) {
-    try {
-      const œuvre = await professeurVideo({ prompt: params.prompt, duréeSecondes: params.dureeSecondes });
-      const cle = cleCacheMedia(params.userId, "video", `prof|${œuvre.meta.moteur}|${params.prompt}|${params.dureeSecondes ?? 5}`, "mp4");
-      const persiste = await persistGeneratedBuffer({
-        userId: params.userId,
-        buffer: œuvre.buffer,
-        contentType: œuvre.mime,
-        prefix: "professeur-media",
-        fixedKey: cle,
-        fallbackUrl: "",
-      });
-      if (persiste.storage !== "r2") {
-        throw new Error("Stockage R2 indisponible — vidéo trop volumineuse pour l'inline.");
-      }
-      return {
-        url: persiste.url,
-        storage: "r2",
-        mime: "video/mp4",
-        meta: { ...œuvre.meta, prompt: params.prompt, cache: "professeur" },
-        generationId: `video-${randomUUID()}`,
-        ...(persiste.storagePath ? { cleStockage: persiste.storagePath } : {}),
-      };
-    } catch (erreur) {
-      console.warn("[m[m[m[media-neural] professeur vidéo indisponible — storyboard neuronal :", erreur instanceof Error ? erreur.message : String(erreur));
-    }
-  }
-  const { reseau } = getNeuralRuntime();
-  const prompt = params.prompt.trim().slice(0, 2000) || "Transition fluide de structures neuronales";
-  const duree = params.dureeSecondes ?? 4;
-  const snapshot = capturerSnapshot(reseau, prompt);
-  const scenesCandidates = analyserScenesMultiples(prompt, lexiqueMultimodal());
-  const scenes = scenesCandidates.filter(sceneRendable);
-  const storyboard = scenes.length > 0;
-
-  const cleCache = cleCacheMedia(
-    params.userId,
-    "video",
-    `video|v2|${prompt}|${duree}|${empreinteSnapshot(snapshot)}`,
-    "svg",
-  );
-  const hit = await tenterCacheMedia(params.userId, cleCache);
-  if (hit) {
-    return {
-      url: hit,
-      storage: "r2",
-      mime: "image/svg+xml",
-      meta: {
-        duree,
-        prompt,
-        moteur: storyboard ? "gen3-snn-video-v2-storyboard" : "gen3-snn-video-v1-constellation",
-        ...(storyboard ? { nbScenes: scenes.length } : metaScene(scenesCandidates[0]!)),
-        cache: "hit",
-      },
-      generationId: `video-${randomUUID()}`,
-    };
-  }
-
-  const rendu = storyboard
-    ? genererVideoScene(prompt, duree, snapshot, scenes)
-    : genererVideoNeural(prompt, duree, snapshot);
-
-  const persiste = await persistGeneratedBuffer({
-    userId: params.userId,
-    buffer: Buffer.from(rendu.svg, "utf-8"),
-    contentType: "image/svg+xml",
-    prefix: "neural-media",
-    fixedKey: cleCache,
-    fallbackUrl: videoVersDataUri(rendu.svg),
-  });
-
-  return {
-    url: persiste.url,
-    storage: persiste.storage === "r2" ? "r2" : "inline",
-    mime: "image/svg+xml",
-    meta: {
-      ...rendu.meta,
-      ...(storyboard ? { ...metaScene(scenes[0]!), scenesAnalysees: scenesCandidates.length } : {}),
-      duree: rendu.dureeSecondes,
-      largeur: rendu.width,
-      hauteur: rendu.height,
-      prompt,
-      moteur: storyboard ? "gen3-snn-video-v2-storyboard" : "gen3-snn-video-v1-constellation",
-      cache: "miss",
-    },
-    generationId: `video-${randomUUID()}`,
     ...(persiste.storagePath ? { cleStockage: persiste.storagePath } : {}),
   };
 }

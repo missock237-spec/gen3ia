@@ -7,7 +7,7 @@
  * l'orchestration Gen3), voix paramétrique locale, et transcription ASR
  * comme mesure objective d'intelligibilité.
  *
- * Modes : `tsx scripts/benchmark-multimodal-gen3.ts [video|images|voix|tout]`
+ * Modes : `tsx scripts/benchmark-multimodal-gen3.ts [images|voix|tout]`
  * Sorties : var/benchmark-multimodal/<horodatage>/ + copie dans download/.
  * Chaque étape enregistre ses fichiers et ses échecs honnêtement (JSON).
  */
@@ -17,7 +17,7 @@ import { join } from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
-import { planifierScene, planifierVideo } from "../lib/neural/multimodal/encodeur-prompt-scene";
+import { planifierScene } from "../lib/neural/multimodal/encodeur-prompt-scene";
 import { enrichirPromptImage } from "../lib/neural/multimodal/enrichissement-prompt";
 import { creerFournisseursReseau } from "../lib/neural/multimodal/fournisseurs-reseau";
 import { capturerProfilVoix, ecrireWAV, synthetiserVoix, type ProfilVoix } from "../lib/neural/multimodal/generateur-voix";
@@ -50,7 +50,6 @@ const SCENES_IMAGES = [
 ];
 const TEXTE_VOIX = "Bienvenue dans la nouvelle génération Gen3. Je crée des images photoréalistes, des voix réalistes et des vidéos complètes.";
 const TEXTE_VOIX_EN = "Welcome to the new generation Gen3. I create photorealistic images, realistic voices and complete videos.";
-const PROMPT_VIDEO = "une ville futuriste la nuit avec néons et pluie, caméra panoramique qui traverse la scène";
 
 /** Voix de référence de démonstration — signal harmonique grave réel (profil capturé AVEC consentement déclaré). */
 function referenceDemo(fs = 22050, duree = 2): { echantillons: Float32Array; frequenceEchantillonnage: number } {
@@ -114,12 +113,10 @@ async function principale() {
   const racine = join(process.cwd(), "var", "benchmark-multimodal", new Date().toISOString().replace(/[:.]/g, "-"));
   const dirImages = join(racine, "images");
   const dirVoix = join(racine, "voix");
-  const dirVideo = join(racine, "video");
   await mkdir(dirImages, { recursive: true });
   await mkdir(dirVoix, { recursive: true });
-  await mkdir(dirVideo, { recursive: true });
   const journal: Record<string, unknown> = { horodatage: new Date().toISOString(), mode, livrables: [], incidents: [] };
-  const { images: fournImages, voix: fournVoix, video: fournVideo } = creerFournisseursReseau();
+  const { images: fournImages, voix: fournVoix } = creerFournisseursReseau();
 
   /* ============ IMAGES : orchestration Gen3 vs moteur brut ============ */
   if (mode === "tout" || mode === "images") {
@@ -210,19 +207,6 @@ async function principale() {
       } catch (erreur) {
         (journal.incidents as unknown[]).push({ etape: `asr-${nom}`, erreur: String(erreur) });
       }
-    }
-  }
-
-  /* ============ VIDÉO réelle 1080p avec audio ============ */
-  if (mode === "tout" || mode === "video") {
-    try {
-      const plan = planifierVideo(PROMPT_VIDEO, 5, 30);
-      const mp4 = await avecRetry(() => fournVideo.generer(plan), "video-reseau");
-      const fichier = join(dirVideo, "video-gen3-1080p.mp4");
-      await writeFile(fichier, mp4);
-      (journal.livrables as unknown[]).push({ type: "video", fichier, octets: mp4.length, prompt: PROMPT_VIDEO, resolution: "1920x1080", audio: true });
-    } catch (erreur) {
-      (journal.incidents as unknown[]).push({ etape: "video-reseau", erreur: String(erreur) });
     }
   }
 

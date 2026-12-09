@@ -8,7 +8,7 @@ import { currentTerminalEngine, isSandboxConfigured } from "@/lib/sandbox/simula
 import { pingR2, type R2HealthStatus } from "@/lib/storage/r2";
 import { summarizeEnv } from "@/lib/env/config-report";
 import { getQuotaGuardStats } from "@/lib/db/quota-guard";
-import { checkFfmpegAvailable, type FfmpegAvailability } from "@/lib/video/ffmpeg";
+import { checkFfmpegAvailable, type FfmpegAvailability } from "@/lib/media/ffmpeg";
 import { tickQueueConfigured } from "@/lib/queue/tick-queue";
 
 export const runtime = "nodejs";

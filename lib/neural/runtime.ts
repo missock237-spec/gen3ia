@@ -24,7 +24,6 @@ import { MoteurSelectionCompetencesOutils } from "./effectors/skills-engine";
 import { EffecteurGenerationAudio } from "./effectors/audio";
 import type { GenerateurLocalMedia } from "./effectors/audio";
 import { EffecteurGenerationVisuelle } from "./effectors/visual";
-import { EffecteurGenerationVideo } from "./effectors/video";
 import { InterfaceVocaleTelephonique } from "./effectors/voice-phone";
 // PONT MÉDIA (plan multimodal ondes) — organe de génération photoréaliste
 // (SDXL / F5-TTS·Kokoro / LTX-Video) via le pont GPU auto-hébergé : module
@@ -49,6 +48,9 @@ import type { TrainingReport } from "./training/trainer";
 import { CortexLangagierGen3 } from "./generation/language";
 import type { EtatLangage } from "./generation/language";
 import { CORPUS_GEN3 } from "./generation/corpus";
+import { CORPUS_CODE_WEB_SOURCES_REELLES } from "./generation/corpus-code-web-it151";
+import { CORPUS_IMAGE_AUDIO_OPEN_SOURCE } from "./generation/corpus-image-audio-it152";
+import { CORPUS_MULTIDOMAINE_IT153 } from "./generation/corpus-multidomaine-it153";
 // CORPUS DE QUESTIONS DE LA VOCATION (it.66) : les questions du cadre
 // d'apprentissage (19 domaines de la charte) sont apprises par le cortex
 // à CHAQUE démarrage — le SNN connaît les questions de son cadre.
@@ -70,7 +72,6 @@ import {
 import { capturerSnapshot } from "./generation/snapshot";
 import { genererVisuelNeural, visuelVersDataUri } from "./generation/visual-engine";
 import { genererAudioNeural, audioVersDataUri } from "./generation/audio-engine";
-import { genererVideoNeural, videoVersDataUri } from "./generation/video-engine";
 import { GestionnaireOndesUnifie } from "./fusion/gestionnaire-ondes";
 import { MemoirePermanente } from "./fusion/memoire-permanente";
 import { CentralSupervisor, HippocampusMemory } from "./memory/hippocampus";
@@ -139,8 +140,6 @@ export interface NeuralRuntime {
   effecteurAudio: EffecteurGenerationAudio;
   /** Effecteur visuel (moteur local réel — composition SVG). */
   effecteurVisuel: EffecteurGenerationVisuelle;
-  /** Effecteur vidéo (moteur local réel — animation SVG SMIL). */
-  effecteurVideo: EffecteurGenerationVideo;
   /** Interface vocale & téléphonique (moteurs externes déconnectés — honnête). */
   interfaceVocale: InterfaceVocaleTelephonique;
   /**
@@ -291,7 +290,8 @@ export function getNeuralRuntime(): NeuralRuntime {
   if (existant) return existant;
 
   // 1. Cerveau + espace résonant + veille (RNG seedé pour le bruit de fond).
-  //    v3 : 140 neurones — la couche 100-135 porte les 18 pools de domaine.
+  //    v4 (it.153) : 280 neurones — la couche 100-135 porte les 18 pools de
+  //    domaine ; 140-279 sont des interneurones libres (capacité 2×).
   const reseau = new ReseauNeuronalGen3({
     seed: SEED_RUNTIME,
     size: TAILLE_RESEAU_GEN3,
@@ -374,32 +374,11 @@ export function getNeuralRuntime(): NeuralRuntime {
     };
   };
 
-  const moteurVideoLocal: GenerateurLocalMedia = (args) => {
-    const prompt =
-      typeof args["prompt"] === "string" && args["prompt"].length > 0
-        ? args["prompt"]
-        : "Transition fluide de structures neuronales";
-    const duree =
-      typeof args["duree_secondes"] === "number" ? args["duree_secondes"] : 4;
-    const snapshot = capturerSnapshot(reseau, prompt);
-    const rendu = genererVideoNeural(prompt, duree, snapshot);
-    return {
-      statut_rendu: "TERMINE",
-      mime: "image/svg+xml",
-      data_uri: videoVersDataUri(rendu.svg),
-      duree: rendu.dureeSecondes,
-      resolution: `${rendu.width}x${rendu.height}`,
-      meta: rendu.meta,
-      prompt,
-    };
-  };
-
   // 3. Corps sémantique (chaque effecteur enregistre ses pools de sortie).
   const toolOs = new SystemeExploitationOutils(espace);
   const moteurCompetences = new MoteurSelectionCompetencesOutils(espace);
   const effecteurAudio = new EffecteurGenerationAudio(espace, toolOs, moteurAudioLocal);
   const effecteurVisuel = new EffecteurGenerationVisuelle(espace, toolOs, moteurVisuelLocal);
-  const effecteurVideo = new EffecteurGenerationVideo(espace, toolOs, moteurVideoLocal);
   const interfaceVocale = new InterfaceVocaleTelephonique(espace);
 
   // 3-bis. PONT MÉDIA — organe de génération photoréaliste branché au
@@ -427,7 +406,6 @@ export function getNeuralRuntime(): NeuralRuntime {
   noyau.enregistrerEffecteur(moteurCompetences);
   noyau.enregistrerEffecteur(effecteurAudio);
   noyau.enregistrerEffecteur(effecteurVisuel);
-  noyau.enregistrerEffecteur(effecteurVideo);
   noyau.enregistrerEffecteur(interfaceVocale);
   noyau.enregistrerEffecteur(effecteurPontMedia);
   if (cortexV2) noyau.enregistrerEffecteur(cortexV2);
@@ -474,11 +452,6 @@ export function getNeuralRuntime(): NeuralRuntime {
     moteurAudioLocal,
     "Synthétise un signal WAV calculé depuis l'histogramme réel des poids synaptiques (moteur local).",
   );
-  toolOs.enregistrerOutil(
-    "generer_animation_neurale",
-    moteurVideoLocal,
-    "Génère une animation vectorielle SVG SMIL calculée depuis l'état réel du réseau (moteur local).",
-  );
 
   // 8. Hippocampe + Superviseur central (boucle cognitive de l'utilisateur).
   const hippocampe = new HippocampusMemory(10);
@@ -496,6 +469,18 @@ export function getNeuralRuntime(): NeuralRuntime {
   //    restaurées à l'étape 9 depuis la persistance du cerveau.
   const cortex = new CortexLangagierGen3();
   const statsCorpus = cortex.apprendre(CORPUS_GEN3);
+  // it.151 → it.153 — GRANDE ÉCHELLE DURABLE : les corpus distillés des
+  // sources réelles (code-web 22 langages, 6 dépôts open source image/audio,
+  // gsm8k + sciq + ARC + code-web multi-domaines) sont réappris à CHAQUE
+  // démarrage (pur, déterministe, idempotent) : la connaissance n'est plus
+  // éphémère — elle fait partie du cerveau au boot.
+  const statsIt151 = cortex.apprendre(CORPUS_CODE_WEB_SOURCES_REELLES);
+  const statsIt152 = cortex.apprendre(CORPUS_IMAGE_AUDIO_OPEN_SOURCE);
+  const statsIt153 = cortex.apprendre(CORPUS_MULTIDOMAINE_IT153);
+  console.log(
+    "[NEURAL] corpus durables apprissent au boot — it151:" + statsIt151.pairesAjoutees +
+    " it152:" + statsIt152.pairesAjoutees + " it153:" + statsIt153.pairesAjoutees,
+  );
   // Paires question→réponse de la vocation (déterministes, charte-source) :
   // mêmes règles que le corpus d'amorçage — réapprises au démarrage,
   // pur et déterministe. Les doublons éventuels sont ignorés par apprendre.
@@ -617,7 +602,6 @@ export function getNeuralRuntime(): NeuralRuntime {
     moteursMediaLegacy: {
       image: moteurVisuelLocal,
       audio: moteurAudioLocal,
-      video: moteurVideoLocal,
     },
     decodeur: chargerDecodeurDistille() ?? undefined,
     workerUrl: process.env.TRAINING_WORKER_URL,
@@ -633,7 +617,6 @@ export function getNeuralRuntime(): NeuralRuntime {
     moteurCompetences,
     effecteurAudio,
     effecteurVisuel,
-    effecteurVideo,
     interfaceVocale,
     effecteurPontMedia,
     noyau,

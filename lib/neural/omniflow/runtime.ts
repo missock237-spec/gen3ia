@@ -40,7 +40,6 @@ export function readOmniFlowFlags(env: NodeJS.ProcessEnv = process.env): OmniFlo
     text: flag(env.GEN3_OMNIFLOW_TEXT),
     image: flag(env.GEN3_OMNIFLOW_IMAGE),
     audio: flag(env.GEN3_OMNIFLOW_AUDIO),
-    video: flag(env.GEN3_OMNIFLOW_VIDEO),
   };
 }
 

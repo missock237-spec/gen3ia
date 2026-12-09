@@ -32,8 +32,6 @@ const LIBELLÉS: Record<string, (n: number, appareils: number) => string> = {
     `Image photoréaliste GRAND FORMAT générée par l'essaim gen3 — mosaïque de ${n} tuile(s) calculée(s) via le WebGPU de ${a} appareil(s), cousue par l'IA centrale.`,
   voice: (n, a) =>
     `Voix humaine haute qualité générée par l'essaim gen3 — ${n} segment(s) synthétisé(s) par ${a} appareil(s), assemblé(s) en une voix continue.`,
-  video: (n, a) =>
-    `Vidéo haute qualité générée par l'essaim gen3 — ${n} keyframes photoréalistes calculées EN PARALLÈLE par ${a} appareil(s), assemblées (fondus, 24 img/s) par l'IA centrale.`,
 };
 
 export async function POST(request: NextRequest) {
@@ -98,7 +96,7 @@ export async function POST(request: NextRequest) {
       const { job, résultats } = reçu.fusion;
       const plan: ChargeFragment[] = job.fragments.map((f) => f.charge);
       try {
-        const oeuvre = await fusionnerOeuvre(job.kind, résultats, {}, plan);
+        const oeuvre = await fusionnerOeuvre(job.kind, résultats, plan);
         vérifierTaille(oeuvre.octets);
 
         const persisté = await persistGeneratedBuffer({
@@ -106,11 +104,7 @@ export async function POST(request: NextRequest) {
           buffer: Buffer.from(oeuvre.octets),
           contentType: oeuvre.mime,
           prefix:
-            job.kind === "image"
-              ? "webgpu-images"
-              : job.kind === "voice"
-                ? "webgpu-voix"
-                : "webgpu-video",
+            job.kind === "image" ? "webgpu-images" : "webgpu-voix",
           fallbackUrl: "",
         });
 
@@ -134,7 +128,7 @@ export async function POST(request: NextRequest) {
         const artifact = await createArtifact({
           userId: job.userId,
           conversationId: job.conversationId,
-          type: job.kind === "image" ? "image" : job.kind === "voice" ? "audio" : "video",
+          type: job.kind === "image" ? "image" : "audio",
           title: job.prompt.slice(0, 80),
           url: persisté.url,
           note: `Essaim média gen3 — ${job.fragments.length} fragment(s) WebGPU, ${appareils} appareil(s)`,

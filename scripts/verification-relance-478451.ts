@@ -146,7 +146,7 @@ async function sondeVoix(): Promise<Record<string, unknown>> {
       "La vérification de la relance quatre mille sept cent quarante et un est terminée.",
       profilNeutreDeclare as never,
       {},
-      { dureeSecondes: 6 },
+      {},
     );
     const audio = res.audio as { wav?: Buffer; niveauRealisme?: string; fournisseur?: string } | undefined;
     const tailleWav = audio?.wav ? (audio.wav as Buffer).length : 0;

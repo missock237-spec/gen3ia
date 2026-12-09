@@ -258,7 +258,7 @@ interface RunResult {
   recipe: Record<string, unknown>;
   avant: Evaluation;
   apres: Evaluation;
-  history: Array<{ epoch: number; accuracy: number; lrBoost: number }>;
+  history: Array<{ epoch: number; accuracy: number; lrBoost?: number }>;
   pas: number;
   dureeMs: number;
   synapses: Array<[number, number, number]>;
@@ -334,7 +334,7 @@ function executerRun(
   }
 
   let pas = 0;
-  const history: Array<{ epoch: number; accuracy: number; lrBoost: number }> = [];
+  const history: Array<{ epoch: number; accuracy: number; lrBoost?: number }> = [];
 
   for (let epoch = 1; epoch <= epochs; epoch++) {
     let corrects = 0;

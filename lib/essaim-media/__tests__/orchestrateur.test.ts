@@ -62,22 +62,6 @@ describe("planifierFragments", () => {
     for (const c of plan) expect((c as { prompt: string }).prompt).toContain("un chat");
   });
 
-  it("vidéo = 6 keyframes QUALITÉ HAUTE, graines liées, dims du ratio", () => {
-    const { o } = banc();
-    const plan = o.planifierFragments({ kind: "video", prompt: "océan", ratio: "16:9", seed: 100 });
-    expect(plan).toHaveLength(BORNES_ESSAIM.keyframesDéfaut);
-    const seeds = plan.map((c) => (c as { seed: number }).seed);
-    expect(seeds).toEqual([100, 117, 134, 151, 168, 185]);
-    const dims = dimensionsPourRatio("16:9");
-    expect(plan[0]).toMatchObject({
-      sous: "keyframe",
-      largeur: dims.w,
-      hauteur: dims.h,
-      steps: 26,
-      guidance: 5.0,
-    });
-  });
-
   it("voix = segments de phrases ≤ 300 caractères, débit varié par rang", () => {
     const { o } = banc();
     const long = Array.from(
@@ -123,30 +107,6 @@ describe("découperEnSegments (pur)", () => {
 });
 
 describe("cycle de vie d'un job d'essaim", () => {
-  it("attribution aux 5 meilleurs : UN fragment par GPU, reste en file", () => {
-    const { o, r } = banc();
-    nœud(r, "gpu-a", 4);
-    nœud(r, "gpu-b", 2);
-    nœud(r, "gpu-c", 1);
-    const job = o.créerJob({
-      conversationId: "conv-1",
-      userId: "user-gpu-a",
-      kind: "video",
-      prompt: "vol de drone au coucher du soleil",
-      ratio: "16:9",
-    });
-    expect(job).not.toBeNull();
-    expect(job!.fragments).toHaveLength(6);
-
-    const confiés = o.attribuer();
-    // 3 GPU, charge 1 chacun → 3 parts confiées, 3 en attente.
-    expect(confiés).toHaveLength(3);
-    expect(confiés.every((f) => f.état === "attribue" && f.noeudId)).toBe(true);
-    expect(job!.fragments.filter((f) => f.état === "en-attente")).toHaveLength(3);
-    // Le meilleur GPU reçoit la première part (méritocratie par score).
-    expect(confiés[0].noeudId).toBe("gpu-a");
-    expect(job!.état).toBe("en-cours");
-  });
 
   it("aucun nœud → rien n'est confié, le job reste en file (jamais de faux envoi)", () => {
     const { o } = banc();

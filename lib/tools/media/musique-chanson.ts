@@ -15,11 +15,9 @@ import {
 } from "@/lib/media/musique/paroles";
 import {
   FREQUENCE_CHANSON,
-  demandeClipMusical,
   decoderVoixPcm,
   mixerChanson,
   planChant,
-  produireClipMusical,
   voixChanson,
   type SegmentVoix,
 } from "@/lib/media/musique/chanson";
@@ -59,9 +57,6 @@ const MusiqueChansonInput = z.object({
     "Id de style imposé parmi : " + idsStylesMusique().join(", ") + ". Facultatif.",
   ),
   /** Override de la détection vidéo (les planners peuvent forcer). */
-  clipMusical: z.boolean().optional().describe(
-    "TRUE pour livrer AUSSI un clip musical MP4 (par défaut : détecté dans la demande).",
-  ),
   /** Demande explicite d'une chanson INSTRUMENTALE (sans voix). */
   instrumentale: z.boolean().optional().describe(
     "TRUE pour composer la chanson SANS voix (instrumental titré, sans paroles).",
@@ -91,14 +86,6 @@ export interface MusiqueChansonOutput {
   humeur: string;
   /** Segments de chant réellement posés (sections + durées de voix). */
   chant: Array<{ nom: string; debutSec: number; dureeVoixSec: number; voix: string }>;
-  /** Clip musical MP4 livré AUSSI ? (vidéo demandée seulement) */
-  clip?: {
-    storage: "r2" | "inline";
-    url?: string;
-    ecouterUrl: string;
-    plans: number;
-    tailleOctets: number;
-  };
   tailleOctets: number;
   nomFichier: string;
   moteurVoix: string;
@@ -129,8 +116,7 @@ export const musiqueChansonTool: ToolDefinition<
     "Crée une VRAIE CHANSON : le titre cité par l'utilisateur est détecté (« dont le titre est », « intitulée », « appelée »…), " +
     "sinon gen3 invente un titre à partir du thème ; les PAROLES sont écrites sur ce titre (intro, couplets, refrain, outro) ; " +
     "l'AUDIO est produit avec une VOIX HUMAINE réelle qui déclame les paroles sur l'accompagnement musical (ducking), en MP3/WAV " +
-    "archivé en permanence (lien durable). Un CLIP MUSICAL MP4 n'est produit que si la demande le précise (« clip », « vidéo musicale ») ; " +
-    "PAR DÉFAUT l'audio seul est livré. Honnête : la voix déclame (TTS réel), la source des paroles est rapportée, " +
+    "archivé en permanence (lien durable). Livraison AUDIO. Honnête : la voix déclame (TTS réel), la source des paroles est rapportée, " +
     "les demandes d'instrumental pur restent sur musique.creer.",
   category: "media",
   risk: "low",
@@ -259,46 +245,6 @@ export const musiqueChansonTool: ToolDefinition<
     }
     const ecouterUrl = urlDurableAbsolue(persistance.storagePath!) ?? persistance.url;
 
-    // ── 8) CLIP MUSICAL SEULEMENT SI DEMANDÉ (par défaut : audio seul) ──
-    const veutClip = input.clipMusical ?? demandeClipMusical(input.demande);
-    let clip: MusiqueChansonOutput["clip"] | undefined;
-    if (veutClip && rendu.mime === "audio/mpeg") {
-      try {
-        const renduClip = await produireClipMusical({
-          audioMp3: rendu.buffer,
-          titre,
-          dureeSec: composition.dureeSecondes,
-          styleLabel: parsee.style.label,
-        });
-        const persistanceClip = await persistGeneratedBuffer({
-          userId: context.userId,
-          buffer: renduClip.buffer,
-          contentType: renduClip.mime,
-          prefix: "musique",
-          fixedKey: `users/${context.userId}/permanent/musique/chansons/clips/${empreinte}-${Math.round(composition.dureeSecondes)}s.${renduClip.extension}`,
-        });
-        const clipPermanent = persistanceClip.storage === "r2" && typeof persistanceClip.storagePath === "string";
-        clip = {
-          storage: clipPermanent ? "r2" : "inline",
-          ...(clipPermanent ? { url: persistanceClip.storagePath } : {}),
-          ecouterUrl: clipPermanent
-            ? (urlDurableAbsolue(persistanceClip.storagePath!) ?? persistanceClip.url)
-            : persistanceClip.url,
-          plans: renduClip.plans,
-          tailleOctets: renduClip.buffer.length,
-        };
-      } catch (erreurClip) {
-        // Le clip est un PLUS : son échec ne fait jamais échouer la chanson
-        // (l'audio, livrable, reste la base).
-        clip = undefined;
-        chant.push({
-          nom: "clip",
-          debutSec: 0,
-          dureeVoixSec: 0,
-          voix: `clip indisponible : ${(erreurClip instanceof Error ? erreurClip.message : String(erreurClip)).slice(0, 120)}`,
-        });
-      }
-    }
 
     const note =
       `CHANSON « ${titre} » — titre ${titreDetecte ? `CITÉ par vous et respecté` : `INVENTÉ par gen3 (aucun titre donné)`} ; ` +
@@ -306,7 +252,7 @@ export const musiqueChansonTool: ToolDefinition<
       `voix humaine réelle (${moteurVoix}) qui DÉCLAME les paroles sur l'accompagnement ${parsee.style.label} ` +
       `(ducking automatique), ${composition.dureeSecondes}s, ${rendu.mime}${rendu.diagnostic ? ` (${rendu.diagnostic})` : ""}. ` +
       "Honnête : TTS déclamé — pas un modèle de chant type Suno." +
-      (clip ? ` CLIP MUSICAL livré aussi (${clip.plans} plans, MP4).` : " Livraison AUDIO (clip musical seulement sur demande explicite).");
+      " Livraison AUDIO (la génération de clips vidéo a été retirée — it.153).";
 
     return {
       titre,
@@ -327,7 +273,6 @@ export const musiqueChansonTool: ToolDefinition<
       styleLabel: parsee.style.label,
       humeur: parsee.humeur,
       chant,
-      ...(clip ? { clip } : {}),
       tailleOctets: rendu.buffer.length,
       nomFichier: `chanson-${titre.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40)}-${Math.round(composition.dureeSecondes)}s.${rendu.extension}`,
       moteurVoix,

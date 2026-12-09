@@ -4,7 +4,6 @@ import { appendMessage } from "@/lib/chat/repository";
 import { createArtifact } from "@/lib/domain/artifacts/repository";
 import { resolveOrigineClient } from "@/lib/media/origine-client";
 import { produceConversationImage } from "@/lib/domain/conversations/engine-chat";
-import { genererVideoNeuralEtPersister } from "@/lib/neural/media-service";
 
 export const runtime = "nodejs";
 /** La vidéo professeur (tâche asynchrone + sondage) peut prendre plusieurs
@@ -147,98 +146,6 @@ export async function POST(request: NextRequest) {
           content:
             `La synthèse vocale humaine a échoué (${erreur instanceof Error ? erreur.message.slice(0, 140) : "erreur"}). ` +
             "Alternatives : Chrome/Edge récent côté client (WebGPU), ou réessayez dans un instant.",
-          provider: "gen3",
-          model: "gen3-fallback",
-          generationStatus: "complete",
-        });
-        return NextResponse.json({ success: true, message });
-      }
-    }
-
-    if (kind === "video" && prompt) {
-      try {
-        const video = await genererVideoNeuralEtPersister({ userId, prompt, dureeSecondes: body.durationSeconds ?? 5 });
-        const prof = video.meta?.echafaudage === true;
-        // LIVRAISON DURABLE : même contrat que la voix — lien canonique
-        // re-signé à chaque résolution, jamais une présignée expirable.
-        const { urlDurableAbsolue } = await import("@/lib/media/url-durable");
-        const lienVidéo =
-          video.cleStockage
-            ? (urlDurableAbsolue(video.cleStockage, resolveOrigineClient(request)) ?? video.url)
-            : video.url;
-        const message = await appendMessage({
-          conversationId,
-          userId,
-          role: "assistant",
-          content:
-            (prof
-              ? "Vidéo réaliste générée par mon professeur média temporaire (échafaudage — le signal d'onde gen3 prendra le relais après distillation). "
-              : "Votre navigateur ne peut pas calculer les keyframes WebGPU — voici l'animation neuronale abstraite (honnête). ") +
-            `Regardez ici : ${lienVidéo}`,
-          provider: prof ? "professeur-temporaire" : "gen3-snn",
-          model: String(video.meta?.moteur ?? "gen3-snn-video"),
-          generationStatus: "complete",
-        });
-        const artifact = await createArtifact({
-          userId,
-          conversationId,
-          type: "video",
-          title: prompt.slice(0, 80),
-          url: video.url,
-          storagePath: video.cleStockage,
-          note: prof ? "Vidéo du professeur temporaire (CONTRAINTE-ONDES)" : "Animation neuronale",
-        });
-        // VIDÉO RÉELLE GARANTIE (2026-11-12, « gen3 doit pouvoir réaliser des
-        // vidéos réalistes sans que l'utilisateur ait à le demander ») : si
-        // le professeur n'a PAS produit (moteur professeur absent/injoignable
-        // — constat production : passerelle privée injoignable d'un VPS), la
-        // production AUTOPILOTÉE RÉELLE prend le relais : scénario, visuels,
-        // voix, montage et rendu FFmpeg — un VRAI MP4 livré DANS CE FIL à la
-        // complétion (carte vidéo + lien durable). L'animation neuronale
-        // ci-dessus reste l'aperçu immédiat honnête.
-        let jobRéel: { projectId: string } | null = null;
-        if (!prof) {
-          try {
-            const { createVideoProductionJob } = await import("@/lib/video/production-queue");
-            jobRéel = await createVideoProductionJob({
-              userId,
-              prompt: prompt.slice(0, 4000),
-              conversationId,
-              options: { targetDurationSec: Math.min(60, Math.max(10, body.durationSeconds ?? 15)) },
-            });
-          } catch (erreurProduction) {
-            console.warn(
-              "[webgpu-fallback] production vidéo réelle non lancée :",
-              erreurProduction instanceof Error ? erreurProduction.message : String(erreurProduction),
-            );
-          }
-        }
-        if (jobRéel) {
-          const messageProduction = await appendMessage({
-            conversationId,
-            userId,
-            role: "assistant",
-            content:
-              "Et surtout : votre VIDÉO RÉELLE est en production complète sur mes moteurs serveur " +
-              "(scénario, visuels, voix, montage, rendu FFmpeg). La vidéo terminée sera livrée " +
-              "DIRECTEMENT dans ce fil — même si vous fermez la page. L'aperçu ci-dessus est mon " +
-              "animation neuronale immédiate ; le master réaliste arrive derrière.",
-            videoProjectId: jobRéel.projectId,
-            provider: "gen3",
-            model: "gen3-video-production",
-            generationStatus: "complete",
-          });
-          return NextResponse.json({ success: true, message: messageProduction, artifact });
-        }
-        return NextResponse.json({ success: true, message, artifact });
-      } catch (erreur) {
-        const message = await appendMessage({
-          conversationId,
-          userId,
-          role: "assistant",
-          content:
-            `La génération vidéo a échoué (${erreur instanceof Error ? erreur.message.slice(0, 140) : "erreur"}). ` +
-            "Alternatives : Chrome/Edge récent côté client, ou la production vidéo autopilote du serveur (atelier vidéo).",
           provider: "gen3",
           model: "gen3-fallback",
           generationStatus: "complete",

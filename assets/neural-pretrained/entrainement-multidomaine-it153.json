@@ -1,0 +1,200 @@
+{
+ "genereLe": "2026-12-09T10:14:38.557Z",
+ "it": 153,
+ "theme": "multi-domaine:grande-echelle",
+ "corpus": {
+  "fichier": "lib/neural/generation/corpus-multidomaine-it153.ts",
+  "paires": 10374,
+  "holdout_paires": 129,
+  "sources": [
+   "6 dépôts open source (docs complètes)",
+   "gsm8k (math)",
+   "sciq (sciences)",
+   "ARC (raisonnement)",
+   "code-web (code multilingue)"
+  ]
+ },
+ "reseau": {
+  "version": "v4",
+  "neurones": 280,
+  "snapshot_octets": 24936
+ },
+ "apprentissage": {
+  "pairesAjoutees": 0,
+  "pairesDoublons": 10374,
+  "vocabulaire": 11042,
+  "totalPaires": 11228,
+  "duree_ms": 102.6
+ },
+ "performance": {
+  "avant": {
+   "paires_train": {
+    "moyenne": 25.983,
+    "reussites": 106,
+    "total": 120,
+    "latence_moyenne_ms": 18.206
+   },
+   "paires_holdout": {
+    "moyenne": 1.867,
+    "reussites": 13,
+    "total": 129,
+    "latence_moyenne_ms": 10.781
+   },
+   "couverture_par_theme": {
+    "mathematiques:gsm8k": 21.22,
+    "raisonnement:arc": 30.2,
+    "generation-image-audio:sources-open-source": 35.25,
+    "sciences:sciq": 31.47,
+    "code:sources-reelles": 31.73
+   }
+  },
+  "apres": {
+   "paires_train": {
+    "moyenne": 28.581,
+    "reussites": 106,
+    "total": 120,
+    "latence_moyenne_ms": 15.36
+   },
+   "paires_holdout": {
+    "moyenne": 1.972,
+    "reussites": 18,
+    "total": 129,
+    "latence_moyenne_ms": 11.123
+   },
+   "couverture_par_theme": {
+    "mathematiques:gsm8k": 23.24,
+    "raisonnement:arc": 33.08,
+    "generation-image-audio:sources-open-source": 38.61,
+    "sciences:sciq": 34.46,
+    "code:sources-reelles": 34.76
+   },
+   "themes_en_hausse": 12
+  }
+ },
+ "themes_canoniques": {
+  "avant": [
+   {
+    "theme": "salutation",
+    "score": 49.5035,
+    "questions": 4
+   },
+   {
+    "theme": "identite",
+    "score": 33.3139,
+    "questions": 4
+   },
+   {
+    "theme": "capacites",
+    "score": 32.4374,
+    "questions": 4
+   },
+   {
+    "theme": "etat",
+    "score": 33.5939,
+    "questions": 4
+   },
+   {
+    "theme": "entrainement",
+    "score": 32.4269,
+    "questions": 4
+   },
+   {
+    "theme": "systeme_neural",
+    "score": 35.9642,
+    "questions": 4
+   },
+   {
+    "theme": "plateforme",
+    "score": 32.9678,
+    "questions": 4
+   },
+   {
+    "theme": "medias",
+    "score": 30.2218,
+    "questions": 4
+   },
+   {
+    "theme": "redaction",
+    "score": 35.6034,
+    "questions": 4
+   },
+   {
+    "theme": "studio",
+    "score": 33.2529,
+    "questions": 4
+   },
+   {
+    "theme": "outils",
+    "score": 37.1272,
+    "questions": 4
+   },
+   {
+    "theme": "memoire",
+    "score": 30.2077,
+    "questions": 4
+   }
+  ],
+  "apres": [
+   {
+    "theme": "salutation",
+    "score": 51.9787,
+    "questions": 4
+   },
+   {
+    "theme": "identite",
+    "score": 34.9795,
+    "questions": 4
+   },
+   {
+    "theme": "capacites",
+    "score": 34.0593,
+    "questions": 4
+   },
+   {
+    "theme": "etat",
+    "score": 35.2736,
+    "questions": 4
+   },
+   {
+    "theme": "entrainement",
+    "score": 34.0482,
+    "questions": 4
+   },
+   {
+    "theme": "systeme_neural",
+    "score": 37.7625,
+    "questions": 4
+   },
+   {
+    "theme": "plateforme",
+    "score": 34.6162,
+    "questions": 4
+   },
+   {
+    "theme": "medias",
+    "score": 31.7329,
+    "questions": 4
+   },
+   {
+    "theme": "redaction",
+    "score": 37.3836,
+    "questions": 4
+   },
+   {
+    "theme": "studio",
+    "score": 34.9155,
+    "questions": 4
+   },
+   {
+    "theme": "outils",
+    "score": 38.9835,
+    "questions": 4
+   },
+   {
+    "theme": "memoire",
+    "score": 31.7181,
+    "questions": 4
+   }
+  ]
+ }
+}

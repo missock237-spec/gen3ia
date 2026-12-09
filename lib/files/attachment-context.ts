@@ -3,7 +3,7 @@ import "server-only";
 import { ATTACHMENT_MAX_FILE_BYTES, ATTACHMENT_MAX_FILES } from "@/lib/files/attachment-policy";
 import { convertFileBuffer, isOwnedPermanentKey } from "@/lib/files/import";
 import { downloadFromR2 } from "@/lib/storage/r2";
-import { mapWithConcurrency } from "@/lib/video/concurrency";
+import { mapWithConcurrency } from "@/lib/media/concurrency";
 
 /**
  * Contexte RÉEL des pièces jointes du chat d'agent (exigence production :

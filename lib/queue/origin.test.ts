@@ -193,8 +193,6 @@ describe("garde : aucune destination dérivée de la requête (fix CodeQL reques
     ...listTsFiles("app/api/queue"),
     ...listTsFiles("app/api/agent/chat"),
     "app/api/networks/[id]/run/route.ts",
-    "lib/video/production-queue.ts",
-    "lib/video/render-queue.ts",
     "lib/queue/tick-queue.ts",
   ];
 

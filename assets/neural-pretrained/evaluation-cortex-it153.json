@@ -1,0 +1,41 @@
+{
+ "genereLe": "2026-12-09T10:19:12.239Z",
+ "it": 153,
+ "criteres": {
+  "connaissances_train": {
+   "mesure": 0.883,
+   "cible": 0.95,
+   "note": 9.3
+  },
+  "generalisation_directe": {
+   "mesure": 0.101,
+   "cible": 0.5,
+   "note": 2.02
+  },
+  "generalisation_consensus": {
+   "mesure": 0.38,
+   "cible": 0.5,
+   "note": 7.6
+  },
+  "couverture_domaines": {
+   "mesure": "5/5",
+   "cible": "5/5",
+   "note": 10
+  },
+  "vocabulaire": {
+   "mesure": 11042,
+   "cible": 6000,
+   "note": 10
+  },
+  "latence_ms": {
+   "mesure": 15.1,
+   "cible": 15,
+   "note": 9.93
+  },
+  "robustesse_paraphrase": {
+   "mesure": 0.8,
+   "cible": 0.8,
+   "note": 10
+  }
+ }
+}

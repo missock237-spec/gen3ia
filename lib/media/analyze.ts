@@ -9,8 +9,8 @@ import {
   isR2Configured,
 } from "@/lib/storage/r2";
 import { isOwnedPermanentKey } from "@/lib/files/import";
-import { probeMedia, runFfmpeg, cleanupTmpDir } from "@/lib/video/ffmpeg";
-import { VIDEO_LIMITS } from "@/lib/video/security";
+import { probeMedia, runFfmpeg, cleanupTmpDir } from "@/lib/media/ffmpeg";
+import { VIDEO_LIMITS } from "@/lib/media/security";
 import { tenterTranscriptionProfesseur } from "@/lib/neural/professeur-media";
 import type { MessageAttachment } from "@/lib/domain/conversations/types";
 

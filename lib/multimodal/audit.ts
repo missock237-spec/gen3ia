@@ -5,7 +5,7 @@
  * version, limites honnêtes. Aucun résultat simulé : chaque case est
  * vérifiée à l'exécution.
  */
-import { checkFfmpegAvailable } from "@/lib/video/ffmpeg";
+import { checkFfmpegAvailable } from "@/lib/media/ffmpeg";
 import { professeurDisponibleAsync, professeurImageDisponibleAsync, configurationProfesseurAsync } from "@/lib/neural/professeur-media";
 import { getNeuralRuntime } from "@/lib/neural/runtime";
 import { CORPUS_GEN3 } from "@/lib/neural/generation/corpus";

@@ -109,20 +109,3 @@ export function planifierScene(prompt: string, realismeDemande: NiveauRealisme =
   };
 }
 
-/** Plan de vidéo : séquence de scènes depuis le prompt (durées réparties). */
-export function planifierVideo(prompt: string, dureeSecondes = 4, fps = 8): PlanScene {
-  const base = planifierScene(prompt);
-  // Découpage déterministe : phrases (« puis », « ensuite », «. ») → scènes.
-  const morceaux = prompt
-    .split(/\s*(?:puis|ensuite|après\s*quoi|\.|;)\s*/i)
-    .map((m) => m.trim())
-    .filter(Boolean);
-  const descs = morceaux.length > 0 ? morceaux : [prompt];
-  const parScene = Math.max(1, Math.round((dureeSecondes / descs.length) * 10) / 10);
-  const scenes: SceneVideo[] = descs.map((description) => ({
-    dureeSecondes: parScene,
-    action: MOTS_ACTION.find(([re]) => re.test(description))?.[1] ?? "statique",
-    description,
-  }));
-  return { ...base, realismeDemande: "structurel-local", sequence: { fps, scenes } };
-}

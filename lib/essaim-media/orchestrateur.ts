@@ -131,22 +131,6 @@ export class OrchestrateurEssaim {
       }
       return charges.slice(0, BORNES_ESSAIM.tuilesMax);
     }
-    if (params.kind === "video") {
-      // Vidéo HAUTE QUALITÉ : 6 keyframes par défaut (jusqu'à 8) — chaque
-      // keyframe est UN fragment, généré EN PARALLÈLE par un appareil différent.
-      const dims = dimensionsPourRatio(ratio);
-      const n = BORNES_ESSAIM.keyframesDéfaut;
-      return Array.from({ length: n }, (_, i) => ({
-        sous: "keyframe" as const,
-        prompt: params.prompt,
-        ratio,
-        seed: (params.seed + i * 17) % 2 ** 31,
-        steps,
-        guidance,
-        largeur: dims.w,
-        hauteur: dims.h,
-      }));
-    }
     // Voix HAUTE QUALITÉ : découpage en segments courts (≤ 300 caractères —
     // plus de fragments = plus de PARALLÉLISME dans l'essaim), chaque segment
     // est UN fragment réparti dans l'essaim ; le débit varie par rang

@@ -201,22 +201,6 @@ describe("Mode libre — mission-escrow", () => {
   });
 });
 
-describe("Mode libre — vidéo (credits)", () => {
-  it("images et TTS ne sont pas facturés (retour 0)", async () => {
-    const credits = await import("@/lib/video/credits");
-    await expect(credits.billImageGeneration("u1", "p1", 4)).resolves.toBe(0);
-    await expect(credits.billTts("u1", "p1", 900)).resolves.toBe(0);
-    expect(mocks.runTransaction).not.toHaveBeenCalled();
-  });
-
-  it("le budget de rendu se réserve/solde sans erreur ni écriture", async () => {
-    const credits = await import("@/lib/video/credits");
-    const estimate = credits.estimateRenderCost({ durationSec: 30, resolution: "1080p" });
-    await expect(credits.reserveRenderBudget("u1", "job1", estimate)).resolves.toBeUndefined();
-    await expect(credits.settleRenderBudget({ userId: "u1", jobId: "job1", estimate, actualDurationSec: 28 })).resolves.toBeDefined();
-    expect(mocks.runTransaction).not.toHaveBeenCalled();
-  });
-});
 
 describe("Mode libre — outcome-credits", () => {
   it("aucun avoir appliqué (aucun frais n'a été débité)", async () => {

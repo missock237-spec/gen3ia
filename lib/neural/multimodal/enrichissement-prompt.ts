@@ -40,20 +40,3 @@ export function enrichirPromptImage(plan: PlanScene): string {
   return `${sujet}${elements}. ${VOCABULAIRE_CADRAGE[plan.cadrage]}. ${VOCABULAIRE_ECLAIRAGE[plan.eclairage]}. ${CONTRAINTES_QUALITE}`;
 }
 
-/** Description cinématographique de la séquence vidéo — déterministe. */
-export function enrichirPromptVideo(plan: PlanScene): string {
-  const en = VOCABULAIRE_ECLAIRAGE[plan.eclairage];
-  const scenes = plan.sequence?.scenes ?? [];
-  const mouvements = scenes
-    .map((scene, k) => {
-      const action =
-        scene.action === "entrante"
-          ? "slow dolly-in toward the subject"
-          : scene.action === "panoramique"
-            ? "smooth lateral camera pan across the scene"
-            : "steady shot, subtle ambient motion";
-      return `${k > 0 ? "then " : ""}${action}`;
-    })
-    .join(", ");
-  return `Cinematic live-action footage: ${plan.prompt}. ${mouvements}. ${en}. Realistic motion, consistent scene, natural physics, film grain, 4k, professional cinematography, ambient sound design matching the scene`;
-}

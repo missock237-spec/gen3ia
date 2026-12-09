@@ -5,7 +5,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { resolveFfmpegBinary } from "@/lib/video/security";
+import { resolveFfmpegBinary } from "@/lib/media/security";
 
 import { composerMusique } from "./composition";
 import { parseStyleMusique } from "./styles";

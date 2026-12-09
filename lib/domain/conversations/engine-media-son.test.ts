@@ -48,6 +48,7 @@ beforeEach(() => {
 describe("looksLikeDemandeSon — détection déterministe", () => {
   const positifs = [
     "Crée le son de la pluie qui tombe sur les vitres pendant l'orage.",
+    "Crée une vidéo avec le son de la pluie", // vidéo retirée it.153 → chemin son
     "génère le bruit de vagues sur la plage",
     "fais-moi l'ambiance d'un feu de cheminée",
     "Crée le bruit d'un train qui passe",
@@ -59,7 +60,6 @@ describe("looksLikeDemandeSon — détection déterministe", () => {
     });
   }
   const negatifs = [
-    "Crée une vidéo avec le son de la pluie", // vidéo d'abord
     "Crée un message vocal d'une femme qui se présente", // voix parlée
     "Crée une musique de 2 minutes au piano", // lit musical dédié
     "Qu'est-ce que le son ?", // question méta

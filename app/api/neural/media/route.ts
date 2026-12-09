@@ -8,7 +8,6 @@ import { enforceRateLimit } from "@/lib/security/rate-limit";
 import {
   genererVisuelNeuralEtPersister,
   genererAudioNeuralEtPersister,
-  genererVideoNeuralEtPersister,
 } from "@/lib/neural/media-service";
 
 /**
@@ -19,7 +18,6 @@ import {
  *  - visuel : composition SVG calculée depuis les synapses réelles du
  *    cerveau, rastérisée en PNG et archivée en R2 permanent ;
  *  - audio : signal WAV synthétisé depuis l'histogramme des poids appris ;
- *  - video : animation vectorielle SVG SMIL (les navigateurs l'animent).
  *
  * Chaque génération est DÉTERMINISTE (prompt + état neuronal courant) :
  * un cerveau plus entraîné produit une œuvre différente.
@@ -27,7 +25,7 @@ import {
 export const dynamic = "force-dynamic";
 
 const MediaBodySchema = z.object({
-  type: z.enum(["visuel", "audio", "video"]),
+  type: z.enum(["visuel", "audio"]),
   prompt: z.string().trim().min(1).max(2000),
   ratio: z.enum(["1:1", "3:4", "4:3", "16:9", "9:16", "2:3", "3:2", "21:9"]).optional(),
   dureeSecondes: z.number().int().min(1).max(30).optional(),
@@ -70,14 +68,6 @@ export async function POST(request: NextRequest) {
           frequenceEchantillonnage: body.frequenceEchantillonnage,
         });
         return NextResponse.json({ media: audio });
-      }
-      case "video": {
-        const video = await genererVideoNeuralEtPersister({
-          userId: user.uid,
-          prompt: body.prompt,
-          dureeSecondes: body.dureeSecondes,
-        });
-        return NextResponse.json({ media: video });
       }
     }
   } catch (error) {

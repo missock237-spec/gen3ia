@@ -10,13 +10,12 @@
  * `omniflow` (plan latent + décodeur spécialisé + auto-critique).
  */
 
-export type Modality = "text" | "image" | "audio" | "video";
+export type Modality = "text" | "image" | "audio";
 
 export interface OmniFlowFlags {
   text: "legacy" | "omniflow";
   image: "legacy" | "omniflow";
   audio: "legacy" | "omniflow";
-  video: "legacy" | "omniflow";
 }
 
 /** Plan latent partagé produit par le pré-cortex SNN (< 5 ms mesuré). */

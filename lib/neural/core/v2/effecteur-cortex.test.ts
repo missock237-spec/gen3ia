@@ -46,7 +46,7 @@ function petitEnsemble(seed = 42): {
 
 describe("EffecteurCortexV2", () => {
   it("déclare 8 bandes d'intention miroir des pools v1", () => {
-    expect(BANDES_INTENTION).toHaveLength(8);
+    expect(BANDES_INTENTION).toHaveLength(7);
     const labels = BANDES_INTENTION.map((b) => b.label);
     expect(labels).toContain("GENERER_IMAGE");
     expect(labels).toContain("INTENTION_GENERALE");

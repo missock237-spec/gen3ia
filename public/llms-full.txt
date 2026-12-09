@@ -2357,3 +2357,405 @@ Q: Vevo1.5 can be applied into a series of speech and singing voice generation t
 A: [generation_audio] Extrait réel (open-mmlab/Amphion) : Vevo1.5 can be applied into a series of speech and singing voice generation tasks, including VC, TTS, AC, SVS, SVC, Speech/Singing Voice Editing, Singing Style Conversion, and more.
 Q:  @CompVis' latent diffusion models library, available [here](https://github.com/CompVis/latent-diffusion)
 A: [generation_images] Extrait réel (huggingface/diffusers) :  @CompVis' latent diffusion models library, available [here](https://github.com/CompVis/latent-diffusion)
+
+# SOURCES MULTI-DOMAINES IT153 (distillation 2026-12-09 — 6 dépôts OS + gsm8k + sciq + ARC + code-web)
+Q: After 100 new people move into a town, 400 of the original population move out. Every year afterward, the town’s population is halved. After 4 years, the population is 60
+A: [math] Problème gsm8k — raisonnement : If the population is halving then at the end of the third year, the population must have been 60 people in the fourth year * 2 = <<60*2=120>>120 people. In the second year, the population was 120 people in the third year * 2 = <<120*2=240>>240 people. And in th
+Q: In 🐸TTS we provide different pre-trained models in different languages and different pros and cons.
+A: [generation-image-audio] Extrait réel (TTS) : In 🐸TTS we provide different pre-trained models in different languages and different pros and cons.
+Q: A paper bag is ripped into pieces. Which of these BEST describes the pieces of the bag?
+A: [raisonnement] Choix : Stronger than the whole bag | Thicker than the whole bag | Smaller than the whole bag | Darker than the whole bag. Réponse : Smaller than the whole bag
+Q: In multicellular organisms, specialized cells may be organized into what, which in turn may be organized into organs?
+A: [sciences] Réponse : tissues. In multicellular organisms, specialized cells may be organized into tissues. Tissues may be organized into organs, and organs may be organized into organ systems. Organ systems work together to carry out all the function
+Q: Carolyn counts 6 monkeys and 6 birds in the tree outside her window. Then two of the monkeys each eat one bird. What percent of the animals outside her window are monkeys
+A: [math] Problème gsm8k — raisonnement : First find the new number of birds: 6 birds - 2 birds = <<6-2=4>>4 birds Then find the new total number of animals: 6 monkeys + 4 birds = <<6+4=10>>10 animals Then divide the number of monkeys by the number of animals and multiply by 100% to express the answer 
+Q: Use the following array to generate an HTML table. Each table row should have a unique ID, starting from 1 and incrementing by 1 for each row. The 'Name' column
+A: [code:html] Implémentation réelle : Here's an example of how you can generate an HTML table using the given array: <!DOCTYPE html> <html> <head> <style> table { border-collapse: collapse; width: 100%; } th, td { text-align: left; padding: 8px; } tr:nth-child(even) {background-color: #f5f5f5;} tr:hov
+Q: Due to its open-source nature, relatively high quality voices and fast synthetization speed Mary-TTS was a popular choice in the past and many tools i
+A: [generation-image-audio] Extrait réel (TTS) : Due to its open-source nature, relatively high quality voices and fast synthetization speed Mary-TTS was a popular choice in the past and many tools implemented API support over the years like screen-readers (NVDA + SpeechHub), smart-home HUBs (openHAB, 
+Q: Cassy packs 12 jars of jam in 10 boxes while she packs 10 jars of jam in 30 boxes. If she has 500 jars of jams, how many jars of jam will she have left when all the boxes
+A: [math] Problème gsm8k — raisonnement : Cassy can pack 12 x 10 = <<12*10=120>>120 jars of jam in the 10 boxes. She can also pack 10 x 30 = <<10*30=300>>300 jars of jam in the 30 boxes. A total of 300 + 120 = <<300+120=420>>420 jars of jam can be packed in the boxes. So, 500 - 420 = <<500-420=80>>80 j
+Q: Kylie and Kayla pick apples together and take home 340 apples total. If Kayla picked 10 more than 4 times the amount of apples that Kylie picked, how many apples did Kayl
+A: [math] Problème gsm8k — raisonnement : Let x be the number of apples Kylie picked Kayla picked 10+4x apples 340=x+(10+4x) 340=5x+10 330=5x x=66 apples Kayla picked 10+4(66)=274 apples Réponse finale : 274.
+Q: **2026/03/25**: We release [***Vevo2***](models/svc/vevo2/README.md), a unified and controllable framework for speech and singing voice generation.
+A: [generation-image-audio] Extrait réel (Amphion) : **2026/03/25**: We release [***Vevo2***](models/svc/vevo2/README.md), a unified and controllable framework for speech and singing voice generation.
+Q: At the Sterling Auto Store, they have 500 cars for sale. If they have 10 sales professionals, and each salesperson sells 10 cars per month, how many months will it take
+A: [math] Problème gsm8k — raisonnement : If 10 sales professionals each sell 10 cars per month, then they sell a combined 10*10=<<10*10=100>>100 cars per month. If the store has 500 cars, then it will take the sales team 500/100=<<500/100=5>>5 months to sell all of the cars. Réponse finale : 5.
+Q: Frank needs to move a box by sliding it across the floor. Which two factors will most strongly affect how hard Frank needs to push the box?
+A: [raisonnement] Choix : The density of the box material and the hardness of the floo | The thickness of the box material and the hardness of the fl | The total mass of the box and the friction between the box a | The total height of the box and the distance between his han. Réponse : The total mass o
+Q: Dilan, Martha, Phillip, and Veronica went to the park together to have some fun. They all had a different number of marbles: Dilan had 14 marbles, Martha had 20 marbles,
+A: [math] Problème gsm8k — raisonnement : First find the total numbers of marbles: 14 + 20 + 19 + 7 = <<14+20+19+7=60>>60 marbles After sharing them equally each person will get 60 marbles / 4 people = <<60/4=15>>15 marbles/person Réponse finale : 15.
+Q: The rocks that form most of the Sierra Nevada are granitic rocks. This means that the mountains were most likely formed by
+A: [raisonnement] Choix : strike-slip faults. | transform boundaries. | volcanic activity. | land subsidence.. Réponse : volcanic activity.
+Q: What mammalian feature serves functions such as filtration and keeping the body warm?
+A: [sciences] Réponse : hair. Hair serves many functions such as acting as a filter and keeping the body warm.
+Q: Which form of digestion is a purely physical process that does not change the chemical nature of the food?
+A: [sciences] Réponse : mechanical. Digestion includes both mechanical and chemical processes. Mechanical digestion is a purely physical process that does not change the chemical nature of the food. Instead, it makes the food smaller to increase both surfa
+Q: Joseph drives his car at 50 mph for 2.5 hours. Kyle drives his car at 62 mph for 2 hours. How many more miles does Joseph drive than Kyle?
+A: [math] Problème gsm8k — raisonnement : Joseph travels for 50 * 2.5 = <<50*2.5=125>>125 miles. Kyle travels for 62 * 2 = <<62*2=124>>124 miles. Joseph drives for 125 - 124 = <<125-124=1>>1 mile more than Kyle. Réponse finale : 1.
+Q: The minimum age required to be employed at a company is 25 years. Dara aspires to work for the company and will be half the age of Jane in six years. If Jane is currently
+A: [math] Problème gsm8k — raisonnement : In six years, Jane will be 28+6 = <<28+6=34>>34 years old. Dara will be half the age of Jane in six years, meaning she will be 34/2 = <<34/2=17>>17 years old in six years. Currently, Dara is 17-6 = <<17-6=11>>11 years old. Dara has to wait for 25-11 = <<25-11=1
+Q: Are coral reefs found in warm or cold water?
+A: [sciences] Réponse : warm. Coral reefs are found only in warm water. Coal swamps are also found in tropical and subtropical environments. Wegener discovered ancient coal seams and coral reef fossils in areas that are much too cold today. Wegener t
+Q: Older vllm version(<0.9.0) do not support CosyVoice inference, and versions in between (e.g., 0.10.x) are not tested.
+A: [generation-image-audio] Extrait réel (CosyVoice) : Older vllm version(<0.9.0) do not support CosyVoice inference, and versions in between (e.g., 0.10.x) are not tested.
+Q: What organ contributes about 60% of the volume of semen ?
+A: [sciences] Réponse : seminal vesicles.
+Q: Nancy's ex owes her child support. He's supposed to pay 30% of his income each year. For 3 years, he made $30,000/year, then he got a 20% raise for the next four years. I
+A: [math] Problème gsm8k — raisonnement : First find how much money the ex made during the first 3 years by multiplying his annual earnings by the number of years: 3 years * $30,000/year = $<<3*30000=90000>>90,000/ Then find how much his raise was by multiplying his salary by the percentage raise: $30,
+Q: What state of matter is like a liquid in that particles are in contact with each other, but unlike liquids in that the intermolecular forces are strong enough to hold the
+A: [sciences] Réponse : solids. A solid is like a liquid in that particles are in contact with each other. Solids are unlike liquids in that the intermolecular forces are strong enough to hold the particles in place. At low enough temperatures, all sub
+Q: What is the term for groups of three successive nucleotide bases in dna?
+A: [sciences] Réponse : triplets. Overview of Transcription. Transcription uses the sequence of bases in a strand of DNA to make a complementary strand of mRNA. Triplets are groups of three successive nucleotide bases in DNA. Codons are complementary gro
+Q: Noah’s age is twice Joe’s age. If Joe is 6 years old, how old will Noah be after 10 years?
+A: [math] Problème gsm8k — raisonnement : Noah’s age is 2 * 6 = <<2*6=12>>12 years old. After 10 years Noah will be 12 + 10 = 22 years old. Réponse finale : 22.
+Q: A small molecule that binds to a larger molecule is known as a?
+A: [sciences] Réponse : ligand. http://www. kentchemistry. com/links/Kinetics/entropy. htm.
+Q: What is a layer of tissue that lies between the shell and the body?
+A: [sciences] Réponse : mantle. Two unique features of mollusks are the mantle and radula (see Figure above ). The mantle is a layer of tissue that lies between the shell and the body. It secretes calcium carbonate to form the shell. It forms a cavity,
+Q: Maddy is in college for 8 semesters. She needs 120 credits to graduate. If each class is 3 credits, how many classes does she need to take per semester?
+A: [math] Problème gsm8k — raisonnement : 120 credits / 3 credits is <<120/3=40>>40. 40 credits/ 8 semester = <<40/8=5>>5 classes per semester. Maddy needs to take 5 classes per semester Réponse finale : 5.
+Q: See the **Preparing the dataset** section of [`train_lllite_README.md`](./train_lllite_README.md#preparing-the-dataset) ([日本語](./train_lllite_README-j
+A: [generation-image-audio] Extrait réel (sd-scripts) : See the **Preparing the dataset** section of [`train_lllite_README.md`](./train_lllite_README.md#preparing-the-dataset) ([日本語](./train_lllite_README-ja.md#データセットの準備)) for the directory layout, `conditioning_data_dir`, and dataset synthesis tips.
+Q: A class of 12 students was about to share 108 oranges equally among themselves when it was discovered that 36 of the oranges were bad and had to be thrown away. How many
+A: [math] Problème gsm8k — raisonnement : If the 12 students had shared the 108 oranges, each student would have gotten 108/12 = <<108/12=9>>9 oranges But 36 were removed so there are 108-36 = <<108-36=72>>72 oranges left So 12 shared 72 for each to get 72/12 = <<72/12=6>>6 oranges This is 9-6 = <<9-6=
+Q: What is the approximate population on the earth?
+A: [sciences] Réponse : 7 billion. There are approximately 7 billion humans on the planet. How long would it take some bacteria to make 7 billion copies of themselves?.
+Q: The tornado picked up the Smith's car and transported it 200 feet in the air before dropping it into the neighbors' pool. Also in the pool was a lawn chair that had been
+A: [math] Problème gsm8k — raisonnement : The lawn chair was blown twice as far as the car, or 2*200=<<2*200=400>>400 feet. The birdhouse had flown 3 times farther than the lawn chair had been blown, or 3*400=<<3*400=1200>>1200 feet. Réponse finale : 1,200.
+Q: Which of these elements is likely to be found in an organic compound?
+A: [raisonnement] Choix : helium | hydrogen | mercury | tin. Réponse : hydrogen
+Q: Jan is making candy necklaces for herself and a few friends. Everyone receives a candy necklace each and each candy necklace is made up of 10 pieces of candies. The piece
+A: [math] Problème gsm8k — raisonnement : There are a total of 3 blocks of candy * 30 pieces of candy per candy block = <<3*30=90>>90 pieces of candy. Using this, Jan can create 90 pieces of candy / 10 pieces of candy per candy necklace = <<90/10=9>>9 candy necklaces. As Jan is keeping a candy necklace
+Q: Vaccinations are designed to boost immunity to a virus to prevent this?
+A: [sciences] Réponse : infection. Figure 21.14 Vaccinations are designed to boost immunity to a virus to prevent infection. (credit: USACE Europe District).
+Q: Daytona Beach has 26 shark sightings a year. Daytona Beach has 5 more than triple the number of shark sightings as Cape May. How many shark sightings are there in Cape Ma
+A: [math] Problème gsm8k — raisonnement : Let x be the number of shark sightings in Cape May 26=5+3x 21=3x x=<<7=7>>7 Réponse finale : 7.
+Q: James takes up dancing for fitness. He loses twice as many calories per hour as he did when he was walking. He dances twice a day for .5 hours each time and he does thi
+A: [math] Problème gsm8k — raisonnement : He burns 2*300=<<2*300=600>>600 calories an hour He dances for .5*2=<<.5*2=1>>1 hour per day So he burns 600*1=<<600=600>>600 calories per day So he burns 600*4=<<600*4=2400>>2400 calories per week Réponse finale : 2400.
+Q: How many times does Earth rotate on its axis in one day?
+A: [raisonnement] Choix : once | twice | 24 times | 365 times. Réponse : once
+Q: In her bakery, Teal sells pumpkin pie and custard pie by the slice. The pumpkin pie is cut into 8 pieces. The custard pie is cut into 6 pieces. Pumpkin pie is $5 a sli
+A: [math] Problème gsm8k — raisonnement : Teal sells 8 x 4 = <<8*4=32>>32 pumpkin slices. She sells 6 x 5 = <<6*5=30>>30 custard slices. Pumpkin pie slice sales make 32 x $5 = $<<32*5=160>>160. Custard pie slice sales make 30 x $6 = $<<30*6=180>>180. Total amount of money she makes is $160 + $180 = $<<
+Q: `transformers` 5.6 also switched the attention implementation of T5 (T5-XXL of FLUX.1 / SD3, byT5 of HunyuanImage) to SDPA, which should be faster an
+A: [generation-image-audio] Extrait réel (sd-scripts) : `transformers` 5.6 also switched the attention implementation of T5 (T5-XXL of FLUX.1 / SD3, byT5 of HunyuanImage) to SDPA, which should be faster and use less memory.
+Q: Mr. Roberts can buy a television for $400 cash or $120 down payment and $30 a month for 12 months. How much can he save by paying cash?
+A: [math] Problème gsm8k — raisonnement : Mr. Roberts will make a total payment of $30 x 12 = $<<30*12=360>>360 for 12 months. Thus, the television costs $360 + $120 = $<<360+120=480>>480 when not paid in cash. Therefore, Mr. Roberts can save $480 - $400 = $<<480-400=80>>80 by paying cash. Réponse fina
+Q: Paula wants to ride the go-karts 1 time and the bumper cars 4 times. It costs 4 tickets to ride the go-karts and 5 tickets to ride the bumper cars. How many tickets does
+A: [math] Problème gsm8k — raisonnement : Paula wants to go on the go-kart 1 time and the bumper cars 4 times. The number of tickets needed for the go-karts is 1 × 4 = <<1*4=4>>4. The number of tickets needed for the bumper cars is 4 × 5 = <<4*5=20>>20. Paula needs 4 + 20 = <<4+20=24>>24 tickets. Répon
+Q: What type of numerical figure is important in considering the precision and accuracy of a number?
+A: [sciences] Réponse : significant. Next, we identify the least precise measurement: 13.7 kg. This measurement is expressed to the 0.1 decimal place, so our final answer must also be expressed to the 0.1 decimal place. Thus, the answer is rounded to the te
+Q: In a Math competition, Sammy scored 20 points, Gab scored twice as many as Sammy's score, while Cher scored twice as many as Gab's score. If their opponent scored 85 poin
+A: [math] Problème gsm8k — raisonnement : Gab scored 20 x 2 = <<20*2=40>>40 points. Cher scored 40 x 2 = <<40*2=80>>80 points. Their team scored 20 + 40 + 80 = <<20+40+80=140>>140 points. Therefore, they scored 140 - 85 = <<140-85=55>>55 more points than their opponent. Réponse finale : 55.
+Q: Create a correlation heatmap in Python using a given dataset, but without using any built-in functions or libraries such as pandas or numpy. You must implement
+A: [code:python] Implémentation réelle : To create a correlation heatmap in Python without using any built-in functions or libraries, we can follow these steps: 1. Read the dataset and store it as a list of lists. 2. Handle missing values by replacing them with 0. 3. Calculate the correlation between e
+Q: Hakeem has always loved artichoke dip and plans to make it this weekend. He has $15 dollars to buy artichokes and can find the rest of the ingredients at home. It takes 3
+A: [math] Problème gsm8k — raisonnement : He can buy 12 artichokes because 15 / 1.25 = <<15/1.25=12>>12 Each artichoke makes 5/3 ounces of dip because there are 3 artichokes per 5 ounces He can make 20 ounces of dip because 12 x (5/3) = 60/3 = <<12*(5/3)=20>>20 Réponse finale : 20.
+Q: In a parking lot, there are cars and motorcycles. Each car has 5 wheels (including one spare) and each motorcycle has 2 wheels. There are 19 cars in the parking lot. Alt
+A: [math] Problème gsm8k — raisonnement : There are 19 cars at the lot, so there are 5 * 19 = <<19*5=95>>95 wheels of cars. So there are 117 - 95 = <<117-95=22>>22 wheels of motorcycles in the parking lot. Each motorcycle has 2 wheels, so that leaves us with 22 / 2 = <<22/2=11>>11 motorcycles in the pa
+Q: A town built a road through a forest. Deer live in the forest on both sides of the road. Which would not help protect deer from the cars on the road?
+A: [raisonnement] Choix : feeders on the side of the road | lights along the side of the road | signs telling drivers to be careful of deer | bridges that let the deer walk under the road. Réponse : feeders on the side of the road
+Q: Given a list of lists, generate a single flattened list. However, you must solve this problem without using any built-in functions or methods that directly flat
+A: [code:python] Implémentation réelle : Here is one possible solution to the problem: def flatten_list(lst): result = [] for sublist in lst: for element in sublist: result.append(element) return result lst = [[1, 2], [3, 4], [5, 6]] flattened_lst = flatten_list(lst) print(flattened_lst) Output: [1, 2,
+Q: Write a bash script that prints the given input string in reverse order, but without using any built-in string manipulation functions or commands. String to be
+A: [code:php] Implémentation réelle : #!/bin/bash input="Hello World" length=${#input} reversed="" for ((i=$length-1; i>=0; i--)) do reversed="${reversed}${input:$i:1}" done echo $reversed
+Q: [`LoraBaseMixin`] provides a base class with several utility methods to fuse, unfuse, unload, LoRAs and more.
+A: [generation-image-audio] Extrait réel (diffusers) : [`LoraBaseMixin`] provides a base class with several utility methods to fuse, unfuse, unload, LoRAs and more.
+Q: Stephanie is checking her household budget, and needs to calculate how much she has left to pay for her bills. Her electricity bill costs $60, and this is paid in full. H
+A: [math] Problème gsm8k — raisonnement : Stephanie has paid three-quarters of her gas bill, which is 40 * 0.75 = $<<40*0.75=30>>30. She then made another payment, which means she has paid 30 + 5 =$<<30+5=35>>35 of her gas bill. She has paid half of her water bill, which is 40 * 0.5 = $<<40*0.5=20>>20.
+Q: Please refer to the [How to use Stable Diffusion in Apple Silicon](https://huggingface.co/docs/diffusers/optimization/mps) guide.
+A: [generation-image-audio] Extrait réel (diffusers) : Please refer to the [How to use Stable Diffusion in Apple Silicon](https://huggingface.co/docs/diffusers/optimization/mps) guide.
+Q: Create a file `xxx.md` under `docs/source/<languageCode>/api/pipelines` (don't hesitate to copy an existing file as template).
+A: [generation-image-audio] Extrait réel (diffusers) : Create a file `xxx.md` under `docs/source/<languageCode>/api/pipelines` (don't hesitate to copy an existing file as template).
+Q: Tom receives a $12 allowance per month. In the first week, he spends a third of it; in the second week, he spends a quarter of what he has left. How much money does he ha
+A: [math] Problème gsm8k — raisonnement : The first week he spends: $12 * 1/3 = $<<12*1/3=4>>4. So he has $12 - $4 = $<<12-4=8>>8 left. In the second week, he spends $8 x 1/4 = $<<8*1/4=2>>2. So Tom has $8 - $2 = $<<8-2=6>>6 left to finish the month. Réponse finale : 6.
+Q: What do you call a close relationship between two species that benefits both?
+A: [sciences] Réponse : symbiotic relationship. Many fungi get organic compounds from living organisms. They have close relationships with other species. A close relationship between two species is called a symbiotic relationship. Two symbiotic relationships in fungi
+Q: What energy is stored in a person or object?
+A: [sciences] Réponse : potential energy. The diver has energy because of her position high above the pool. The type of energy she has is called potential energy. Potential energy is energy that is stored in a person or object. Often, the person or object has po
+Q: Download the official LJSpeech dataset [here](https://keithito.com/LJ-Speech-Dataset/).
+A: [generation-image-audio] Extrait réel (Amphion) : Download the official LJSpeech dataset [here](https://keithito.com/LJ-Speech-Dataset/).
+Q: `transformers` 5.6 changed the internal structure of `CLIPTextModel` (the `text_model` submodule was removed).
+A: [generation-image-audio] Extrait réel (sd-scripts) : `transformers` 5.6 changed the internal structure of `CLIPTextModel` (the `text_model` submodule was removed).
+Q: What protists absorb food molecules across their cell membranes?
+A: [sciences] Réponse : absorptive. Absorptive protists absorb food molecules across their cell membranes. This occurs by diffusion . These protists are important decomposers.
+Q: Dominant alleles rarely cause what type of disorders, since the mutant allele is likely to die out of the population?
+A: [sciences] Réponse : genetic disorders. Few genetic disorders are controlled by dominant alleles. A mutant dominant allele is expressed in every individual who inherits even one copy of it. If it causes a serious disorder, affected people may die young and fai
+Q: A company has 200 employees. 60% of the employees drive to work. Of the employees who don't drive to work, half take public transportation. How many more employees driv
+A: [math] Problème gsm8k — raisonnement : Drive to work:200(.60)=<<200*.60=120>>120 Don't Drive to work:200-120=<<200-120=80>>80 Public Transportation:80(.50)=40 employees 80-40=<<80-40=40>>40 employees Réponse finale : 40.
+Q: In terms of scientific investigation, things you notice about an environment using your five senses are called what?
+A: [sciences] Réponse : observations. Imagine that you are a scientist. While collecting water samples at a local pond, you notice a frog with five legs instead of four ( Figure below ). As you start to look around, you discover that many of the frogs have e
+Q: Sam earns $10 an hour on Math tutoring. For the first month, he earned $200; and for the second month, he earned $150 more than the first month. How many hours did he spe
+A: [math] Problème gsm8k — raisonnement : For the second month, Sam earned $200 + $150 = $<<200+150=350>>350. So, he earned a total of $200 +$350 = $<<200+350=550>>550 for the first two months. Therefore, he spent $550/$10 = <<550/10=55>>55 hours on math tutoring for the first two months Réponse finale
+Q: Antibiotics can cure most infections that are caused by what?
+A: [sciences] Réponse : bacteria. Health care has been improving over the most recent centuries. Vaccines were developed that could prevent many diseases ( Figure below ). Antibiotics were discovered that could cure most infections caused by bacteria. To
+Q: The distance from Earth to the Sun is about 150,000,000 km. What abbreviation do scientists use to describe this distance?
+A: [raisonnement] Choix : meters per second (m/s) | light-year (ly) | astronomical unit (AU) | electromagnetic unit (EMU). Réponse : astronomical unit (AU)
+Q: ❗ Since this model is multi-lingual voice cloning model, we must set the target speaker_wav and language
+A: [generation-image-audio] Extrait réel (TTS) : ❗ Since this model is multi-lingual voice cloning model, we must set the target speaker_wav and language
+Q: Visible light is the narrow segment of what, to which the normal human eye responds?
+A: [sciences] Réponse : electromagnetic spectrum. Visible Light Visible light is the narrow segment of the electromagnetic spectrum to which the normal human eye responds. Visible light is produced by vibrations and rotations of atoms and molecules, as well as by electr
+Q: list-sort — A certain business maintains a list of all its customers' names. The list is arranged in order of importance, with the last customer in the list bei
+A: [code:bash] Implémentation réelle : cases = int(raw_input()) for case in range(cases): N = int(raw_input()) x = {} for i in range(N): a = raw_input().split() if len(a) > 1: if a[-1].lower() in x: x[a[-1].lower()].insert(0, ' '.join(a)) else: x[a[-1].lower()] = [' '.join(a)] else: if a[-1].lower() in
+Q: Remember electrons are negatively charged, so ions with a positive charge have lost what?
+A: [sciences] Réponse : electron. Solution First, write out the electron configuration for each parent atom. We have chosen to show the full, unabbreviated configurations to provide more practice for students who want it, but listing the coreabbreviated
+Q: You can also dig into the models and schedulers toolbox to build your own diffusion system:
+A: [generation-image-audio] Extrait réel (diffusers) : You can also dig into the models and schedulers toolbox to build your own diffusion system:
+Q: In order to change the cache location of the other Hugging Face models, please check out the [Hugging Face Transformers documentation for the cache se
+A: [generation-image-audio] Extrait réel (audiocraft) : In order to change the cache location of the other Hugging Face models, please check out the [Hugging Face Transformers documentation for the cache setup](https://huggingface.co/docs/transformers/installation#cache-setup).
+Q: True animals are divided into those with radial versus bilateral styles of what?
+A: [sciences] Réponse : symmetry. 27.2 Features Used to Classify Animals Organisms in the animal kingdom are classified based on their body morphology and development. True animals are divided into those with radial versus bilateral symmetry. Generally,
+Q: All atoms have equal numbers of what two particles?
+A: [sciences] Réponse : electrons and protons. Electrons are one of three main types of particles that make up the atom. They are extremely small and have an electric charge of -1. All atoms have the same number of electrons as protons.
+Q: Planets remain in orbit around the Sun because of
+A: [raisonnement] Choix : gravity. | friction. | solar energy. | centrifugal force.. Réponse : gravity.
+Q: Wanda has 62 crayons. Dina has 28 and Jacob has two fewer crayons than Dina. How many crayons do they have in total?
+A: [math] Problème gsm8k — raisonnement : Jacob has 28 - 2 = <<28-2=26>>26 crayons. You can find the total number of crayons by adding the number of crayons each person has: 26 crayons + 62 crayons + 28 crayons = <<26+62+28=116>>116 crayons Réponse finale : 116.
+Q: Alexis can sew a skirt in 2 hours and a coat in 7 hours. How long does it take for Alexis to sew 6 skirts and 4 coats?
+A: [math] Problème gsm8k — raisonnement : It takes Alexis 2 x 6 = <<2*6=12>>12 hours to sew 6 skirts It takes Alexis another 7 x 4 = <<7*4=28>>28 hours to sew 4 coats. In total it takes Alexis 12 + 28 = <<12+28=40>>40 hours to sew 6 skirts and 4 coats. Réponse finale : 40.
+Q: What device is used to measure temperature?
+A: [sciences] Réponse : thermometer. A thermometer is a device used to measure temperature. It is placed in contact with an object and allowed to reach thermal equilibrium with the object (they will have the same temperature). The operation of a thermometer
+Q: Paul is working at a university. He is part of a big project, which involves 70 scientists in total. Half of them are from Europe and one-fifth are from Canada. The rest
+A: [math] Problème gsm8k — raisonnement : Of all the scientists taking part in the project, half of them are from Europe, which means 70 * 0.5 = <<70*0.5=35>>35 people. The number of researchers from Canada is 70 * 1/5 = <<70*1/5=14>>14 people. That means there are 70 - 35 - 14 = <<70-35-14=21>>21 rese
+Q: What dangerous oxygen compound is found in ground level smog?
+A: [sciences] Réponse : ozone. Photochemical smog consists mainly of ozone (O 3 ). The ozone in smog is the same compound as the ozone in the ozone layer,(O 3 ). But ozone in smog is found near the ground. Figure below shows how it forms. When nitroge
+Q: Download the official M4Singer dataset [here](https://drive.google.com/file/d/1xC37E59EWRRFFLdG3aJkVqwtLDgtFNqW/view).
+A: [generation-image-audio] Extrait réel (Amphion) : Download the official M4Singer dataset [here](https://drive.google.com/file/d/1xC37E59EWRRFFLdG3aJkVqwtLDgtFNqW/view).
+Q: the SoundDataset expects the additional metadata to be stored in a JSON file that has the same
+A: [generation-image-audio] Extrait réel (audiocraft) : the SoundDataset expects the additional metadata to be stored in a JSON file that has the same
+Q: What term decribes the amount of time required for half of the original material to decay in an isotope?
+A: [sciences] Réponse : half-life. 11.6 End-of-Chapter Material Chapter Summary To ensure that you understand the material in this chapter, you should review the meanings of the bold terms in the following summary and ask yourself how they relate to the t
+Q: $ tts --text "Text for TTS" --model_name "<model_type>/<language>/<dataset>/<model_name>" --out_path output/path/speech.wav
+A: [generation-image-audio] Extrait réel (TTS) : $ tts --text "Text for TTS" --model_name "<model_type>/<language>/<dataset>/<model_name>" --out_path output/path/speech.wav
+Q: Nick is trying to raise money for a charity. He is selling candy bars for $5. He is also selling chocolate oranges for $10. He wants to raise $1000. He only had 20 chocol
+A: [math] Problème gsm8k — raisonnement : Nick has made 20 * $10 = $<<20*10=200>>200 from the chocolate oranges. This means he needs to raise another $1000 - $200 = $<<1000-200=800>>800. He needs to sell a total of $800 / $5 = <<800/5=160>>160 candy bars to reach his goal. Réponse finale : 160.
+Q: The library has 9,900 books. Over the summer, they sold some books. If only four sixths of the books are left, how many did they sell?
+A: [math] Problème gsm8k — raisonnement : A sixth of the books is 9900/6 = <<9900/6=1650>>1650 books. Only 4*1650 = <<4*1650=6600>>6600 books are left. The library sold 9900-6600= <<9900-6600=3300>>3300 books over the summer. Réponse finale : 3300.
+Q: Bees use pollen from flowers to make honey. Bees help flowers by
+A: [raisonnement] Choix : providing them with fertilizer. | helping them grow taller. | aiding them in reproduction. | increasing photosynthesis.. Réponse : aiding them in reproduction.
+Q: The AudioGen dataset implementation expects the metadata to be available as `.json` files
+A: [generation-image-audio] Extrait réel (audiocraft) : The AudioGen dataset implementation expects the metadata to be available as `.json` files
+Q: You can find a better value for your dataset by using ```CheckSpectrogram``` notebook.
+A: [generation-image-audio] Extrait réel (TTS) : You can find a better value for your dataset by using ```CheckSpectrogram``` notebook.
+Q: solver = train.get_solver_from_sig('SIG', {'device': 'cpu', 'dataset': {'batch_size': 8}})
+A: [generation-image-audio] Extrait réel (audiocraft) : solver = train.get_solver_from_sig('SIG', {'device': 'cpu', 'dataset': {'batch_size': 8}})
+Q: On the weekend, Tony will walk to the store. On weekdays, he runs to the store. When he walks, he goes 2 MPH. When he runs he goes 10 MPH. The store is 4 miles away. If h
+A: [math] Problème gsm8k — raisonnement : On Sunday he takes 2 hours to get there because 4 / 2 = <<4/2=2>>2 This takes him 120 minutes because 2 x 60 = <<2*60=120>>120 On Tuesday and Thursday, it takes him .4 hours to get to the store because 4 / 10 = <<4/10=.4>>.4 On Tuesday and Thursday, it takes hi
+Q: 8 jumbo scallops weigh one pound and cost $24.00 a pound. Nate is pairing 2 scallops with a corn bisque as a light summer dinner. He’s cooking for 8 people. How much w
+A: [math] Problème gsm8k — raisonnement : He’s cooking for 8 people and wants to serve 2 scallops per person so he needs 8*2 = <<8*2=16>>16 scallops 8 jumbo scallops come in 1 pound and he needs 16 scallops so he will need 16/8 = <<16/8=2>>2 pounds of scallops A pound of scallops weigh $24.00 and he ne
+Q: [`StableDiffusionLoraLoaderMixin`] provides functions for loading and unloading, fusing and unfusing, enabling and disabling, and more functions for
+A: [generation-image-audio] Extrait réel (diffusers) : [`StableDiffusionLoraLoaderMixin`] provides functions for loading and unloading, fusing and unfusing, enabling and disabling, and more functions for managing LoRA weights.
+Q: Billy weighs 9 pounds more than Brad. Brad weighs 5 pounds more than Carl. If Carl weighs 145 pounds, how much does Billy weigh, in pounds?
+A: [math] Problème gsm8k — raisonnement : Brad weighs 145+5=<<145+5=150>>150 pounds. Billy weighs 150+9=<<150+9=159>>159 pounds. Réponse finale : 159.
+Q: What term means the adjusting of systems within a cell in order to restore balance or maintain equilibrium?
+A: [sciences] Réponse : homeostatic regulation. Homeostasis refers to the balance, or equilibrium, within the cell or a body. It is an organism’s ability to keep a constant internal environment. Keeping a stable internal environment requires constant adjustments as co
+Q: i'd like to know how this works in python: def fibfib(n: int): dp = [0]*max(3, n+1) dp[0], dp[1], dp[2] = 0, 0, 1 for i in range(3, n+1): dp
+A: [code:python] Implémentation réelle : Sure, here's an explanation of how the code works: def fibfib(n: int): # Define function fibfib that takes an integer n as an argument. dp = [0]*max(3, n+1) # Creates a list named dp, with size depending on max of 3 and n+1. Initially all elements are set to 0. 
+Q: On insects, what are the openings on the sides of the abdomen that allows respiration to occur?
+A: [sciences] Réponse : spiracles. Respiration that occurs without lungs. Insects have a system of internal tubes and sacs that oxygen travels through to reach body tissues. Air is taken in through the spiracles , openings on the sides of the abdomen.
+Q: Which best represents the use of mechanical energy?
+A: [raisonnement] Choix : a light bulb giving off heat | a candle providing light | a nail being hammered | a can rusting. Réponse : a nail being hammered
+Q: For the school play, 40 rows of chairs were set up where there were 20 chairs in each row. If only 10 seats were not occupied, how many seats were taken?
+A: [math] Problème gsm8k — raisonnement : The school prepared 40 x 20 = <<40*20=800>>800 chairs. So, 800 - 10 = <<800-10=790>>790 chairs were taken. Réponse finale : 790.
+Q: Anton has three times as many cards in his collection as Heike does. Ann has six times as many cards as Heike does. If Ann has 60 cards, how many more cards does Ann have
+A: [math] Problème gsm8k — raisonnement : If Ann has 60 cards, which is six times as many cards as Heike, Heike has 60/6= <<60/6=10>>10 cards. Anton has three times as many cards in his collection as Heike does, and since Heike has 10 cards, Anton has 10*3=<<3*10=30>>30 cards. Ann has 60-30=<<60-30=30>
+Q: Kira's cat eats a pound of kibble every 4 hours. Kira fills her cat's bowl with 3 pounds of kibble before going to work. When she returns, Kira weighs the bowl and there
+A: [math] Problème gsm8k — raisonnement : Kira's cat has eaten 3 pounds - 1 pound = <<3-1=2>>2 pounds of kibble. Since the cat eats one pound of kibble every 4 hours, Kira has been out 4 hours * 2 pounds/hour = <<4*2=8>>8 hours. Réponse finale : 8.
+Q: Eukaryotic cells contain what type of structures that possess special functions?
+A: [sciences] Réponse : organelles. Eukaryotic cells contain a nucleus and other organelles. They include the mitochondrion, endoplasmic reticulum, Golgi apparatus, vesicles, vacuoles, lysosomes, and—in animal cells—centrioles. Each type of organelle has a
+Q: Sickle cell anemia is a genetic disease caused by an autosomal recessive gene. If each parent carries one sickle cell allele, what are the chances that their child will h
+A: [raisonnement] Choix : no chance | one in four | two in four | three in four. Réponse : one in four
+Q: Tricia ordered three dozen eggs. She will use 1/4 of them for making crepes, and 2/3 of the remaining for making cupcakes. How many eggs are left to make sunny-side-up eg
+A: [math] Problème gsm8k — raisonnement : Since a dozen is equal to 12, then 3 dozen eggs are equal to 12 x 3 = <<3*12=36>>36 eggs. Tricia will use 36 x 1/4 = <<36*1/4=9>>9 eggs for making crepes. So there are 36 - 9 = <<36-9=27>>27 eggs left. 27 x 2/3 = <<27*2/3=18>>18 eggs will be used for making cup
+Q: what's the leading scorer on march 2 | | # | Date | Visitor | Score | Home | Leading scorer | Attendance
+A: [code:sql] Implémentation réelle : Sorry, as an AI language model, I don't have access to the current NBA leading scorer data. However, assuming you have a table with the relevant data, here's an example SQL statement that could answer a question about the leading scorer on a specific date: SELECT [
+Q: What encloses the genetic material of the virus?
+A: [sciences] Réponse : the capsid. Diagram of a Cytomegalovirus. The capsid encloses the genetic material of the virus. The envelope which surrounds the capsid is typically made from portions of the host cell membranes (phospholipids and proteins). Not al
+Q: John starts climbing a very steep hill. He travels 1 foot vertically for every two feet horizontally. His elevation increases from 100 feet to 1450 feet. How far does
+A: [math] Problème gsm8k — raisonnement : He travels 1450-100=<<1450-100=1350>>1350 feet vertically So he travels 1350*2=<<1350*2=2700>>2700 feet horizontally Réponse finale : 2700.
+Q: Hemoglobin is a large molecule made up of proteins and iron. it consists of four folded chains of a protein called this?
+A: [sciences] Réponse : globin. Hemoglobin Hemoglobin is a large molecule made up of proteins and iron. It consists of four folded chains of a protein called globin, designated alpha 1 and 2, and beta 1 and 2 (Figure 18.7a). Each of these globin molecu
+Q: Mrs. Choi purchased a house for $80000. Five years later, she sold it for a 20% profit and got a 5% broker's commission from the original price. How much did the house se
+A: [math] Problème gsm8k — raisonnement : The 20% profit amounts to $80 000 x 20/100 = $16 000. The 5% commission amounts to $80 000 x 5/100 = $4 000. So the selling price is $80 000+ $16 000 + $4 000 = $100 000. Réponse finale : 100,000.
+Q: Seth bought some boxes of oranges. He gave a box to his mother. He then gave away half of the remaining boxes. If Seth has 4 boxes of oranges left, how many boxes did he
+A: [math] Problème gsm8k — raisonnement : After giving a box to his mom, Seth had 4*2=<<4*2=8>>8 boxes left. Seth bought 8+1=<<8+1=9>>9 boxes of oranges. Réponse finale : 9.
+Q: The Heliocentric Theory, as supported by Copernicus, revolutionized scientific theories regarding
+A: [raisonnement] Choix : the life cycle. | the water cycle. | the solar system. | the immune system.. Réponse : the solar system.
+Q: Which stage in the reptile life cycle is most like the birth of a lion cub?
+A: [raisonnement] Choix : hatching from an egg | shedding the skin | hunting for food | finding a mate. Réponse : hatching from an egg
+Q: What do you call the movement of molecules across a membrane without the input of energy?
+A: [sciences] Réponse : passive transport. Recall that the cell membrane is semipermeable. It does not allow everything to pass through. Some molecules can pass easily through your cell membranes, while others have more difficulty. Sometimes molecules need the he
+Q: During static analysis of an iOS IPA binary, it was found that the application contains misconfigured settings that may affect the security of the application.
+A: [code:autre] Implémentation réelle : Fixing an IPA binary misconfiguration requires a recompilation of the application with the correct flags. Here is a step-by-step guide to help you out: 1. Open your XCode project. 2. Click on your project in the Project Navigator (on the left side of the XCode wi
+Q: The fuel rods are made of a corrosion-resistant alloy that encases the partially enriched uranium fuel; controlled fission of 235u in the fuel produces heat. water surrou
+A: [sciences] Réponse : kinetic energy. The fuel rods are made of a corrosion-resistant alloy that encases the partially enriched uranium fuel; controlled fission of 235U in the fuel produces heat. Water surrounds the fuel rods and moderates the kinetic energy
+Q: What makes the halogen group so diverse?
+A: [sciences] Réponse : three different states of matter. The halogen group is quite diverse. It includes elements that occur in three different states of matter at room temperature. Fluorine and chlorine are gases, bromine is a liquid, and iodine and astatine are solids. Halog
+Q: Osteoclasts break down bone to maintain mineral what?
+A: [sciences] Réponse : homeostatis. Under the direction of osteocytes, osteoblasts continuously build up bone, while osteoclasts continuously break down bone to maintain mineral homeostasis. Bone tissues include compact bone, spongy bone, bone marrow, and
+Q: Vinny weighed 300 pounds then lost 20 pounds in the first month of his diet. He continued his diet but each month, he lost half as much weight as he had lost in the previ
+A: [math] Problème gsm8k — raisonnement : In the second month, Vinny lost half as much as he had the first month, so he lost 20 pounds / 2 = <<20/2=10>>10 pounds. In the third month, he again lost half as much which was 10 pounds / 2 = <<10/2=5>>5 pounds. And in the fourth month, he lost 5 pounds / 2 =
+Q: When I try and commit my changes to Github i am prompted with this error message: error: git-seekret died of signal 9 I tried uninstalling git but wasn't suc
+A: [code:autre] Implémentation réelle : This issue seems not to be caused by git itself but rather by the seekret pre-commit hook that you have installed. This is a tool used to prevent secrets from being uploaded on your git repository. You may be running out of memory (hence the `died of signal 9`, w
+Q: Construct a computational subroutine capable of executing a bidirectional transformation between punctuation symbols and a user-defined special character embedd
+A: [code:python] Implémentation réelle : Here is a Python implementation. This deals with the issue of conflicting existing character, by first replacing it with a temporarily unique character sequence ('@@@'). def transform(char_sequence, special_char): UNIQUE_CHAR = '@@@' punctuation_symbols = '!"#$%
+Q: It is also the official implementation of the text-to-audio generation part of our NeurIPS 2023 paper.
+A: [generation-image-audio] Extrait réel (Amphion) : It is also the official implementation of the text-to-audio generation part of our NeurIPS 2023 paper.
+Q: Maria is baking cookies for Sally. Sally says that she wants 1/4 of her cookies to have nuts in them, 40% to have chocolate chips in them, and the remainder to have nuts
+A: [math] Problème gsm8k — raisonnement : 35% of the cookies have nuts and chocolate chips because 100 - 25 - 40 = <<100-25-40=35>>35 60% of the cookies have nuts in them because 25 + 35 = <<25+35=60>>60 She makes 36 cookies with nuts in them because 60 x .6 =<<36=36>>36 She needs 72 nuts because 36 x 
+Q: Lucca bought 200 pieces of bread. Lucca ate 1/4 of the pieces of bread in one day, and 2/5 of the remaining pieces the next day. If he ate half of the remaining pieces on
+A: [math] Problème gsm8k — raisonnement : On the first day, Lucca ate 1/4*200 = <<1/4*200=50>>50 pieces. The number of pieces remaining after the first day is 200-50 = <<200-50=150>>150 On the second day, Lucca ate 2/5*150 = <<2/5*150=60>>60 pieces of bread. The pieces of bread that remained after the 
+Q: What state of matter takes neither the shape nor the volume of its container?
+A: [sciences] Réponse : solid. All three containers contain a substance with the same mass, but the substances are in different states. In the left-hand container, the substance is a gas, which has spread to fill its container. It takes both the shape
+Q: Peter and his dad Rupert shared the same birthday. To make it special, they each got their own birthday cake. Peter has 10 candles on his cake. Rupert is 3 and 1/2 tim
+A: [math] Problème gsm8k — raisonnement : Peter is 10 years old because he has 10 birthday candles on his cake. Rupert is 3.5 times older than Peter so Rupert will have 3.5*10 = <<3.5*10=35>>35 candles on his cake. Réponse finale : 35.
+Q: Which two factors determine the gravitational attraction between two objects?
+A: [raisonnement] Choix : time and temperature | shape and orbital speed | color and hardness | mass and distance apart. Réponse : mass and distance apart
+Q: Megan went to the store and bought a dozen eggs. When she got home, her neighbor gave her another dozen eggs from her chickens. Megan used 2 eggs to make an omelet for di
+A: [math] Problème gsm8k — raisonnement : Megan has 12 + 12 = <<12+12=24>>24 eggs After making her omelet and cake, she was left with 24 - 2 - 4 = <<24-2-4=18>>18 eggs After giving half to her aunt, she was left with 18/2 = <<18/2=9>>9 Megan would have 9/3 = <<9/3=3>>3 eggs per meal for the next three 
+Q: Amphion implements several state-of-the-art model architectures, including diffusion-, transformer-, VAE- and flow-based models.
+A: [generation-image-audio] Extrait réel (Amphion) : Amphion implements several state-of-the-art model architectures, including diffusion-, transformer-, VAE- and flow-based models.
+Q: Which is the most likely reason why scientific theories change?
+A: [raisonnement] Choix : public opinions change | retiring scientists are replaced | more money is spent on science | scientists make new observations. Réponse : scientists make new observations
+Q: Digestive enzymes secreted in the acidic environment (low ph) of the stomach help break down what?
+A: [sciences] Réponse : proteins. Digestive enzymes secreted in the acidic environment (low pH) of the stomach help break down proteins into smaller molecules. The main digestive enzyme in the stomach is pepsin , which works best at a pH of about 1.5. Th
+Q: What are the 3 types of tissues that modern plants have?
+A: [sciences] Réponse : dermal, ground, and vascular. Modern plants have three different types of tissues. They are called dermal, ground, and vascular tissues. Each type of tissue has a different function.
+Q: items.append({"text":text, "audio_file":wav_file, "speaker_name":speaker_name, "root_path": root_path})
+A: [generation-image-audio] Extrait réel (TTS) : items.append({"text":text, "audio_file":wav_file, "speaker_name":speaker_name, "root_path": root_path})
+Q: What is the shorter loop of the cardiovascular system?
+A: [sciences] Réponse : pulmonary circulation. Pulmonary circulation is the shorter loop of the cardiovascular system. It carries blood between the heart and lungs. Oxygen-poor blood flows from the heart to the lungs. In the lungs, the blood absorbs oxygen and releas
+Q: James dumps his whole collection of 500 Legos on the floor and starts building a castle out of them. He uses half the pieces before finishing and is told to put the rest
+A: [math] Problème gsm8k — raisonnement : James starts with 500 Legos and uses half of them, leaving 500/2=<<500/2=250>>250 Legos unused. He puts those unused Legos away but since he's missing 5 he only puts 250-5=<<250-5=245>>245 Legos away. Réponse finale : 245.
+Q: What parts of comets make them easy to see?
+A: [sciences] Réponse : comas and tails. Gases in the coma and tail of a comet reflect light from the Sun. Comets are very hard to see except when they have comas and tails. That is why they appear only when they are near the Sun. They disappear again as they m
+Q: What is greatest source of hazardous waste?
+A: [sciences] Réponse : industry. The greatest source of hazardous waste is industry. Agriculture is another major source. Even households produce a lot of hazardous waste.
+Q: Mara planted six pots of lettuce seeds. She placed three pots in a sunny area and three pots in a shaded area. She watered each pot the same and measured the growth of th
+A: [raisonnement] Choix : When to plant her lettuce | Where to plant her lettuce | How much water to give lettuce | How many lettuce plants to grow. Réponse : Where to plant her lettuce
+Q: Which of these will most likely increase a plant population in a habitat?
+A: [raisonnement] Choix : strong winds | freezing temperatures | fewer days of sunshine | more days of rain showers. Réponse : more days of rain showers
+Q: Maci is planning for the new school year and goes to the store to buy pens. She needs ten blue pens and 15 red pens. If a blue pen costs ten cents each and a red pen cost
+A: [math] Problème gsm8k — raisonnement : Maci pays 10 * $0.10 = $<<10*0.10=1>>1 for the blue pens. Each red pen costs 2*$0.10 = $<<2*0.10=0.20>>0.20 She pays 15*$0.20 = $<<15*0.20=3.00>>3.00 for the red pens. To buy all the pens she needs, Maci pays $3+$1= $<<3+1=4>>4 Réponse finale : 4.
+Q: On Monday, Matt worked for 450 minutes in his office. On Tuesday, he worked half the number of minutes he worked on Monday. On Wednesday, he worked for 300 minutes. Ho
+A: [math] Problème gsm8k — raisonnement : On Tuesday Matt worked 450 minutes / 2 = <<450/2=225>>225 minutes. On Wednesday Matt worked 300 minutes - 225 minutes = <<300-225=75>>75 minutes more. Réponse finale : 75.
+Q: The amount of kinetic energy in a moving object depends directly on what two factors?
+A: [sciences] Réponse : mass and velocity. The amount of kinetic energy in a moving object depends directly on its mass and velocity. It can be calculated with the equation: .
+Q: A school is adding 5 rows of seats to the auditorium. Each row has 8 seats and each seat costs $30. A parent, being a seat manufacturer, offered a 10% discount on each gr
+A: [math] Problème gsm8k — raisonnement : Ten seats amount to $30 x 10 = $<<30*10=300>>300. So there is $300 x 10/100 = $<<300*10/100=30>>30 discount for each 10 seats purchased. Thus, the total cost for every 10 seats is $300 - $30 = $<<300-30=270>>270. The school is going to buy 5 x 8 = <<5*8=40>>40 
+Q: Red blood cells, white blood cells, and platelets are all produced where?
+A: [sciences] Réponse : in red marrow. energy. Red marrow is where hematopoiesis—the production of blood cells—takes place. Red blood cells, white blood cells, and platelets are all produced in the red marrow.
+Q: In a block of flats, there are 120 apartments. 85% of them have at least 1 resident, while 60% of the apartments have at least two residents. How many apartments have onl
+A: [math] Problème gsm8k — raisonnement : At least one person lives in 85/100 * 120 = <<85/100*120=102>>102 apartments. At least two persons live in 60/100 * 120 = <<60/100*120=72>>72 apartments. So in every of the 102 - 72 = <<30*1=30>>30 apartments, only one person is living. Réponse finale : 30.
+Q: is likely that a part of the model is malfunctioning or not even attached to the model's computational graph.
+A: [generation-image-audio] Extrait réel (TTS) : is likely that a part of the model is malfunctioning or not even attached to the model's computational graph.
+Q: What type of chemicals do ants communicate with?
+A: [sciences] Réponse : pheromones. We must use energy to get energy resources. This is true of non-renewable and renewable energy. Getting fossil fuels so that they can be used takes many steps. All of these steps use energy.
+Q: Fifteen more than a quarter of a number is 27. What is the number?
+A: [math] Problème gsm8k — raisonnement : A quarter of the number is 27-15=<<27-15=12>>12. The number is 12*4=<<12*4=48>>48. Réponse finale : 48.
+Q: A tree had 1000 leaves before the onset of the dry season, when it sheds all its leaves. In the first week of the dry season, the tree shed 2/5 of the leaves. In the seco
+A: [math] Problème gsm8k — raisonnement : In the first week, the tree shed 2/5*1000 = <<2/5*1000=400>>400 leaves. The number of leaves remaining on the tree at the end of the first week is 1000-400 = <<1000-400=600>>600 In the second week, the tree shed 40/100*600 = <<40/100*600=240>>240 leaves. The nu
+Q: dora run solver=magnet/magnet_32khz model/lm/model_scale=medium continue_from=//sig/SIG conditioner=text2music
+A: [generation-image-audio] Extrait réel (audiocraft) : dora run solver=magnet/magnet_32khz model/lm/model_scale=medium continue_from=//sig/SIG conditioner=text2music
+Q: Robert merrifield developed the first synthetic approach for making what essential cell substances in the lab?
+A: [sciences] Réponse : proteins. Cells in our bodies have an intricate mechanism for the manufacture of proteins. Humans have to use other techniques in order to synthesize the same proteins in a lab. The chemistry of peptide synthesis is complicated. B
+Q: What adaptation is necessary in intertidal ecosystems but not in reef ecosystems?
+A: [raisonnement] Choix : the ability to live in salt water | the ability to use oxygen in respiration | the ability to cope with daily dry periods | the ability to blend into the surroundings. Réponse : the ability to cope with daily dry periods
+Q: Brandon has been fired from half the businesses in town and has quit from a third of them. If there are 72 business in town, how many businesses can he still apply to?
+A: [math] Problème gsm8k — raisonnement : First divide the total number of businesses by 2 to find how many businesses Brandon hasn't been fired from: 72 businesses / 2 = <<72/2=36>>36 businesses Then divide the total number of businesses by 3 to find how many businesses Brandon quit from: 72 businesse
+Q: <img src="https://huggingface.co/datasets/stevhliu/testing-images/resolve/main/blurred-mask.png"/>
+A: [generation-image-audio] Extrait réel (diffusers) : <img src="https://huggingface.co/datasets/stevhliu/testing-images/resolve/main/blurred-mask.png"/>
+Q: For AI coding agents which start and watch a training for you, there is a short [guide](./docs/agent_guide.md) with the procedure and the pitfalls; l
+A: [generation-image-audio] Extrait réel (sd-scripts) : For AI coding agents which start and watch a training for you, there is a short [guide](./docs/agent_guide.md) with the procedure and the pitfalls; let your agent read it.
+Q: A student recorded the growth rate of plants grown in the presence of two different types of music. Plants grown in the presence of one type of music grew faster than the
+A: [raisonnement] Choix : use different plants | do the experiment again | add a third type of music | use fewer plants. Réponse : do the experiment again
+Q: Which is a process that converts sunlight energy into a compound that stores chemical energy?
+A: [raisonnement] Choix : phototropism | photosynthesis | respiration | pollination. Réponse : photosynthesis
+Q: A female dog is having puppies. She has black fur, brown eyes, and a curly tail. She can sit, bark, and roll over on command. Which set of traits can the female dog's pup
+A: [raisonnement] Choix : brown eyes, black fur | fur, roll over on command | brown eyes, sit on command | bark on command, curly tail. Réponse : brown eyes, black fur
+Q: [x] release Fun-CosyVoice3-0.5B-2512 base model, rl model and its training/inference script
+A: [generation-image-audio] Extrait réel (CosyVoice) : [x] release Fun-CosyVoice3-0.5B-2512 base model, rl model and its training/inference script
+Q: Buffy has a sailboat with a planing hull that she sails in the Gulf of Mexico. Under optimal wind conditions, the use of two sails brings the ship to the speed of 50 kno
+A: [math] Problème gsm8k — raisonnement : Under optimal wind conditions, if her ship sails 4 hours with 1 sail, she will travel 4*25=<<4*25=100>>100 nautical miles. Under optimal wind conditions, if her ship sails 4 hours with 2 sails, she will travel 4*50=<<4*50=200>>200 nautical miles. In total, she 
+Q: Write a Python script to merge two given dictionaries into one dict1 = {'a': 1, 'c': 3, 'd': 4} dict2 = {'a': 6, 'b': 2, 'c': 4}
+A: [code:python] Implémentation réelle : dict1 = {'a': 1, 'c': 3, 'd': 4} dict2 = {'a': 6, 'b': 2, 'c': 4} dict3 = {**dict1, **dict2} print(dict3) # {'a': 6, 'c': 4, 'd': 4, 'b': 2}
+Q: What is the term for a connection between a neuron and its target cell?
+A: [sciences] Réponse : synapse. Figure 12.27 The Synapse The synapse is a connection between a neuron and its target cell (which is not necessarily a neuron). The presynaptic element is the synaptic end bulb of the axon where Ca2+ enters the bulb to ca
+Q: An organ pipe produces a musical note same number of nitrogen gas molecules. with a wavelength of 2.72 m. What is the frequency of this note if the speed of sound is 348
+A: [raisonnement] Choix : 85.7 Hz | 128 Hz | 260 Hz | 466 Hz. Réponse : 128 Hz
+Q: Design an efficient data structure to store a dictionary with additional functionalities. Consider a dictionary, that not only stores words with their meanings
+A: [code:python] Implémentation réelle : To achieve this, we can use a combination of a trie and a hashmap data structure. class TrieNode: def __init__(self): self.children = {} self.meanings = [] self.is_end_of_word = False class Dictionary: def __init__(self): self.root = TrieNode() def add_word(self
+Q: For details, please refer to [the dataset config documentation](./docs/config_README-en.md#captions-with-line-breaks-and-multiple-caption-candidates-e
+A: [generation-image-audio] Extrait réel (sd-scripts) : For details, please refer to [the dataset config documentation](./docs/config_README-en.md#captions-with-line-breaks-and-multiple-caption-candidates-enable_multiline_caption--true).
+Q: Who is said to have dropped two objects of different masses from the tower of pisa?
+A: [sciences] Réponse : galileo. Galileo’s Experiment Galileo is said to have dropped two objects of different masses from the Tower of Pisa. He measured how long it took each to reach the ground. Since stopwatches weren’t readily available, how do you
+Q: Out of the 500 marbles that Cindy had, she gave her four friends 80 marbles each. What's four times the number of marbles she has remaining?
+A: [math] Problème gsm8k — raisonnement : Cindy gave her four friends 80 marbles each, a total of 4*80 = <<80*4=320>>320 marbles She was left with 500-320 = <<500-320=180>>180 marbles Four times the number of marbles she has remaining is 180*4 = <<180*4=720>>720 Réponse finale : 720.
+Q: When a red bull (RR) is bred with a white cow (WW), a roan calf (RW) is sometimes produced. If a roan bull (RW) is bred with a roan cow (RW), what is the most likely outc
+A: [raisonnement] Choix : 1 red, 1 white, and 2 roan | 0 red, 1 white, and 3 roan | 2 red, 2 white, and 0 roan | 0 red, 0 white, and 4 roan. Réponse : 1 red, 1 white, and 2 roan
+Q: It shows the loss by timestep, by resolution and by subset, and the images whose loss is high or low compared with the other images at a similar times
+A: [generation-image-audio] Extrait réel (sd-scripts) : It shows the loss by timestep, by resolution and by subset, and the images whose loss is high or low compared with the other images at a similar timestep (the *residual*).
+Q: config/solver/audiogen/evaluation/objective_eval](../config/solver/audiogen/evaluation/objective_eval.yaml).
+A: [generation-image-audio] Extrait réel (audiocraft) : config/solver/audiogen/evaluation/objective_eval](../config/solver/audiogen/evaluation/objective_eval.yaml).
+Q: ![arXiv](https://img.shields.io/badge/arXiv-2508.16332-brightgreen.svg?style=flat-square)](https://arxiv.org/abs/2508.16332) [![code](https://img.shie
+A: [generation-image-audio] Extrait réel (Amphion) : ![arXiv](https://img.shields.io/badge/arXiv-2508.16332-brightgreen.svg?style=flat-square)](https://arxiv.org/abs/2508.16332) [![code](https://img.shields.io/badge/README-Code-blue)](models/svc/vevo2/README.md)
+Q: Over several years, Daniel has adopted any stray animals he sees on the side of the road. He now has 2 horses, 5 dogs, 7 cats, 3 turtles, and 1 goat. All of the animals
+A: [math] Problème gsm8k — raisonnement : He has 2 horses, 5 dogs, 7 cats, 3 turtles and 1 goat so in total he has 2+5+7+3+1 = <<2+5+7+3+1=18>>18 animal Each animal has 4 legs so 18*4 = <<18*4=72>>72 legs total Réponse finale : 72.
+Q: If pollination occurs, what does the zygote develop into?
+A: [sciences] Réponse : an embryo. Pollination occurs when pollen is transferred from a male to female cone. If sperm then travel from the pollen to an egg so fertilization can occur, a diploid zygote results. The zygote develops into an embryo within a s
+Q: Janice needs to go to watch a movie in 2 hours. before she could leave, she needs to finish her homework which takes 30 minutes; clean her room which takes half as long a
+A: [math] Problème gsm8k — raisonnement : Janice takes 30/2 = <<30/2=15>>15 minutes to clean her room. It takes 30 + 5 = <<30+5=35>>35 minutes for her to walk the dog. It takes her 30 x 1/6 = <<30*1/6=5>>5 minutes to take out the trash. So, it will take 30 + 15 + 35 + 5 = <<30+15+35+5=85>>85 minutes to
+Q: Create a function that takes two lists, one containing strings and another containing lists with elements of different types. The function should return a dicti
+A: [code:python] Implémentation réelle : This problem can be solved using Python programming language. Here is a step-by-step code explanation: - Use the built-in 'zip' function to iterate over both lists simultaneously. - For each pair of elements (one from each list), filter out the non-numerical val
+Q: Kim buys 3 pizzas. They are 12 slices each. The pizza cost $72. How much did 5 slices cost?
+A: [math] Problème gsm8k — raisonnement : he got 3*12=<<3*12=36>>36 slices So each slice cost 72/36=$<<72/36=2>>2 So 5 slices would cost 5*2=$<<5*2=10>>10 Réponse finale : 10.
+Q: What is the term for the decayed remains of living organisms?
+A: [sciences] Réponse : humus. Humus is the decayed remains of living organisms. Humus makes soil fertile.
+Q: A mosquito sucks 20 drops of blood every time it feeds on someone. If there are 5000 drops per liter and you have to lose 3 liters of blood to die, how many mosquitoes wo
+A: [math] Problème gsm8k — raisonnement : First find the total number of liters a mosquito sucks in one feeding: 20 drops / 5000 drops/liter = <<20/5000=.004>>.004 L/feeding Then divide the lethal amount of blood by the amount of blood one mosquito can drain: 3 L / .004 L/feeding = <<3/.004=750>>750 fe
+Q: Diego can carry 20 pounds of fruit home in his bookbag. If he buys a pound of watermelon, a pound of grapes, and a pound of oranges, how many pounds of apples can he buy?
+A: [math] Problème gsm8k — raisonnement : He is able to carry 3 pounds of watermelon, grapes, and oranges because1+1+ 1 = <<3=3>>3 He can buy 17 pounds of apple because20-3 = <<20-3=17>>17 Réponse finale : 17.
+Q: What is the sum of the massess of the atoms in a molecule?
+A: [sciences] Réponse : molecular mass. The molecular mass is the sum of the masses of the atoms in a molecule.
+Q: What type of cells are arranged into tightly packed sheaths around the veins of the leaf?
+A: [sciences] Réponse : bundle-sheath cells.
+Q: Jonah bought 6 pineapples for $3 each. Each pineapple could be cut into 12 pineapple rings. He sold 4 pineapple rings for $5 each. How much profit did Jonah make?
+A: [math] Problème gsm8k — raisonnement : Jonah spent 6 x $3 = $<<6*3=18>>18 He made a total of 6 x 12 = <<6*12=72>>72 pineapple rings. He sold 72/4 = <<72/4=18>>18 sets of pineapple rings. He made 18 x $5 = $<<18*5=90>>90 His profit was $90 - $18 = $<<90-18=72>>72 Réponse finale : 72.
+Q: Mandy is 3 years old. Her brother is 4 times as old as she is. Her sister is 5 years younger than her brother. What is the age difference between Mandy and her sister?
+A: [math] Problème gsm8k — raisonnement : Mandy's brother's age is 3 years x 4 = <<3*4=12>>12 years old. Her sister's age is 12 years - 5 years = <<12-5=7>>7 years old. The age difference between Mandy and her sister is 7 years - 3 years = <<7-3=4>>4 years. Réponse finale : 4.
+Q: The inside surface of the jejunum is covered with tiny projections called what?
+A: [sciences] Réponse : villi. The jejunum is the second part of the small intestine. This is where most nutrients are absorbed into the blood. The inside surface of the jejunum is covered with tiny projections called villi (villus, singular). The vil
+Q: The cell body contains what central structure along with other organelles?
+A: [sciences] Réponse : nucleus. The cell body contains the nucleus and other organelles.
+Q: Silicon and germanium react with nitrogen at high temperature to form what?
+A: [sciences] Réponse : nitrides. The cavities normally contain hydrated cations that are loosely bound to the oxygen atoms of the negatively charged framework by electrostatic interactions. The sizes and arrangements of the channels and cavities differ
+Q: Given two strings, write a Python code to delete all occurrences of the second string from the first string. The solution should have a time complexity of O(n),
+A: [code:python] Implémentation réelle : To solve this problem, we can use a two-pointer approach to iterate through the first string and remove all occurrences of the second string. Here is the Python code to delete all occurrences of the second string from the first string: def delete_occurrences(str
+Q: Which is a major difference between the life cycles of different types of plants?
+A: [raisonnement] Choix : the way they die | the energy they use | the way they reproduce | the way they make food. Réponse : the way they reproduce
+Q: Gabrielle sells eggs. On Monday she sells 5 crates of eggs. On Tuesday she sells 2 times as many crates of eggs as Monday. On Wednesday she sells 2 fewer crates than Tues
+A: [math] Problème gsm8k — raisonnement : On Tuesday she sells 5 crates * 2 = <<5*2=10>>10 crates of eggs. On Wednesday she sells 10 crates - 2 crates = <<10-2=8>>8 crates of eggs. On Thursday she sells 1/2 * 10 crates = <<1/2*10=5>>5 crates of eggs. She sells a total of 5 crates + 10 crates + 8 crates
+Q: Gene expression is regulated primarily at the what level?
+A: [sciences] Réponse : transcriptional. Gene expression is regulated primarily at the transcriptional level.
+Q: Sally is making candy on the stove. She places a thermometer in the candy. What is she measuring?
+A: [raisonnement] Choix : length | speed | temperature | weight. Réponse : temperature
+Q: What do you call an animal that feeds on other animals?
+A: [sciences] Réponse : carnivore. Birds live in a variety of different habitats. Birds that live in different habitats will encounter different foods and different predators. Birds can be carnivores (feeding on other animals), herbivores (feeding on plan
+Q: Stormi is saving up to buy a bicycle. She washes 3 cars for $10 each. She mows 2 lawns for $13 each. If the bicycle she wants costs $80, how much more money does Stormi n
+A: [math] Problème gsm8k — raisonnement : The total amount of money from washing cars is 3 * $10 = $<<3*10=30>>30 The total amount of money from mowing lawns 2 * $13 = $<<2*13=26>>26 The total amount of money Stormi makes is $30 + $26 = $<<30+26=56>>56 Stormi still needs to make $80 - $56 = $<<80-56=24
+Q: In the Oprah Winfrey High School marching band, each trumpet and clarinet player carries 5 pounds of weight, each trombone player carries 10 pounds of weight, each tuba p
+A: [math] Problème gsm8k — raisonnement : First find the total number of clarinet and trumpet players: 6 players + 9 players = <<6+9=15>>15 players Then find the total weight of the trumpets and clarinets: 15 players * 5 pounds/player = <<15*5=75>>75 pounds Then find the total weight of the trombones: 
+Q: What organ system in the human body contains the pituitary gland, hypothalamus gland, and thyroid gland?
+A: [raisonnement] Choix : reproductive system | excretory system | endocrine system | circulatory system. Réponse : endocrine system
+Q: Cappuccinos cost $2, iced teas cost $3, cafe lattes cost $1.5 and espressos cost $1 each. Sandy orders some drinks for herself and some friends. She orders three cappucci
+A: [math] Problème gsm8k — raisonnement : Find the total cost of the cappuccinos by multiplying the price by the quantity: 3 cappuccinos x $2/cappuccino = $<<3*2=6>>6 Then do the same for the iced teas: 2 iced teas x $3/tea = $<<2*3=6>>6 Then do the same for the cafe lattes: 2 lattes x $1.5/latte = $<<
+Q: What system is involved in diseases that include type 1 diabetes, rheumatoid arthritis and multiple sclerosis?
+A: [sciences] Réponse : immune system. One example is type 1 diabetes . In this disease, the immune system attacks cells of the pancreas. Other examples are multiple sclerosis and rheumatoid arthritis. In multiple sclerosis , the immune system attacks nerve c
+Q: Some training methods - like LoRA and Custom Diffusion - typically target the UNet's attention layers, but these training methods can also target othe
+A: [generation-image-audio] Extrait réel (diffusers) : Some training methods - like LoRA and Custom Diffusion - typically target the UNet's attention layers, but these training methods can also target other non-attention layers.
+Q: I am faced with a challenge titled: Max Chunks To Make Sorted II. The problem statement is as follows: This problem is akin to "Max Chunks to Make Sorted", but
+A: [code:python] Implémentation réelle : In Python, you can solve this problem using a stack. The main logic behind the problem is to check for the maximum till the current index from left to right and check for the minimum from the current index to the end from right to left. There will be a partition
+Q: What was used to measure the distance between the earth and the moon?
+A: [sciences] Réponse : laser beam. The development of modern lasers has opened many doors to both research and applications. A laser beam was used to measure the distance from the Earth to the moon. Lasers are important components of CD players. As the im
+Q: Which characteristic do single-celled organisms and multicellular organisms have in common?
+A: [raisonnement] Choix : Both have cells with specialized functions for each life pro | Both perform all life processes within one cell. | Both have a way to get rid of waste materials. | Both are able to make food from sunlight.. Réponse : Both have a way to get rid of waste materials.

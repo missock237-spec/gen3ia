@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { ToolDefinition } from "@/lib/tools/types";
 import { persistMarkdownDeliverable } from "./artifact-deliverable";
 import { generateStructuredForUser } from "./llm-json";
-import { mapWithConcurrency } from "@/lib/video/concurrency";
+import { mapWithConcurrency } from "@/lib/media/concurrency";
 
 /**
  * OUTIL AGENT « knowledge.graph » — Document Knowledge Graph Builder (Task 140).

@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { ToolContext, ToolDefinition } from "@/lib/tools/types";
 import { assertPublicHttpUrl } from "@/lib/security/url-safety";
 import { markupToText } from "@/lib/content/html-text";
-import { mapWithConcurrency } from "@/lib/video/concurrency";
+import { mapWithConcurrency } from "@/lib/media/concurrency";
 import { generateStructuredForUser } from "./llm-json";
 import { persistMarkdownDeliverable } from "./artifact-deliverable";
 

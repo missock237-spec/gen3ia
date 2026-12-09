@@ -92,19 +92,6 @@ export async function GET(request: NextRequest) {
     // même état. Imports DYNAMIQUES (la machinerie vidéo — engines, FFmpeg —
     // ne doit pas alourdir le démarrage de la route) et best-effort total :
     // un incident (import, lecture, ré-file) alimente `partialFailures`.
-    const videoSweep = await (async () => {
-      try {
-        const production = await import("@/lib/video/production-queue");
-        const productionSweep = await production.sweepStaleProductionJobs();
-        const render = await import("@/lib/video/render-queue");
-        const renderSweep = await render.sweepStaleRenderJobs();
-        return { production: productionSweep, render: renderSweep };
-      } catch (error) {
-        failures.push(`video-sweep: ${error instanceof Error ? error.message : "erreur"}`);
-        return null;
-      }
-    })();
-
     // Task 114-a — purge des escrows de mission expirés : les holds encore
     // « held » au-delà de leur TTL (GEN3IA_ESCROW_TTL_MS, défaut 7 jours) sont
     // LIBÉRÉS (wallet + registre walletHolds). Best-effort total : un
@@ -135,7 +122,7 @@ export async function GET(request: NextRequest) {
       return null;
     });
 
-    return NextResponse.json({ ok: true, ...result, extensionRenewals, dispatchLoop: loop, queuePump, videoSweep, escrowSweep, ...(failures.length > 0 ? { partialFailures: failures } : {}) });
+    return NextResponse.json({ ok: true, ...result, extensionRenewals, dispatchLoop: loop, queuePump, escrowSweep, ...(failures.length > 0 ? { partialFailures: failures } : {}) });
   } catch (error) {
     console.error("Agent schedule dispatcher failed", error);
     return NextResponse.json(

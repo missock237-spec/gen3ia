@@ -68,14 +68,6 @@ describe("enrichissement-prompt", () => {
     expect(dorée).not.toBe(studio);
     expect(studio).toContain("85mm lens"); // gros-plan
   });
-
-  it("le prompt vidéo décrit les mouvements de caméra de la séquence", () => {
-    const plan = planifierVideo("un lion s'approche puis panoramique sur la savane", 6, 30);
-    const p = enrichirPromptVideo(plan);
-    expect(p).toContain("dolly-in");
-    expect(p).toContain("lateral camera pan");
-    expect(p).toContain("ambient sound design");
-  });
 });
 
 /* ===================== Convertisseur de voix (clonage acoustique) ===================== */
@@ -191,31 +183,6 @@ describe("fournisseurs-réseau", () => {
     const vitesse = vitessePourProfil(profil);
     expect(vitesse).toBeGreaterThanOrEqual(0.5);
     expect(vitesse).toBeLessThanOrEqual(1.5);
-  });
-
-  it("vidéo : prompt cinématographique + with-audio + URL téléchargée", async () => {
-    const commandes: Array<{ cmd: string; args: string[] }> = [];
-    const exec: ExecCommande = async (cmd, args) => {
-      commandes.push({ cmd, args });
-      const indexSortie = args.indexOf("-o");
-      await writeFile(args[indexSortie + 1], JSON.stringify({ url: "https://exemple.com/video.mp4", statut: "succès" }));
-      return { stdout: "ok", stderr: "" };
-    };
-    const telecharger = async (url: string) => Buffer.concat([Buffer.from(url, "ascii"), Buffer.alloc(4096, 1)]);
-    const video = creerFournisseursReseau(exec, telecharger).video;
-    const plan = planifierVideo("une ville futuriste la nuit, caméra panoramique", 5, 30);
-    const mp4 = await video.generer(plan);
-    expect(mp4.length).toBeGreaterThan(4096);
-    expect(commandes[0].args).toContain("--with-audio");
-    expect(commandes[0].args).toContain("1920x1080");
-    expect(commandes[0].args).toContain("--poll");
-    const prompt = commandes[0].args[commandes[0].args.indexOf("-p") + 1];
-    expect(prompt).toContain("lateral camera pan");
-  });
-
-  it("URL vidéo trouvée dans une réponse tolérante", () => {
-    expect(trouverUrlVideo('{"resultat":{"lien":"https://cdn.exemple.com/v/abc.mp4?sig=1"}}')).toContain("abc.mp4");
-    expect(trouverUrlVideo('{"erreur":"échec"}')).toBeNull();
   });
 
   it("détection honnête du moteur : absent → false", async () => {

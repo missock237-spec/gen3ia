@@ -57,6 +57,7 @@ describe("looksLikeDemandeMusique — détection déterministe", () => {
     "génère une musique énergique pour mon intro",
     "fais-moi une chanson relaxante de 90 secondes",
     "Crée une musique de 120 s au piano",
+    "Crée une vidéo avec une musique énergique", // vidéo retirée it.153 → chemin musique
   ];
   for (const m of positifs) {
     it(`positif : « ${m.slice(0, 40)} »`, () => {
@@ -64,7 +65,6 @@ describe("looksLikeDemandeMusique — détection déterministe", () => {
     });
   }
   const negatifs = [
-    "Crée une vidéo avec une musique énergique", // vidéo d'abord
     "Crée un message vocal d'une femme qui se présente", // voix parlée
     "Quelle musique écouter en travaillant ?", // question méta, aucun produit
     "C'est quoi une nappe sonore ?", // pure question méta
@@ -132,7 +132,7 @@ describe("runMusiqueTurn — livraison dans le fil", () => {
     expect(mockedAppend.mock.calls[0]?.[0]).toHaveProperty("generationStatus", "complete");
   });
 
-  it("clip musical demandé → DEUX artefacts (audio + vidéo)", async () => {
+  it("clip musical retiré (it.153) → un SEUL artefact audio", async () => {
     mockedChanson.mockResolvedValue({
       titre: "Vagues",
       titreDetecte: false,
@@ -146,16 +146,15 @@ describe("runMusiqueTurn — livraison dans le fil", () => {
       styleLabel: "Lo-fi",
       humeur: "calme",
       chant: [],
-      clip: { storage: "r2", url: "users/u1/permanent/musique/chansons/clips/abc-90s.mp4", ecouterUrl: "https://www.gen3ia.online/api/media/durable?path=y", plans: 5, tailleOctets: 4_000_000 },
       tailleOctets: 1_400_000,
       nomFichier: "chanson-vagues-90s.mp3",
       moteurVoix: "edge-tts-espace",
-      note: "CHANSON + CLIP MUSICAL livré aussi.",
+      note: "CHANSON livrée (audio).",
     } as never);
     const resultat = await runMusiqueTurn(baseCtx("crée une chanson sur la mer avec un clip musical") as never);
-    expect(mockedCreate).toHaveBeenCalledTimes(2);
-    expect(resultat.artifacts).toHaveLength(2);
-    expect(mockedCreate).toHaveBeenNthCalledWith(2, expect.objectContaining({ type: "video", title: expect.stringContaining("Vagues") }));
+    expect(mockedCreate).toHaveBeenCalledTimes(1);
+    expect(resultat.artifacts).toHaveLength(1);
+    expect(mockedCreate).toHaveBeenNthCalledWith(1, expect.objectContaining({ type: "audio", title: expect.stringContaining("Vagues") }));
   });
 
   it("échec honnête : cause nommée, aucun faux succès, aucun lien mort", async () => {

@@ -77,17 +77,3 @@ describe("planChant — les paroles suivent la STRUCTURE réelle", () => {
   });
 });
 
-describe("demandeClipMusical — vidéo SEULEMENT si demandée (exigence 2026-11-14)", () => {
-  it("les demandes de clip/vidéo musicale sont détectées", () => {
-    expect(demandeClipMusical("crée une chanson avec un clip musical")).toBe(true);
-    expect(demandeClipMusical("fais une musique en vidéo")).toBe(true);
-    expect(demandeClipMusical("une chanson avec une vidéo de la mer")).toBe(true);
-    expect(demandeClipMusical("vidéo musicale sur l'été")).toBe(true);
-  });
-
-  it("les demandes AUDIO simples restent audio (défaut)", () => {
-    expect(demandeClipMusical("crée une chanson sur la mer")).toBe(false);
-    expect(demandeClipMusical("une musique calme de 90 secondes au piano")).toBe(false);
-    expect(demandeClipMusical("fais une chanson « Étoiles » pop joyeuse")).toBe(false);
-  });
-});

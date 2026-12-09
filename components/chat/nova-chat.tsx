@@ -60,7 +60,6 @@ import Link from "next/link";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import CarteAutoApprentissage from "@/components/chat/auto-apprentissage-carte";
 import IndicateurMoteur from "@/components/chat/indicateur-moteur";
-import { CarteVideoFil } from "@/components/chat/carte-video-fil";
 import {
   IndicateurReflexion,
   phaseDepuisEvenement,
@@ -621,11 +620,6 @@ const MessageView = React.memo(function MessageView({ m, dernierBot, dernierUser
                   // vie (l'URL re-signée à chaque résolution — plus de
                   // « l'audio n'a pas été envoyé » après expiration).
                   <audio src={m.audioUrl} controls preload="metadata" className="nova-media-audio" />
-                ) : null}
-                {m.videoProjectId ? (
-                  // LIVRAISON VIDÉO DURABLE : carte progression + lecteur
-                  // dans le fil (la carte résout une URL de lecture fraîche).
-                  <CarteVideoFil videoProjectId={m.videoProjectId} />
                 ) : null}
                 {m.enCours ? <span className="nova-curseur" aria-hidden="true" /> : null}
               </>
@@ -1483,7 +1477,6 @@ export default function NovaChat() {
                 modele: event.message.model || m.modele,
                 ...(event.message.imageUrl ? { imageUrl: event.message.imageUrl } : {}),
                 ...(event.message.audioUrl ? { audioUrl: event.message.audioUrl } : {}),
-                ...(event.message.videoProjectId ? { videoProjectId: event.message.videoProjectId } : {}),
               }));
               break;
             case "turn_telemetry":
@@ -1511,21 +1504,15 @@ export default function NovaChat() {
             }
             case "artifact_created": {
               // LIVRAISON MÉDIA DANS LE FIL (2026-11-12) : l'artefact audio
-              // (storagePath permanent → URL canonique) devient un lecteur ;
-              // l'artefact vidéo (videoProjectId) devient la carte de
-              // progression/lecteur. Historiquement ignoré — le média
-              // généré n'apparaissait JAMAIS dans la conversation.
+              // (storagePath permanent → URL canonique) devient un lecteur.
+              // Historiquement ignoré — le média généré n'apparaissait
+              // JAMAIS dans la conversation. (les cartes vidéo de production
+              // sont retirées avec la génération vidéo — it.153.)
               const ar = event.artifact;
               if (ar.type === "audio" && typeof ar.storagePath === "string" && ar.storagePath.startsWith("users/") && ar.storagePath.includes("/permanent/")) {
                 majMessage(conv.id, streamId, (m) => ({
                   ...m,
                   audioUrl: m.audioUrl ?? `/api/media/durable?path=${encodeURIComponent(ar.storagePath as string)}`,
-                }));
-              }
-              if (ar.type === "video" && typeof ar.videoProjectId === "string") {
-                majMessage(conv.id, streamId, (m) => ({
-                  ...m,
-                  videoProjectId: m.videoProjectId ?? ar.videoProjectId,
                 }));
               }
               break;

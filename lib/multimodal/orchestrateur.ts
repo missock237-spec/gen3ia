@@ -10,8 +10,6 @@
  *              image  : professeurImage (réalisme) sinon rendu neural local
  *              audio  : professeurVoixEspace (Edge-TTS réaliste) sinon
  *                       synthèse paramétrique des familles de sons (WAV)
- *              video  : professeurVideo (réaliste) sinon animation du
- *                       MONDE VIRTUEL (équation d'onde exacte → ffmpeg)
  *
  * Chaque sortie est un fichier RÉEL (buffer + mime) persisté sous
  * var/multimodal/ avec son traçage. Rien n'est simulé.
@@ -21,11 +19,10 @@ import { join } from "node:path";
 import { getNeuralRuntime } from "@/lib/neural/runtime";
 import { CORPUS_GEN3 } from "@/lib/neural/generation/corpus";
 import { genererVisuelNeuralBrut } from "@/lib/neural/media-service";
-import { professeurImage, professeurVoixEspace, professeurVideo, VOIX_ESPACE_DEFAUT } from "@/lib/neural/professeur-media";
+import { professeurImage, professeurVoixEspace, VOIX_ESPACE_DEFAUT } from "@/lib/neural/professeur-media";
 import { genererSon, type FamilleSon } from "./sons";
-import { genererVideoOnde } from "./video-monde";
 
-export type Modalite = "texte" | "image" | "audio" | "video";
+export type Modalite = "texte" | "image" | "audio";
 
 export interface DemandeGenerative {
   readonly modalite: Modalite;
@@ -37,8 +34,6 @@ export interface DemandeGenerative {
   readonly familleSon?: FamilleSon;
   /** Ratio pour l'image (défaut 16:9). */
   readonly ratio?: string;
-  /** Durée vidéo (s, défaut 4). */
-  readonly dureeSecondes?: number;
   readonly traceId?: string;
 }
 
@@ -158,26 +153,6 @@ export async function genererAudio(demande: DemandeGenerative): Promise<OeuvreGe
 }
 
 // ─── VIDÉO ─────────────────────────────────────────────────────────────
-/** VIDÉO : professeurVideo (réaliste, si configuré) sinon animation du
- *  monde virtuel (équation d'onde exacte → ffmpeg, cohérence garantie). */
-export async function genererVideo(demande: DemandeGenerative): Promise<OeuvreGeneree> {
-  const traceId = demande.traceId ?? `vid-${Date.now()}`;
-  const { promptEnrichi } = enrichirParCortex(demande.demande);
-  // Même constat : tentative RÉELLE du professeur, secours = monde virtuel.
-  try {
-    const œuvre = await professeurVideo({ prompt: promptEnrichi, duréeSecondes: demande.dureeSecondes ?? 4 });
-    const { fichier, octets } = persister(`video-${traceId}.mp4`, œuvre.buffer);
-    return { modalite: "video", fichier, mime: œuvre.mime, octets, moteur: "professeurVideo (réaliste)", enrichissement: promptEnrichi, traceId };
-  } catch { /* secours monde */ }
-  const v = await genererVideoOnde({ dureeSecondes: demande.dureeSecondes ?? 4 });
-  const { fichier, octets } = persister(`video-${traceId}.mp4`, v.mp4);
-  return {
-    modalite: "video", fichier, mime: "video/mp4", octets,
-    moteur: `animation du monde virtuel (onde 2D, ${v.frames} frames @${v.fps} fps, ${v.largeur}×${v.hauteur}) → ffmpeg`,
-    enrichissement: "interférences physiques réelles — flux temporel déterministe",
-    traceId,
-  };
-}
 
 // ─── FAÇADE UNIQUE ─────────────────────────────────────────────────────
 /** Génère PAR SIMPLEXE : une demande utilisateur → les 4 modalités en
@@ -186,7 +161,6 @@ export async function genererMultimodal(demandes: {
   texte?: string;
   image?: string;
   audio?: { texte: string; familleSon?: FamilleSon };
-  video?: string;
   traceId?: string;
 }): Promise<Record<string, OeuvreGeneree>> {
   const traceId = demandes.traceId ?? `multi-${Date.now()}`;
@@ -194,6 +168,5 @@ export async function genererMultimodal(demandes: {
   if (demandes.texte) resultat.texte = await genererTexte({ modalite: "texte", demande: demandes.texte, traceId: `${traceId}-texte` });
   if (demandes.image) resultat.image = await genererImage({ modalite: "image", demande: demandes.image, traceId: `${traceId}-image` });
   if (demandes.audio) resultat.audio = await genererAudio({ modalite: "audio", demande: demandes.audio.texte, familleSon: demandes.audio.familleSon, traceId: `${traceId}-audio` });
-  if (demandes.video) resultat.video = await genererVideo({ modalite: "video", demande: demandes.video, traceId: `${traceId}-video` });
   return resultat;
 }

@@ -1,0 +1,1183 @@
+{
+ "version": "multidomaine-v2",
+ "genereLe": "2026-12-09T00:00:00Z",
+ "type": "connaissances_multidomaine_affinites_token_domaine",
+ "note_architecture": "Couche it.153 : 8 domaines canoniques couverts depuis des sources réelles locales (6 dépôts OS, gsm8k, sciq, ARC, code-web). Complète image-audio-v1, deepspeed-v1 et code-web-v1.",
+ "run": {
+  "paires_train": 10374,
+  "paires_holdout": 129,
+  "par_theme": {
+   "code:sources-reelles": 1345,
+   "generation-image-audio:sources-open-source": 1686,
+   "mathematiques:gsm8k": 3222,
+   "raisonnement:arc": 1424,
+   "sciences:sciq": 2697
+  }
+ },
+ "connaissances": [
+  {
+   "token": "diffusion",
+   "domaine": "generation_images",
+   "confiance": 0.5,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "sampler",
+   "domaine": "generation_images",
+   "confiance": 0.05,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "cfg",
+   "domaine": "generation_images",
+   "confiance": 0.03,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "denoising",
+   "domaine": "generation_images",
+   "confiance": 0.03,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "lora",
+   "domaine": "generation_images",
+   "confiance": 0.45,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "sdxl",
+   "domaine": "generation_images",
+   "confiance": 0.11,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "unet",
+   "domaine": "generation_images",
+   "confiance": 0.13,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "vae",
+   "domaine": "generation_images",
+   "confiance": 0.0625,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "checkpoint",
+   "domaine": "generation_images",
+   "confiance": 0.3,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "prompt",
+   "domaine": "generation_images",
+   "confiance": 0.4,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "resolution",
+   "domaine": "generation_images",
+   "confiance": 0.0875,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "photoreal",
+   "domaine": "generation_images",
+   "confiance": 0.03,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "latent",
+   "domaine": "generation_images",
+   "confiance": 0.075,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "timestep",
+   "domaine": "generation_images",
+   "confiance": 0.1,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "bucketing",
+   "domaine": "generation_images",
+   "confiance": 0.04,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "img2img",
+   "domaine": "generation_images",
+   "confiance": 0.03,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "musicgen",
+   "domaine": "generation_audio",
+   "confiance": 0.18,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "audiogen",
+   "domaine": "generation_audio",
+   "confiance": 0.275,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "encodec",
+   "domaine": "generation_audio",
+   "confiance": 0.37,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "xtts",
+   "domaine": "generation_audio",
+   "confiance": 0.05,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "voice",
+   "domaine": "generation_audio",
+   "confiance": 0.385,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "cloning",
+   "domaine": "generation_audio",
+   "confiance": 0.14,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "tts",
+   "domaine": "generation_audio",
+   "confiance": 0.5,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "vocoder",
+   "domaine": "generation_audio",
+   "confiance": 0.1875,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "bigvgan",
+   "domaine": "generation_audio",
+   "confiance": 0.09,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "vall-e",
+   "domaine": "generation_audio",
+   "confiance": 0.065,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "mel",
+   "domaine": "generation_audio",
+   "confiance": 0.045,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "multilingual",
+   "domaine": "generation_audio",
+   "confiance": 0.09,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "cosyvoice",
+   "domaine": "generation_audio",
+   "confiance": 0.5,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "acoustic",
+   "domaine": "generation_audio",
+   "confiance": 0.09,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "wav",
+   "domaine": "generation_audio",
+   "confiance": 0.5,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "speech",
+   "domaine": "generation_audio",
+   "confiance": 0.415,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "integer",
+   "domaine": "math",
+   "confiance": 0.395,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "fraction",
+   "domaine": "math",
+   "confiance": 0.1125,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "percent",
+   "domaine": "math",
+   "confiance": 0.22,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "ratio",
+   "domaine": "math",
+   "confiance": 0.2125,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "equation",
+   "domaine": "math",
+   "confiance": 0.25,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "sum",
+   "domaine": "math",
+   "confiance": 0.5,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "product",
+   "domaine": "math",
+   "confiance": 0.31,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "divide",
+   "domaine": "math",
+   "confiance": 0.325,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "algebra",
+   "domaine": "math",
+   "confiance": 0.0375,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "geometry",
+   "domaine": "math",
+   "confiance": 0.0675,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "probability",
+   "domaine": "math",
+   "confiance": 0.1225,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "average",
+   "domaine": "math",
+   "confiance": 0.5,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "atom",
+   "domaine": "sciences",
+   "confiance": 0.32,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "molecule",
+   "domaine": "sciences",
+   "confiance": 0.2725,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "energy",
+   "domaine": "sciences",
+   "confiance": 0.5,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "gravity",
+   "domaine": "sciences",
+   "confiance": 0.2125,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "cell",
+   "domaine": "sciences",
+   "confiance": 0.5,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "enzyme",
+   "domaine": "sciences",
+   "confiance": 0.0825,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "photosynthesis",
+   "domaine": "sciences",
+   "confiance": 0.3325,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "velocity",
+   "domaine": "sciences",
+   "confiance": 0.135,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "force",
+   "domaine": "sciences",
+   "confiance": 0.5,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "element",
+   "domaine": "sciences",
+   "confiance": 0.5,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "acid",
+   "domaine": "sciences",
+   "confiance": 0.41,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "protein",
+   "domaine": "sciences",
+   "confiance": 0.225,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "electric",
+   "domaine": "sciences",
+   "confiance": 0.345,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "magnetic",
+   "domaine": "sciences",
+   "confiance": 0.235,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "because",
+   "domaine": "reasoning",
+   "confiance": 0.5,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "therefore",
+   "domaine": "reasoning",
+   "confiance": 0.5,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "cause",
+   "domaine": "reasoning",
+   "confiance": 0.3925,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "effect",
+   "domaine": "reasoning",
+   "confiance": 0.2275,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "hypothesis",
+   "domaine": "reasoning",
+   "confiance": 0.195,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "inference",
+   "domaine": "reasoning",
+   "confiance": 0.3725,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "contrast",
+   "domaine": "reasoning",
+   "confiance": 0.0425,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "analogy",
+   "domaine": "reasoning",
+   "confiance": 0.035,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "assumption",
+   "domaine": "reasoning",
+   "confiance": 0.0425,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "evidence",
+   "domaine": "reasoning",
+   "confiance": 0.1325,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "function",
+   "domaine": "code_v4",
+   "confiance": 0.5,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "return",
+   "domaine": "code_v4",
+   "confiance": 0.5,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "array",
+   "domaine": "code_v4",
+   "confiance": 0.5,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "string",
+   "domaine": "code_v4",
+   "confiance": 0.5,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "loop",
+   "domaine": "code_v4",
+   "confiance": 0.2575,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "class",
+   "domaine": "code_v4",
+   "confiance": 0.5,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "async",
+   "domaine": "code_v4",
+   "confiance": 0.0325,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "import",
+   "domaine": "code_v4",
+   "confiance": 0.5,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "query",
+   "domaine": "code_v4",
+   "confiance": 0.4075,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "component",
+   "domaine": "code_v4",
+   "confiance": 0.1,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "variable",
+   "domaine": "code_v4",
+   "confiance": 0.28,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "algorithm",
+   "domaine": "code_v4",
+   "confiance": 0.5,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "tool",
+   "domaine": "tools",
+   "confiance": 0.105,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "api",
+   "domaine": "tools",
+   "confiance": 0.3125,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "endpoint",
+   "domaine": "tools",
+   "confiance": 0.0625,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "request",
+   "domaine": "tools",
+   "confiance": 0.1325,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "response",
+   "domaine": "tools",
+   "confiance": 0.21,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "token",
+   "domaine": "tools",
+   "confiance": 0.07,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "client",
+   "domaine": "tools",
+   "confiance": 0.11,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "server",
+   "domaine": "tools",
+   "confiance": 0.185,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "config",
+   "domaine": "tools",
+   "confiance": 0.3725,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "sentence",
+   "domaine": "nlp_comprehension",
+   "confiance": 0.23,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "context",
+   "domaine": "nlp_comprehension",
+   "confiance": 0.085,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "meaning",
+   "domaine": "nlp_comprehension",
+   "confiance": 0.185,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "paraphrase",
+   "domaine": "nlp_comprehension",
+   "confiance": 0.03,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "sentiment",
+   "domaine": "nlp_comprehension",
+   "confiance": 0.0525,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "entity",
+   "domaine": "nlp_comprehension",
+   "confiance": 0.0575,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "intent",
+   "domaine": "nlp_comprehension",
+   "confiance": 0.045,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  },
+  {
+   "token": "language",
+   "domaine": "nlp_comprehension",
+   "confiance": 0.5,
+   "argmax_model": "cortex_multidomaine",
+   "provenance": {
+    "framework": "sources-multi-domaines-reelles",
+    "run": "distiller_it153.py",
+    "date": "2026-12-09T00:00:00Z",
+    "type": "affinite_token_domaine_multidomaine"
+   }
+  }
+ ]
+}

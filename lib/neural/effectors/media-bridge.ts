@@ -1,7 +1,7 @@
 /**
  * EFFECTEUR PONT MÉDIA PHOTORÉALISTE — branchement honnête des pools
- * GENERER_IMAGE / GENERER_AUDIO / GENERER_VIDEO aux moteurs réels du
- * gen3-media-pack (SDXL, F5-TTS/Kokoro, LTX-Video) via le pont REST
+ * GENERER_IMAGE / GENERER_AUDIO aux moteurs réels du
+ * gen3-media-pack (SDXL, F5-TTS/Kokoro) via le pont REST
  * `training/gen3-media-pack/bridge/gen3_media_bridge.py`.
  *
  * PHILOSOPHIE (inchangée) : le cerveau SNN décide (résonance de pool ≥ 0.80),
@@ -27,7 +27,6 @@
 import {
   POOL_GENERER_IMAGE,
   POOL_GENERER_AUDIO,
-  POOL_GENERER_VIDEO,
 } from "../core/types";
 import type {
   Effecteur,
@@ -39,11 +38,10 @@ import type { EspaceFiltreResonant } from "../core/resonant-space";
 import type { SystemeExploitationOutils } from "./tool-os";
 import { statutEffectifDuResultat } from "./audio";
 // Canaux écoutés : DÉFINIS UNE SEULE FOIS dans les effecteurs existants
-// (visual.ts / audio.ts / video.ts) et importés ici — aucune redéfinition,
+// (visual.ts / audio.ts) et importés ici — aucune redéfinition,
 // le barrel index.ts reste sans ambiguïté (TS2308, CI PR #136).
 import { CANAL_GENERER_IMAGE } from "./visual";
 import { CANAL_GENERER_AUDIO } from "./audio";
-import { CANAL_GENERER_VIDEO } from "./video";
 
 /** Configuration injectée par le runtime — aucun accès direct à l'environnement. */
 export interface ConfigPontMedia {
@@ -81,15 +79,6 @@ export interface ParametresVoix {
   voix?: string;
 }
 
-export interface ParametresVideoPont {
-  prompt: string;
-  largeur?: number;
-  hauteur?: number;
-  frames?: number;
-  steps?: number;
-  graine?: number;
-}
-
 /** Résultat honnête : aucun statut inventé, chaque échec porte sa raison. */
 export interface ResultatMedia {
   statut_rendu: "SUCCES" | "PONT_NON_CONFIGURE" | "PONT_INACCESSIBLE" | "ECHEC_GENERATION";
@@ -115,10 +104,6 @@ const DEFAUTS_MOTEUR = {
   largeurImage: 1024,
   hauteurImage: 1024,
   stepsImage: 30,
-  largeurVideo: 480,
-  hauteurVideo: 288,
-  framesVideo: 41,
-  stepsVideo: 40,
 } as const;
 
 export class EffecteurMediaBridge implements Effecteur {
@@ -143,12 +128,11 @@ export class EffecteurMediaBridge implements Effecteur {
 
     this.espaceResonant.registerOutputPool(CANAL_GENERER_IMAGE, [...POOL_GENERER_IMAGE]);
     this.espaceResonant.registerOutputPool(CANAL_GENERER_AUDIO, [...POOL_GENERER_AUDIO]);
-    this.espaceResonant.registerOutputPool(CANAL_GENERER_VIDEO, [...POOL_GENERER_VIDEO]);
 
     this.toolOs.enregistrerOutil(
       "generer_media_photoreal",
       (args) => this.lancerDepuisOutil(args),
-      "Génère un média photoréaliste (image SDXL, voix F5/Kokoro, clip LTX-Video) via le pont média GPU — honnête : PONT_NON_CONFIGURE si le pont est absent.",
+      "Génère un média photoréaliste (image SDXL, voix F5/Kokoro) via le pont média GPU — honnête : PONT_NON_CONFIGURE si le pont est absent.",
     );
   }
 
@@ -221,24 +205,6 @@ export class EffecteurMediaBridge implements Effecteur {
     });
   }
 
-  /** Génération d'un clip vidéo réaliste (LTX-Video + LoRA gen3). */
-  async genererVideo(p: ParametresVideoPont): Promise<ResultatMedia> {
-    if (!p.prompt || p.prompt.length === 0) {
-      return { statut_rendu: "ECHEC_GENERATION", details: "Prompt requis." };
-    }
-    if (p.prompt.length > 2000) {
-      return { statut_rendu: "ECHEC_GENERATION", details: "Prompt > 2000 caractères — borne du pont." };
-    }
-    return this.appelerPont("video", {
-      prompt: p.prompt,
-      largeur: p.largeur ?? DEFAUTS_MOTEUR.largeurVideo,
-      hauteur: p.hauteur ?? DEFAUTS_MOTEUR.hauteurVideo,
-      frames: p.frames ?? DEFAUTS_MOTEUR.framesVideo,
-      steps: p.steps ?? DEFAUTS_MOTEUR.stepsVideo,
-      ...(p.graine !== undefined ? { graine: p.graine } : {}),
-    });
-  }
-
   /**
    * Écoute du noyau : pour chaque canal dont la résonance atteint 0.80,
    * la commande est lancée via le Tool OS (sandbox, métriques d'usage,
@@ -253,7 +219,6 @@ export class EffecteurMediaBridge implements Effecteur {
     const canaux: Array<[string, string]> = [
       [CANAL_GENERER_IMAGE, "image"],
       [CANAL_GENERER_AUDIO, "voix"],
-      [CANAL_GENERER_VIDEO, "video"],
     ];
     for (const [canal, mode] of canaux) {
       const score = this.espaceResonant.readResonance(spikedNeurones, canal);
@@ -295,10 +260,8 @@ export class EffecteurMediaBridge implements Effecteur {
       promesse = this.genererImage(normaliserImage(args));
     } else if (mode === "voix") {
       promesse = this.genererVoix(normaliserVoix(args));
-    } else if (mode === "video") {
-      promesse = this.genererVideo(normaliserVideo(args));
     } else {
-      return { statut_rendu: "ECHEC_GENERATION", details: "mode requis : image | voix | video." };
+      return { statut_rendu: "ECHEC_GENERATION", details: "mode requis : image | voix." };
     }
     this.compteur += 1;
     const id = `pont-${Date.now()}-${this.compteur}`;
@@ -441,13 +404,3 @@ function normaliserVoix(args: Record<string, unknown>): ParametresVoix {
   };
 }
 
-function normaliserVideo(args: Record<string, unknown>): ParametresVideoPont {
-  return {
-    prompt: chaine(args["prompt"]) ?? "Onde corticale en propagation",
-    largeur: nombre(args["largeur"]),
-    hauteur: nombre(args["hauteur"]),
-    frames: nombre(args["frames"]),
-    steps: nombre(args["steps"]),
-    graine: nombre(args["graine"]),
-  };
-}

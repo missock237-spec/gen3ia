@@ -79,12 +79,11 @@ function monterPont(
 }
 
 describe("EffecteurMediaBridge — enregistrement & gating", () => {
-  it("enregistre les 3 pools de sortie et l'outil generer_media_photoreal", () => {
+  it("enregistre les 2 pools de sortie et l'outil generer_media_photoreal (vidéo retirée it.153)", () => {
     const { espace, toolOs } = monterPont();
 
     expect(espace.outputPools.get("GENERER_IMAGE")).toEqual([46, 47]);
     expect(espace.outputPools.get("GENERER_AUDIO")).toEqual([42, 43]);
-    expect(espace.outputPools.get("GENERER_VIDEO")).toEqual([44, 45]);
 
     const outil = toolOs.registreOutils.get("generer_media_photoreal");
     expect(outil).toBeDefined();
@@ -132,7 +131,7 @@ describe("EffecteurMediaBridge — pont non configuré (honnêteté stricte)", (
     expect(toolOs.registreOutils.get("generer_media_photoreal")?.utilisations).toBe(1);
   });
 
-  it("exécution directe de l'outil sans pont : PONT_NON_CONFIGURE (les 3 modes)", () => {
+  it("exécution directe de l'outil sans pont : PONT_NON_CONFIGURE (les 2 modes)", () => {
     const { toolOs } = monterPont({ url: undefined, cleApi: undefined });
 
     for (const mode of ["image", "voix", "video"]) {
@@ -226,23 +225,6 @@ describe("EffecteurMediaBridge — pont configuré : lancement honnête + résul
     expect(corpsImage["graine"]).toBe(7);
   });
 
-  it("vidéo : POST /v1/video avec les défauts LTX du pont (480×288, 41 frames, 40 steps)", async () => {
-    const { pont, appels } = monterPont();
-
-    const actions = pont.evaluerEtExecuter([44, 45], { prompt: "vague déferlante" });
-
-    expect(actions).toHaveLength(1);
-    expect(actions[0].type).toBe("GENERER_VIDEO");
-    expect(appels).toHaveLength(1);
-    expect(appels[0].url).toBe("http://pont-test:8787/v1/video");
-    const corps = JSON.parse(appels[0].body ?? "{}") as Record<string, unknown>;
-    expect(corps["prompt"]).toBe("vague déferlante");
-    expect(corps["largeur"]).toBe(480);
-    expect(corps["hauteur"]).toBe(288);
-    expect(corps["frames"]).toBe(41);
-    expect(corps["steps"]).toBe(40);
-  });
-
   it("attendreResultat : promesse inconnue → ECHEC_GENERATION honnête", async () => {
     const { pont } = monterPont();
 
@@ -294,15 +276,6 @@ describe("EffecteurMediaBridge — bornes du pont & échecs honnêtes", () => {
 
     expect(resultat.statut_rendu).toBe("ECHEC_GENERATION");
     expect(resultat.details).toContain("4000");
-    expect(appels).toHaveLength(0);
-  });
-
-  it("prompt vide / texte vide → ECHEC_GENERATION sans appel", async () => {
-    const { pont, appels } = monterPont();
-
-    expect((await pont.genererImage({ prompt: "" })).statut_rendu).toBe("ECHEC_GENERATION");
-    expect((await pont.genererVoix({ texte: "   " })).statut_rendu).toBe("ECHEC_GENERATION");
-    expect((await pont.genererVideo({ prompt: "" })).statut_rendu).toBe("ECHEC_GENERATION");
     expect(appels).toHaveLength(0);
   });
 

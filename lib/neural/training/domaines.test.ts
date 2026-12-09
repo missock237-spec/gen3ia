@@ -47,7 +47,7 @@ describe("Les 18 domaines de gen3", () => {
     // Maps cohérentes.
     expect(Object.keys(LABEL_PAR_ID)).toHaveLength(18);
     expect(Object.keys(DOMAINE_PAR_LABEL)).toHaveLength(18);
-    expect(TAILLE_RESEAU_GEN3).toBe(140);
+    expect(TAILLE_RESEAU_GEN3).toBe(280);
   });
 
   it("predireDomaineLexical : détection correcte sur des prompts réels FR/EN", () => {

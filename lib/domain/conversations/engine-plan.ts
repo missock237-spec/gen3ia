@@ -13,7 +13,6 @@ import { INTERNAL_ACTION_TOOLS, OUTILS_INTERNES_NIVEAU_ELEVE } from "@/lib/agent
 import { recordRunOutcome } from "@/lib/ai/auto-improvement";
 import { preferFreeForVisibleAnswers } from "@/lib/ai/response-quality";
 import { generate, generateStream } from "@/lib/ai/router";
-import { extractVideoParams, extractVideoTitle } from "@/lib/ai/video-intent";
 import { appendMessage } from "@/lib/chat/repository";
 import { createApproval } from "@/lib/domain/approvals/repository";
 import { createArtifact } from "@/lib/domain/artifacts/repository";
@@ -36,7 +35,6 @@ import {
   blocContexteDepuisSortieRecherche,
   rapportDepuisSortieRecherche,
 } from "./synthese-recherche-web";
-import { VIDEO_ASPECT_RATIOS, sanitizeProductionOptions } from "@/lib/tools/media/create-video";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { produceConversationImage } from "./engine-chat";
@@ -339,7 +337,6 @@ export async function runPlanTurn(ctx: TurnContext): Promise<ConversationTurnRes
   let sortieAudioDurable: string | undefined;
   /** Projet vidéo lancé par ce tour (video.create) → carte de progression
    *  et lecteur dans le fil (URL fraîche via /render, jamais présignée). */
-  let sortieVideoProjectId: string | undefined;
   /** Task 143 — connecteurs Composio requis mais NON connectés par
    * l'utilisateur : collectés pendant l'exécution (erreur typée
    * CONNECTOR_MISSING) pour attacher la carte « Connecter <App> » au
@@ -396,184 +393,6 @@ export async function runPlanTurn(ctx: TurnContext): Promise<ConversationTurnRes
         step.startedAt = startedAt;
         step.finishedAt = new Date().toISOString();
         step.output = error instanceof Error ? error.message : "La génération d'image a échoué.";
-        anyFailure = true;
-      }
-      await onEvent({ type: "step_update", runId: run.id, step });
-      await persistSteps();
-      continue;
-    }
-
-    // Compétence vidéo : l'étape video.create est interceptée AVANT le
-    // catalogue d'outils — la production RÉELLE (file autopilotée) démarre
-    // immédiatement et l'artefact vidéo (progression temps réel) est rattaché
-    // au run, comme pour l'image.
-    if (planned.toolName === "video.create") {
-      const step = makeStep({
-        phase: "execution",
-        title: planned.title,
-        detail: planned.detail,
-        toolName: "video.create",
-        toolInput: planned.toolInput,
-        status: "in_progress",
-      });
-      steps.push(step);
-      await onEvent({ type: "step_update", runId: run.id, step });
-      await persistSteps();
-      const startedAt = new Date().toISOString();
-      try {
-        const { createVideoProductionJob } = await import("@/lib/video/production-queue");
-        // BRIEF TROP COURT (fix capture 13:02) : DirectorBriefSchema exige
-        // 10 caractères minimum — un prompt du planificateur trop court est
-        // ENRICHI du message utilisateur (jamais d'échec de validation pour
-        // une valeur que la plateforme peut compléter).
-        const promptPlan = typeof planned.toolInput?.prompt === "string" ? planned.toolInput.prompt.trim() : "";
-        const promptInput =
-          promptPlan.length >= 10
-            ? promptPlan
-            : [promptPlan, ctx.message.trim()].filter((part) => part.length >= 10)[0] ?? `Production vidéo demandée : ${promptPlan || ctx.message.trim()}`;
-        // TITRE TROP COURT : VideoProjectCreateSchema exige 3 caractères
-        // minimum — repli sur le titre déduit de la demande (extrait vidéo).
-        const titlePlan = typeof planned.toolInput?.title === "string" ? planned.toolInput.title.trim() : "";
-        const titleInput = titlePlan.length >= 3 ? titlePlan.slice(0, 120) : extractVideoTitle(promptInput);
-        const aspectInput = planned.toolInput && typeof planned.toolInput === "object" && "aspectRatio" in planned.toolInput ? String((planned.toolInput as Record<string, unknown>).aspectRatio) : undefined;
-        // Contrat aspectRatio (audit 103-f) : source unique — le constant
-        // partagé VIDEO_ASPECT_RATIOS du tool video.create (Task 106-a :
-        // aligné sur le pipeline, 5 valeurs) valide l'entrée du planificateur.
-        const aspectValide = VIDEO_ASPECT_RATIOS.find((ratio) => ratio === aspectInput);
-        // Task 106-a — RELAIS COMPLET des paramètres : duration/résolution/
-        // langue/style/audience/plateforme/musique/formats dérivés passés
-        // tels quels au filtre validé (clés inconnues écartées), puis
-        // DÉTECTION complémentaire déterministe depuis la demande (le LLM
-        // peut avoir oublié durée/format — l'extraction rattrape).
-        const relayed = sanitizeProductionOptions(planned.toolInput);
-        if (aspectValide) relayed.aspectRatio = aspectValide;
-        const detected = extractVideoParams(promptInput);
-        const options = { ...detected, ...relayed };
-        // DURÉE HORS-BORNES (fix capture 13:02) : le planificateur transmet
-        // FIDÈLEMENT la demande (« une vidéo de 5s » → targetDurationSec: 5)
-        // mais le pipeline impose 10..3600 s — on BORNE au lieu d'échouer
-        // (la validation écrasait la valeur détectée déjà clampée et faisait
-        // échouer TOUTE demande de courte durée : « Le lancement de la
-        // production vidéo a échoué »).
-        const durationRaw = Number(options.targetDurationSec);
-        if (Number.isFinite(durationRaw) && durationRaw > 0) {
-          options.targetDurationSec = Math.min(3600, Math.max(10, Math.round(durationRaw)));
-        } else {
-          delete options.targetDurationSec;
-        }
-        const job = await createVideoProductionJob({
-          userId: ctx.userId,
-          prompt: promptInput.slice(0, 4000),
-          title: titleInput,
-          // Task 107-a — conversation d'origine portée par le job (livraison
-          // chat à la complétion, même contrat que le tour vidéo).
-          conversationId: ctx.conversationId,
-          ...(Object.keys(options).length > 0 ? { options } : {}),
-        });
-        step.status = "done";
-        step.startedAt = startedAt;
-        step.finishedAt = new Date().toISOString();
-        step.output = `Production vidéo lancée (projet ${job.projectId}) — progression en temps réel.`;
-        executedSomething = true;
-        const artifact = await createArtifact({
-          userId: ctx.userId,
-          conversationId: ctx.conversationId,
-          projectId: ctx.projectId,
-          runId: run.id,
-          type: "video",
-          title: promptInput.slice(0, 80),
-          note: "Production vidéo autonome — progression en temps réel",
-          videoProjectId: job.projectId,
-          videoJobId: job.jobId,
-        });
-        artifacts.push(artifact);
-        step.artifactId = artifact.id;
-        await onEvent({ type: "artifact_created", artifact });
-      } catch (error) {
-        step.status = "failed";
-        step.startedAt = startedAt;
-        step.finishedAt = new Date().toISOString();
-        step.output = error instanceof Error && /n.est pas disponible/.test(error.message)
-          ? "La production vidéo n'est pas disponible sur cette plateforme actuellement."
-          : "Le lancement de la production vidéo a échoué.";
-        anyFailure = true;
-      }
-      await onEvent({ type: "step_update", runId: run.id, step });
-      await persistSteps();
-      continue;
-    }
-
-    // Task 106-a — SUIVI vidéo : l'étape video.status est interceptée AVANT
-    // le catalogue (même pattern que video.create) — exécution RÉELLE de
-    // l'outil, message d'état FR complet (stage, %, avertissements, URL).
-    if (planned.toolName === "video.status") {
-      const step = makeStep({
-        phase: "tools",
-        title: planned.title,
-        detail: planned.detail,
-        toolName: "video.status",
-        toolInput: planned.toolInput,
-        status: "in_progress",
-      });
-      steps.push(step);
-      await onEvent({ type: "step_update", runId: run.id, step });
-      await persistSteps();
-      const startedAt = new Date().toISOString();
-      try {
-        const { videoStatusTool } = await import("@/lib/tools/media/video-status");
-        const input = planned.toolInput && typeof planned.toolInput === "object" ? planned.toolInput : {};
-        const parsed = videoStatusTool.inputSchema.parse(input);
-        const output = await videoStatusTool.execute(parsed, { userId: ctx.userId });
-        step.status = output.found ? "done" : "failed";
-        step.startedAt = startedAt;
-        step.finishedAt = new Date().toISOString();
-        step.output = output.message;
-        executedSomething = true;
-      } catch (error) {
-        step.status = "failed";
-        step.startedAt = startedAt;
-        step.finishedAt = new Date().toISOString();
-        step.output = error instanceof Error ? `Suivi vidéo impossible : ${error.message}` : "Suivi vidéo impossible.";
-        anyFailure = true;
-      }
-      await onEvent({ type: "step_update", runId: run.id, step });
-      await persistSteps();
-      continue;
-    }
-
-    // Task 106-a — RÉVISION/PILOTAGE vidéo : pause/reprise/annulation du
-    // rendu, révisions conversationnelles (musique, rythme, voix…) et
-    // formats dérivés — exécution RÉELLE, message FR actionnable.
-    if (planned.toolName === "video.revise") {
-      const step = makeStep({
-        phase: "tools",
-        title: planned.title,
-        detail: planned.detail,
-        toolName: "video.revise",
-        toolInput: planned.toolInput,
-        status: "in_progress",
-      });
-      steps.push(step);
-      await onEvent({ type: "step_update", runId: run.id, step });
-      await persistSteps();
-      const startedAt = new Date().toISOString();
-      try {
-        const { videoReviseTool } = await import("@/lib/tools/media/video-revise");
-        const input = planned.toolInput && typeof planned.toolInput === "object" ? planned.toolInput : {};
-        const parsed = videoReviseTool.inputSchema.parse(input);
-        const output = await videoReviseTool.execute(parsed, { userId: ctx.userId });
-        step.status = output.applied ? "done" : "failed";
-        step.startedAt = startedAt;
-        step.finishedAt = new Date().toISOString();
-        step.output = output.message;
-        executedSomething = true;
-      } catch (error) {
-        step.status = "failed";
-        step.startedAt = startedAt;
-        step.finishedAt = new Date().toISOString();
-        step.output = error instanceof Error
-          ? `Révision impossible : ${error.message.replace(/\s+/g, " ").slice(0, 300)}`
-          : "Révision impossible.";
         anyFailure = true;
       }
       await onEvent({ type: "step_update", runId: run.id, step });
@@ -772,9 +591,6 @@ export async function runPlanTurn(ctx: TurnContext): Promise<ConversationTurnRes
             sortieAudioDurable =
               (typeof sortieMedia.url === "string" ? urlDurableRelative(sortieMedia.url) : null) ?? sortieAudioDurable;
           }
-          if (toolName === "video.create" && typeof sortieMedia.projectId === "string") {
-            sortieVideoProjectId = sortieMedia.projectId;
-          }
           const artifact = await artifactFromToolOutput({
             userId: ctx.userId,
             conversationId: ctx.conversationId,
@@ -865,7 +681,6 @@ export async function runPlanTurn(ctx: TurnContext): Promise<ConversationTurnRes
     ...(turnImageUrl ? { imageUrl: turnImageUrl } : {}),
     // LIVRAISON MÉDIA DURABLE : lecteur audio + carte vidéo du fil.
     ...(sortieAudioDurable ? { audioUrl: sortieAudioDurable } : {}),
-    ...(sortieVideoProjectId ? { videoProjectId: sortieVideoProjectId } : {}),
     // Task 143 — connecteurs manquants détectés pendant l'exécution : la
     // carte « Connecter <App> » (bouton OAuth) est rendue sous la réponse.
     ...(missingConnectors.length > 0 ? { missingConnectors: uniqueToolkits(missingConnectors) } : {}),

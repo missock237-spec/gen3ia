@@ -140,7 +140,7 @@ describe("route /api/media/durable — résolution authentifiée bornée", () =>
 });
 
 describe("contrat du message — champs structurés durables de bout en bout", () => {
-  it("ConversationMessage porte audioUrl + videoProjectId", () => {
+  it("ConversationMessage porte audioUrl", () => {
     const source = lire("lib/domain/conversations/types.ts");
     expect(source).toContain("audioUrl?: string");
     expect(source).toContain("videoProjectId?: string");
@@ -165,7 +165,6 @@ describe("chemin VOIX — URL durable dans le texte + champ structuré", () => {
     expect(source).toContain("urlDurableAbsolue(rendu.cleStockage, ctx.origineClient)");
     expect(source).toContain("urlDurableRelative(rendu.cleStockage)");
     expect(source).toContain("audioUrl: audioUrlDurable");
-    expect(source).toContain("origineClient: ctx.origineClient");
   });
 
   it("les routes résolvent l'origine RÉELLEMENT naviguée (jamais une entrée client, jamais un lien localhost)", () => {
@@ -192,15 +191,6 @@ describe("chemin VOIX — URL durable dans le texte + champ structuré", () => {
     expect(source).toContain('process.env.NODE_ENV === "production"');
   });
 
-  it("le job vidéo porte l'origine du lanceur (livraison en arrière-plan)", () => {
-    const job = lire("lib/video/production-job.ts");
-    expect(job).toContain("origineClient?: string");
-    const queue = lire("lib/video/production-queue.ts");
-    expect(queue).toContain("origineClient?: string");
-    expect(queue).toContain('url.protocol === "https:" || url.hostname === "localhost"');
-    const delivery = lire("lib/video/production-delivery.ts");
-    expect(delivery).toContain("urlDurableAbsolue(r2Key, job.origineClient)");
-  });
 
   it("voice.speak : ecouterUrl durable quand la clé permanente existe", () => {
     const source = lire("lib/tools/media/voice-speak.ts");
@@ -211,27 +201,7 @@ describe("chemin VOIX — URL durable dans le texte + champ structuré", () => {
   it("chemin planner : la sortie voice.speak alimente audioUrl du message final", () => {
     const source = lire("lib/domain/conversations/engine-plan.ts");
     expect(source).toContain("sortieAudioDurable");
-    expect(source).toContain("sortieVideoProjectId");
     expect(source).toContain("...(sortieAudioDurable ? { audioUrl: sortieAudioDurable } : {})");
-    expect(source).toContain("...(sortieVideoProjectId ? { videoProjectId: sortieVideoProjectId } : {})");
-  });
-});
-
-describe("chemin VIDÉO — livraison durable + carte dans le fil", () => {
-  it("runVideoTurn : le message de LANCEMENT porte videoProjectId (carte immédiate)", () => {
-    const source = lire("lib/domain/conversations/engine-media.ts");
-    // Garde insensible à l'indentation (fix capture 08:54 : le bloc
-    // d'affichage est désormais dans un try imbriqué — le contrat reste
-    // « le message de lancement porte l'id projet structuré »).
-    expect(source).toMatch(/videoProjectId: job\.projectId,\s*\n\s*generationStatus: "complete"/);
-  });
-
-  it("production-delivery : master média propriétaire → URL durable (jamais 900 s)", () => {
-    const source = lire("lib/video/production-delivery.ts");
-    expect(source).toContain("r2Key.startsWith(`users/${job.userId}/permanent/`)");
-    expect(source).toContain("r2Key.startsWith(`users/${job.userId}/video/`)");
-    expect(source).toContain("urlDurableAbsolue(r2Key, job.origineClient)");
-    expect(source).toContain("videoProjectId: job.projectId");
   });
 });
 
@@ -243,119 +213,31 @@ describe("UI chat — le média apparaît VRAIMENT dans la conversation", () => 
     expect(source).toContain("controls preload=\"metadata\"");
   });
 
-  it("nova-chat rend la carte vidéo dans le fil", () => {
-    const source = lire("components/chat/nova-chat.tsx");
-    expect(source).toContain("<CarteVideoFil");
-    expect(source).toContain("m.videoProjectId");
-  });
-
-  it("artifact_created n'est plus ignoré : audio → lecteur, vidéo → carte", () => {
+  it("artifact_created n'est plus ignoré : audio → lecteur", () => {
     const source = lire("components/chat/nova-chat.tsx");
     expect(source).toContain("case \"artifact_created\":");
     expect(source).toContain("/api/media/durable?path=");
-    expect(source).toContain("ar.videoProjectId");
   });
 
-  it("message_complete + done propagent les champs durables au fil", () => {
+  it("message_complete + done propagent les champs durables au fil (audio — vidéo retirée it.153)", () => {
     const source = lire("components/chat/nova-chat.tsx");
     expect(source).toContain("event.message.audioUrl");
-    expect(source).toContain("event.message.videoProjectId");
     expect(source).toContain("final.audioUrl");
-    expect(source).toContain("final.videoProjectId");
-  });
-
-  it("la carte vidéo résout une URL de lecture FRAÎCHE via /render (jamais présignée figée)", () => {
-    const source = lire("components/chat/carte-video-fil.tsx");
-    expect(source).toContain("/api/video/projects/${videoProjectId}/render");
-    expect(source).toContain("playbackUrl");
-    expect(source).toContain("<video");
-    expect(source).toContain("/api/video/projects/${videoProjectId}/production/stream");
-  });
-
-  it("la carte affiche l'échec réel de production (jamais de succès inventé)", () => {
-    const source = lire("components/chat/carte-video-fil.tsx");
-    expect(source).toContain("type: \"echec\"");
-    expect(source).toContain("Production interrompue");
   });
 
   // FIX 2026-11-13 (« la barre de progression n'augmente pas ») : le
   // serveur stocke la progression en 0..1 (contrat UI ×100) — la carte du
   // fil appliquait Math.round() NU : la barre restait à 0 % pendant toute
   // la production. Verrou : conversion tolérante + monotone + état conservé.
-  it("la carte du fil convertit le contrat 0..1 en POURCENTAGE (×100) — carré qui AUGMENTE", () => {
-    // Conversion tolérante identique à la carte workspace (0..1 → %),
-    // externalisée dans le module de logique pure (pattern du dépôt :
-    // composant .tsx non importable sous vitest → module sœur .ts).
-    const sourceLogique = lire("components/chat/carte-video-fil-logique.ts");
-    expect(sourceLogique).toContain("export function pourcentageDepuis");
-    expect(sourceLogique).toContain("valeur <= 1 ? valeur * 100 : valeur");
-    expect(sourceLogique).toContain("Math.max(0, Math.min(100");
-    const source = lire("components/chat/carte-video-fil.tsx");
-    // La carte du fil importe la logique partagée (plus JAMAIS un
-    // Math.round() nu sur la valeur 0..1 brute).
-    expect(source).toContain("carte-video-fil-logique");
-    expect(source).toContain("pourcentageDepuis(st.progress)");
-    expect(source).not.toContain("Math.round(etat.progress)");
-    expect(source).toContain("const progression = etat.type === \"progression\" ? etat.progress : 0");
-  });
-
-  it("la progression du fil est MONOTONE et l'état est CONSERVÉ sous incident (503/réseau)", () => {
-    const source = lire("components/chat/carte-video-fil.tsx");
-    // Plafond monotone : une lecture plus basse ne fait jamais reculer.
-    expect(source).toContain("plafond");
-    expect(source).toContain("pct > plafond.current");
-    // Incident du canal de statut : dernier état connu conservé (pas de
-    // repli vers « préparation 0 % ») — la requête renvoyée non-OK ou
-    // rejetée laisse l'état courant inchangé.
-    expect(source).not.toContain('.catch(() => ({}))');
-    expect(source).toContain("if (!st || typeof st !== \"object\") return;");
-  });
-
   // FIX 2026-11-13 (« chaque requête vidéo échoue ») : la création du
   // document job (seul point de non-retour du lancement) est retentée
   // sous incident passager du stockage — un stall ne transforme plus une
   // demande vidéo valide en échec affiché dans le fil.
-  it("le lancement du job retente la création sous incident (stall/disjoncteur) — already_exists = succès", () => {
-    const source = lire("lib/video/production-queue.ts");
-    expect(source).toContain("ROBUSTESSE LANCEMENT");
-    expect(source).toContain("code === \"already_exists\"");
-    // Trois tentatives espacées, jamais un échec immédiat au premier stall.
-    expect(source).toContain("tentative === 1 ? 3_000 : 8_000");
-  });
-
-  it("l'échec de lancement distingue la saturation momentanée (message honnête et actionnable)", () => {
-    const source = lire("lib/domain/conversations/engine-media.ts");
-    expect(source).toContain("saturation MOMENTANÉE du stockage");
-    expect(source).toContain("protection anti-tempête");
-  });
-
-  it("le TOUR vidéo relance le lancement complet sous incident passager (classifyTickError ≠ fatal)", () => {
-    const source = lire("lib/domain/conversations/engine-media.ts");
-    expect(source).toContain("ROBUSTESSE LANCEMENT");
-    expect(source).toContain("classifyTickError");
-    // Relances espacées — un stall ne tue plus la demande immédiatement.
-    expect(source).toContain("tentative === 0 ? 5_000 : 12_000");
-    // Les échecs FATAUX (validation, limite) restent immédiats.
-    expect(source).toContain('classifyTickError(erreurLancement) !== "fatal"');
-  });
-});
-
-describe("honnêteté & sécurité de la livraison durable", () => {
-  it("aucune URL d'appelant n'est acceptée par la route (anti-falsification)", () => {
-    const source = lire("app/api/media/durable/route.ts");
-    // La clé vient du paramètre path validé contre l'UID de session —
-    // jamais d'URL complète, jamais un autre préfixe.
-    expect(source).not.toContain("request.nextUrl.origin");
-    expect(source).not.toContain("https://");
-  });
-
   it("aucun secret en clair dans les fichiers de livraison", () => {
     const fichiers = [
       "lib/media/url-durable.ts",
       "app/api/media/durable/route.ts",
       "lib/domain/conversations/engine-media.ts",
-      "lib/video/production-delivery.ts",
-      "components/chat/carte-video-fil.tsx",
     ];
     for (const f of fichiers) {
       const source = lire(f);

@@ -20,7 +20,7 @@ export const dynamic = "force-dynamic";
  *  3. DISTRIBUE une part à chacun (onde SSE + battement POST).
  */
 
-const KINDS: TypeMédiaEssaim[] = ["image", "voice", "video"];
+const KINDS: TypeMédiaEssaim[] = ["image", "voice"];
 
 export async function POST(request: NextRequest) {
   const guard = await protectRoute(request);
@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
     const kind = body.kind as TypeMédiaEssaim;
     if (!KINDS.includes(kind)) {
       return NextResponse.json(
-        { success: false, error: "kind invalide (image|voice|video)." },
+        { success: false, error: "kind invalide (image|voice)." },
         { status: 400 },
       );
     }

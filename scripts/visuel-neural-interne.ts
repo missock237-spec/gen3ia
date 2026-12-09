@@ -6,7 +6,7 @@
  *
  * Aucun appel réseau : la scène est dérivée de capturerSnapshot(reseau) et du
  * prompt issu du brief de mémoire interne (brief-image-audio-gen3.json).
- * Sortie : download/gen3-media-photo/visuel-neural-interne-gen3.png
+ * Sortie : download/gen3-media-photo/visuel-neural-interne-gen3-it153.png
  */
 import { writeFileSync } from "node:fs";
 
@@ -14,7 +14,7 @@ import { genererVisuelNeuralBrut } from "../lib/neural/media-service";
 
 async function principal(): Promise<void> {
   const brief = JSON.parse(
-    readFileSyncSafe("/home/z/my-project/download/gen3-media-photo/brief-gen3.json"),
+    readFileSyncSafe("/home/z/my-project/download/gen3-media-photo/brief-gen3-it153.json"),
   ) as { image: { prompt: string } };
 
   const t0 = performance.now();
@@ -24,10 +24,10 @@ async function principal(): Promise<void> {
   });
   const dureeMs = Number((performance.now() - t0).toFixed(1));
 
-  const chemin = "/home/z/my-project/download/gen3-media-photo/visuel-neural-interne-gen3.png";
+  const chemin = "/home/z/my-project/download/gen3-media-photo/visuel-neural-interne-gen3-it153.png";
   writeFileSync(chemin, visuel.image);
   writeFileSync(
-    "/home/z/my-project/download/gen3-media-photo/visuel-neural-interne-meta.json",
+    "/home/z/my-project/download/gen3-media-photo/visuel-neural-interne-meta-it153.json",
     JSON.stringify({ moteur: visuel.meta.moteur, largeur: visuel.width, hauteur: visuel.height,
                      mime: visuel.mime, duree_ms: dureeMs, prompt: visuel.meta.prompt }, null, 1),
     "utf8",

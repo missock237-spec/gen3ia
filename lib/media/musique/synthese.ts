@@ -25,7 +25,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { runFfmpeg } from "@/lib/video/ffmpeg";
+import { runFfmpeg } from "@/lib/media/ffmpeg";
 
 /** Taille minimale d'un MP3 censé contenir de la musique (garde anti-vide). */
 const MP3_MIN_OCTETS = 2_000;

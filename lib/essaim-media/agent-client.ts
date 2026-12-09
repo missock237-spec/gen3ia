@@ -97,7 +97,7 @@ function identitéNoeud(): string {
 interface AffectationBrute {
   fragmentId: string;
   jobId: string;
-  kind: "image" | "voice" | "video";
+  kind: "image" | "voice";
   index: number;
   total: number;
   génération: number;
@@ -479,7 +479,7 @@ export async function désinstallerAgentGen3(): Promise<void> {
 export interface SoumissionEssaim {
   jobId: string;
   conversationId: string;
-  kind: "image" | "voice" | "video";
+  kind: "image" | "voice";
   prompt: string;
   ratio?: string;
   durationSeconds?: number;

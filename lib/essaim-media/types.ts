@@ -20,7 +20,7 @@
  * fois au serveur (registre + orchestrateur) et au navigateur (agent).
  */
 
-export type TypeMédiaEssaim = "image" | "voice" | "video";
+export type TypeMédiaEssaim = "image" | "voice";
 
 /** États d'un fragment de travail (une « part » de tâche). */
 export type ÉtatFragment =

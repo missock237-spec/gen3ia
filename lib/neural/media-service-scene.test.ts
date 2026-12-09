@@ -100,25 +100,6 @@ describe("media-service — routing scénique v2 / repli v1", () => {
     expect(resultat.meta.moteur).toBe("gen3-snn-audio-v1-nappe");
   });
 
-  it("vidéo : deux scènes reconnues → storyboard v2 (nbScenes = 2)", async () => {
-    const resultat = await genererVideoNeuralEtPersister({
-      userId: "u1",
-      prompt: "un phare dans la tempête. puis la ville la nuit",
-      dureeSecondes: 8,
-    });
-    expect(resultat.meta.moteur).toBe("gen3-snn-video-v2-storyboard");
-    expect(resultat.meta.nbScenes).toBe(2);
-  });
-
-  it("vidéo : prompt hors vocabulaire → repli v1 constellation ASSUMÉ", async () => {
-    const resultat = await genererVideoNeuralEtPersister({
-      userId: "u1",
-      prompt: "xyzzy quux florb",
-      dureeSecondes: 4,
-    });
-    expect(resultat.meta.moteur).toBe("gen3-snn-video-v1-constellation");
-  });
-
   it("clés de contenu v2 : jamais de collision avec l'ancien espace v1", async () => {
     await genererVisuelNeuralEtPersister({ userId: "u1", prompt: "un chat noir" });
     const cle = (persistGeneratedBufferMock.mock.calls[0]?.[0] as { fixedKey?: string }).fixedKey ?? "";

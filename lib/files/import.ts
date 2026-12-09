@@ -17,7 +17,7 @@ import { markupToText } from "@/lib/content/html-text";
 import { metadonneesImage } from "@/lib/files/image-meta";
 import { estArchive7z, lireTar } from "@/lib/files/tar-text";
 import * as jsYaml from "js-yaml";
-import { mapWithConcurrency } from "@/lib/video/concurrency";
+import { mapWithConcurrency } from "@/lib/media/concurrency";
 import { downloadFromR2, isR2Configured, uploadToR2 } from "@/lib/storage/r2";
 
 /**

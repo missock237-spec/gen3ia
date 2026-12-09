@@ -98,11 +98,11 @@ export type ConversationStreamEvent =
       type: "webgpu_media";
       jobId: string;
       conversationId: string;
-      kind: "image" | "voice" | "video";
+      kind: "image" | "voice";
       /** Prompt de génération (brief photoréaliste / texte à vocaliser). */
       prompt: string;
       ratio?: string;
-      /** Secondes pour la voix/vidéo. */
+      /** Secondes pour la voix. */
       durationSeconds?: number;
       /** Voix neuronale choisie par le serveur (genre du personnage). */
       voix?: string;

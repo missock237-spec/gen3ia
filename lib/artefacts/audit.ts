@@ -15,7 +15,7 @@ import {
   sanitizeFilename,
 } from "@/lib/storage/permanent-user-storage";
 import { downloadFromR2, headR2Object, listObjectsUnderPrefix } from "@/lib/storage/r2";
-import { createVideoPlaybackUrl, isOwnedVideoKey } from "@/lib/video/storage";
+import { createVideoPlaybackUrl, isOwnedVideoKey } from "@/lib/media/storage";
 
 import {
   ajouterVersion,

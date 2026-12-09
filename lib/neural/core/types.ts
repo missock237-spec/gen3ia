@@ -238,7 +238,6 @@ export const POOL_UTILISATEUR_IN: readonly number[] = [38, 39];
 export const POOL_GENERER_AUDIO: readonly number[] = [42, 43];
 
 /** Pool de sortie : génération vidéo (effectors/video.ts). */
-export const POOL_GENERER_VIDEO: readonly number[] = [44, 45];
 
 /** Pool de sortie : génération d'images (effectors/visual.ts). */
 export const POOL_GENERER_IMAGE: readonly number[] = [46, 47];
@@ -290,8 +289,12 @@ export const POOL_SYSTEM_ACTION: readonly number[] = [96, 97, 98, 99];
  * → domaine (deux argmax indépendants sur des pools disjoints).
  * ==========================================================================*/
 
-/** Taille du réseau avec la couche des domaines (v3). */
-export const TAILLE_RESEAU_GEN3 = 140;
+/** Taille du réseau avec la couche des domaines (v3) + capacité étendue (v4, it.153).
+ *  La couche canonique des domaines (100-135) est inchangée ; les neurones
+ *  140-279 sont de NOUVEAUX interneurones libres (capacité de résonance 2×).
+ *  La persistance migre automatiquement les cerveaux plus petits
+ *  (importStateEtendu — « Cerveau migré 140 → 280 neurones »). */
+export const TAILLE_RESEAU_GEN3 = 280;
 
 /**
  * Seuil des neurones des pools de DOMAINE (0.75 < 1.0 global).
@@ -330,7 +333,10 @@ export const POOL_DOM_ANALYSE_DONNEES: readonly number[] = [132, 133];
 export const POOL_DOM_CONSEILLER_COMMERCIAL: readonly number[] = [134, 135];
 
 /** Neurones libres de la couche v3 (réservés aux extensions futures). */
-export const NEURONES_LIBRES_V3: readonly number[] = [136, 137, 138, 139];
+/** Neurones libres v4 : 136-139 (v3) + 140-279 (capacité étendue it.153). */
+export const NEURONES_LIBRES_V3: readonly number[] = [
+  ...Array.from({ length: 280 - 136 }, (_, i) => 136 + i),
+];
 
 /** Neurones libres (interneurones) : 40-41, 56-59, 70-95. */
 export const NEURONES_LIBRES: readonly number[] = [

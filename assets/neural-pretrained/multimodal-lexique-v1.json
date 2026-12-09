@@ -502,6 +502,66 @@
       "valeur": "personnage"
     },
     {
+      "terme": "bebe",
+      "categorie": "sujet",
+      "valeur": "personnage"
+    },
+    {
+      "terme": "nouveau-ne",
+      "categorie": "sujet",
+      "valeur": "personnage"
+    },
+    {
+      "terme": "nourrisson",
+      "categorie": "sujet",
+      "valeur": "personnage"
+    },
+    {
+      "terme": "toddler",
+      "categorie": "sujet",
+      "valeur": "personnage"
+    },
+    {
+      "terme": "baby",
+      "categorie": "sujet",
+      "valeur": "personnage"
+    },
+    {
+      "terme": "presentateur",
+      "categorie": "sujet",
+      "valeur": "personnage"
+    },
+    {
+      "terme": "porte-parole",
+      "categorie": "sujet",
+      "valeur": "personnage"
+    },
+    {
+      "terme": "ambassadeur",
+      "categorie": "sujet",
+      "valeur": "personnage"
+    },
+    {
+      "terme": "chine",
+      "categorie": "cadre",
+      "valeur": "ville"
+    },
+    {
+      "terme": "pekin",
+      "categorie": "cadre",
+      "valeur": "ville"
+    },
+    {
+      "terme": "shanghai",
+      "categorie": "cadre",
+      "valeur": "ville"
+    },
+    {
+      "terme": "hongkong",
+      "categorie": "cadre",
+      "valeur": "ville"
+    },
+    {
       "terme": "cuisinier",
       "categorie": "sujet",
       "valeur": "personnage"

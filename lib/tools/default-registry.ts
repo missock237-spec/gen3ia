@@ -98,9 +98,6 @@ import {
   networkReadInboxTool,
   networkMarkReadTool,
 } from "@/lib/agents/networks/tools";
-import { createVideoTool } from "@/lib/tools/media/create-video";
-import { videoStatusTool } from "@/lib/tools/media/video-status";
-import { videoReviseTool } from "@/lib/tools/media/video-revise";
 // Task 140 — suite « outils pilotés par les agents IA » (16 outils) :
 // les imports sont groupés par lot d'implémentation (sous-agents 140-a/b/c/d).
 import { handoverComposeTool } from "@/lib/tools/agent-suite/handover-compose";
@@ -152,10 +149,6 @@ export function createDefaultToolRegistry(): ToolRegistry {
     analyzeZipTool,
     extractZipTool,
     adsReadTool,
-    // Task 106-a — pilote vidéo complet du chat : création, suivi,
-    // révision/pause/annulation/exports (le pipeline existait déjà).
-    videoStatusTool,
-    videoReviseTool,
   ]) registry.register(tool);
   if (process.env.COMPOSIO_API_KEY) {
     registry.register(createComposioTool());
@@ -214,7 +207,6 @@ export function createDefaultToolRegistry(): ToolRegistry {
   // montage Ken Burns → rendu).
   registry.register(brainTrainTool);
   registry.register(generateImageNeuralTool);
-  registry.register(createVideoTool);
   // media.analyze RÉEL : lecture locale des images/audios/vidéos du compte
   // (le planificateur voyait l'outil promis, aucun exécuteur n'existait).
   registry.register(analyzeMediaTool);

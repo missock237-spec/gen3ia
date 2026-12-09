@@ -121,23 +121,3 @@ describe("concaténerWav (fusion des signaux voix)", () => {
   });
 });
 
-describe("construireGrapheXfade (fusion des signaux vidéo)", () => {
-  it("keyframe unique : pas de xfade", () => {
-    expect(construireGrapheXfade(1, 1.6, 0.5)).toBe("[0:v]fps=24,format=yuv420p[vfinal]");
-  });
-
-  it("3 keyframes : 2 fondus enchaînés avec offsets cumulés exacts", () => {
-    const graphe = construireGrapheXfade(3, 1.6, 0.5);
-    const parts = graphe.split(";");
-    expect(parts).toHaveLength(3);
-    expect(parts[0]).toBe("[0:v][1:v]xfade=transition=fade:duration=0.5:offset=1.10[v1]");
-    expect(parts[1]).toBe("[v1][2:v]xfade=transition=fade:duration=0.5:offset=2.20[vchaîne]");
-    expect(parts[2]).toBe("[vchaîne]fps=24,format=yuv420p[vfinal]");
-  });
-
-  it("8 keyframes (haute qualité) : chaîne complète", () => {
-    const graphe = construireGrapheXfade(8, 1.6, 0.5);
-    expect((graphe.match(/xfade=/g) ?? []).length).toBe(7);
-    expect(graphe.endsWith("[vfinal]")).toBe(true);
-  });
-});

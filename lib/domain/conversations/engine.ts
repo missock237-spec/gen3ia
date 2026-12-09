@@ -21,7 +21,6 @@ import { evalueDifficulte } from "@/lib/ai/raisonnement-profond";
 import { detectAmbiguitySignals, deterministicClarifyingQuestion, markClarification, resolveClarifiedObjective } from "@/lib/ai/clarification-followup";
 import { looksLikeExplicitDrawingRequest, looksLikeImageRequest } from "@/lib/ai/image-intent";
 import { enhancePromptForExecution, languageDirective } from "@/lib/ai/prompt-enhancer";
-import { looksLikeVideoRequest } from "@/lib/ai/video-intent";
 import { looksLikeAssessmentRequest } from "@/lib/ai/assessment-intent";
 import { appendMessage, getConversation, listMessages } from "@/lib/chat/repository";
 import type { ChatConversation } from "@/lib/chat/repository";
@@ -48,7 +47,7 @@ import { findLastConversationImage, runChatTurn } from "./engine-chat";
 import type { TurnBase } from "./engine-chat";
 import { IntentSchema, buildIntentSystemPrompt, detectExplicitToolIntent, extractApiUrlFromMessage, extractSearchQuery } from "./engine-intent";
 import type { ExplicitToolIntent, TurnIntent } from "./engine-intent";
-import { runImageEditTurn, runImageTurn, runVideoTurn, runVoixTurn, runMusiqueTurn, runSonTurn, looksLikeDemandeMusique, estDemandeMusiqueAvecClip, looksLikeDemandeSon, looksLikeVoixHumaineRequest, intentionMédiaÉtiquetée } from "./engine-media";
+import { runImageEditTurn, runImageTurn, runVoixTurn, runMusiqueTurn, runSonTurn, looksLikeDemandeMusique, looksLikeDemandeSon, looksLikeVoixHumaineRequest, intentionMédiaÉtiquetée } from "./engine-media";
 import { runEvaluationTurn } from "./engine-evaluation";
 // ENTRAÎNEMENT DEPUIS LE CHAT — entrée UNIQUE (demande utilisateur) : les
 // messages « apprends que / retiens que / entraîne-toi » entraînent
@@ -375,50 +374,9 @@ export async function runConversationTurn(input: ConversationTurnInput): Promise
   // 2 quinquies) DEMANDE DE VOIX HUMAINE : circuit média direct (essaim →
   // GPU local → repli serveur → professeur temporaire, loi CONTRAINTE-ONDES).
   // AVANT la vidéo : « une vidéo avec la voix de X » reste une vidéo.
-  if ((looksLikeVoixHumaineRequest(input.message) || intentionMédiaÉtiquetée(input.message) === "voix") && !looksLikeVideoRequest(input.message)) {
+  if (looksLikeVoixHumaineRequest(input.message) || intentionMédiaÉtiquetée(input.message) === "voix") {
     await onEvent({ type: "status", phase: "execution", label: "Synthèse de la voix humaine en cours…" });
     const result = await runVoixTurn({ ...input, conversation, project, projectId, userMessage, priorHistory });
-    await onEvent({
-      type: "done",
-      assistantMessage: result.assistantMessage,
-      artifacts: result.artifacts,
-      approvals: result.approvals,
-    });
-    return result;
-  }
-
-  // 2 quater) DEMANDE DE VIDÉO : production COMPLÈTE autopilotée (file
-  // `videoProductionJobs`) — création du projet, plan du réalisateur,
-  // scénario, visuels de scènes, voix, montage et rendu, une étape par tick
-  // QStash (repli : continuation par sondage). L'utilisateur suit la
-  // progression RÉELLE dans la conversation (artefact vidéo) et dans
-  // l'atelier vidéo.
-  // Task 135 — CLARIFICATION VIDÉO (amélioration #1) : si l'utilisateur
-  // RÉPOND à une question 🔄 posée après une demande de vidéo, la production
-  // démarre avec le BRIEF RECOMPOSÉ (origine + précision) — les paramètres
-  // (durée « 30 secondes », effets, sous-titres, format…) sont lus dans le
-  // texte complet, sans repasser par le classifieur.
-  const clarifiedVideo = resolveClarifiedObjective(input.message, priorHistory);
-  if (clarifiedVideo && looksLikeVideoRequest(clarifiedVideo.originalRequest)) {
-    await onEvent({ type: "status", phase: "execution", label: "Lancement de la production vidéo (demande précisée)…" });
-    const composedPrompt = `${clarifiedVideo.originalRequest} ${input.message.trim()}`;
-    const result = await runVideoTurn({ ...input, conversation, project, projectId, userMessage, priorHistory }, { effectivePrompt: composedPrompt });
-    await onEvent({
-      type: "done",
-      assistantMessage: result.assistantMessage,
-      artifacts: result.artifacts,
-      approvals: result.approvals,
-    });
-    return result;
-  }
-  // EXIGENCE MUSIQUE (2026-11-14) : « une chanson/musique AVEC un clip/une
-  // vidéo » est d'abord une MUSIQUE (le clip musical est produit par le
-  // chemin musique lui-même, audio par défaut) — JAMAIS la production
-  // vidéo générique (constat sonde production 11:13 : « chanson avec un
-  // clip musical » partait en production vidéo 15 s au lieu d'une chanson).
-  if ((intentionMédiaÉtiquetée(input.message) === "video" || looksLikeVideoRequest(input.message)) && !estDemandeMusiqueAvecClip(input.message)) {
-    await onEvent({ type: "status", phase: "execution", label: "Lancement de la production vidéo…" });
-    const result = await runVideoTurn({ ...input, conversation, project, projectId, userMessage, priorHistory });
     await onEvent({
       type: "done",
       assistantMessage: result.assistantMessage,
@@ -431,11 +389,9 @@ export async function runConversationTurn(input: ConversationTurnInput): Promise
   // 2 huitiès) DEMANDE DE MUSIQUE : composition algorithmique RÉELLE du
   // moteur gen3 (musique.creer) — WAV/MP3 rendu via FFmpeg, archivage
   // permanent, lecteur audio durable dans le fil. APRÈS vidéo/voix (leurs
-  // détecteurs priment : « une vidéo avec une musique énergique » reste
-  // une vidéo ; « un message vocal » reste de la voix). Les demandes
-  // MUSIQUE+CLIP (estDemandeMusiqueAvecClip) arrivent ICI aussi — la
-  // chanson est la base, le clip musical son média optionnel.
-  if (looksLikeDemandeMusique(input.message) || estDemandeMusiqueAvecClip(input.message)) {
+  // détecteurs priment : « un message vocal » reste de la voix). Les
+  // demandes de clips vidéo sont retirées (génération vidéo supprimée).
+  if (looksLikeDemandeMusique(input.message)) {
     await onEvent({ type: "status", phase: "execution", label: "Composition de la musique en cours…" });
     const result = await runMusiqueTurn({ ...input, conversation, project, projectId, userMessage, priorHistory });
     await onEvent({
@@ -538,9 +494,9 @@ export async function runConversationTurn(input: ConversationTurnInput): Promise
   // RÉPOND à une question 🔄 Précision posée au tour précédent, la note de
   // contexte rappelle la demande d'origine au classifieur d'intention — la
   // réponse est traitée comme l'information manquante, jamais comme un
-  // nouveau sujet isolé. (clarifiedVideo est déjà calculé en amont —
-  // raccourci vidéo de la cascade d'intercepts.)
-  const clarificationFollowUp = clarifiedVideo;
+  // nouveau sujet isolé. (le raccourci vidéo de la cascade d'intercepts a
+  // été retiré avec la génération vidéo — it.153.)
+  const clarificationFollowUp = resolveClarifiedObjective(input.message, priorHistory);
   const clarificationFollowNote = clarificationFollowUp
     ? `\n\n[CONTEXTE DE CLARIFICATION : l'utilisateur répond à votre question « ${clarificationFollowUp.question.slice(0, 200)} » posée au tour précédent. Demande d'origine : « ${clarificationFollowUp.originalRequest.slice(0, 400)} ». Sa réponse EST l'information manquante — exécutez la demande COMPLETE (origine + précision), ne re-demandez pas cette information.]`
     : "";
