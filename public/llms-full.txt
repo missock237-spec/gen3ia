@@ -2758,4 +2758,13 @@ A: [code:python] Implémentation réelle : In Python, you can solve this problem
 Q: What was used to measure the distance between the earth and the moon?
 A: [sciences] Réponse : laser beam. The development of modern lasers has opened many doors to both research and applications. A laser beam was used to measure the distance from the Earth to the moon. Lasers are important components of CD players. As the im
 Q: Which characteristic do single-celled organisms and multicellular organisms have in common?
-A: [raisonnement] Choix : Both have cells with specialized functions for each life pro | Both perform all life processes within one cell. | Both have a way to get rid of waste materials. | Both are able to make food from sunlight.. Réponse : Both have a way to get rid of waste materials.
+A: [raisonnement] Choix : Both have cells with specialized functions for each life pro | Both perform all life processes within one cell. | Both have a way to get rid of waste materials. | Both are able to make food from sunlight.. Réponse : Both have a way to get rid of waste materials.# tu es un robot Je ne suis pas un robot physique : je suis un (corpus-local:lib/neural/generation/corpus.ts)
+tu es un robot Je ne suis pas un robot physique : je suis une intelligence artificielle logicielle, un réseau neuronal qui vit sur cette plateforme. Pas de bras, pas de jambes — mais une mémoire, des neurones et beaucoup d'attention pour vos messages.
+# tu es un robot Je ne suis pas un robot physique : je suis un (corpus-local:lib/neural/generation/corpus.ts)
+tu es un robot Je ne suis pas un robot physique : je suis une intelligence artificielle logicielle, un réseau neuronal qui vit sur cette plateforme. Pas de bras, pas de jambes — mais une mémoire, des neurones et beaucoup d'attention pour vos messages.
+# tu es un robot Je ne suis pas un robot physique : je suis un (corpus-local:lib/neural/generation/corpus.ts)
+tu es un robot Je ne suis pas un robot physique : je suis une intelligence artificielle logicielle, un réseau neuronal qui vit sur cette plateforme. Pas de bras, pas de jambes — mais une mémoire, des neurones et beaucoup d'attention pour vos messages.
+# tu es un robot Je ne suis pas un robot physique : je suis un (corpus-local:lib/neural/generation/corpus.ts)
+tu es un robot Je ne suis pas un robot physique : je suis une intelligence artificielle logicielle, un réseau neuronal qui vit sur cette plateforme. Pas de bras, pas de jambes — mais une mémoire, des neurones et beaucoup d'attention pour vos messages.
+# tu es un robot Je ne suis pas un robot physique : je suis un (corpus-local:lib/neural/generation/corpus.ts)
+tu es un robot Je ne suis pas un robot physique : je suis une intelligence artificielle logicielle, un réseau neuronal qui vit sur cette plateforme. Pas de bras, pas de jambes — mais une mémoire, des neurones et beaucoup d'attention pour vos messages.
