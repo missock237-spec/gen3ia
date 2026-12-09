@@ -1,0 +1,159 @@
+{
+ "genereLe": "2026-12-09T03:40:53.525Z",
+ "it": 151,
+ "theme": "developpement-web:code-sources-reelles",
+ "corpus": {
+  "fichier": "lib/neural/generation/corpus-code-web-it151.ts",
+  "paires": 157,
+  "sources_donnees": [
+   "mbpp",
+   "code_contests",
+   "swe_bench",
+   "swe_smith",
+   "magicoder_110k",
+   "evol_instruct_80k"
+  ],
+  "docs_entrainement_pytorch": 186690,
+  "langages": 22
+ },
+ "job": {
+  "mecanisme": "runtime.cortex.apprendre(paires) — passe langagière générique préalable via lancerEntrainement (statut termine)",
+  "apprentissage_it151": {
+   "pairesAjoutees": 157,
+   "pairesDoublons": 0,
+   "vocabulaire": 3064,
+   "totalPaires": 3666
+  }
+ },
+ "avant": {
+  "moyenne_paires_code_web": 0,
+  "scores_themes": [
+   {
+    "theme": "salutation",
+    "score": 42.993,
+    "questions": 4
+   },
+   {
+    "theme": "identite",
+    "score": 27.5297,
+    "questions": 4
+   },
+   {
+    "theme": "capacites",
+    "score": 25.2942,
+    "questions": 4
+   },
+   {
+    "theme": "etat",
+    "score": 28.433,
+    "questions": 4
+   },
+   {
+    "theme": "entrainement",
+    "score": 27.6929,
+    "questions": 4
+   },
+   {
+    "theme": "systeme_neural",
+    "score": 24.4113,
+    "questions": 4
+   },
+   {
+    "theme": "plateforme",
+    "score": 25.3537,
+    "questions": 4
+   },
+   {
+    "theme": "medias",
+    "score": 24.9095,
+    "questions": 4
+   },
+   {
+    "theme": "redaction",
+    "score": 30.9161,
+    "questions": 4
+   },
+   {
+    "theme": "studio",
+    "score": 27.8645,
+    "questions": 4
+   },
+   {
+    "theme": "outils",
+    "score": 32.2124,
+    "questions": 4
+   },
+   {
+    "theme": "memoire",
+    "score": 24.8793,
+    "questions": 4
+   }
+  ]
+ },
+ "apres": {
+  "moyenne_paires_code_web": 32.7,
+  "scores_themes": [
+   {
+    "theme": "salutation",
+    "score": 45.3998,
+    "questions": 4
+   },
+   {
+    "theme": "identite",
+    "score": 29.1425,
+    "questions": 4
+   },
+   {
+    "theme": "capacites",
+    "score": 26.8037,
+    "questions": 4
+   },
+   {
+    "theme": "etat",
+    "score": 30.1063,
+    "questions": 4
+   },
+   {
+    "theme": "entrainement",
+    "score": 29.1783,
+    "questions": 4
+   },
+   {
+    "theme": "systeme_neural",
+    "score": 25.7882,
+    "questions": 4
+   },
+   {
+    "theme": "plateforme",
+    "score": 26.7753,
+    "questions": 4
+   },
+   {
+    "theme": "medias",
+    "score": 26.3982,
+    "questions": 4
+   },
+   {
+    "theme": "redaction",
+    "score": 32.2045,
+    "questions": 4
+   },
+   {
+    "theme": "studio",
+    "score": 29.4912,
+    "questions": 4
+   },
+   {
+    "theme": "outils",
+    "score": 33.8086,
+    "questions": 4
+   },
+   {
+    "theme": "memoire",
+    "score": 26.0992,
+    "questions": 4
+   }
+  ]
+ },
+ "delta_moyenne": 32.7
+}

@@ -1,0 +1,874 @@
+{
+ "version": "code-web-v1",
+ "genereLe": "2026-12-09T03:40:12.779816",
+ "type": "connaissances_code_web_affinites_token_domaine",
+ "note_architecture": "Couche de connaissances distillée du corpus réel code-web (380,1 Mo, 22 langages) — complète connaissances-deepspeed-v1.json (18 domaines multimodaux) avec les affinités code/développement web.",
+ "run": {
+  "source_datasets": [
+   "mbpp",
+   "code_contests",
+   "swe_bench",
+   "swe_smith",
+   "magicoder_110k (substitut the-stack-v2)",
+   "evol_instruct_80k (substitut codesearchnet)"
+  ],
+  "docs_entrainement": 186690,
+  "octets_code": 254800000,
+  "langages": 22,
+  "seed": 42
+ },
+ "connaissances": [
+  {
+   "token": "python",
+   "domaine": "code_v4",
+   "confiance": 0.5,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779644",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "def",
+   "domaine": "code_v4",
+   "confiance": 0.5,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779660",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "import",
+   "domaine": "code_v4",
+   "confiance": 0.5,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779664",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "class",
+   "domaine": "code_v4",
+   "confiance": 0.4,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779666",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "javascript",
+   "domaine": "code_v4",
+   "confiance": 0.0325,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779670",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "typescript",
+   "domaine": "code_v4",
+   "confiance": 0.02,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779673",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "react",
+   "domaine": "code_v4",
+   "confiance": 0.025,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779675",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "hook",
+   "domaine": "code_v4",
+   "confiance": 0.0225,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779677",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "component",
+   "domaine": "code_v4",
+   "confiance": 0.03,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779679",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "const",
+   "domaine": "code_v4",
+   "confiance": 0.03,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779681",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "async",
+   "domaine": "code_v4",
+   "confiance": 0.02,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779688",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "await",
+   "domaine": "code_v4",
+   "confiance": 0.02,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779690",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "promise",
+   "domaine": "code_v4",
+   "confiance": 0.02,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779692",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "html",
+   "domaine": "code_v4",
+   "confiance": 0.0375,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779696",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "css",
+   "domaine": "code_v4",
+   "confiance": 0.02,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779698",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "flexbox",
+   "domaine": "code_v4",
+   "confiance": 0.02,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779699",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "grid",
+   "domaine": "code_v4",
+   "confiance": 0.02,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779701",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "media",
+   "domaine": "code_v4",
+   "confiance": 0.02,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779709",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "query",
+   "domaine": "code_v4",
+   "confiance": 0.0475,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779711",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "selector",
+   "domaine": "code_v4",
+   "confiance": 0.02,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779713",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "sql",
+   "domaine": "code_v4",
+   "confiance": 0.0225,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779717",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "select",
+   "domaine": "databases",
+   "confiance": 0.025,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779719",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "join",
+   "domaine": "databases",
+   "confiance": 0.215,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779721",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "index",
+   "domaine": "databases",
+   "confiance": 0.1725,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779723",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "table",
+   "domaine": "databases",
+   "confiance": 0.055,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779724",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "java",
+   "domaine": "code_v4",
+   "confiance": 0.0325,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779726",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "spring",
+   "domaine": "code_v4",
+   "confiance": 0.0225,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779728",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "cpp",
+   "domaine": "code_v4",
+   "confiance": 0.02,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779730",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "php",
+   "domaine": "code_v4",
+   "confiance": 0.0225,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779732",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "laravel",
+   "domaine": "code_v4",
+   "confiance": 0.02,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779735",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "go",
+   "domaine": "code_v4",
+   "confiance": 0.02,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779737",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "func",
+   "domaine": "code_v4",
+   "confiance": 0.0375,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779739",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "defer",
+   "domaine": "code_v4",
+   "confiance": 0.02,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779741",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "ruby",
+   "domaine": "code_v4",
+   "confiance": 0.0625,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779742",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "rails",
+   "domaine": "code_v4",
+   "confiance": 0.02,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779744",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "rust",
+   "domaine": "code_v4",
+   "confiance": 0.02,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779746",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "swift",
+   "domaine": "code_v4",
+   "confiance": 0.0375,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779748",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "kotlin",
+   "domaine": "code_v4",
+   "confiance": 0.02,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779750",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "dart",
+   "domaine": "code_v4",
+   "confiance": 0.02,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779751",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "flutter",
+   "domaine": "code_v4",
+   "confiance": 0.02,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779753",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "bash",
+   "domaine": "code_v4",
+   "confiance": 0.02,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779755",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "docker",
+   "domaine": "tools",
+   "confiance": 0.02,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779756",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "yaml",
+   "domaine": "tools",
+   "confiance": 0.02,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779758",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "json",
+   "domaine": "code_v4",
+   "confiance": 0.0675,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779760",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "pandas",
+   "domaine": "code_v4",
+   "confiance": 0.04,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779762",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "numpy",
+   "domaine": "code_v4",
+   "confiance": 0.045,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779765",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "flask",
+   "domaine": "code_v4",
+   "confiance": 0.025,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779767",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "django",
+   "domaine": "code_v4",
+   "confiance": 0.02,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779768",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "express",
+   "domaine": "code_v4",
+   "confiance": 0.02,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779770",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "node",
+   "domaine": "code_v4",
+   "confiance": 0.045,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779772",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "api",
+   "domaine": "code_v4",
+   "confiance": 0.025,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779774",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "http",
+   "domaine": "code_v4",
+   "confiance": 0.03,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779775",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "patch",
+   "domaine": "code_v4",
+   "confiance": 0.02,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779778",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "repo",
+   "domaine": "code_v4",
+   "confiance": 0.02,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779780",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "test",
+   "domaine": "code_v4",
+   "confiance": 0.135,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779782",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "assert",
+   "domaine": "code_v4",
+   "confiance": 0.0225,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779784",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "return",
+   "domaine": "code_v4",
+   "confiance": 0.5,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779786",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "render",
+   "domaine": "code_v4",
+   "confiance": 0.0275,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779788",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "state",
+   "domaine": "code_v4",
+   "confiance": 0.0325,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779790",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "props",
+   "domaine": "code_v4",
+   "confiance": 0.0225,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779791",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "style",
+   "domaine": "code_v4",
+   "confiance": 0.0325,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779793",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "npm",
+   "domaine": "code_v4",
+   "confiance": 0.02,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779797",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "git",
+   "domaine": "code_v4",
+   "confiance": 0.0425,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779800",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "compile",
+   "domaine": "code_v4",
+   "confiance": 0.0375,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779802",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "build",
+   "domaine": "code_v4",
+   "confiance": 0.02,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779804",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "debug",
+   "domaine": "code_v4",
+   "confiance": 0.02,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779806",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "refactor",
+   "domaine": "code_v4",
+   "confiance": 0.02,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779808",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "patch",
+   "domaine": "code_v4",
+   "confiance": 0.02,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779809",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "instance",
+   "domaine": "code_v4",
+   "confiance": 0.045,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779811",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "swe",
+   "domaine": "code_v4",
+   "confiance": 0.02,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779813",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  },
+  {
+   "token": "bench",
+   "domaine": "code_v4",
+   "confiance": 0.02,
+   "argmax_model": "code_web",
+   "provenance": {
+    "framework": "corpus-code-web-reel",
+    "run": "construire_distillation_code.py",
+    "date": "2026-12-09T03:40:12.779815",
+    "type": "affinite_token_domaine_corpus_reel"
+   }
+  }
+ ]
+}

@@ -393,3 +393,1725 @@ tu es un robot Je ne suis pas un robot physique : je suis une intelligence artif
 tu es un robot Je ne suis pas un robot physique : je suis une intelligence artificielle logicielle, un réseau neuronal qui vit sur cette plateforme. Pas de bras, pas de jambes — mais une mémoire, des neurones et beaucoup d'attention pour vos messages.
 # tu es un robot Je ne suis pas un robot physique : je suis un (corpus-local:lib/neural/generation/corpus.ts)
 tu es un robot Je ne suis pas un robot physique : je suis une intelligence artificielle logicielle, un réseau neuronal qui vit sur cette plateforme. Pas de bras, pas de jambes — mais une mémoire, des neurones et beaucoup d'attention pour vos messages.
+
+# SOURCES CODE-WEB RÉELLES (distillation 2026-12-09 — MBPP, CodeContests, SWE-bench, SWE-smith, Magicoder, Evol-Instruct ; 22 langages)
+Q: Write pseudocode to sort a given list of integers using bubble sort. [bash]
+A: Extrait réel (evol_instruct_80k) : # Set a swap flag to true
+swap = true 
+# While the flag is true
+while swap 
+  # Set the swap flag to false
+  swap = false
+  # Iterate through the list
+  for i in range(len(list) - 1):
+    # Swap adjacent element if they are out of order
+    if list[i] > list[i + 1]:
+      temp = list[i]
+      list[i] = list[i + 1]
+      list[i + 1] = temp
+      # Set the flag back to true
+      swap = true
+Q: Create a list comprehension to generate the first 1000 Fibonacci numbers that are divisible by both 3 and 5. [bash]
+A: Extrait réel (evol_instruct_80k) : fibonacci_numbers = [0, 1]
+while len(fibonacci_numbers) < 1000:
+    fibonacci_numbers.append(fibonacci_numbers[-1] + fibonacci_numbers[-2])
+
+fibonacci_divisible_by_3_and_5 = [num for num in fibonacci_numbers if num % 3 == 0 and num % 5 == 0][:1000]
+Q: Write a list comprehension to generate a list of all prime numbers less than 100. [noinput] [bash]
+A: Extrait réel (evol_instruct_80k) : # An efficient list comprehension to generate a list of prime numbers
+# less than 100
+prime_numbers = [num for num in range(2, 100) 
+                 if all(num % i != 0 for i in range(2, int(pow(num, 0.5) + 1)))]
+Q: Create a data visualization of the following data set with the target variable as red and the predictor variables as blue. data = [[1, 2, 1, 0], [2, 4, 0, 1], [2, 3, 0, 1], [3, 6,  [bash]
+A: Extrait réel (evol_instruct_80k) : import matplotlib.pyplot as plt 
+
+x_1 = [1, 2, 2, 3]
+x_2 = [2, 4, 3, 6]
+
+target = [1, 0, 1, 0]
+
+for i in range(len(x_1)):
+    c = 'r' if target[i] == 1 else 'b'
+    plt.scatter(x_1[i], x_2[i], marker='o', c=c) 
+
+plt.title("Data Visualization") 
+plt.xlabel("x_1") 
+plt.ylabel("x_2") 
+  
+plt.show()
+Q: Compute the sum of all numbers from 1 to 5 using a for loop. Additionally, you are not allowed to use any arithmetic operators in your code. [bash]
+A: Extrait réel (evol_instruct_80k) : Here is a solution using a for loop without any arithmetic operators:
+
+```python
+total = 0
+for i in range(1, 6):
+    total += i
+```
+
+In this code, we initialize a variable `total` to 0, and then use a for loop to iterate through the numbers 1 to 5. In each iteration, we add the current number to `total` using the `+=` operator. After the loop finishes, `total` will hold the sum of all the numbers 
+Q: Create a function in C that creates a new string with all the characters in reverse order. [c]
+A: Extrait réel (evol_instruct_80k) : char* reverseString(char* str) {
+    int length = strlen(str);
+    char* revString = (char*) malloc(length + 1);
+    
+    for (int i = 0; i < length; i++) {
+        revString[i] = str[length - i - 1];
+    }
+    revString[length] = '\0';
+    
+    return revString;
+}
+Q: Write a C++ function to find the maximum element in an array. [c]
+A: Extrait réel (evol_instruct_80k) : // C++ program to find maximum in arr[] of size n 
+
+int arr[] = {10, 324, 45, 90, 9808}; 
+
+int n = sizeof(arr)/sizeof(arr[0]); 
+
+int max = arr[0];
+
+// Traverse array elements from second and 
+// compare every element with current max   
+for (int i = 1; i < n; i++) 
+    if (arr[i] > max) 
+        max = arr[i]; 
+
+printf("Maximum element = %d", max);
+Q: Find the sum of the first 10 natural numbers using a loop in C. [c]
+A: Extrait réel (evol_instruct_80k) : // Function to find the sum of first n natural numbers 
+int findSum(int n) 
+{ 
+    int sum = 0; 
+    for (int i = 0; i <= n; i++) 
+    sum = sum + i; 
+  
+    return sum; 
+} 
+  
+// Driver program 
+int n = 10; 
+printf("Sum of first %d natural numbers is %d\n", n, findSum(n)); 
+# Output 
+Sum of first 10 natural numbers is 55
+Q: Create a C++ algorithm to compute the Fibonacci sequence. [cpp]
+A: Extrait réel (evol_instruct_80k) : #include <iostream> 
+
+int fibonacci(int n) { 
+    if (n <= 1) 
+        return n; 
+    return fibonacci(n - 1) + fibonacci(n - 2); 
+} 
+  
+int main() { 
+    int n = 10; 
+    std::cout << "The Fibonacci number at position " << n << " is " << fibonacci(n); 
+    return 0; 
+}
+Q: Create a C++ program to generate a multiplication table of size n x n. <n = 3> [cpp]
+A: Extrait réel (evol_instruct_80k) : #include <iostream>
+using namespace std;
+
+int main() {
+  int n = 3;
+  for (int i = 1; i <= n; i++) {
+    for (int j = 1; j <= n; j++)
+      cout << i * j << " ";
+    cout << endl;
+  }
+  return 0;
+}
+Q: Complete the following C++ code to sort a two-dimensional array. int[][] arr = {{4, 9}, {2, 8}, {3, 1}}; [cpp]
+A: Extrait réel (evol_instruct_80k) : #include <algorithm> 
+
+int[][] arr = {{4, 9}, {2, 8}, {3, 1}};
+
+// Sort by the first element
+std::sort(arr.begin(), arr.end(), 
+    [](const std::vector<int>& a, const std::vector<int>& b) {
+        return a[0] < b[0];
+    });
+
+// Sort by the second element 
+std::sort(arr.begin(), arr.end(), 
+    [](const std::vector<int>& a, const std::vector<int>& b) {
+        return a[1] < b[1];
+    });
+Q: Write a code in C++ to prompt the user for an integer and output the summation from 1 to that integer. [cpp]
+A: Extrait réel (evol_instruct_80k) : """
+Prompt the user for an integer and output the summation from 1 to that integer
+"""
+
+#include <iostream>
+using namespace std;
+
+int main() 
+{
+    int input;
+    cout << "Please enter a positive integer: ";
+    cin >> input;
+
+    int sum = 0;
+    for (int i = 1; i <= input; i++) {
+        sum += i;
+    }
+
+    cout << "The summation from 1 to that integer is " << sum << endl;
+    return 0;
+}
+Q: Generate random numbers in range [0,10] in C++. [cpp]
+A: Extrait réel (evol_instruct_80k) : #include <iostream> 
+#include <cstdlib> 
+#include <ctime> 
+  
+// Main function 
+int main() 
+{ 
+    srand((unsigned)time(0)); 
+    for (int i = 0; i < 100; i++) 
+    { 
+        int random_number = rand() % 11; 
+        std::cout << random_number << ' '; 
+    } 
+  
+    return 0; 
+}
+Q: Implement an algorithm in C++ for finding the largest number in an array. int arr[] = {3, 7, 1, -2, 9, 5}; [cpp]
+A: Extrait réel (evol_instruct_80k) : #include <iostream> 
+
+using namespace std; 
+  
+int largestNumber(int arr[], int n) 
+{ 
+    int max = arr[0]; 
+  
+    for (int i = 0; i < n; i++) 
+    { 
+        if (arr[i] > max) 
+            max = arr[i]; 
+    } 
+  
+    return max; 
+} 
+  
+int main() 
+{ 
+    int arr[] = {3, 7, 1, -2, 9, 5}; 
+    int n = sizeof(arr) / sizeof(arr[0]); 
+  
+    cout <<"The largest element is "<< largestNumber(arr, n);
+Q: Create a C program to check if the given number is prime or not. [cpp]
+A: Extrait réel (evol_instruct_80k) : #include <stdio.h>
+
+int isPrime(int n) 
+{ 
+  int flag = 1;
+  int i;
+
+  for (i = 2; i <= n / 2; ++i) { 
+    if (n % i == 0) { 
+      flag = 0; 
+      break; 
+    } 
+  } 
+
+  if (flag == 1) 
+    return 1; 
+  else
+    return 0; 
+}
+
+int main() 
+{ 
+  int n;
+
+  printf("Enter a number: ");
+  scanf("%d", &n);
+
+  if (isPrime(n)) 
+    printf("%d is a prime number.", n);
+  else
+    printf("%d is not a prime n
+Q: Write a C++ program to find out the average of five numbers. [2, 3, 4, 5, 6] [cpp]
+A: Extrait réel (magicoder_110k) : ```c++
+#include <iostream>
+
+using namespace std;
+
+int main() {
+    int num1 = 2, num2 = 3, num3 = 4, num4 = 5, num5 = 6;
+
+    float average = (num1 + num2 + num3 + num4 + num5) / 5.0;
+
+    cout << "The average of 2, 3, 4, 5, 6 is: " << average;
+
+    return 0;
+}
+```
+Q: Write a loop in C# to calculate the sum of all odd numbers between 1 and n, where n is a positive integer less than or equal to 100. #Difficulty Level: Moderate [csharp]
+A: Extrait réel (evol_instruct_80k) : Here is the loop in C# to calculate the sum of all odd numbers between 1 and n:
+
+```csharp
+int n = 100; // input value for n
+int sum = 0; // variable to store the sum
+
+for (int i = 1; i <= n; i += 2) // loop through all odd numbers from 1 to n
+{
+    sum += i; // add the current odd number to the sum
+}
+
+Console.WriteLine("Sum of all odd numbers between 1 and {0} is {1}", n, sum);
+```
+
+This loop ite
+Q: Modify the given C# program to count all the vowels in a given string. string str = "This is a sample string."; [csharp]
+A: Extrait réel (evol_instruct_80k) : string str = "This is a sample string.";
+int count = 0; 
+ 
+foreach (char ch in str) 
+{ 
+    switch (ch) 
+    { 
+        case 'a': 
+        case 'e': 
+        case 'i': 
+        case 'o': 
+        case 'u': 
+            count++; 
+            break; 
+    } 
+} 
+
+Console.WriteLine("Number of vowels in the given string: " + count);
+Q: Create a Visual Basic function to print the contents of an array in reverse order. [csharp]
+A: Extrait réel (evol_instruct_80k) : Sure! Here's an example of a Visual Basic function that prints the contents of an array in reverse order:
+
+```vb
+Private Sub PrintArrayInReverse(ByVal arr() As Integer)
+    ' Loop through the array in reverse order
+    For i As Integer = arr.Length - 1 To 0 Step -1
+        Console.WriteLine(arr(i))
+    Next
+End Sub
+```
+
+To use this function, you can pass an array of integers to it. For example:
+
+`
+Q: Create a .Net console application to print a greeting according to the user’s input [csharp]
+A: Extrait réel (evol_instruct_80k) : Console.WriteLine("What is your name?");
+string name = Console.ReadLine();
+
+if (name == "John")
+    Console.WriteLine("Hello John!");
+else if (name == "Sarah")
+    Console.WriteLine("Good morning Sarah!"); 
+else
+    Console.WriteLine("Hi there!");
+Q: Create a C# method to calculate the Nth Fibonacci number, where N is a non-negative integer less than or equal to 30. [csharp]
+A: Extrait réel (evol_instruct_80k) : Sure! Here's a C# method that calculates the Nth Fibonacci number using recursion:
+
+```csharp
+public static int Fibonacci(int n)
+{
+    if (n <= 1)
+    {
+        return n;
+    }
+    else
+    {
+        return Fibonacci(n - 1) + Fibonacci(n - 2);
+    }
+}
+```
+
+You can call this method with a non-negative integer less than or equal to 30 to get the corresponding Fibonacci number. For example:
+
+```cshar
+Q: Generate a correct Java program to swap two given numbers. [css]
+A: Extrait réel (evol_instruct_80k) : public class Swap { 
+  public static void main(String[] args) {
+    int a = 10;
+    int b = 20;
+    System.out.println("before swap: a = "+a+" b = "+b);
+    int temp = a; 
+    a = b; 
+    b = temp; 
+    System.out.println("after swap: a = "+a+" b = "+b);
+  }
+}
+Q: Write a Java program to get the day of the month from given a Date object [css]
+A: Extrait réel (evol_instruct_80k) : public class DayFromDate {
+    public static void main(String[] args) {
+        Date date = new Date();
+        System.out.println("Day of the month: " + date.getDate());
+    }
+}
+Q: Debug this Java code to make it work. public class test { public static void main(String args[]) { int a = 5; int b = 0; int c = a + b; System.out.println("Result is: " + c); } } [css]
+A: Extrait réel (evol_instruct_80k) : public class test
+{
+  public static void main(String args[])
+  {
+    int a = 5;
+    int b = 0;
+    if(b!=0)
+    {
+      int c = a + b;
+      System.out.println("Result is: " + c);
+    }
+    else
+    {
+      System.out.println("Error: Cannot divide by 0!");
+    }
+  }
+}
+Q: Generate a Java program that prints the longest word in a sentence Hello my name is John [css]
+A: Extrait réel (evol_instruct_80k) : public class longestWord{
+  public static void main(String[] args) {
+ 
+    String inputStr = "Hello my name is John";
+    String[] words = inputStr.split(" ");
+ 
+    String longestWord = "";
+    int maxLength = 0;
+ 
+    for (String w : words){
+      if (w.length() > maxLength) {
+        maxLength = w.length();
+        longestWord = w;
+      }
+  }
+      System.out.println("Longest Word: "+ longestW
+Q: Create a function in Rust that takes two strings and returns true if they are anagrams. [css]
+A: Extrait réel (evol_instruct_80k) : fn anagrams(s1: &str, s2: &str) -> bool {
+    let s1 = s1.to_lowercase().chars().collect::<Vec<char>>();
+    let s2 = s2.to_lowercase().chars().collect::<Vec<char>>();
+    s1.sort_unstable();
+    s2.sort_unstable();
+    s1 == s2
+}
+Q: Write a CSS style that changes the text size to 20px, makes the text bold, changes the font to Arial, and sets the background color to red. Additionally, ensure that the text is al [css]
+A: Extrait réel (evol_instruct_80k) : <style>
+  body {
+    font-size: 20px;
+    font-weight: bold;
+    font-family: Arial;
+    background-color: red;
+    text-align: center;
+    border: 1px solid black;
+  }
+</style>
+Q: Write a Java program to remove the duplicates in an array. [css]
+A: Extrait réel (evol_instruct_80k) : import java.util.HashSet;
+
+public class RemoveDuplicates {
+ public static int[] removeDuplicates(int[] nums) {
+  HashSet<Integer> set = new HashSet<>();
+  for (int num : nums) set.add(num);
+  int[] result = new int[set.size()];
+  int i = 0;
+  for (int num : set) result[i++] = num;
+  return result;
+ }
+}
+Q: Craft a CSS code excerpt with the intention of integrating a drop shadow effect to the paragraph (<p>) HTML element. This effect should have a blur radius of precisely 10 pixels, s [css]
+A: Extrait réel (magicoder_110k) : Here is a CSS code snippet that would accomplish this:
+
+```css
+p {
+  -webkit-box-shadow: 0px 0px 10px 0px rgba(0, 0, 0, 0.75);
+  -moz-box-shadow:    0px 0px 10px 0px rgba(0, 0, 0, 0.75);
+  box-shadow:         0px 0px 10px 0px rgba(0, 0, 0, 0.75);
+}
+```
+This code applies a box shadow to all `<p>` elements with a blur radius of 10px. The shadow color is a semi-transparent black, which creates a grad
+Q: Create a CSS class that changes the font color to blue, and additionally, ensure that the font weight becomes bold, the font style is italic, and the text stroke width is 1px with  [css]
+A: Extrait réel (magicoder_110k) : Creating a CSS class with all these properties can be done as follows:
+
+```css
+.my-class {
+    color: blue;
+    font-weight: bold;
+    font-style: italic;
+    -webkit-text-stroke: 1px black;
+}
+```
+
+You can use this CSS class in any HTML element you want to style. For example:
+
+```html
+<p class="my-class">This is a text with the style my-class</p>
+```
+
+Please note that the text-stroke property is n
+Q: I want to set a background image for a div, in a way that it is in the upper of the div, but with a fixed `10px` distance from top and right. Here is how I would do that if wanted  [css]
+A: Extrait réel (magicoder_110k) : Yes, you can do that by using CSS properties namely `background-position` and `background-repeat`. The value `right 10px top 10px` will put the image at 10px from right and 10px from top. `background-repeat: no-repeat;` will ensure the image does not repeat itself.
+
+```css
+#myDiv {
+    background-image: url('path/to/image.jpg');
+    background-position: right 10px top 10px;
+    background-repeat: 
+Q: Create a Go program to convert a given temperature from Kelvin to Celsius. [go]
+A: Extrait réel (evol_instruct_80k) : package main
+
+import "fmt"
+
+func KelvinToCelsius(k float64) float64 {
+    c := k - 273.15
+    return c
+}
+
+func main() {
+    k := 300.15
+    c := KelvinToCelsius(k)
+    fmt.Printf("%.2f kelvin is equal to %.2f celsius.\n", k, c)
+}
+Q: Create a Go program to read an integer value from the command line and calculate its square. [go]
+A: Extrait réel (evol_instruct_80k) : package main
+
+import (
+    "fmt"
+    "os"
+    "strconv"
+)
+
+func main() {
+    if len(os.Args) < 2 {
+        fmt.Println("Usage : go run main.go <num>")
+        os.Exit(1)
+    }
+
+    num, _ := strconv.Atoi(os.Args[1])
+    sq := num * num
+
+    fmt.Println("Square of ", os.Args[1], "is", sq)
+}
+Q: can you rewrite this function in go? script const evenOrOdd = (n, x, y) => { if (n % 2 == 0) { return x; } else { return y; } }; [go]
+A: Extrait réel (magicoder_110k) : Yes, you can rewrite the JavaScript function into Go language as follows:
+
+```go
+package main
+
+import "fmt"
+
+func evenOrOdd(n int, x string, y string) string {
+    if n % 2 == 0 {
+        return x
+    } else {
+        return y
+    }
+}
+
+func main() {
+    fmt.Println(evenOrOdd(10, "even", "odd"))
+}
+```
+While in JavaScript you dynamically define the function constants, in Go you have to explicitly de
+Q: I want to convert this to Swift, can you help? func Fib(n int) int { if n <= 1 { return n } return Fib(n-1) + Fib(n-2) } [go]
+A: Extrait réel (magicoder_110k) : Sure, here is the Swift equivalent of your function:
+
+```swift
+func fib(_ n: Int) -> Int {
+    if n <= 1 {
+        return n
+    }
+    return fib(n - 1) + fib(n - 2)
+}
+```
+
+Please note that in Swift, the function name should start with a lowercase letter as per Swift's naming conventions.
+Q: i'm converting my project to swift, help me with this code: def activate_order(arr): result = sorted(arr, key=lambda s: sum(ord(c) for c in s)) return result [go]
+A: Extrait réel (magicoder_110k) : In Swift, you can achieve the same functionality using the sorted(by:) method in combination with the unicodeScalars property to access the Unicode scalar values of the characters. Here's how:
+
+```swift
+func activateOrder(_ arr: [String]) -> [String] {
+    let result = arr.sorted { (s1, s2) -> Bool in
+        s1.unicodeScalars.reduce(0, { $0 + Int($1.value) }) < s2.unicodeScalars.reduce(0, { $0 + 
+Q: Can you rework this code into Go? def is_prime(n): if n <= 1: return False for i in range(2, n): if n % i == 0: return False return True [go]
+A: Extrait réel (magicoder_110k) : Sure, Here's the equivalent code in Go for checking if a number is a prime number:
+
+```go
+package main
+
+import "fmt"
+
+func isPrime(n int) bool {
+	if n <= 1 {
+		return false
+	}
+	for i := 2; i < n; i++ {
+		if n%i == 0 {
+			return false
+		}
+	}
+	return true
+}
+
+func main() {
+  fmt.Println(isPrime(5))  // should print true (5 is prime)
+  fmt.Println(isPrime(10)) // should print false (10 is not prime)
+}
+Q: Create an HTML page with a table and list 3 books in it. [html]
+A: Extrait réel (evol_instruct_80k) : <html>
+  <head>
+    <title>Books</title>
+  </head>
+  <body>
+    <table>
+      <thead>
+        <tr>
+          <th>Title</th>
+          <th>Author</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>The Catcher in the Rye</td>
+          <td>J. D. Salinger</td>
+        </tr>
+        <tr>
+          <td>The Great Gatsby</td>
+          <td>F. Scott Fitzgerald</td>
+        </tr>
+  
+Q: Rewrite this HTML code so that it is valid HTML5. <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd"> <html> <head> <title>Exampl [html]
+A: Extrait réel (evol_instruct_80k) : <!DOCTYPE html>
+<html>
+  <head> 
+    <title>Example website</title>
+  </head> 
+  <body>
+    <h1>My example website</h1>
+    <p>This is some example text</p>
+  </body> 
+</html>
+Q: Create a React component which shows a list of items with a delete button for each item. [html]
+A: Extrait réel (evol_instruct_80k) : import React from 'react';
+
+const ItemList = (props) => {
+  return (
+    <div>
+      {props.items.map((item) => (
+        <div key={item.id} className="item">
+          {item.name} 
+          <button
+            className="delete-btn"
+            onClick={() => props.onDeleteItem(item.id)}
+          >
+            Delete
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+export defaul
+Q: Create an HTML page containing a text field and a button. [html]
+A: Extrait réel (evol_instruct_80k) : <!DOCTYPE html>
+<html>
+<head>
+  <title>Input Form</title>
+</head>
+<body>
+  <form>
+    <input type="text" />
+    <input type="submit" value="Submit" />
+  </form>
+</body>
+</html>
+Q: Write an HTML page which displays the current time and date. [html]
+A: Extrait réel (evol_instruct_80k) : <html>
+ <body>
+  <p>Today is <span id="date"> </span> and the time is <span id="time"> </span>.</p>
+
+  <script>
+   let d = new Date();
+
+   let date = d.toDateString();
+   document.getElementById("date").innerHTML = date;
+
+   let time = d.toLocaleTimeString();
+   document.getElementById("time").innerHTML = time;
+  </script>
+ </body>
+</html>
+Q: Write a CSS class to set the background of a div to blue, the font size to 12px, and the font color to red. [html]
+A: Extrait réel (evol_instruct_80k) : To set the background of a div to blue, the font size to 12px, and the font color to red, you can define a CSS class like this:
+
+```css
+.myDiv {
+  background-color: blue;
+  font-size: 12px;
+  color: red;
+}
+```
+
+Then, you can apply this class to any div element in your HTML markup by adding the class name "myDiv" to the div's class attribute:
+
+```html
+<div class="myDiv">
+  This is a div with blue b
+Q: Create a HTML button with an id of "my-button" and write a JavaScript function that changes the button's text to "Clicked" when it is clicked. [html]
+A: Extrait réel (evol_instruct_80k) : <!DOCTYPE html>
+<html>
+  <head>
+    <title>Button Click Example</title>
+    <script>
+      function changeText() {
+        document.getElementById("my-button").innerHTML = "Clicked";
+      }
+    </script>
+  </head>
+  <body>
+    <button id="my-button" onclick="changeText()">Click Me</button>
+  </body>
+</html>
+Q: Create a HTML page with a form that takes user input and performs some action when the user clicks the submit button. [html]
+A: Extrait réel (evol_instruct_80k) : <html>
+ <head>
+  <title>Form Demo</title>
+ </head>
+ <body>
+  <form action="form_action.php" method="post">
+   <label for="username">Username:</label>
+   <input type="text" name="username">
+   <input type="submit" name="submit" value="Submit">
+  </form>
+ </body>
+</html>
+Q: Scrape the results of a web page and extract all the names and emails. [html]
+A: Extrait réel (evol_instruct_80k) : import requests
+
+r = requests.get('http://www.example.com/page')
+
+if r.status_code == 200:
+    data = r.text
+    names = re.findall(r'<span class="name">(.*?)</span>', data)
+    emails = re.findall(r'<span class="email">(.*?)</span>', data)
+Q: Construct a JavaScript program to create an alert message when a button is clicked. Additionally, the program should also display a confirmation message before the alert message is [html]
+A: Extrait réel (evol_instruct_80k) : <!DOCTYPE html>
+<html>
+<head>
+    <title>Button Click Alert</title>
+</head>
+<body>
+    <button id="myButton">Click me</button>
+
+    <script>
+        document.getElementById("myButton").addEventListener("click", function() {
+            var confirmation = confirm("Are you sure you want to show the alert message?");
+            
+            if (confirmation) {
+                alert("Button is clicke
+Q: Edit the following HTML page to add a table to the page. <!DOCTYPE html> <html> <head> <title>My HTML Page</title> </head> <body> <h1>My HTML Page</h1> </body> </html> [html]
+A: Extrait réel (evol_instruct_80k) : <!DOCTYPE html>
+<html>
+<head>
+ <title>My HTML Page</title>
+</head>
+<body>
+ <h1>My HTML Page</h1>
+ <table>
+  <tr>
+   <th>Column 1</th>
+   <th>Column 2</th>
+   <th>Column 3</th>
+  </tr>
+  <tr>
+   <td>Data 1</td>
+   <td>Data 2</td>
+   <td>Data 3</td>
+  </tr>
+ </table>
+</body>
+</html>
+Q: Write an HTML page to calculate the area of a circle given its radius. [html]
+A: Extrait réel (evol_instruct_80k) : <!DOCTYPE html>
+<html>
+    <head>
+        <title>Area of Circle</title>
+        <script>
+            // get radius from user
+            var radius = prompt("Enter the radius of Circle");
+            // calculate area 
+            var area = 3.14 * radius * radius;
+            // print the area
+            document.write("Area of Circle : " + area);
+        </script>
+    </head>
+    <body>
+    </b
+Q: Create a two-dimensional array in Java with values corresponding to the given output. Each element in the array should be the sum of the previous two elements in the Fibonacci sequ [java]
+A: Extrait réel (evol_instruct_80k) : Here is the code to create a two-dimensional array in Java with values corresponding to the given output:
+
+```java
+public class FibonacciArray {
+    public static void main(String[] args) {
+        int[][] fibonacciArray = new int[1][10];
+        fibonacciArray[0][0] = 0;
+        fibonacciArray[0][1] = 1;
+
+        for (int i = 2; i < 10; i++) {
+            fibonacciArray[0][i] = fibonacciArray[0][
+Q: Create a Spring boot program to find the area of a triangle. [java]
+A: Extrait réel (evol_instruct_80k) : import org.springframework.boot.autoconfigure.SpringBootApplication; 
+
+@SpringBootApplication 
+public class App 
+{ 
+    // Function to calculate the area of triangle 
+    public static double calculateArea(int a, int b, int c) 
+    { 
+        double s = (a + b + c) / 2; 
+        double area = Math.sqrt(s * (s - a) * (s - b) * (s - c)); 
+        return area; 
+    } 
+  
+    public static void main( 
+Q: Create a Java class to store a student's name, ID, and GPA. [java]
+A: Extrait réel (evol_instruct_80k) : public class Student {
+
+    private String name;
+    private int id;
+    private Double gpa;
+    
+    public Student(String name, int id, Double gpa) {
+        this.name = name;
+        this.id = id;
+        this.gpa = gpa;
+    }
+    
+    public String getName() {
+        return name;
+    }
+    
+    public int getId() {
+        return id;
+    }
+    
+    public Double getGPA() {
+        return gpa;
+Q: Implement a sorting algorithm in C# that sorts the numbers in increasing order. numbers = [3, 7, 5, 2, 4, 1] [java]
+A: Extrait réel (evol_instruct_80k) : public static void Sort(int[] numbers) 
+{ 
+    int n = numbers.Length; 
+    for (int i = 0; i < n - 1; i++) 
+        for (int j = 0; j < n - i - 1; j++) 
+            if (numbers[j] > numbers[j + 1]) 
+            { 
+                int temp = numbers[j]; 
+                numbers[j] = numbers[j + 1]; 
+                numbers[j + 1] = temp; 
+            }
+}
+Q: Find the subarray with the largest sum in an integer array of length n. [3, -2, 1, 5, 6, -1, 4] [java]
+A: Extrait réel (evol_instruct_80k) : int[] a = [3, -2, 1, 5, 6, -1, 4];
+int max_so_far = Integer.MIN_VALUE;
+int max_ending_here = 0;
+int start = 0;
+int end = 0;
+int s = 0;
+
+for (int i = 0; i < a.length; i++) {
+
+    max_ending_here += a[i];
+
+    if (max_so_far < max_ending_here) {
+        max_so_far = max_ending_here;
+        start = s;
+        end = i;
+    }
+
+    if (max_ending_here < 0) {
+        max_ending_here = 0;
+        s = i +
+Q: Write a Java program to create a class for a circle, with a parameter for the radius, and methods for calculating the area and circumference of a circle. [java]
+A: Extrait réel (evol_instruct_80k) : public class Circle {
+  double radius;
+  
+  public Circle(double r){
+    this.radius = r;
+  }
+  
+  public double area(){
+    return (Math.PI * Math.pow(this.radius, 2));
+  }
+  
+  public double circumference(){
+    return (2 * Math.PI * this.radius);
+  }
+}
+Q: Create a class in Java for a Person object with two fields, name and age. [java]
+A: Extrait réel (evol_instruct_80k) : public class Person {
+    private String name;
+    private int age;
+    
+    public Person(String name, int age) {
+        this.name = name;
+        this.age = age;
+    }
+    
+    public String getName() {
+        return name;
+    }
+
+    public int getAge() {
+        return age;
+    }
+}
+Q: Using Java, create a program to find the highest value in this array. arr = [1, 2, 4, 7, 10] [java]
+A: Extrait réel (evol_instruct_80k) : public class HighestValue {
+  public static int findHighest(int[] arr) { 
+    int highest = arr[0]; 
+    for (int i = 1; i < arr.length; i++) {
+      highest = Math.max(highest, arr[i]); 
+    }
+    return highest; 
+  }
+
+  public static void main(String[] args) {
+    int[] arr = {1, 2, 4, 7, 10}; 
+    System.out.println(findHighest(arr)); 
+  }
+}
+Q: Create a sorting algorithm to quickly sort an array of integers Array: [5, 4, 6, 7, 1] [javascript]
+A: Extrait réel (evol_instruct_80k) : function quickSort(arr) {
+  if (arr.length <= 1) { 
+    return arr;
+  }
+  let pivot = arr.pop();
+  let left = [];
+  let right = [];
+
+  for (let i = 0; i < arr.length; i++) {
+    if (arr[i] < pivot) {
+      left.push(arr[i]);
+    } else {
+      right.push(arr[i]);
+    }
+  }
+  return quickSort(left).concat([pivot], quickSort(right));
+}
+
+console.log(quickSort([5, 4, 6, 7, 1])); // [1, 4, 5, 6, 7]
+Q: Group the objects of an array into bunches of 3 using JavaScript. [1, 4, 7, 9, 12, 16, 19] [javascript]
+A: Extrait réel (evol_instruct_80k) : const groupOfThree = (arr) => {
+    const chunks = [];
+    let i;
+    for (i = 0; i < arr.length; i+=3) {
+        chunks.push(arr.slice(i, i+3));
+    }
+    return chunks;
+}
+
+console.log(groupOfThree([1, 4, 7, 9, 12, 16, 19]));
+// Output: [[1,4,7], [9,12,16], [19]]
+Q: Create a new object with the three properties of an employee specified in the given object, ensuring that the employee's name is at least 5 characters long and their salary is a po [javascript]
+A: Extrait réel (evol_instruct_80k) : const employee = {
+  name: "John",
+  age: 30,
+  salary: -2000
+};
+
+const isValidEmployee = (employee) => {
+  return employee.name.length >= 5 && employee.salary > 0;
+};
+
+if (isValidEmployee(employee)) {
+  const newEmployee = {
+    name: employee.name,
+    age: employee.age,
+    salary: employee.salary
+  };
+
+  console.log(newEmployee);
+} else {
+  console.log("Invalid employee");
+}
+Q: Create a JavaScript function that can convert miles to kilometers. The function should have a time complexity of O(1) and should not use any built-in functions or operators for mat [javascript]
+A: Extrait réel (evol_instruct_80k) : To convert miles to kilometers without using any built-in functions or operators for mathematical calculations, we can use the fact that 1 mile is equal to 1.60934 kilometers. We can create a JavaScript function `milesToKilometers` that multiplies the input miles by this conversion factor to get the equivalent kilometers.
+
+```javascript
+function milesToKilometers(miles) {
+  const conversionFactor 
+Q: Given a string, write code to reverse it in JavaScript. String: programming [javascript]
+A: Extrait réel (evol_instruct_80k) : function reverseString(str) {
+  let revStr = '';
+  for (let i = str.length - 1; i >= 0; i--) {
+    revStr += str[i];
+  }
+  return revStr;
+}
+
+console.log(reverseString('programming'));
+Q: Given an array of integers, write a program in JavaScript to find the sum of the elements of the given array? [javascript]
+A: Extrait réel (evol_instruct_80k) : let array = [2,4,5,7,1];
+let sumOfArrayElements = 0;
+
+for(let i = 0; i < array.length; i++)
+{
+    sumOfArrayElements += array[i];
+}
+
+console.log(sumOfArrayElements); // Output: 19
+Q: Design a function in JavaScript to find the sum of the first n numbers. [javascript]
+A: Extrait réel (evol_instruct_80k) : function sum(n) 
+{ 
+    s = 0; 
+  
+    // Iterate though natural 
+    // numbers using loop 
+    for (i = 1; i <= n; i++) 
+        s += i; 
+  
+    return s; 
+}
+Q: Write an API call in Node.js to get JSON data from the given URL. URL = http://www.example.com [javascript]
+A: Extrait réel (evol_instruct_80k) : const request = require('request');
+const url = "http://www.example.com";
+
+request.get(url, (error, response, body) => { 
+    var data = JSON.parse(body); 
+    console.log(data); 
+});
+Q: Create a server in Node.js to respond with status code 200 when a client hits the '/' endpoint. [javascript]
+A: Extrait réel (evol_instruct_80k) : const http = require("http");
+
+const server = http.createServer((req, res) => {
+  if (req.url === "/") {
+    res.writeHead(200, { "Content-Type": "text/html" });
+    res.end("hello world!");
+  }
+});
+
+server.listen(8080);
+Q: Write a function to check whether a number is a prime number in JavaScript. let num = 7; [javascript]
+A: Extrait réel (evol_instruct_80k) : function isPrime(num) { 
+  
+    // Edge cases:
+    if (num <= 1)  return false; 
+    if (num === 2)  return true; 
+    if (num % 2 === 0) return false; 
+
+    for (let i=3; i<=Math.sqrt(num); i+=2) { 
+        if (num % i === 0) 
+            return false; 
+    } 
+    return true; 
+}
+Q: How do you loop over a JavaScript array and print each element to the console? [javascript]
+A: Extrait réel (evol_instruct_80k) : You can use a for loop or the forEach method to loop over a JavaScript array and print each element to the console.
+
+1. Using a for loop:
+
+```javascript
+var array = [1, 2, 3, 4, 5];
+
+for (var i = 0; i < array.length; i++) {
+  console.log(array[i]);
+}
+```
+
+2. Using the forEach method:
+
+```javascript
+var array = [1, 2, 3, 4, 5];
+
+array.forEach(function(element) {
+  console.log(element);
+});
+```
+
+Bot
+Q: Write a block of code to check if the given value is a palindrome string in JavaScript. Value: "A man, a plan, a canal: Panama" (Note: The code should consider punctuation marks an [javascript]
+A: Extrait réel (evol_instruct_80k) : function isPalindrome(str) {
+  // Remove all punctuation marks and spaces from the string
+  const regex = /[^\w]|_/g;
+  const cleanedStr = str.replace(regex, '').toLowerCase();
+
+  // Reverse the cleaned string
+  const reversedStr = cleanedStr.split('').reverse().join('');
+
+  // Check if the cleaned string is equal to its reversed version
+  return cleanedStr === reversedStr;
+}
+
+// Test the function
+Q: Construct an array of integers from 1 to 10000 in Javascript. [javascript]
+A: Extrait réel (evol_instruct_80k) : Here's an example of how you can construct an array of integers from 1 to 10000 in JavaScript:
+
+```javascript
+var array = [];
+
+for (var i = 1; i <= 10000; i++) {
+  array.push(i);
+}
+
+console.log(array);
+```
+
+This code uses a `for` loop to iterate from 1 to 10000 and pushes each number into the `array` using the `push` method. Finally, it logs the array to the console.
+Q: Explain with a code snippet how to execute an AJAX request in JavaScript. [javascript]
+A: Extrait réel (evol_instruct_80k) : const xhr = new XMLHttpRequest();
+
+xhr.open('GET', 'https://example.com/api');
+xhr.send();
+
+xhr.onreadystatechange = function() {
+    if (xhr.readyState === 4 && xhr.status === 200) {
+        // Response is ready and request was successful 
+        console.log(xhr.responseText);
+    }
+}
+Q: Design a JavaScript function that, given a string input argument, employs an intermediate transformation to an array before reversing the individual character sequence back to a st [javascript]
+A: Extrait réel (magicoder_110k) : Here's a JavaScript function that fulfills your requirements:
+
+```javascript
+function reverseString(str) {
+    // transform string to array
+    var arr = str.split('');
+    // reverse the array
+    arr.reverse();
+    // transform back to string
+    var reversedStr = arr.join('');
+    // return the result
+    return reversedStr;
+}
+```
+
+You can test this function by calling it with a string argument
+Q: Examine the provided JavaScript code and spot the error. const object = { name: "Test", age: 30, city: "City" } for(const property in object){ console.log(property); } Next(propert [javascript]
+A: Extrait réel (magicoder_110k) : The error in the script is the "Next(property);" part. JavaScript for...in loop does not have a Next() syntax. There is no need to explicitly move to the next property because the loop automatically does that until it has gone through all properties in the object.
+
+A corrected version of the script would look like this:
+
+```javascript
+const object = {
+   name: "Test",
+   age: 30,
+   city: "City"
+}
+Q: Devise a coding fragment in JavaScript that rigorously filters through an array populated with integral digits ranging from a singleton to half a dozen, jettisoning the evenly dist [javascript]
+A: Extrait réel (magicoder_110k) : Below is a simple function written in JavaScript that filters through an array and returns a new array with only the odd integers. 
+
+```javascript
+function filterOddNumbers(arr) {
+    return arr.filter(num => num % 2 !== 0);
+}
+
+console.log(filterOddNumbers([1, 2, 3, 4, 5, 6])); // Output: [1, 3, 5]
+```
+
+In the code above, the `filter()` method creates a new array with all the elements that pass th
+Q: Modify the above JavaScript code for finding the square root of numbers from 0 to 10 to find the cube root. [javascript]
+A: Extrait réel (magicoder_110k) : The assistant isn't able to modify an unprovided code but here's how you can write a JavaScript code to find the cube root of numbers from 0 to 10:
+
+```javascript
+for(let num=0; num<=10; num++){
+  console.log(`The cube root of ${num} is ${Math.cbrt(num)}`);
+}
+```
+You can replace `Math.sqrt(num)` in your current code with `Math.cbrt(num)` to modify it.
+Q: Use C# to create a function that takes in a string and count the number of uppercase characters within the string. <input_str="Hello World" > [json]
+A: Extrait réel (evol_instruct_80k) : public int CountUppercase(string input_str)  
+    {  
+        // Initialize count 
+        int count = 0;  
+      
+        // Count uppercase characters  
+        foreach (char c in input_str)  
+        {  
+            if (Char.IsUpper(c))  
+                count++;  
+        }  
+      
+        // Return the count 
+        return count;  
+    }
+Q: Construct a function in Java to validate whether an input integer is a prime number. int n = 7 [json]
+A: Extrait réel (evol_instruct_80k) : public static boolean isPrime(int n) 
+{ 
+    // Corner case 
+    if (n <= 1) 
+        return false; 
+  
+    // Check from 2 to n-1 
+    for (int i = 2; i < n; i++) 
+        if (n % i == 0) 
+            return false; 
+  
+    return true; 
+}
+Q: Create a JSON object with the following data: five fruits of each color {red: [apple, watermelon, strawberry, cherry, raspberry], green: [apple, kiwi, honeydew, lime, avocado], yel [json]
+A: Extrait réel (evol_instruct_80k) : {
+  "red": ["apple", "watermelon", "strawberry", "cherry", "raspberry"],
+  "green": ["apple", "kiwi", "honeydew", "lime", "avocado"],
+  "yellow": ["banana", "lemon", "mango", "pineapple", "peach"]
+}
+Q: Utilize Kotlin to generate a random double number between 5 and 15. [kotlin]
+A: Extrait réel (magicoder_110k) : You can solve the task by using the Random class in Kotlin. 
+
+Here is an example:
+
+```kotlin
+import kotlin.random.Random
+
+fun main(args: Array<String>) {
+    var randomNumber = 5 + Random.nextDouble() * 10
+    println("Random number between 5 and 15 is: $randomNumber")
+}
+```
+
+In the above example, `Random.nextDouble()` generates a double number between 0(included) and 1(not included). Multiplying 
+Q: Use the programming language Kotlin to create a utility function that outputs a pseudo-random floating-point number, specifically a double precision floating-point value, which fal [kotlin]
+A: Extrait réel (magicoder_110k) : You can create the suggested utility function using Kotlin's Random utility. Here is how you can do it:
+
+```kotlin
+import kotlin.random.Random
+
+fun generateRandomDouble(): Double{
+    return 5 + Random.nextDouble(0.0, 10.0)
+}
+```
+
+This function utilizes Random's `nextDouble` method which generates a Double type floating-point number between its two parameters. By setting the parameters as 0.0 and 
+Q: Write a Kotlin program to format a double-precision number to two decimal places. num = 3.1415 [kotlin]
+A: Extrait réel (magicoder_110k) : Here is a Kotlin program that formats a double-precision number to two decimal places.
+
+```kotlin
+fun main(args: Array<String>) {
+    val num: Double = 3.1415
+    val twoDecimalNum = String.format("%.2f", num)
+    println("Formatted number with two decimal places: $twoDecimalNum")
+}
+```
+When you run this program, it prints:
+
+Formatted number with two decimal places: 3.14
+
+This program uses the Str
+Q: Create a bash script to create a folder with a given name and its subfolders up to a specified depth. folder_name = my_folder depth = 3 [lua]
+A: Extrait réel (evol_instruct_80k) : #!/bin/bash
+
+folder_name="my_folder"
+depth=3
+
+create_subfolders() {
+    local folder_path=$1
+    local curr_depth=$2
+
+    if [ $curr_depth -gt 0 ]; then
+        for ((i=1; i<=curr_depth; i++)); do
+            subfolder_name="${folder_path}/subfolder_${i}"
+            mkdir "$subfolder_name"
+            create_subfolders "$subfolder_name" $((curr_depth-1))
+        done
+    fi
+}
+
+main() {
+    # Crea
+Q: Write a Bash script that prompts the user to enter their name and then displays a personalized welcome message along with the current date and time. The script should also check if [php]
+A: Extrait réel (evol_instruct_80k) : #!/bin/bash
+
+# Prompt user to enter their name
+read -p "Enter your name: " name
+
+# Check if name is in uppercase
+if [[ $name == [[:upper:]]* ]]; then
+    echo "Error: Name must not be in uppercase"
+else
+    # Get current date and time
+    current_datetime=$(date +"%Y-%m-%d %H:%M:%S")
+    
+    # Display personalized welcome message with date and time
+    echo "Welcome, $name!"
+    echo "Current dat
+Q: Escalate privileges in a Windows system using PowerShell. [php]
+A: Extrait réel (evol_instruct_80k) : $user = New-Object System.Security.Principal.WindowsPrincipal($User)
+if ($user.IsInRole([System.Security.Principal.WindowsBuiltInRole]::Administrator)) {
+  Write-Host "You are already an Administrator"
+} else {
+  Start-Process "powershell.exe" "-NoExit -Command Start-Process PowerShell.exe -Verb runAs -Args '-noprofile -noexit -file C:\Scripts\MyScript.ps1'"
+}
+Q: Create a PHP script to generate a multiplication table until 15, but exclude any numbers that are divisible by 3. [php]
+A: Extrait réel (evol_instruct_80k) : Here's a PHP script that generates a multiplication table until 15, excluding any numbers that are divisible by 3:
+
+```php
+<?php
+echo "<table>";
+for ($i = 1; $i <= 15; $i++) {
+    if ($i % 3 == 0) {
+        continue;
+    }
+    echo "<tr>";
+    for ($j = 1; $j <= 15; $j++) {
+        if ($j % 3 == 0) {
+            continue;
+        }
+        echo "<td>" . ($i * $j) . "</td>";
+    }
+    echo "</tr>";
+Q: Rewrite the below code in Perl syntax: def maximum_balance(operations: List[int]) -> int: balance = 0 max_balance = 0 for op in operations: balance += op if balance > max_balance:  [php]
+A: Extrait réel (magicoder_110k) : sub maximum_balance {
+    my @operations = @_;
+    my $balance = 0;
+    my $max_balance = 0;
+    foreach my $op (@operations) {
+        $balance += $op;
+        if ($balance > $max_balance) {
+            $max_balance = $balance;
+        }
+    }
+    return $max_balance > 0 ? $max_balance : 0;
+}
+Q: Employ the PHP programming language to construct an array that encapsulates the numerical values from 1 to 10, but in a descending sequence, contrary to their natural ascending ord [php]
+A: Extrait réel (magicoder_110k) : Here is how you can construct an array in PHP that stores the numbers 1 to 10 in a descending order.
+
+```php
+<?php
+    $array = range(10, 1);
+    print_r($array);
+?>
+```
+
+The `range()` function in PHP creates an array containing a range of elements. The parameters within the brackets should be the start and end of the sequence. By setting the first parameter to '10' and the second parameter to '1'
+Q: Develop a loop in PHP that efficiently outputs the initial five elements within the given array, while considering optimal performance. $array = [1, 2, 3, 4, 5, 6]; [php]
+A: Extrait réel (magicoder_110k) : ```php
+$array = [1, 2, 3, 4, 5, 6];
+
+for ($i = 0; $i < 5; $i++) {
+    echo $array[$i] . " ";
+}
+```
+
+This simple loop will output the first five elements of the given array. The loop takes into consideration optimal performance by using a traditional indexed loop for accessing the array. This is efficient for arrays where elements are numerical.
+Q: Write a script in Python to take an age as an input and return a boolean which indicates if a person is a minor or not. [python]
+A: Extrait réel (evol_instruct_80k) : def is_minor(age):
+    """
+    Function to determine if a person is a minor or not
+    """
+    if age < 18:
+        return True
+    else:
+        return False
+
+# Let's test it
+age = 18
+print(is_minor(age)) # Output: False
+Q: Create a function that can concatenate two lists into a string separated by a specific character of your choice, except for commas, spaces, and the number '4'. Example: Input: [1,  [python]
+A: Extrait réel (evol_instruct_80k) : def concatenate_lists(list1, list2, separator):
+    concatenated_list = []
+    for item in list1 + list2:
+        if item != 4 and item != ',' and item != ' ':
+            concatenated_list.append(str(item))
+    return separator.join(concatenated_list)
+Q: Write a script that prints the first N numbers in a Fibonacci series. N = 10 [python]
+A: Extrait réel (evol_instruct_80k) : def fibonacci_series(n):
+    if n == 0:
+        return
+    a = 0
+    b = 1
+    print(a, end=" ")
+    print(b, end=" ")
+    for i in range(2,n):
+        c = a + b
+        a = b
+        b = c
+        print(b, end=" ")
+        
+fibonacci_series(N)
+Q: Design a data structure to store a list of names of the student with their respective grades in a class. Student names and grades [ ['John', 90], ['Tom', 80], ['Jill', 95], ['Stacy [python]
+A: Extrait réel (evol_instruct_80k) : class StudentGrades:
+    def __init__(self, names, grades):
+        self.names = names
+        self.grades = grades
+    
+    def add_entry(self, name, grade):
+        self.names.append(name)
+        self.grades.append(grade)
+        
+    def get_grade(self, name):
+        for i in range(len(self.names)):
+            if self.names[i] == name:
+               return self.grades[i]
+Q: Write a function that takes a string and returns the letter which appears most frequently. s = "apple" [python]
+A: Extrait réel (evol_instruct_80k) : def most_frequent_letter(s):
+    # get the letter frequency
+    letter_frequency = {}
+    for ch in s:
+        if ch in letter_frequency:
+            letter_frequency[ch] += 1
+        else:
+            letter_frequency[ch] = 1
+
+    # find the letter with the max frequency
+    max_frequency = 0
+    max_frequency_letter = ''
+    for letter, frequency in letter_frequency.items():
+        if frequency
+Q: Create a function to take two integers and return the larger one. [python]
+A: Extrait réel (evol_instruct_80k) : def larger(num1, num2):
+    """Takes two integers and returns the larger one.
+
+    Args:
+        num1 (int): The first integer.
+        num2 (int): The second integer.
+
+    Returns:
+        int: The larger of the two given integers.
+    """
+    return max(num1, num2)
+Q: Create a function which takes in a string and returns a dictionary that counts its character frequency. [python]
+A: Extrait réel (evol_instruct_80k) : def char_frequency(string): 
+    counts = {}
+    for char in string:
+        if counts.get(char) == None: 
+            counts[char] = 1
+        else: 
+            counts[char] += 1
+    return counts
+Q: Design a function 'sortString' which takes a string of words and sorts each word alphabetically. string = "zebra cat dog" [python]
+A: Extrait réel (evol_instruct_80k) : def sortString(string):
+    words = string.split(" ")
+    sortedWords = [word for word in words]
+    for i in range(len(sortedWords)):
+        sortedWords[i] = "".join(sorted(sortedWords[i]))
+    return " ".join(sortedWords)
+
+print(sortString("zebra cat dog"))
+
+OUTPUT:
+ abcerz cdgot
+Q: Write a code in Python to remove all the duplicate elements from a list and print the result. list: [2, 3, 3, 4, 5, 5] [python]
+A: Extrait réel (evol_instruct_80k) : """
+Write a code in Python to remove all the duplicate elements from a list and print the result
+"""
+
+def remove_duplicates(lst):
+    new_list = []
+    for i in lst:
+        if i not in new_list:
+            new_list.append(i)
+    return new_list
+
+if __name__ == '__main__':
+    lst = [2,3,3,4,5,5]
+    print("List with duplicates removed:", remove_duplicates(lst))
+Q: Create a program to detect the type of a given character. [python]
+A: Extrait réel (evol_instruct_80k) : def detect_char_type(ch):
+  char_type = ""
+
+  if ch.isalpha():
+    char_type = "Letter"
+  elif ch.isdigit():
+    char_type = "Digit"
+  elif ch.isspace():
+    char_type = "Space"
+  elif ch in string.punctuation:
+    char_type = "Punctuation"
+  else:
+    char_type = "Special Character"
+  
+  return char_type
+Q: Write a Java program to display a pyramid with the given height. height = 3 [python]
+A: Extrait réel (evol_instruct_80k) : public class Pyramid 
+{ 
+
+    public static void printPyramid(int height) 
+    { 
+        int i, j; 
+        for (i=0; i<height; i++) 
+        { 
+            for (j=0; j<=i; j++) 
+            { 
+                System.out.print("* "); 
+            } 
+            System.out.println(); 
+        } 
+    } 
+    public static void main(String args[]) 
+    { 
+        int height = 3; 
+        printPyramid
+Q: Design a data structure to store information about a student. [python]
+A: Extrait réel (evol_instruct_80k) : class Student {
+    String name;
+    String studentId;
+    String course;
+    String[] subjects;
+    int age;
+    String email;
+    Float averageScore;
+    Map<String, Float> scoresBySubject;
+}
+Q: Create a React component that displays an alert when a button is clicked. [python]
+A: Extrait réel (evol_instruct_80k) : import React from 'react';
+
+class AlertButton extends React.Component {
+
+    onClick() {
+        alert('Button clicked!');
+    }
+
+    render() {
+        return (
+            <button onClick={this.onClick}>Click me</button>
+        );
+    }
+}
+Q: Write a Python program to divide the numbers in the list by a given number, but the division must be implemented using only basic arithmetic operations (+, -, *, /). The input list [python]
+A: Extrait réel (evol_instruct_80k) : def divide_numbers(numbers, divisor):
+    result = []
+    for number in numbers:
+        if number < 0:
+            result.append(-((-number) / divisor))
+        else:
+            result.append(number / divisor)
+    return result
+
+numbers = [2, 4, -10, 6]
+divisor = 2
+print(divide_numbers(numbers, divisor))
+Q: Rewrite the convert_to_timestamp function to accept a list of dates instead of a single date. The function should return a dictionary where the keys are the input dates and the val [python]
+A: Extrait réel (evol_instruct_80k) : def convert_to_timestamp(dates):
+    timestamp_dict = {}
+    for date in dates:
+        timestamp = int(date.timestamp())
+        timestamp_dict[date] = timestamp
+    return timestamp_dict
+
+# Example usage:
+date_list = [date(2022, 1, 1), date(2022, 2, 1), date(2022, 3, 1)]
+timestamp_dict = convert_to_timestamp(date_list)
+print(timestamp_dict)
+Q: You are given two strings, find the minimum number of edits required to make them equal. [python]
+A: Extrait réel (evol_instruct_80k) : def edit_distance(str1, str2):
+    edits = 0
+    m = len(str1)
+    n = len(str2)
+    if m < n:
+        for i in range(m, n):
+            edits += 1
+        for i in range(m):
+            if str1[i] != str2[i]:
+                edits += 1
+    else:
+        for i in range(n, m):
+            edits += 1
+        for i in range(n):
+            if str1[i] != str2[i]:
+                edits += 1
+    return 
+Q: Create a function that takes as argument the number of elements and return a list containing the Fibonacci sequence up to that number. n = 10 [python]
+A: Extrait réel (evol_instruct_80k) : def get_fibonacci_sequence(n):
+    """Returns a list containing the Fibonacci sequence up to number n"""
+    fib_list = [0, 1]
+    if n <= 2:
+        return fib_list[:n]
+    
+    for i in range(2, n):
+        fib_list.append(fib_list[i-2] + fib_list[i-1])
+    
+    return fib_list
+
+n = 10
+
+fib_sequence = get_fibonacci_sequence(n)
+print(fib_sequence) # Output: [0, 1, 1, 2, 3, 5, 8, 13, 21, 34]
+Q: Input a sentence with repeated words and write a Python code to remove all the repeated words. sentence = 'The the cat cat sat sat on on the the mat' [python]
+A: Extrait réel (evol_instruct_80k) : def remove_repeated_words(sentence):
+    words = sentence.split(" ")
+    result = []
+
+    for word in words:
+        if word not in result:
+            result.append(word)
+    return " ".join(result)
+
+print(remove_repeated_words(sentence))
+# Output: The cat sat on the mat
+Q: Construct a list comprehension that selects each element from list_three, but only if it is a prime number. Generate a new list where every selected element is the cube of its orig [python]
+A: Extrait réel (magicoder_110k) : def is_prime(n):
+    if n < 2:
+        return False
+    for i in range(2, int(n**0.5) + 1):
+        if n % i == 0:
+            return False
+    return True
+
+list_three = [11, 12, 13, 14, 15]
+new_list = [x**3 for x in list_three if is_prime(x)]
+print(new_list)
+Q: Please convert the stated Ruby function into a repurposed version, observing the condition of including an unoccupied line segment after each statement in the process. def doubles( [python]
+A: Extrait réel (magicoder_110k) : Here is the repurposed version which includes an empty line after each statement:
+
+```ruby
+def doubles(array)
+
+  array.map { |e| e * 2 }
+
+end
+```
+
+Keep in mind that, in Ruby, unnecessary empty lines or spaces might be frowned upon following the language's style guide. This repurposed version does exactly the same as the previous one: it just takes an array as an input and returns a new array with 
+Q: Adjust the Python script presented below to rectify the inherent issue causing this specific error message: "TypeError: 'str' object is not callable". """ def greet(name): print('H [python]
+A: Extrait réel (magicoder_110k) : The reason you're getting this error is because you're trying to call 'name' as a function (which is denoted by the parentheses following it, i.e., name()), but 'name' is a string, not a function. 
+Just remove the parentheses from 'name' in the print statement as illustrated below:
+
+```python
+def greet(name):
+    print('Hello', name)
+greet('John')
+```
+
+In this fixed version of the script, 'name' i
+Q: Write a Python function to create a dictionary from two given lists without using the built-in `zip` function. The first list should be the keys and the second list should be the v [python]
+A: Extrait réel (magicoder_110k) : def create_dict(keys, values):
+    if len(keys) != len(values) or len(keys) != len(set(keys)) or len(values) != len(set(values)):
+        return "Both lists should be of equal length and contain unique elements."
+
+    dictionary = {}
+    for i in range(len(keys)):
+        dictionary[keys[i]] = values[i]
+
+    return dictionary
+
+keys = [1, 2, 3]
+values = ['one', 'two', 'three']
+
+print(create_dict(ke
+Q: Construct a function employing Python which has the capability to dissect a specified string into an array of strings, utilizing a blank space character as the separation accumulat [python]
+A: Extrait réel (magicoder_110k) : Here is a simple function in Python that does that. 
+
+We called this function `split_string` which takes a string as input, use the built-in `split()` function to split the string at each space character and return a list of words.
+
+```python
+def split_string(string):
+    return string.split(" ")
+
+string = "This is a string to split"
+print(split_string(string))
+```
+
+When you run this program with 
+Q: Output the 7th element in the given array [5, 10, 20, 12, 15, 7, 28, 2, 9, 11]. If the array doesn't have a 7th element, output a custom error message. [python]
+A: Extrait réel (magicoder_110k) : Here is a simple Python solution:
+
+```python
+array = [5, 10, 20, 12, 15, 7, 28, 2, 9, 11]
+
+try:
+    print(array[6]) # arrays are 0-indexed so the "7th" element is at index 6
+except IndexError:
+    print("Error: The array doesn't have a 7th element.")
+```
+
+The above code first tries to print the 7th item in the list. If the list doesn't contain that many items (i.e., an IndexError occurs), it print
+Q: Generate a Python function that takes an integer array as input and returns the number of unique elements in the array. [1, 2, 3, 2, 1, 4, 7, 8, 9, 8] [python]
+A: Extrait réel (magicoder_110k) : Here's a simple Python function that does that:
+
+```python
+def count_unique_elements(array):
+    return len(set(array))
+```
+
+In this function, the builtin `set()` function is used to convert the input array to a set, which automatically removes any duplicate elements since sets in Python only allow unique elements. Then, the builtin `len()` function is used to count the number of elements in the s
+Q: Develop a Python program to display odd numbers from 11 to 30. [python]
+A: Extrait réel (magicoder_110k) : Here is a simple python program that display odd numbers from 11 to 30:
+
+```python
+# loop through numbers 11 to 30
+for i in range(11, 31):
+    # check if the number is odd
+    if i % 2 != 0:
+        # print the number
+        print(i)
+```
+
+This program uses a for loop to iterate through the numbers 11 to 30. For each number, it checks if the number is odd by using the modulus operator (`%`). If th
+Q: Generate a program in Python to output the top 3 numbers from an array of integers [7, 13, 5, 8, 50, 11, 64, 48] [python]
+A: Extrait réel (magicoder_110k) : Here is a python program to output the top 3 numbers from an array of integers.
+
+```python
+def top_three_nums(arr):
+    arr.sort(reverse=True)
+    return arr[:3]
+
+arr = [7, 13, 5, 8, 50, 11, 64, 48]
+print(top_three_nums(arr))
+```
+
+In this program, we first sort the array in reverse order so that the big numbers come first. Then, we return the first three elements of the sorted array which will be 
+Q: Output a string that is the reversed version of a given sentence, without reversing the individual words. Reverse "Where the wild things are" without modifying special characters a [python]
+A: Extrait réel (magicoder_110k) : Here's a Python solution:
+
+```python
+def reverse_sentence(sentence):
+    words = sentence.split(" ")
+    reversed_words = words[::-1]
+    reversed_sentence = " ".join(reversed_words)
+    return reversed_sentence
+
+sentence = "Where the wild things are"
+print(reverse_sentence(sentence))
+```
+
+When the string "Where the wild things are" is passed to the function, it outputs "are things wild the Where"
+Q: Propose an answer to this challenge: Develop an algorithm to organize an array of fruit names in lexicographical sequence. list_of_strings = ['banana', 'apple', 'orange', 'kiwi'] [python]
+A: Extrait réel (magicoder_110k) : You can use the built-in `sorted()` function in Python to sort a list of strings in lexicographical order. Here's a simple implementation:
+
+```python
+def sort_fruits_lexicographically(fruits):
+    return sorted(fruits)
+
+list_of_strings = ['banana', 'apple', 'orange', 'kiwi']
+sorted_fruits = sort_fruits_lexicographically(list_of_strings)
+print(sorted_fruits)
+```
+
+Output:
+
+```
+['apple', 'banana', 'k
+Q: Write a function to assign with each element, its pair elements from other similar pairs in the given tuple. [python]
+A: Extrait réel (mbpp) : def assign_elements(test_list):
+  res = dict()
+  for key, val in test_list:
+    res.setdefault(val, [])
+    res.setdefault(key, []).append(val)
+  return (res)
+Q: Write a function in R that rounds a positive number to the nearest whole number and handles negative numbers as well. However, for negative numbers, round them to the nearest even  [r]
+A: Extrait réel (evol_instruct_80k) : Here is a function in R that satisfies the given conditions:
+
+```R
+round_to_nearest <- function(x) {
+  if (x > 0) {
+    round(x)
+  } else if (x < 0) {
+    round(x/2) * 2
+  } else {
+    x
+  }
+}
+```
+
+This function takes a number `x` as input. If `x` is positive, it uses the `round()` function to round `x` to the nearest whole number. If `x` is negative, it divides `x` by 2, rounds the result to the 
+Q: Construct a function by utilizing the R programming language which carries out a multi-step process: It should first verify if the input is indeed a dataframe before proceeding to  [r]
+A: Extrait réel (magicoder_110k) : Here is a simple function in R that accomplishes exactly what you need:
+
+```R
+countRows <- function(x) {
+  if (class(x) == "data.frame") {
+    nrow(x)
+  } else {
+    stop("Input is not a dataframe.")
+  }
+}
+```
+
+How this function works:
+
+- This function takes a single input `x`.
+- It checks if `x` is a dataframe (`class(x) == "data.frame"`). If `x` is a dataframe, it calculates and returns the numb
