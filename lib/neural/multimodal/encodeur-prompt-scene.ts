@@ -65,10 +65,6 @@ const MOTS_ECLAIRAGE: Array<[RegExp, PlanScene["eclairage"]]> = [
   [/\b(néon|neon|cyber|futuriste|fluor)\b/i, "neon"],
 ];
 
-const MOTS_ACTION: Array<[RegExp, SceneVideo["action"]]> = [
-  [/\b(zoom|approche|s'approche|entre\s*dans|avance)\b/i, "entrante"],
-  [/\b(panoramique|panoram|balaye|travelling|caméra\s*se\s*déplace)\b/i, "panoramique"],
-];
 
 /** Palettes déterministes par éclairage. */
 const PALETTES: Record<PlanScene["eclairage"], PlanScene["palette"]> = {

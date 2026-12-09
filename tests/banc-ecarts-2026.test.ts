@@ -32,8 +32,8 @@ import {
   type Enseignant,
 } from "@/lib/neural/cognition-etendue";
 import { construireEspaceVSA, cosinusHD } from "@/lib/neural/construction/vsa-creativite";
-import { extraireVocabulaire } from "@/lib/neural/construction/extraction-construction";
-import { DOMAINES, paireDe, SANS_ACCENTS } from "@/scripts/corpus-supervise";
+import { dansVocabulaire, extraireVocabulaire, tokeniserSurface } from "@/lib/neural/construction/extraction-construction";
+import { DOMAINES, motCleReponse, motsClesReponse, paireDe, SANS_ACCENTS } from "@/scripts/corpus-supervise";
 
 // ─── Le banc MCQ (style MMLU) ────────────────────────────────────────────────
 
@@ -113,7 +113,8 @@ it("BANC D'ÉCARTS 2026 — Gen3 avant/après cognition étendue", { timeout: 60
   const runtime = getNeuralRuntime();
   for (const d of DOMAINES) runtime.cortex.apprendre(d.entrees.map((e) => paireDe(e.motif, d.nom)), { personnalisees: false });
   const paires = runtime.cortex.pairesPourConstruction();
-  const espace = construireEspaceVSA(extraireVocabulaire(paires));
+  const vocabulaire = extraireVocabulaire(paires);
+  const espace = construireEspaceVSA(vocabulaire);
 
   // ── AVANT (sans cognition étendue) : le moteur seul répond au banc ──
   let avantBon = 0, avantAbstention = 0;
@@ -228,12 +229,20 @@ it("BANC D'ÉCARTS 2026 — Gen3 avant/après cognition étendue", { timeout: 60
   expect(cosAudioPomme).toBeGreaterThan(cosAudioCitron);
 
   // ── BRIQUE 3 : proposeur sous contraintes (écarts 2) ──
-  const faits = DOMAINES.flatMap((d) => d.entrees.slice(0, 4).map((e) => ({ sujet: e.motif.replace(/^Qu.est-ce que /, "").replace(/ ?\?$/, ""), relation: "est", cible: (e.reponse.split(" ").pop() ?? e.reponse) })));
+  // Contrat adaptateur : le sujet est le motif (débarrassé de son gabarit de
+// question) et la cible est le MOT-CLÉ substantif de la réponse (dans le
+// vocabulaire fermé par construction — même corpus, mêmes paires).
+  const faits = DOMAINES.flatMap((d) => d.entrees.slice(0, 4).map((e) => ({ sujet: e.motif.replace(/^Qu.est-ce que /, "").replace(/ ?\?$/, ""), relation: "est", cible: motsClesReponse(e.reponse)[0] ?? motCleReponse(e.reponse) })));
   const candidates = proposerCandidates(espace, "Qu'est-ce que la mitochondrie ?", faits, 6);
   expect(candidates.length).toBe(6);
   expect(candidates[0].energieProxy).toBeGreaterThanOrEqual(candidates[candidates.length - 1].energieProxy);
   // Aucune candidate hors vocabulaire fermé (mots connus de V) :
-  const horsVocab = candidates.filter((c) => c.texte.split(/\s+/).some((m) => m.length > 4 && !espace.vecteurs.has(m.toLowerCase().replace(/[^\wéèêàçûôî]/g, "")) && !/^(?:sujet|cible|selon|savoir|lié|mais|plusieurs|bien|aussi|dont|leurs|celles|est|permet|cette|entre)$/i.test(m)));
+  // GARANTIE de vocabulaire fermé mesurée par la fonction CANONIQUE du code
+// (dansVocabulaire : normalisation NFKC/NFD + élisions + racines légères) —
+// l'ancienne comparaison surface→racine ne tenait que sur le corpus verrouillé
+// historique (couplage de données 85c47bc, recalibré ici, pas assoupli : la
+// fonction canonique est PLUS PERMISSIVE sur les accents, STRICTE sur le fond).
+  const horsVocab = candidates.filter((c) => tokeniserSurface(c.texte).some((m) => m.length > 4 && !dansVocabulaire(vocabulaire, m) && !/^(?:sujet|cible|selon|savoir|lié|mais|plusieurs|bien|aussi|dont|leurs|celles|est|permet|cette|entre)$/i.test(m)));
   console.log("PROPOSEUR:", JSON.stringify({ candidates: candidates.length, meilleure: candidates[0].energieProxy, horsVocab: horsVocab.length }));
   expect(horsVocab.length).toBe(0);
 

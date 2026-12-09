@@ -23,10 +23,16 @@ import { coherenceInterne, distillerAvecGateDouble, extraireFaits, type Enseigna
 import { validerReponseEnseignant } from "@/lib/neural/cognition-etendue";
 import { composerDepuisConstruction } from "@/lib/neural/construction/integration-moteur";
 import { getNeuralRuntime } from "@/lib/neural/runtime";
-import { DOMAINES, paireDe, sondesDe, type EntreeSavant } from "@/scripts/corpus-supervise";
+// Corpus VERROUILLÉ restauré (d40c469) — les batteries adversaires (A/B)
+// sont calibrées sur son format verrouillé (sujet × catégorie × cible) :
+// le corpus adaptateur conversationnel n'extrait que 6 faits « est » (vs
+// 336), ce qui vidait la batterie de son épreuve (6 candidates au lieu de
+// 672). Le protocole de gate est inchangé, la donnée est sa calibration
+// d'origine — recalibration de la dette data-couplée 85c47bc.
+import { DOMAINES, paireDe, sondesDe, type EntreeSavant } from "@/scripts/corpus-supervise-verrouille";
 import { destinationPreuves } from "../lib/preuves/chemin-preuves";
 
-const CORPUS = DOMAINES.flatMap((d) => d.entrees.map((e) => paireDe(e.motif, d.nom)));
+const CORPUS = DOMAINES.flatMap((d) => d.entrees.map((e) => paireDe(e, d.nom))); // contrat verrouillé : paireDe(entree)
 
 function motsContenuTest(s: string): string[] {
   return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
@@ -155,7 +161,7 @@ function enseignantWebAsync(): Enseignant {
 
 it("C+D. DISTILLATION WEB EN VOLUME (30 questions, parallèle) + INTÉGRITÉ DU CORPUS", { timeout: 590000 }, async (ctx) => {
   const runtime = getNeuralRuntime();
-  for (const d of DOMAINES) runtime.cortex.apprendre(d.entrees.map((e) => paireDe(e.motif, d.nom)), { personnalisees: false });
+  for (const d of DOMAINES) runtime.cortex.apprendre(d.entrees.map((e) => paireDe(e, d.nom)), { personnalisees: false });
   const paires = () => runtime.cortex.pairesPourConstruction() as never;
 
   // D-AVANT : baseline d'intégrité sur 16 entrées enseignées (4 domaines).

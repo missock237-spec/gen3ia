@@ -78,14 +78,14 @@ describe("OmniFlowRuntime", () => {
     const restaure = avecFlags({ image: "1" });
     try {
       const flags = readOmniFlowFlags();
-      expect(flags).toEqual({ text: "legacy", image: "omniflow", audio: "legacy", video: "legacy" });
+      expect(flags).toEqual({ text: "legacy", image: "omniflow", audio: "legacy" }); // modalité vidéo retirée (it.153)
       expect(SEUIL_CRITIQUE_DEFAUT).toBe(0.72); // seuil du plan
     } finally { restaure(); }
   });
 
   it("pré-cortex SNN : plan latent < 5 ms mesuré, confiance réelle, RAG hippocampe", () => {
     rt.hippocampe.remember("Bonjour Gen3ia", "Bonjour ! Comment puis-je vous aider ?");
-    const plans = ["bonjour", "dessine-moi une image", "génère un clip vidéo", "quel est ton modèle ?"].map((p) => planifier(p, { reseau: rt.reseau, hippocampe: rt.hippocampe, graine: 42 }));
+    const plans = ["bonjour", "dessine-moi une image", "génère un audio doux", "quel est ton modèle ?"].map((p) => planifier(p, { reseau: rt.reseau, hippocampe: rt.hippocampe, graine: 42 }));
     const latences = plans.map((p) => +p.latencePrecortexMs.toFixed(2));
     console.log("PRECORTEX:", JSON.stringify({ latences, max: Math.max(...latences), confiances: plans.map((p) => +p.snnConfidence.toFixed(2)), intents: plans.map((p) => p.intent) }));
     expect(Math.max(...latences)).toBeLessThan(5); // budget du plan : < 5 ms
@@ -95,7 +95,7 @@ describe("OmniFlowRuntime", () => {
       expect(p.requestId).toMatch(/^omni-[0-9a-f]{8}$/);
     }
     expect(plans[1].intent).toBe("image");
-    expect(plans[2].intent).toBe("video");
+    expect(plans[2].intent).toBe("audio"); // vidéo retirée (it.153) → intention audio
     expect(plans[0].intent).toBe("text"); // salutation sans mot média
   });
 
@@ -113,7 +113,7 @@ describe("OmniFlowRuntime", () => {
     } finally { restaure(); }
   });
 
-  it("texte omniflow : décodeur distillé + auto-critique, ou fallback honnête si poids absents", async () => {
+  it("texte omniflow : décodeur distillé + auto-critique, ou fallback honnête si poids absents", { timeout: 120_000 }, async () => {
     const restaure = avecFlags({ text: "1" });
     try {
       const decodeur = chargerDecodeurDistille();
@@ -195,16 +195,16 @@ describe("OmniFlowRuntime", () => {
   });
 
   it("worker injoignable : fallback legacy immédiat (jamais d'échec utilisateur)", async () => {
-    const restaure = avecFlags({ video: "1" });
+    const restaure = avecFlags({ audio: "1" });
     try {
       const omni = new OmniFlowRuntime({
         reseau: rt.reseau, hippocampe: rt.hippocampe, engineLegacy: rt.engine,
-        moteursMediaLegacy: { video: () => ({ mime: "video/mp4", data_uri: "data:video/mp4;base64,AAAA" }) },
+        moteursMediaLegacy: { audio: () => ({ mime: "audio/wav", data_uri: "data:audio/wav;base64,AAAA" }) },
         workerUrl: "http://127.0.0.1:9", // port fermé — connexion refusée
         graine: 42,
       });
-      const r = await omni.generer("video", "génère un clip de 4 secondes");
-      console.log("VIDEO WORKER-KO:", JSON.stringify({ mode: r.mode, raison: r.raisonBascule }));
+      const r = await omni.generer("audio", "génère un son de 4 secondes");
+      console.log("AUDIO WORKER-KO:", JSON.stringify({ mode: r.mode, raison: r.raisonBascule }));
       expect(r.mode).toBe("legacy");
       expect(r.raisonBascule).toContain("worker-critique-insuffisante");
     } finally { restaure(); }

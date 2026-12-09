@@ -14,7 +14,6 @@ import "server-only";
  * `concaténerWav` est PUR : testé.
  */
 
-import { join } from "node:path";
 import sharp from "sharp";
 import type { OverlayOptions } from "sharp";
 import { BORNES_ESSAIM, planAssemblageTuiles, type ChargeFragment } from "./types";

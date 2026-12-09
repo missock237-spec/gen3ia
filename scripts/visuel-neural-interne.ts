@@ -8,7 +8,7 @@
  * prompt issu du brief de mémoire interne (brief-image-audio-gen3.json).
  * Sortie : download/gen3-media-photo/visuel-neural-interne-gen3-it153.png
  */
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 
 import { genererVisuelNeuralBrut } from "../lib/neural/media-service";
 
@@ -36,8 +36,6 @@ async function principal(): Promise<void> {
 }
 
 function readFileSyncSafe(chemin: string): string {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const { readFileSync } = require("node:fs") as typeof import("node:fs");
   return readFileSync(chemin, "utf8");
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mixerChanson, planChant, demandeClipMusical, FREQUENCE_CHANSON } from "./chanson";
+import { mixerChanson, planChant, FREQUENCE_CHANSON } from "./chanson";
 import type { ParolesChanson } from "./paroles";
 
 /** Musique stéréo constante 0.5 (détection exacte du ducking). */

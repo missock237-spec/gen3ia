@@ -21,7 +21,6 @@ import { mesurerScoresParTheme } from "../lib/neural/training/job";
 import { getNeuralRuntime, sauvegarderCerveauRuntime } from "../lib/neural/runtime";
 
 const SORTIE = "assets/neural-pretrained/entrainement-image-audio-it152.json";
-const SORTIE_BRIEF = "assets/neural-pretrained/brief-image-audio-gen3.json";
 
 function echantillon(n: number): Array<{ motif: string; reponse: string }> {
   const pas = Math.max(1, Math.floor(CORPUS_IMAGE_AUDIO_OPEN_SOURCE.length / n));

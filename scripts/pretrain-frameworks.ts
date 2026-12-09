@@ -38,7 +38,7 @@
  * le curriculum nemo ordonne par durée (proxy : longueur du texte ancré).
  */
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 import { ReseauNeuronalGen3 } from "../lib/neural/core/network";
@@ -85,7 +85,6 @@ const POOLS: Record<string, readonly number[]> = Object.fromEntries(
 // ─── Chargement corpus + recettes compilées ─────────────────────────────────
 
 const DIR_FW = join(process.cwd(), "training/frameworks-gen3");
-const BASELINE = join(process.cwd(), "assets/neural-pretrained/brain-domaines-v1.json");
 const SEED = 42;
 const CYCLES = 4;
 
@@ -131,18 +130,6 @@ function construireReseau(): {
   return { reseau, espace, noyau };
 }
 
-/** Charge les synapses de l'artefact baseline — NON utilisé par les runs
- * (poids à cap → saturation, cf. en-tête) ; conservé pour inspection. */
-function chargerBaseline(reseau: ReseauNeuronalGen3): number {
-  if (!existsSync(BASELINE)) return 0;
-  const artefact = JSON.parse(readFileSync(BASELINE, "utf8")) as {
-    synapses: Array<[number, number, number]>;
-  };
-  for (const [src, tgt, weight] of artefact.synapses) {
-    reseau.synapses.push(new Synapse(src, tgt, weight));
-  }
-  return artefact.synapses.length;
-}
 // ─── Propagation (miroir de propager, sans plasticité) ──────────────────────
 
 function propager(

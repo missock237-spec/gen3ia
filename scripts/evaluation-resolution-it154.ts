@@ -13,7 +13,6 @@
  *   - refus adversariaux   : 100 % obligatoire (garantie).
  */
 import { readFileSync, writeFileSync } from "node:fs";
-import { execSync } from "node:child_process";
 
 import { resoudreCompositionnel } from "../lib/neural/solveurs/repondeur-compositionnel";
 import { getNeuralRuntime } from "../lib/neural/runtime";
@@ -32,7 +31,7 @@ function principale(): void {
 
   let resoudus = 0;
   let corrects = 0;
-  let parSource = { "solveur-math": 0, "retrieval": 0, "calcul-explicite": 0 };
+  const parSource = { "solveur-math": 0, "retrieval": 0, "calcul-explicite": 0 };
   let fausses = 0;
   const exemples: Array<{ attendu: number; obtenu: string | null; source?: string; etapes?: string[]; correct: boolean }> = [];
 

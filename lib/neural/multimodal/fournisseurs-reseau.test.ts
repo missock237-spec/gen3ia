@@ -10,8 +10,8 @@
 import { describe, expect, it } from "vitest";
 import { writeFile } from "node:fs/promises";
 
-import { planifierScene, planifierVideo } from "./encodeur-prompt-scene";
-import { enrichirPromptImage, enrichirPromptVideo } from "./enrichissement-prompt";
+import { planifierScene } from "./encodeur-prompt-scene";
+import { enrichirPromptImage } from "./enrichissement-prompt";
 import { capturerProfilVoix, ecrireWAV, synthetiserVoix, type EchantillonWav, type ProfilVoix } from "./generateur-voix";
 import {
   convertirVersProfil,
@@ -20,11 +20,9 @@ import {
   mesurerRessemblance,
 } from "./convertisseur-voix";
 import {
-  creerFournisseursReseau,
   FournisseurImagesReseau,
   FournisseurVoixReseau,
   moteurReseauDisponible,
-  trouverUrlVideo,
   vitessePourProfil,
   type ExecCommande,
 } from "./fournisseurs-reseau";

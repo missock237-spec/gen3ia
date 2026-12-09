@@ -8,7 +8,6 @@ import { genererVisuelNeural, visuelVersDataUri } from "./generation/visual-engi
 import { genererAudioNeural, audioVersDataUri } from "./generation/audio-engine";
 import {
   analyserScene,
-  analyserScenesMultiples,
   sceneRendable,
   type SceneSpec,
 } from "./generation/scene-spec";

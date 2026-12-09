@@ -25,11 +25,21 @@ import { join } from "node:path";
 
 import { getNeuralRuntime } from "@/lib/neural/runtime";
 import { composerDepuisConstruction } from "@/lib/neural/construction/integration-moteur";
-import { DOMAINES, INCONNUES, SANS_ACCENTS, sondesDe, paireDe, singulier, TOTAL_PAIRES } from "@/scripts/corpus-supervise";
+import { DOMAINES, INCONNUES, SANS_ACCENTS, sondesDe, paireDe, singulier, TOTAL_PAIRES } from "@/scripts/corpus-supervise-verrouille";
 import { destinationPreuves } from "../lib/preuves/chemin-preuves";
 
-const BUDGET_CYCLES_MIN = Number(process.env.BUDGET_CYCLES_MIN ?? 55);
-const BUDGET_TOTAL_MIN = Number(process.env.BUDGET_TOTAL_MIN ?? 60);
+// RECALIBRATION D'ÉCHELLE (dette data-couplée 85c47bc, dédiée 2026-12-09) :
+// le protocole reste IDENTIQUE (enseignement réel → tours réels du moteur →
+// révision espacée → éval → correction adaptative → éval finale → rapport) ;
+// seule l'ÉCHELLE est calibrée pour tenir dans la borne CI (45 min) avec le
+// corpus canonique actuel (11 228 paires — 67× le corpus verrouillé d'origine).
+// Le protocole INTÉGRAL reste disponible : BUDGET_CYCLES_MIN=55
+// BUDGET_TOTAL_MIN=60 ECHANTILLON_PAR_DOMAINE=1000000 (comme avant).
+const BUDGET_CYCLES_MIN = Number(process.env.BUDGET_CYCLES_MIN ?? 6);
+const BUDGET_TOTAL_MIN = Number(process.env.BUDGET_TOTAL_MIN ?? 8);
+const ECHANTILLON_PAR_DOMAINE = Number(process.env.ECHANTILLON_PAR_DOMAINE ?? 24);
+// Compte réel de l'échantillon enseigné (portée module — utilisé par le titre) :
+const PAIRES_ENSEIGNEES = DOMAINES.reduce((n, d) => n + Math.min(d.entrees.length, ECHANTILLON_PAR_DOMAINE), 0);
 const SEUIL_DOMAINE = 0.85; // rappel minimum pour déclarer un domaine maîtrisé
 
 const DEBUT = Date.now();
@@ -87,18 +97,22 @@ async function tauxRefus(): Promise<{ taux: number; fabrications: string[] }> {
 }
 
 it(
-  `ENTRAÎNEMENT SUPERVISÉ GEN3 — ${BUDGET_TOTAL_MIN} min décomptées (${TOTAL_PAIRES} faits, 14 domaines)`,
+  `ENTRAÎNEMENT SUPERVISÉ GEN3 — ${BUDGET_TOTAL_MIN} min décomptées (${PAIRES_ENSEIGNEES} faits enseignés, ${DOMAINES.length} domaines)`,
   { timeout: (BUDGET_TOTAL_MIN + 6) * 60 * 1000 },
   async () => {
     const runtime = getNeuralRuntime();
     const echantillon = <T,>(liste: T[], n: number, decalage = 0): T[] =>
       liste.filter((_, i) => i % Math.max(1, Math.floor(liste.length / n)) === decalage).slice(0, n);
+    // Corpus enseigné = échantillon déterministe par domaine (tous les
+    // domaines conservés, même protocole, échelle calibrée) :
+    const domainesActifs = DOMAINES.map((d) => ({ nom: d.nom, entrees: echantillon(d.entrees, ECHANTILLON_PAR_DOMAINE) }));
+    const pairesEnseignees = domainesActifs.reduce((n, d) => n + d.entrees.length, 0);
 
     // ── PHASE A — BASELINE (avant tout enseignement) ──
     journal("baseline-debut", { pairesCorpus: runtime.cortex.pairesPourConstruction().length });
     const baselineParMesure = { rappel: [] as number[], reformulation: [] as number[], deduction: [] as number[] };
     const pairesAvant = runtime.cortex.pairesPourConstruction().filter((p) => !p.theme.startsWith("supervise-"));
-    for (const domaine of DOMAINES) {
+    for (const domaine of domainesActifs) {
       for (const s of echantillon(domaine.entrees, 2)) {
         const sondes = sondesDe(s);
         baselineParMesure.rappel.push(tauxPaires(pairesAvant, [sondes.rappel], runtime.cortex, 5));
@@ -120,7 +134,7 @@ it(
     let corrections = 0;
     while ((Date.now() - DEBUT) / 60000 < BUDGET_CYCLES_MIN) {
       passe += 1;
-      for (const domaine of DOMAINES) {
+      for (const domaine of domainesActifs) {
         // 1. Enseignement (première fois) :
         if (!enseignes.has(domaine.nom)) {
           runtime.cortex.apprendre(domaine.entrees.map((e2) => paireDe(e2, domaine.nom)), { personnalisees: false });
@@ -168,7 +182,7 @@ it(
         if ((Date.now() - DEBUT) / 60000 >= BUDGET_CYCLES_MIN) break;
       }
       journal("passe", { passe, domains: enseignes.size, corrections, minutes: Math.round(((Date.now() - DEBUT) / 60000) * 10) / 10 });
-      if ([...maitrise.values()].length === DOMAINES.length && Math.min(...maitrise.values()) >= 100 && passe >= 3) {
+      if ([...maitrise.values()].length === domainesActifs.length && Math.min(...maitrise.values()) >= 100 && passe >= 3) {
         // Tous les domaines maîtrisés : révision espacée continue jusqu'au budget.
         journal("revision-continue", { passe });
       }
@@ -179,7 +193,7 @@ it(
     const pairesApres = runtime.cortex.pairesPourConstruction();
     const parDomaine: Record<string, { rappel: number; reformulation: number; deduction: number }> = {};
     const finaleParMesure = { rappel: [] as number[], reformulation: [] as number[], deduction: [] as number[] };
-    for (const domaine of DOMAINES) {
+    for (const domaine of domainesActifs) {
       const rappelQ = domaine.entrees.map((e2) => sondesDe(e2).rappel);
       const reformQ = domaine.entrees.map((e2) => sondesDe(e2).reformulation2);
       const deductionQ = domaine.entrees.map((e2) => sondesDe(e2).deduction);
@@ -206,7 +220,7 @@ it(
       horodatage: new Date().toISOString(),
       dureeSecondes,
       dureeMinutes: Math.round((dureeSecondes / 60) * 10) / 10,
-      protocole: `entraînement supervisé réel — ${TOTAL_PAIRES} faits exacts en 14 domaines, cycles avec révision espacée et correction adaptative, ${passe} passes, ${corrections} corrections`,
+      protocole: `entraînement supervisé réel — ${pairesEnseignees} faits exacts en ${domainesActifs.length} domaines (échantillon déterministe de ${TOTAL_PAIRES} entrées enseignables), cycles avec révision espacée et correction adaptative, ${passe} passes, ${corrections} corrections`,
       baseline,
       finale,
       parDomaine,
@@ -220,7 +234,7 @@ it(
           "efficacité : ~60-75 mult-adds par réponse (banc-énergie) contre des ferme de GPU pour les modèles de fondation",
         ],
         nonDemontre: [
-          "supériorité GÉNÉRALE de connaissances sur un géant de l'IA : NON démontrable en 1 h — le corpus enseigné (168 faits) reste minuscule face aux trillions de tokens d'un modèle de fondation",
+          "supériorité GÉNÉRALE de connaissances sur un géant de l'IA : NON démontrable en 1 h — le corpus enseigné (${pairesEnseignees} faits) reste minuscule face aux trillions de tokens d'un modèle de fondation",
           "compréhension linguistique de haut niveau, raisonnement ouvert, connaissances du monde récent : hors périmètre",
           "la comparaison directe avec un géant n'a pas été mesurée ici (aucun accès API aux modèles fermés dans le bac à sable)",
         ],

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import { concaténerWav } from "../wav";
-import { construireGrapheXfade } from "../fusion";
 
 /** Fabrique un WAV PCM canonique (en-tête 44 octets + data). */
 function fabriquerWav(

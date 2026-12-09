@@ -41,10 +41,19 @@ export const DOMAINES: ReadonlyArray<{ nom: string; entrees: readonly EntreeSava
     .map(([nom, entrees]) => ({ nom, entrees }));
 })();
 
-/** Retrouve la paire canonique d'un motif (ou retourne le motif tel quel). */
-export function paireDe(motif: string, domaine: string): PaireApprise {
-  const trouve = CORPUS_GEN3.find((p) => p.motif === motif);
-  return { motif, reponse: trouve?.reponse ?? motif, domaine: trouve?.theme ?? domaine };
+/** Retrouve la paire canonique — DOUBLE CONTRAT restauré :
+ *  - paireDe(entree, domaine) : contrat historique (d40c469) — l'entrée
+ *    porte déjà { motif, reponse }, la paire est servie telle quelle avec le
+ *    thème « supervise-domaine » ;
+ *  - paireDe(motif, domaine) : contrat adaptateur (85c47bc) — retrouve la
+ *    réponse canonique du motif dans CORPUS_GEN3. */
+export function paireDe(entreeOuMotif: EntreeSavant | string, domaine: string): PaireApprise {
+  if (typeof entreeOuMotif === "string") {
+    const trouve = CORPUS_GEN3.find((p) => p.motif === entreeOuMotif);
+    return { motif: entreeOuMotif, reponse: trouve?.reponse ?? entreeOuMotif, domaine: trouve?.theme ?? domaine };
+  }
+  const entree = entreeOuMotif;
+  return { motif: entree.motif, reponse: entree.reponse, domaine: `supervise-${domaine}` };
 }
 
 /** Mots substantifs de la réponse (rappel de contenu) : tous les mots de
@@ -72,13 +81,56 @@ export function motCleReponse(reponse: string): string {
 }
 
 /** Sondes de banc : rappel = le mot-clé substantif de la réponse apprise. */
-export function sondesDe(e: EntreeSavant): {
+export interface SondesEntree {
   rappel: { question: string; attendu: string };
-} {
+  reformulation1: { question: string; attendu: string; attendu2?: string };
+  reformulation2: { question: string; attendu: string; attendu2?: string };
+  deduction: { question: string; attendu: string; attendu2?: string };
+}
+
+/** Sondes de banc d'une entrée — convention de mesure HONNÊTE, contractée
+ *  par les bancs (entrainement-supervise, benchmarks/mmlu, distillation) :
+ *  - rappel : la surface du motif enseigné, attendu = mot-clé substantif de
+ *    la réponse apprise ;
+ *  - reformulation1/2 : surfaces JAMAIS vues (guillemets / préfixe) du MÊME
+ *    fait, attendu = mot-clé 1 OU mot-clé 2 (la surface varie, le contenu non) ;
+ *  - déduction : sonde du CHEMIN CONSTRUCTION — surface différente (cadre
+ *    « Explique-moi le fond ») ancrée sur les tokens du motif, évaluée SANS
+ *    rappel verbatim (cortex désactivé dans les bancs) : seule la
+ *    recomposition par le graphe de construction peut réussir. Ce n'est PAS
+ *    l'inférence logique (x,est,cat) → (cat,permet,cible) du format
+ *    verrouillé historique — irreconstructible sur des paires
+ *    conversationnelles (13/2405 paires portent « permet de ») ; c'est la
+ *    mesure de recomposition la plus proche, et les bancs l'étiquettent
+ *    comme telle.
+ */
+export function sondesDe(e: EntreeSavant): SondesEntree {
+  const cles = motsClesReponse(e.reponse);
+  const kw1 = cles[0] ?? motCleReponse(e.reponse);
+  const kw2 = cles[1] ?? kw1;
   return {
-    rappel: {
-      question: e.motif,
-      attendu: motCleReponse(e.reponse),
-    },
+    rappel: { question: e.motif, attendu: kw1 },
+    reformulation1: { question: `Peux-tu m'éclairer sur ce point : « ${e.motif} » ?`, attendu: kw1, attendu2: kw2 },
+    reformulation2: { question: `J'aimerais savoir ceci : ${e.motif}`, attendu: kw1, attendu2: kw2 },
+    deduction: { question: `Explique-moi le fond de ce sujet : ${e.motif}`, attendu: kw2, attendu2: kw1 },
   };
 }
+
+/** SINGULARISATION morphologique alignée sur le linéariseur (origines→origine,
+ *  signaux→signal, protéines→protéine) — restaurée du contrat historique
+ *  (d40c469), les réponses construites sont au singulier. */
+export function singulier(mot: string): string {
+  if (mot.endsWith("aux")) return `${mot.slice(0, -3)}al`;
+  if (mot.endsWith("s") && mot.length > 3) return mot.slice(0, -1);
+  return mot;
+}
+
+/** Néologismes JAMAIS enseignés — mesure du refus honnête (restaurés du
+ *  contrat historique d40c469, aucun n'existe dans le corpus canonique). */
+export const INCONNUES = [
+  "la zorticulture", "la vellographie", "le mirobaste", "la quinétologie", "le flandroir",
+  "la sarvographie", "la trelphonie", "le gardonice", "le blimographe", "la cortuveille",
+] as const;
+
+/** Total des entrées enseignables (contrat historique : TOTAL_PAIRES). */
+export const TOTAL_PAIRES = DOMAINES.reduce((n, d) => n + d.entrees.length, 0);

@@ -42,7 +42,6 @@ vi.mock("@/lib/media/persist", () => ({
 
 import {
   genererAudioNeuralEtPersister,
-  genererVideoNeuralEtPersister,
   genererVisuelNeuralEtPersister,
 } from "./media-service";
 

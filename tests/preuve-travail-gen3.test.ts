@@ -19,7 +19,9 @@ import { getNeuralRuntime, resetBrain } from "@/lib/neural/runtime";
 import { reinitialiserAutoApprentissage } from "@/lib/neural/construction/auto-apprentissage";
 import { destinationPreuves } from "../lib/preuves/chemin-preuves";
 
-it("SESSION RÉELLE — Gen3 travaille de bout en bout (6 épreuves)", async () => {
+// Budget temps réaliste : le corpus de démarrage (SOURCES_V5, 15 200 paires)
+// a agrandi le boot — les 6 épreuves réelles dépassent le défaut vitest (5 s).
+it("SESSION RÉELLE — Gen3 travaille de bout en bout (6 épreuves)", { timeout: 120_000 }, async () => {
   const runtime = getNeuralRuntime();
   reinitialiserSilencieux();
   const epreuves: Array<Record<string, unknown>> = [];

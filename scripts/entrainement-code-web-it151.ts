@@ -18,7 +18,7 @@
 import { writeFileSync } from "node:fs";
 
 import { CORPUS_CODE_WEB_SOURCES_REELLES } from "../lib/neural/generation/corpus-code-web-it151";
-import { lancerEntrainement, mesurerScoresParTheme } from "../lib/neural/training/job";
+import { mesurerScoresParTheme } from "../lib/neural/training/job";
 import { getNeuralRuntime } from "../lib/neural/runtime";
 
 const THEME_CODE = "developpement-web:code-sources-reelles";
@@ -31,18 +31,6 @@ function echantillonPaires(n: number): Array<{ motif: string; reponse: string }>
     out.push(CORPUS_CODE_WEB_SOURCES_REELLES[i]!);
   }
   return out;
-}
-
-async function attendreEntrainement(timeoutMs = 600_000): Promise<string> {
-  const debut = Date.now();
-  while (Date.now() - debut < timeoutMs) {
-    await new Promise((r) => setTimeout(r, 2_000));
-    const job = (globalThis as Record<string, unknown>)["__gen3NeuralTrainingJob"] as
-      | { status: string; precisionGlobale?: number }
-      | undefined;
-    if (job && job.status !== "en_cours") return job.status;
-  }
-  return "timeout";
 }
 
 async function principal(): Promise<void> {
