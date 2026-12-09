@@ -19,9 +19,13 @@ import {
 import { construireEspaceVSA } from "@/lib/neural/construction/vsa-creativite";
 import { extraireVocabulaire } from "@/lib/neural/construction/extraction-construction";
 import { poserSousBut, proposerCandidates } from "@/lib/neural/cognition-etendue";
-import { DOMAINES, paireDe } from "@/scripts/corpus-supervise";
+// Corpus VERROUILLÉ restauré (d40c469) — les épreuves de ce banc sont
+// calibrées sur ses faits (mitochondrie→centrale→énergie, phare→gardien→
+// navires) et le gate de contradiction doit y retrouver la connaissance de
+// base : le corpus adaptateur conversationnel ne l'énonce pas (85c47bc).
+import { DOMAINES, paireDe } from "@/scripts/corpus-supervise-verrouille";
 
-const CORPUS = DOMAINES.flatMap((d) => d.entrees.map((e) => paireDe(e.motif, d.nom)));
+const CORPUS = DOMAINES.flatMap((d) => d.entrees.map((e) => paireDe(e, d.nom)));
 
 describe("Module 3 — consensus multi-trajectoires", () => {
   it("la solution majoritaire gagne ; l'étape sans majorité est marquée", async () => {

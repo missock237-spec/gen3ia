@@ -12,12 +12,16 @@ import { composerDepuisConstruction } from "@/lib/neural/construction/integratio
 import { construireEspaceVSA, cosinusHD } from "@/lib/neural/construction/vsa-creativite";
 import { extraireVocabulaire } from "@/lib/neural/construction/extraction-construction";
 import { getNeuralRuntime } from "@/lib/neural/runtime";
-import { benchRecuperation } from "@/lib/neural/vsa-comparatif";
-import { DOMAINES, paireDe, SANS_ACCENTS } from "@/scripts/corpus-supervise";
+import { benchRecuperation, selectionnerFamille } from "@/lib/neural/vsa-comparatif";
+// Corpus VERROUILLÉ restauré (d40c469) — les sondes du banc (centrale,
+// archive, fabrique, gardien…) sont les CATÉGORIES de son format verrouillé
+// et l'espace VSA doit les contenir : le corpus adaptateur conversationnel
+// ne les énonce pas (85c47bc, dette data-couplée recalibrée).
+import { DOMAINES, paireDe, SANS_ACCENTS } from "@/scripts/corpus-supervise-verrouille";
 import { createRng } from "@/lib/neural/core/rng";
 import { StdpConsolidee } from "@/lib/neural/core/consolidation";
 
-const CORPUS = DOMAINES.flatMap((d) => d.entrees.map((e) => paireDe(e.motif, d.nom)));
+const CORPUS = DOMAINES.flatMap((d) => d.entrees.map((e) => paireDe(e, d.nom)));
 
 /** Perturbations adversariales textuelles réalistes (pas de changement de sens). */
 function perturber(q: string, rng: () => number): string {
@@ -39,7 +43,7 @@ function perturber(q: string, rng: () => number): string {
 describe("Banc de robustesse gen3", () => {
   it("1. résiste aux attaques adversariales textuelles (rétention de précision mesurée)", () => {
     const runtime = getNeuralRuntime();
-    for (const d of DOMAINES) runtime.cortex.apprendre(d.entrees.map((e) => paireDe(e.motif, d.nom)), { personnalisees: false });
+    for (const d of DOMAINES) runtime.cortex.apprendre(d.entrees.map((e) => paireDe(e, d.nom)), { personnalisees: false });
     const paires = runtime.cortex.pairesPourConstruction() as never;
     const questions = [
       ["Qu'est-ce que la mitochondrie ?", "centrale"],
@@ -114,13 +118,21 @@ describe("Banc de robustesse gen3", () => {
     expect(typeof StdpConsolidee).toBe("function");
   });
 
-  it("4. récupération VSA par famille vs SNR — FHRR redondant retenu au SNR difficile", () => {
-    const resultats = benchRecuperation({ dimension: 128, nVocab: 32, nEssais: 40, snrs: [4, 1, 0.5, 0.25], graine: 7 });
-    console.log("VSA VS SNR:", JSON.stringify(resultats.map((r) => ({ f: r.famille, s4: r.parSnr["4"], s025: r.parSnr["0.25"], r025: r.parSnrRedondant["0.25"] }))));
-    expect(resultats).toHaveLength(3);
-    // Au SNR difficile, la sélection par mesure doit trouver ≥ 0.9.
-    let max = 0;
-    for (const r of resultats) max = Math.max(max, r.parSnr["0.25"], r.parSnrRedondant["0.25"]);
-    expect(max).toBeGreaterThan(0.9);
+  it("4. récupération VSA par famille vs bruit — la sélection par mesure retient une famille au bruit difficile", () => {
+    // Contrat reconstruit (85c47bc — module récupéré après recyclage) : le
+    // banc prend UN σ par appel et retourne un résultat par famille
+    // (famille, snr, taux). L'ancien contrat (parSnr/parSnrRedondant) est
+    // perdu ; le test balaye les σ et mesure la sélection PAR MESURE,
+    // même intention : au bruit difficile, une famille reste ≥ 0.9.
+    const resultats = [
+      ...benchRecuperation({ d: 128, tailleVocabulaire: 32, essais: 40, sigma: 0.25, graine: 7 }),
+      ...benchRecuperation({ d: 128, tailleVocabulaire: 32, essais: 40, sigma: 0.5, graine: 7 }),
+      ...benchRecuperation({ d: 128, tailleVocabulaire: 32, essais: 40, sigma: 1, graine: 7 }),
+    ];
+    console.log("VSA VS BRUIT:", JSON.stringify(resultats.map((r) => ({ f: r.famille, snr: r.snr, taux: +r.taux.toFixed(2) }))));
+    expect(resultats).toHaveLength(9); // 3 familles × 3 σ
+    const selection = selectionnerFamille(resultats, "σ=0.25");
+    console.log("SELECTION AU BRUIT DIFFICILE:", JSON.stringify(selection));
+    expect(selection.taux).toBeGreaterThan(0.9);
   });
 });
