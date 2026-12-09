@@ -37,6 +37,7 @@ import {
 } from "./synthese-recherche-web";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
+import { lirePersonnaliteUtilisateur, sectionPersonnalite } from "./personnalite";
 import { produceConversationImage } from "./engine-chat";
 import type { TurnContext } from "./engine-chat";
 import { detectApiWriteIntent } from "./engine-intent";
@@ -741,6 +742,10 @@ async function summarizePlanTurn(
     .join("\n");
 
   try {
+    // PERSONNALITÉ (défaut Gen3 + personnalisation par utilisateur) : la
+    // synthèse du plan parle aussi avec la voix choisie par l'utilisateur —
+    // le ton n'affaiblit JAMAIS les règles d'honnêteté énoncées ci-dessus.
+    const personnalite = await lirePersonnaliteUtilisateur(ctx.userId);
     const request = {
       task: "chat" as const,
       messages: [
@@ -756,7 +761,8 @@ async function summarizePlanTurn(
             "RÈGLE ABSOLUE D'HONNÊTETÉ : une étape marquée [failed] n'est PAS livrée — ne dis JAMAIS " +
             "qu'un résultat est livré/terminé/produit si l'étape correspondante est en échec ; cite " +
             "explicitement chaque échec et ce qui reste à faire. Les étapes [done] seules peuvent " +
-            "être annoncées comme réalisées, avec leur sortie réelle.",
+            "être annoncées comme réalisées, avec leur sortie réelle.\n\n" +
+            `PERSONNALITÉ DE LA RÉPONSE (ton et longueur uniquement — n'affaiblit JAMAIS les règles d'honnêteté ci-dessus) :\n${sectionPersonnalite(personnalite)}`,
         },
         {
           role: "user" as const,

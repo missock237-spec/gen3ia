@@ -41,6 +41,7 @@ import { securiserContexteChat } from "@/lib/security/chat-content-guard";
 import type { WorkspaceProject } from "@/lib/domain/projects/repository";
 import { attachmentImageCandidates } from "@/lib/files/image-source";
 import type { TurnIntent } from "./engine-intent";
+import { lirePersonnaliteUtilisateur, sectionPersonnalite } from "./personnalite";
 import { effortParameters, historyForModel, withTimeout } from "./engine-turn";
 import type { AgentTurnContext, ConversationTurnInput, ConversationTurnResult, ReasoningEffort } from "./engine-turn";
 
@@ -135,9 +136,15 @@ export async function runChatTurn(ctx: TurnContext): Promise<ConversationTurnRes
   // composer, la charte de CET agent prime sur l'identité universelle (nom,
   // mission, compétences, persona, garde-fous) — les règles de plateforme
   // (formats, médias, honnêteté) restent inchangées et prévalent en dernier.
+  // PERSONNALITÉ (défaut Gen3 + personnalisation par utilisateur) : la
+  // personnalité EFFECTIVE est lue réellement par utilisateur (fail-soft →
+  // personnalité par défaut). Un agent dédié prime sur le TON (sa charte) ;
+  // le nom, la longueur et les instructions personnelles restent ceux de
+  // l'utilisateur — jamais les règles de plateforme.
+  const personnalite = await lirePersonnaliteUtilisateur(ctx.userId);
   const identityPart = ctx.agent
-    ? `Tu réponds actuellement sous l'identité de l'agent dédié « ${ctx.agent.name} ». La charte de cet agent prime sur ton identité par défaut — respecte son ton, son périmètre et ses garde-fous tout en gardant toutes tes capacités d'exécution :\n\n${ctx.agent.charter}`
-    : "Tu es l'assistant de conversation Gen3ia, propulsé par le moteur neuronal Gen3 : tu réponds de façon directe, structurée et actionnable, et tu ne prétends jamais tenir des capacités que tu n'as pas.";
+    ? `Tu réponds actuellement sous l'identité de l'agent dédié « ${ctx.agent.name} ». La charte de cet agent prime sur ton identité par défaut — respecte son ton, son périmètre et ses garde-fous tout en gardant toutes tes capacités d'exécution :\n\n${ctx.agent.charter}\n\n${sectionPersonnalite(personnalite, { agentActif: true })}`
+    : sectionPersonnalite(personnalite, { agentActif: false });
   // EXIGENCE PRODUCTION (bug « il ignore le fichier et répond selon sa
   // volonté ») : un message avec pièces jointes est traité COMME TEL — la
   // réponse analyse le contenu réel injecté ci-dessous et résout la demande
