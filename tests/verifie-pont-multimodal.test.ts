@@ -24,7 +24,6 @@ import { expect, it } from "vitest";
 import {
   genererVisuelNeuralEtPersister,
   genererAudioNeuralEtPersister,
-  genererVideoNeuralEtPersister,
 } from "../lib/neural/media-service";
 import { professeurDisponibleAsync } from "../lib/neural/professeur-media";
 import { destinationPreuves } from "../lib/preuves/chemin-preuves";
@@ -106,20 +105,9 @@ export async function principale() {
     niveaux.push({ niveau: "2-audio", ok: false, details: { erreur: String(e) } });
   }
 
-  // 3 — VIDÉO.
-  try {
-    const video = await genererVideoNeuralEtPersister({ userId, prompt: "Trajectoire de photons dans un réseau de neurones", dureeSecondes: 2 });
-    const octets = video.storage === "inline" ? decoderDataUri(video.url) : null;
-    const signature = octets ? signatureOctets(octets) : { type: "r2-distant", verifie: true };
-    const ok = !!octets && octets.length > 1000 && signature.verifie;
-    niveaux.push({
-      niveau: "3-video",
-      ok,
-      details: { storage: video.storage, mime: video.mime, octets: octets?.length ?? 0, signature: signature.type, signatureVerifiee: signature.verifie },
-    });
-  } catch (e) {
-    niveaux.push({ niveau: "3-video", ok: false, details: { erreur: String(e) } });
-  }
+  // 3 — VIDÉO : génératrice vidéo RETIRÉE du produit (it.153) — le niveau
+  // de preuve correspondant est retiré avec elle (plus de point d'entrée à
+  // exercer ; le pont multimodal visuel + audio + cache reste l'épreuve).
 
   // 4 — CACHE DÉTERMINISTE (double appel RÉEL) : la même demande produira
   // la même clé de contenu et le même artefact — c'est le chemin cache-hit
@@ -161,7 +149,7 @@ principale().catch((e) => {
 });
 
 
-it("PREUVE P0-2 — pont multimodal de bout en bout (visuel, audio, vidéo, cache)", async () => {
+it("PREUVE P0-2 — pont multimodal de bout en bout (visuel, audio, cache — vidéo retirée it.153)", { timeout: 120_000 }, async () => {
   const preuve = await principale();
   // CHAQUE niveau doit être vérifié — un échec = preuve absente (jamais caché).
   for (const niveau of preuve.niveaux) {

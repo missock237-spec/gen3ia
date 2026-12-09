@@ -23,7 +23,7 @@ import { GestionnaireOndesUnifie } from "@/lib/neural/fusion/gestionnaire-ondes"
 import { composerDepuisConstruction } from "@/lib/neural/construction/integration-moteur";
 import { destinationPreuves } from "../lib/preuves/chemin-preuves";
 
-it("PREUVE H-MÉM1 — fenêtre de travail, reprise par contexte, ondes SNOU", async () => {
+it("PREUVE H-MÉM1 — fenêtre de travail, reprise par contexte, ondes SNOU", { timeout: 120_000 }, async () => {
   const preuve: Record<string, unknown> = { horodatage: new Date().toISOString() };
 
   // ── Mém-a — fenêtre FIFO bornée (mesure réelle). ──

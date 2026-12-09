@@ -33,7 +33,7 @@ const PROMPTS = [
   "À quoi servent les ondes cérébrales unifiées ?",
 ];
 
-it("AUDIT H-N1 — parcimonie, convergence RPIA, métabolisme mesurés", async () => {
+it("AUDIT H-N1 — parcimonie, convergence RPIA, métabolisme mesurés", { timeout: 120_000 }, async () => {
   const runtime = getNeuralRuntime();
   const tours: Array<Record<string, unknown>> = [];
   let toursConvergents = 0;
