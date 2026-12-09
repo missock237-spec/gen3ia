@@ -1,0 +1,182 @@
+{
+ "genereLe": "2026-12-09T06:57:37.089Z",
+ "it": 152,
+ "theme": "generation-image-audio:sources-open-source",
+ "corpus": {
+  "fichier": "lib/neural/generation/corpus-image-audio-it152.ts",
+  "paires": 152,
+  "holdout_paires": 16,
+  "depots": [
+   "facebookresearch/audiocraft",
+   "QwenAudio/CosyVoice",
+   "coqui-ai/TTS",
+   "open-mmlab/Amphion",
+   "kohya-ss/sd-scripts",
+   "huggingface/diffusers"
+  ]
+ },
+ "apprentissage": {
+  "pairesAjoutees": 152,
+  "pairesDoublons": 0,
+  "vocabulaire": 2865,
+  "totalPaires": 2861,
+  "duree_ms": 4.4
+ },
+ "performance": {
+  "avant": {
+   "paires_train": {
+    "moyenne": 0,
+    "reussites": 0,
+    "total": 40,
+    "latence_moyenne_ms": 0.758
+   },
+   "paires_holdout": {
+    "moyenne": 0,
+    "reussites": 0,
+    "total": 16,
+    "latence_moyenne_ms": 1.064
+   }
+  },
+  "apres": {
+   "paires_train": {
+    "moyenne": 38.027,
+    "reussites": 40,
+    "total": 40,
+    "latence_moyenne_ms": 0.384
+   },
+   "paires_holdout": {
+    "moyenne": 2.802,
+    "reussites": 8,
+    "total": 16,
+    "latence_moyenne_ms": 0.823
+   },
+   "themes_en_hausse": 12
+  }
+ },
+ "themes": {
+  "avant": [
+   {
+    "theme": "salutation",
+    "score": 41.5451,
+    "questions": 4
+   },
+   {
+    "theme": "identite",
+    "score": 26.1226,
+    "questions": 4
+   },
+   {
+    "theme": "capacites",
+    "score": 24.7088,
+    "questions": 4
+   },
+   {
+    "theme": "etat",
+    "score": 27.4909,
+    "questions": 4
+   },
+   {
+    "theme": "entrainement",
+    "score": 26.2885,
+    "questions": 4
+   },
+   {
+    "theme": "systeme_neural",
+    "score": 30.7007,
+    "questions": 4
+   },
+   {
+    "theme": "plateforme",
+    "score": 28.0398,
+    "questions": 4
+   },
+   {
+    "theme": "medias",
+    "score": 23.5498,
+    "questions": 4
+   },
+   {
+    "theme": "redaction",
+    "score": 29.5032,
+    "questions": 4
+   },
+   {
+    "theme": "studio",
+    "score": 27.6835,
+    "questions": 4
+   },
+   {
+    "theme": "outils",
+    "score": 32.7092,
+    "questions": 4
+   },
+   {
+    "theme": "memoire",
+    "score": 25.053,
+    "questions": 4
+   }
+  ],
+  "apres": [
+   {
+    "theme": "salutation",
+    "score": 43.9431,
+    "questions": 4
+   },
+   {
+    "theme": "identite",
+    "score": 27.7251,
+    "questions": 4
+   },
+   {
+    "theme": "capacites",
+    "score": 26.2496,
+    "questions": 4
+   },
+   {
+    "theme": "etat",
+    "score": 29.1776,
+    "questions": 4
+   },
+   {
+    "theme": "entrainement",
+    "score": 27.8054,
+    "questions": 4
+   },
+   {
+    "theme": "systeme_neural",
+    "score": 32.4673,
+    "questions": 4
+   },
+   {
+    "theme": "plateforme",
+    "score": 29.6649,
+    "questions": 4
+   },
+   {
+    "theme": "medias",
+    "score": 24.9102,
+    "questions": 4
+   },
+   {
+    "theme": "redaction",
+    "score": 31.2906,
+    "questions": 4
+   },
+   {
+    "theme": "studio",
+    "score": 29.3576,
+    "questions": 4
+   },
+   {
+    "theme": "outils",
+    "score": 34.2107,
+    "questions": 4
+   },
+   {
+    "theme": "memoire",
+    "score": 26.4114,
+    "questions": 4
+   }
+  ]
+ }
+}

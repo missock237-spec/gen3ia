@@ -1,0 +1,37 @@
+{
+ "genereLe": "2026-12-09T06:57:37.089Z",
+ "it": 152,
+ "provenance": "brief construit depuis les réponses réelles du cortex gen3 après apprentissage it.152 (corpus des 6 dépôts open source)",
+ "memoire_cortex": [
+  {
+   "question": " [Observing and Controlling a Running Training (Run Control)](./docs/run_control.md)",
+   "score": 39.6577,
+   "extrait_memoire": "[generation_images] Extrait réel (kohya-ss/sd-scripts) :  [Observing and Controlling a Running Training (Run Control)](./docs/run_control.md)"
+  },
+  {
+   "question": "If there is no `Matcha-TTS`, execute `git submodule update --init --recursive`.",
+   "score": 43.2328,
+   "extrait_memoire": "[generation_audio] Extrait réel (QwenAudio/CosyVoice) : If there is no `Matcha-TTS`, execute `git submodule update --init --recursive`."
+  },
+  {
+   "question": " **Bi-Streaming**: Support both text-in streaming and audio-out streaming, and achieves latency as low as 150ms while ma",
+   "score": 40.2701,
+   "extrait_memoire": "[generation_audio] Extrait réel (QwenAudio/CosyVoice) :  **Bi-Streaming**: Support both text-in streaming and audio-out streaming, and achieves latency as low as 150ms while maintaining high-quality audio output."
+  },
+  {
+   "question": " **Bi-Streaming**: Support both text-in streaming and audio-out streaming, and achieves latency as low as 150ms while ma",
+   "score": 42.1005,
+   "extrait_memoire": "[generation_audio] Extrait réel (QwenAudio/CosyVoice) :  **Bi-Streaming**: Support both text-in streaming and audio-out streaming, and achieves latency as low as 150ms while maintaining high-quality audio output."
+  }
+ ],
+ "image": {
+  "prompt": "photorealistic portrait photograph of a sound engineer in a modern recording studio, sitting at a mixing console with headphones on, warm golden hour light through large windows, shallow depth of field, 85mm lens, ultra detailed skin texture, natural colors, professional studio monitors and microphones in soft focus background, 8k uhd, dslr, high dynamic range, sharp focus, film grain",
+  "negative_prompt": "cartoon, anime, illustration, painting, drawing, low quality, blurry, deformed, watermark, text, oversaturated, plastic skin",
+  "taille": "1024x1024"
+ },
+ "audio": {
+  "texte": "Voici gen3, entraîné sur six projets open source de génération d'images et d'audio. De la photographie photoréaliste au clonage de voix, des pipelines de diffusion aux synthétiseurs de musique, je transforme le savoir des dépôts en mémoire interne, puis en image et en son.",
+  "format": "wav",
+  "duree_estimee_s": 14
+ }
+}

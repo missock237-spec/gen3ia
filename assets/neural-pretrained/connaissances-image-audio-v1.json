@@ -1,0 +1,501 @@
+{
+ "version": "image-audio-v1",
+ "genereLe": "2026-12-09T06:55:10.995143",
+ "type": "connaissances_image_audio_affinites_token_domaine",
+ "note_architecture": "Couche distillée des 6 dépôts open source réels (audiocraft, CosyVoice, TTS, Amphion, sd-scripts, diffusers) — complète connaissances-code-web-v1.json et connaissances-deepspeed-v1.json.",
+ "run": {
+  "depots": [
+   "facebookresearch/audiocraft",
+   "QwenAudio/CosyVoice",
+   "coqui-ai/TTS",
+   "open-mmlab/Amphion",
+   "kohya-ss/sd-scripts",
+   "huggingface/diffusers"
+  ],
+  "paires_train": 152,
+  "paires_holdout": 16,
+  "octets_readme": 111044
+ },
+ "connaissances": [
+  {
+   "token": "diffusion",
+   "domaine": "generation_images",
+   "confiance": 0.2,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "depots-open-source-reels",
+    "run": "distiller_image_audio.py",
+    "date": "2026-12-09T06:55:10.995066",
+    "type": "affinite_token_domaine_depots_reels"
+   }
+  },
+  {
+   "token": "lora",
+   "domaine": "generation_images",
+   "confiance": 0.1,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "depots-open-source-reels",
+    "run": "distiller_image_audio.py",
+    "date": "2026-12-09T06:55:10.995077",
+    "type": "affinite_token_domaine_depots_reels"
+   }
+  },
+  {
+   "token": "sdxl",
+   "domaine": "generation_images",
+   "confiance": 0.0333,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "depots-open-source-reels",
+    "run": "distiller_image_audio.py",
+    "date": "2026-12-09T06:55:10.995080",
+    "type": "affinite_token_domaine_depots_reels"
+   }
+  },
+  {
+   "token": "flux",
+   "domaine": "generation_images",
+   "confiance": 0.04,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "depots-open-source-reels",
+    "run": "distiller_image_audio.py",
+    "date": "2026-12-09T06:55:10.995082",
+    "type": "affinite_token_domaine_depots_reels"
+   }
+  },
+  {
+   "token": "dreambooth",
+   "domaine": "generation_images",
+   "confiance": 0.02,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "depots-open-source-reels",
+    "run": "distiller_image_audio.py",
+    "date": "2026-12-09T06:55:10.995084",
+    "type": "affinite_token_domaine_depots_reels"
+   }
+  },
+  {
+   "token": "checkpoint",
+   "domaine": "generation_images",
+   "confiance": 0.0267,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "depots-open-source-reels",
+    "run": "distiller_image_audio.py",
+    "date": "2026-12-09T06:55:10.995086",
+    "type": "affinite_token_domaine_depots_reels"
+   }
+  },
+  {
+   "token": "unet",
+   "domaine": "generation_images",
+   "confiance": 0.02,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "depots-open-source-reels",
+    "run": "distiller_image_audio.py",
+    "date": "2026-12-09T06:55:10.995088",
+    "type": "affinite_token_domaine_depots_reels"
+   }
+  },
+  {
+   "token": "vae",
+   "domaine": "generation_images",
+   "confiance": 0.1133,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "depots-open-source-reels",
+    "run": "distiller_image_audio.py",
+    "date": "2026-12-09T06:55:10.995089",
+    "type": "affinite_token_domaine_depots_reels"
+   }
+  },
+  {
+   "token": "sampler",
+   "domaine": "generation_images",
+   "confiance": 0.02,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "depots-open-source-reels",
+    "run": "distiller_image_audio.py",
+    "date": "2026-12-09T06:55:10.995091",
+    "type": "affinite_token_domaine_depots_reels"
+   }
+  },
+  {
+   "token": "denoising",
+   "domaine": "generation_images",
+   "confiance": 0.02,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "depots-open-source-reels",
+    "run": "distiller_image_audio.py",
+    "date": "2026-12-09T06:55:10.995092",
+    "type": "affinite_token_domaine_depots_reels"
+   }
+  },
+  {
+   "token": "prompt",
+   "domaine": "generation_images",
+   "confiance": 0.0267,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "depots-open-source-reels",
+    "run": "distiller_image_audio.py",
+    "date": "2026-12-09T06:55:10.995094",
+    "type": "affinite_token_domaine_depots_reels"
+   }
+  },
+  {
+   "token": "negative",
+   "domaine": "generation_images",
+   "confiance": 0.02,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "depots-open-source-reels",
+    "run": "distiller_image_audio.py",
+    "date": "2026-12-09T06:55:10.995096",
+    "type": "affinite_token_domaine_depots_reels"
+   }
+  },
+  {
+   "token": "cfg",
+   "domaine": "generation_images",
+   "confiance": 0.02,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "depots-open-source-reels",
+    "run": "distiller_image_audio.py",
+    "date": "2026-12-09T06:55:10.995097",
+    "type": "affinite_token_domaine_depots_reels"
+   }
+  },
+  {
+   "token": "timestep",
+   "domaine": "generation_images",
+   "confiance": 0.02,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "depots-open-source-reels",
+    "run": "distiller_image_audio.py",
+    "date": "2026-12-09T06:55:10.995099",
+    "type": "affinite_token_domaine_depots_reels"
+   }
+  },
+  {
+   "token": "photoreal",
+   "domaine": "generation_images",
+   "confiance": 0.02,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "depots-open-source-reels",
+    "run": "distiller_image_audio.py",
+    "date": "2026-12-09T06:55:10.995100",
+    "type": "affinite_token_domaine_depots_reels"
+   }
+  },
+  {
+   "token": "resolution",
+   "domaine": "generation_images",
+   "confiance": 0.02,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "depots-open-source-reels",
+    "run": "distiller_image_audio.py",
+    "date": "2026-12-09T06:55:10.995102",
+    "type": "affinite_token_domaine_depots_reels"
+   }
+  },
+  {
+   "token": "bucketing",
+   "domaine": "generation_images",
+   "confiance": 0.02,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "depots-open-source-reels",
+    "run": "distiller_image_audio.py",
+    "date": "2026-12-09T06:55:10.995103",
+    "type": "affinite_token_domaine_depots_reels"
+   }
+  },
+  {
+   "token": "tagging",
+   "domaine": "generation_images",
+   "confiance": 0.02,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "depots-open-source-reels",
+    "run": "distiller_image_audio.py",
+    "date": "2026-12-09T06:55:10.995105",
+    "type": "affinite_token_domaine_depots_reels"
+   }
+  },
+  {
+   "token": "inpainting",
+   "domaine": "generation_images",
+   "confiance": 0.02,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "depots-open-source-reels",
+    "run": "distiller_image_audio.py",
+    "date": "2026-12-09T06:55:10.995106",
+    "type": "affinite_token_domaine_depots_reels"
+   }
+  },
+  {
+   "token": "img2img",
+   "domaine": "generation_images",
+   "confiance": 0.02,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "depots-open-source-reels",
+    "run": "distiller_image_audio.py",
+    "date": "2026-12-09T06:55:10.995107",
+    "type": "affinite_token_domaine_depots_reels"
+   }
+  },
+  {
+   "token": "musicgen",
+   "domaine": "generation_audio",
+   "confiance": 0.06,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "depots-open-source-reels",
+    "run": "distiller_image_audio.py",
+    "date": "2026-12-09T06:55:10.995109",
+    "type": "affinite_token_domaine_depots_reels"
+   }
+  },
+  {
+   "token": "audiogen",
+   "domaine": "generation_audio",
+   "confiance": 0.0333,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "depots-open-source-reels",
+    "run": "distiller_image_audio.py",
+    "date": "2026-12-09T06:55:10.995111",
+    "type": "affinite_token_domaine_depots_reels"
+   }
+  },
+  {
+   "token": "encodec",
+   "domaine": "generation_audio",
+   "confiance": 0.0733,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "depots-open-source-reels",
+    "run": "distiller_image_audio.py",
+    "date": "2026-12-09T06:55:10.995112",
+    "type": "affinite_token_domaine_depots_reels"
+   }
+  },
+  {
+   "token": "xtts",
+   "domaine": "generation_audio",
+   "confiance": 0.04,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "depots-open-source-reels",
+    "run": "distiller_image_audio.py",
+    "date": "2026-12-09T06:55:10.995114",
+    "type": "affinite_token_domaine_depots_reels"
+   }
+  },
+  {
+   "token": "vits",
+   "domaine": "generation_audio",
+   "confiance": 0.0467,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "depots-open-source-reels",
+    "run": "distiller_image_audio.py",
+    "date": "2026-12-09T06:55:10.995115",
+    "type": "affinite_token_domaine_depots_reels"
+   }
+  },
+  {
+   "token": "voice",
+   "domaine": "generation_audio",
+   "confiance": 0.0933,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "depots-open-source-reels",
+    "run": "distiller_image_audio.py",
+    "date": "2026-12-09T06:55:10.995117",
+    "type": "affinite_token_domaine_depots_reels"
+   }
+  },
+  {
+   "token": "cloning",
+   "domaine": "generation_audio",
+   "confiance": 0.02,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "depots-open-source-reels",
+    "run": "distiller_image_audio.py",
+    "date": "2026-12-09T06:55:10.995118",
+    "type": "affinite_token_domaine_depots_reels"
+   }
+  },
+  {
+   "token": "zero-shot",
+   "domaine": "generation_audio",
+   "confiance": 0.0533,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "depots-open-source-reels",
+    "run": "distiller_image_audio.py",
+    "date": "2026-12-09T06:55:10.995120",
+    "type": "affinite_token_domaine_depots_reels"
+   }
+  },
+  {
+   "token": "tts",
+   "domaine": "generation_audio",
+   "confiance": 0.5,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "depots-open-source-reels",
+    "run": "distiller_image_audio.py",
+    "date": "2026-12-09T06:55:10.995121",
+    "type": "affinite_token_domaine_depots_reels"
+   }
+  },
+  {
+   "token": "vocoder",
+   "domaine": "generation_audio",
+   "confiance": 0.06,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "depots-open-source-reels",
+    "run": "distiller_image_audio.py",
+    "date": "2026-12-09T06:55:10.995123",
+    "type": "affinite_token_domaine_depots_reels"
+   }
+  },
+  {
+   "token": "bigvgan",
+   "domaine": "generation_audio",
+   "confiance": 0.0267,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "depots-open-source-reels",
+    "run": "distiller_image_audio.py",
+    "date": "2026-12-09T06:55:10.995124",
+    "type": "affinite_token_domaine_depots_reels"
+   }
+  },
+  {
+   "token": "vall-e",
+   "domaine": "generation_audio",
+   "confiance": 0.02,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "depots-open-source-reels",
+    "run": "distiller_image_audio.py",
+    "date": "2026-12-09T06:55:10.995126",
+    "type": "affinite_token_domaine_depots_reels"
+   }
+  },
+  {
+   "token": "mel",
+   "domaine": "generation_audio",
+   "confiance": 0.0267,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "depots-open-source-reels",
+    "run": "distiller_image_audio.py",
+    "date": "2026-12-09T06:55:10.995127",
+    "type": "affinite_token_domaine_depots_reels"
+   }
+  },
+  {
+   "token": "hifi",
+   "domaine": "generation_audio",
+   "confiance": 0.02,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "depots-open-source-reels",
+    "run": "distiller_image_audio.py",
+    "date": "2026-12-09T06:55:10.995130",
+    "type": "affinite_token_domaine_depots_reels"
+   }
+  },
+  {
+   "token": "audio",
+   "domaine": "generation_audio",
+   "confiance": 0.5,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "depots-open-source-reels",
+    "run": "distiller_image_audio.py",
+    "date": "2026-12-09T06:55:10.995132",
+    "type": "affinite_token_domaine_depots_reels"
+   }
+  },
+  {
+   "token": "speech",
+   "domaine": "generation_audio",
+   "confiance": 0.18,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "depots-open-source-reels",
+    "run": "distiller_image_audio.py",
+    "date": "2026-12-09T06:55:10.995133",
+    "type": "affinite_token_domaine_depots_reels"
+   }
+  },
+  {
+   "token": "multilingual",
+   "domaine": "generation_audio",
+   "confiance": 0.02,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "depots-open-source-reels",
+    "run": "distiller_image_audio.py",
+    "date": "2026-12-09T06:55:10.995135",
+    "type": "affinite_token_domaine_depots_reels"
+   }
+  },
+  {
+   "token": "cosyvoice",
+   "domaine": "generation_audio",
+   "confiance": 0.3,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "depots-open-source-reels",
+    "run": "distiller_image_audio.py",
+    "date": "2026-12-09T06:55:10.995136",
+    "type": "affinite_token_domaine_depots_reels"
+   }
+  },
+  {
+   "token": "amphion",
+   "domaine": "generation_audio",
+   "confiance": 0.2667,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "depots-open-source-reels",
+    "run": "distiller_image_audio.py",
+    "date": "2026-12-09T06:55:10.995138",
+    "type": "affinite_token_domaine_depots_reels"
+   }
+  },
+  {
+   "token": "acoustic",
+   "domaine": "generation_audio",
+   "confiance": 0.02,
+   "argmax_model": "media_generation",
+   "provenance": {
+    "framework": "depots-open-source-reels",
+    "run": "distiller_image_audio.py",
+    "date": "2026-12-09T06:55:10.995142",
+    "type": "affinite_token_domaine_depots_reels"
+   }
+  }
+ ]
+}

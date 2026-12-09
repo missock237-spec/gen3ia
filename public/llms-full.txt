@@ -2115,3 +2115,245 @@ How this function works:
 
 - This function takes a single input `x`.
 - It checks if `x` is a dataframe (`class(x) == "data.frame"`). If `x` is a dataframe, it calculates and returns the numb
+
+# SOURCES IMAGE-AUDIO RÉELLES (distillation 2026-12-09 — audiocraft, CosyVoice, TTS, Amphion, sd-scripts, diffusers)
+Q:  **Bi-Streaming**: Support both text-in streaming and audio-out streaming, and achieves latency as low as 150ms while ma
+A: [generation_audio] Extrait réel (QwenAudio/CosyVoice) :  **Bi-Streaming**: Support both text-in streaming and audio-out streaming, and achieves latency as low as 150ms while maintaining high-quality audio output.
+Q: For an example of a rich moved section set please see the very end of [the transformers Trainer doc](https://github.com/
+A: [generation_images] Extrait réel (huggingface/diffusers) : For an example of a rich moved section set please see the very end of [the transformers Trainer doc](https://github.com/huggingface/transformers/blob/main/docs/source/en/main_classes/trainer.md).
+Q: We borrowed a lot of code from [Matcha-TTS](https://github.com/shivammehta25/Matcha-TTS).
+A: [generation_audio] Extrait réel (QwenAudio/CosyVoice) : We borrowed a lot of code from [Matcha-TTS](https://github.com/shivammehta25/Matcha-TTS).
+Q: If there is no `Matcha-TTS`, execute `git submodule update --init --recursive`.
+A: [generation_audio] Extrait réel (QwenAudio/CosyVoice) : If there is no `Matcha-TTS`, execute `git submodule update --init --recursive`.
+Q:  **2024/02/22**: The first Amphion visualization tool, **SingVisio**, release.
+A: [generation_audio] Extrait réel (open-mmlab/Amphion) :  **2024/02/22**: The first Amphion visualization tool, **SingVisio**, release.
+Q: | [FunClip](https://github.com/modelscope/FunClip) | AI video clipping powered by speech recognition | [![](https://img.
+A: [generation_audio] Extrait réel (QwenAudio/CosyVoice) : | [FunClip](https://github.com/modelscope/FunClip) | AI video clipping powered by speech recognition | [![](https://img.shields.io/github/stars/modelscope/FunClip?style=social)](https://github.com/modelscope/FunClip) |
+Q:  [Observing and Controlling a Running Training (Run Control)](./docs/run_control.md)
+A: [generation_images] Extrait réel (kohya-ss/sd-scripts) :  [Observing and Controlling a Running Training (Run Control)](./docs/run_control.md)
+Q: author={Kreuk, Felix and Synnaeve, Gabriel and Polyak, Adam and Singer, Uriel and D{\'e}fossez, Alexandre and Copet, Jad
+A: [generation_audio] Extrait réel (facebookresearch/audiocraft) : author={Kreuk, Felix and Synnaeve, Gabriel and Polyak, Adam and Singer, Uriel and D{\'e}fossez, Alexandre and Copet, Jade and Parikh, Devi and Taigman, Yaniv and Adi, Yossi},
+Q: More specifically, EnCodec is trained with the MS-STFT discriminator along with
+A: [generation_audio] Extrait réel (facebookresearch/audiocraft) : More specifically, EnCodec is trained with the MS-STFT discriminator along with
+Q: If you are only interested in [synthesizing speech](https://tts.readthedocs.io/en/latest/inference.html) with the releas
+A: [generation_audio] Extrait réel (coqui-ai/TTS) : If you are only interested in [synthesizing speech](https://tts.readthedocs.io/en/latest/inference.html) with the released 🐸TTS models, installing from PyPI is the easiest option.
+Q: Additionally, it supports single-step inference based on the [Consistency Model](https://openreview.net/pdf?id=FmqFfMTNn
+A: [generation_audio] Extrait réel (open-mmlab/Amphion) : Additionally, it supports single-step inference based on the [Consistency Model](https://openreview.net/pdf?id=FmqFfMTNnv).
+Q: You can also dig into the models and schedulers toolbox to build your own diffusion system
+A: [generation_images] Extrait réel (huggingface/diffusers) : You can also dig into the models and schedulers toolbox to build your own diffusion system:
+Q: Note**: We do not guarantee compatibility between the AudioCraft and EnCodec codebases
+A: [generation_audio] Extrait réel (facebookresearch/audiocraft) : Note**: We do not guarantee compatibility between the AudioCraft and EnCodec codebases
+Q: booktitle={ICASSP 2025-2025 IEEE International Conference on Acoustics, Speech and Signal Processing (ICASSP)}
+A: [generation_audio] Extrait réel (QwenAudio/CosyVoice) : booktitle={ICASSP 2025-2025 IEEE International Conference on Acoustics, Speech and Signal Processing (ICASSP)},
+Q: It is designed like [AudioLDM](https://arxiv.org/abs/2301.12503), [Make-an-Audio](https://arxiv.org/abs/2301.12661), and
+A: [generation_audio] Extrait réel (open-mmlab/Amphion) : It is designed like [AudioLDM](https://arxiv.org/abs/2301.12503), [Make-an-Audio](https://arxiv.org/abs/2301.12661), and [AUDIT](https://arxiv.org/abs/2304.00830).
+Q: For a fuller description of dataset options, see the SDXL LLLite guide ([English](./train_lllite_README.md#preparing-the
+A: [generation_images] Extrait réel (kohya-ss/sd-scripts) : For a fuller description of dataset options, see the SDXL LLLite guide ([English](./train_lllite_README.md#preparing-the-dataset) / [日本語](./train_lllite_README-ja.md#データセットの準備)) and the [Dataset Configuration Guide](./config_README-en.md).
+Q: | [Modular Diffusers](https://huggingface.co/docs/diffusers/main/en/modular_diffusers/overview) | Build flexible diffusi
+A: [generation_images] Extrait réel (huggingface/diffusers) : | [Modular Diffusers](https://huggingface.co/docs/diffusers/main/en/modular_diffusers/overview) | Build flexible diffusion systems from modular pipeline components.
+Q:  [TensorFlowTTS](https://github.com/TensorSpeech/TensorFlowTTS) for preparing the MFA tools.
+A: [generation_audio] Extrait réel (open-mmlab/Amphion) :  [TensorFlowTTS](https://github.com/TensorSpeech/TensorFlowTTS) for preparing the MFA tools.
+Q:  Running the training script from the **"x64 Native Tools Command Prompt for VS 2022"**, or
+A: [generation_images] Extrait réel (kohya-ss/sd-scripts) :  Running the training script from the **"x64 Native Tools Command Prompt for VS 2022"**, or
+Q: Simply run the following command and you will be able to run TTS without installing it.
+A: [generation_audio] Extrait réel (coqui-ai/TTS) : Simply run the following command and you will be able to run TTS without installing it.
+Q: Yes! We provide the training code for [EnCodec](./docs/ENCODEC.md), [MusicGen](./docs/MUSICGEN.md),[Multi Band Diffusion
+A: [generation_audio] Extrait réel (facebookresearch/audiocraft) : Yes! We provide the training code for [EnCodec](./docs/ENCODEC.md), [MusicGen](./docs/MUSICGEN.md),[Multi Band Diffusion](./docs/MBD.md) and [JASCO](./docs/JASCO.md).
+Q: Measured with MOSS-Image LoRA training (about 1MP, batch size 1, bf16): 13.5GB / 1.29 s/step with `0` to 55GB / 0.93 s/s
+A: [generation_images] Extrait réel (kohya-ss/sd-scripts) : Measured with MOSS-Image LoRA training (about 1MP, batch size 1, bf16): 13.5GB / 1.29 s/step with `0` to 55GB / 0.93 s/step with `42` (all blocks), about 1GB and 8.6 ms per block; with `--compile` (ConvRot INT8) the cost per block drops to about 0.6GB.
+Q: Underlined "TTS*" and "Judy*" are **internal** 🐸TTS models that are not released open-source.
+A: [generation_audio] Extrait réel (coqui-ai/TTS) : Underlined "TTS*" and "Judy*" are **internal** 🐸TTS models that are not released open-source.
+Q: title={CosyVoice 3: Towards In-the-wild Speech Generation via Scaling-up and Post-training}
+A: [generation_audio] Extrait réel (QwenAudio/CosyVoice) : title={CosyVoice 3: Towards In-the-wild Speech Generation via Scaling-up and Post-training},
+Q:  [x] release Fun-CosyVoice3-0.5B-2512 base model, rl model and its training/inference script
+A: [generation_audio] Extrait réel (QwenAudio/CosyVoice) :  [x] release Fun-CosyVoice3-0.5B-2512 base model, rl model and its training/inference script
+Q: First, Please follow the AudioCraft installation instructions from the [README](../README.md).
+A: [generation_audio] Extrait réel (facebookresearch/audiocraft) : First, Please follow the AudioCraft installation instructions from the [README](../README.md).
+Q: The LoRA expansion to Conv2d 3x3 was initially released by cloneofsimo and its effectiveness was demonstrated at [LoCon]
+A: [generation_images] Extrait réel (kohya-ss/sd-scripts) : The LoRA expansion to Conv2d 3x3 was initially released by cloneofsimo and its effectiveness was demonstrated at [LoCon](https://github.com/KohakuBlueleaf/LoCon) by KohakuBlueleaf.
+Q: Models prefixed with a dot (.Jofish .Abe and .Janice) are real human voices.
+A: [generation_audio] Extrait réel (coqui-ai/TTS) : Models prefixed with a dot (.Jofish .Abe and .Janice) are real human voices.
+Q: MaskGCT is trained on [Emilia](https://huggingface.co/datasets/amphion/Emilia-Dataset) dataset and achieves SOTA zero-sh
+A: [generation_audio] Extrait réel (open-mmlab/Amphion) : MaskGCT is trained on [Emilia](https://huggingface.co/datasets/amphion/Emilia-Dataset) dataset and achieves SOTA zero-shot TTS performance.
+Q:  📣 You can use [~1100 Fairseq models](https://github.com/facebookresearch/fairseq/tree/main/examples/mms) with 🐸TTS.
+A: [generation_audio] Extrait réel (coqui-ai/TTS) :  📣 You can use [~1100 Fairseq models](https://github.com/facebookresearch/fairseq/tree/main/examples/mms) with 🐸TTS.
+Q: Vevo can be applied into a series of speech generation tasks, including VC, TTS, AC, and more.
+A: [generation_audio] Extrait réel (open-mmlab/Amphion) : Vevo can be applied into a series of speech generation tasks, including VC, TTS, AC, and more.
+Q: $ tts --text "Text for TTS" --model_name "<model_type>/<language>/<dataset>/<model_name>" --vocoder_name "<model_type>/<
+A: [generation_audio] Extrait réel (coqui-ai/TTS) : $ tts --text "Text for TTS" --model_name "<model_type>/<language>/<dataset>/<model_name>" --vocoder_name "<model_type>/<language>/<dataset>/<model_name>" --out_path output/path/speech.wav
+Q: git clone https://www.modelscope.cn/iic/CosyVoice-ttsfrd.git pretrained_models/CosyVoice-ttsfrd
+A: [generation_audio] Extrait réel (QwenAudio/CosyVoice) : git clone https://www.modelscope.cn/iic/CosyVoice-ttsfrd.git pretrained_models/CosyVoice-ttsfrd
+Q: The fallback reproduces OpenCV's `INTER_AREA` and `INTER_LINEAR` resizing (the modes the dataset pipeline uses by defaul
+A: [generation_images] Extrait réel (kohya-ss/sd-scripts) : The fallback reproduces OpenCV's `INTER_AREA` and `INTER_LINEAR` resizing (the modes the dataset pipeline uses by default) in NumPy, so training results match up to rounding, but it is slower than OpenCV (roughly 0.1 s per 24-megapixel image).
+Q:  **Arguments:** Uses the common `--pretrained_model_name_or_path` for the DiT model path, `--qwen3` for the Qwen3 text e
+A: [generation_images] Extrait réel (kohya-ss/sd-scripts) :  **Arguments:** Uses the common `--pretrained_model_name_or_path` for the DiT model path, `--qwen3` for the Qwen3 text encoder, and `--vae` for the Qwen-Image VAE.
+Q:  [VITS](https://arxiv.org/abs/2106.06103): An end-to-end TTS architecture that utilizes conditional variational autoenco
+A: [generation_audio] Extrait réel (open-mmlab/Amphion) :  [VITS](https://arxiv.org/abs/2106.06103): An end-to-end TTS architecture that utilizes conditional variational autoencoder with adversarial learning [![code](https://img.shields.io/badge/README-Code-blue)](egs/tts/VITS/README.md)
+Q:  ControlNet-LLLite Training Guide for Anima using `anima_train_control_net_lllite.py` / `anima_train_control_net_lllite.
+A: [generation_images] Extrait réel (kohya-ss/sd-scripts) :  ControlNet-LLLite Training Guide for Anima using `anima_train_control_net_lllite.py` / `anima_train_control_net_lllite.py` を用いた Anima モデルの ControlNet-LLLite 学習ガイド
+Q:  Example text to speech using **Fairseq models in ~1100 languages** 🤯.
+A: [generation_audio] Extrait réel (coqui-ai/TTS) :  Example text to speech using **Fairseq models in ~1100 languages** 🤯.
+Q: It is a masked generative non-autoregressive Transformer trained over a 32kHz EnCodec tokenizer with 4 codebooks sampled
+A: [generation_audio] Extrait réel (facebookresearch/audiocraft) : It is a masked generative non-autoregressive Transformer trained over a 32kHz EnCodec tokenizer with 4 codebooks sampled at 50 Hz.
+Q:  GAN-based vocoders: [MelGAN](https://arxiv.org/abs/1910.06711), [HiFi-GAN](https://arxiv.org/abs/2010.05646), [NSF-HiFi
+A: [generation_audio] Extrait réel (open-mmlab/Amphion) :  GAN-based vocoders: [MelGAN](https://arxiv.org/abs/1910.06711), [HiFi-GAN](https://arxiv.org/abs/2010.05646), [NSF-HiFiGAN](https://github.com/nii-yamagishilab/project-NN-Pytorch-scripts), [BigVGAN](https://arxiv.org/abs/2206.04658), [APNet](https://arxiv.org/abs/2305.07952).
+Q:  <img src="https://raw.githubusercontent.com/coqui-ai/TTS/main/images/coqui-log-green-TTS.png" height="56"/>
+A: [generation_audio] Extrait réel (coqui-ai/TTS) :  <img src="https://raw.githubusercontent.com/coqui-ai/TTS/main/images/coqui-log-green-TTS.png" height="56"/>
+Q:  State-of-the-art [diffusion pipelines](https://huggingface.co/docs/diffusers/api/pipelines/overview) that can be run in
+A: [generation_images] Extrait réel (huggingface/diffusers) :  State-of-the-art [diffusion pipelines](https://huggingface.co/docs/diffusers/api/pipelines/overview) that can be run in inference with just a few lines of code.
+Q:  Amphion (exclusively) supports the [**Emilia**](preprocessors/Emilia/README.md) dataset and its preprocessing pipeline
+A: [generation_audio] Extrait réel (open-mmlab/Amphion) :  Amphion (exclusively) supports the [**Emilia**](preprocessors/Emilia/README.md) dataset and its preprocessing pipeline **Emilia-Pipe** for in-the-wild speech data!
+Q: <td><a href="https://huggingface.co/docs/diffusers/api/pipelines/stable_diffusion/img2img">Stable Diffusion Image-to-Ima
+A: [generation_images] Extrait réel (huggingface/diffusers) : <td><a href="https://huggingface.co/docs/diffusers/api/pipelines/stable_diffusion/img2img">Stable Diffusion Image-to-Image</a></td>
+Q: See further required installation under **Data Preprocessing** section
+A: [generation_audio] Extrait réel (facebookresearch/audiocraft) : See further required installation under **Data Preprocessing** section
+Q: <td><a href="https://huggingface.co/docs/diffusers/api/pipelines/stable_diffusion/upscale">Stable Diffusion Upscale</a><
+A: [generation_images] Extrait réel (huggingface/diffusers) : <td><a href="https://huggingface.co/docs/diffusers/api/pipelines/stable_diffusion/upscale">Stable Diffusion Upscale</a></td>
+Q:  Added support for LoRA training of [MOSS-Image](https://github.com/OpenMOSS/MOSS-Image) (OpenMOSS), a 5B DiT with the Q
+A: [generation_images] Extrait réel (kohya-ss/sd-scripts) :  Added support for LoRA training of [MOSS-Image](https://github.com/OpenMOSS/MOSS-Image) (OpenMOSS), a 5B DiT with the Qwen3.5-9B text encoder and the FLUX.2 VAE.
+Q: If you are on Windows, 👑@GuyPaddock wrote installation instructions [here](https://stackoverflow.com/questions/66726331/
+A: [generation_audio] Extrait réel (coqui-ai/TTS) : If you are on Windows, 👑@GuyPaddock wrote installation instructions [here](https://stackoverflow.com/questions/66726331/how-can-i-run-mozilla-tts-coqui-tts-training-with-cuda-on-a-windows-system).
+Q: $ tts --text "Text for TTS" --pipe_out --out_path output/path/speech.wav | aplay
+A: [generation_audio] Extrait réel (coqui-ai/TTS) : $ tts --text "Text for TTS" --pipe_out --out_path output/path/speech.wav | aplay
+Q: The Language Model relies on 2 core components that handle processing information
+A: [generation_audio] Extrait réel (facebookresearch/audiocraft) : The Language Model relies on 2 core components that handle processing information:
+Q: <td><a href="https://huggingface.co/docs/diffusers/api/pipelines/stable_diffusion/latent_upscale">Stable Diffusion Laten
+A: [generation_images] Extrait réel (huggingface/diffusers) : <td><a href="https://huggingface.co/docs/diffusers/api/pipelines/stable_diffusion/latent_upscale">Stable Diffusion Latent Upscale</a></td>
+Q: $ tts --text "Text for TTS" --model_name "tts_models/en/ljspeech/glow-tts" --out_path output/path/speech.wav
+A: [generation_audio] Extrait réel (coqui-ai/TTS) : $ tts --text "Text for TTS" --model_name "tts_models/en/ljspeech/glow-tts" --out_path output/path/speech.wav
+Q: docker run -d --runtime=nvidia -p 50000:50000 cosyvoice:v1.0 /bin/bash -c "cd /opt/CosyVoice/CosyVoice/runtime/python/gr
+A: [generation_audio] Extrait réel (QwenAudio/CosyVoice) : docker run -d --runtime=nvidia -p 50000:50000 cosyvoice:v1.0 /bin/bash -c "cd /opt/CosyVoice/CosyVoice/runtime/python/grpc && python3 server.py --port 50000 --max_conc 4 --model_dir iic/CosyVoice-300M && sleep infinity"
+Q: Please refer to the [How to use Stable Diffusion in Apple Silicon](https://huggingface.co/docs/diffusers/optimization/mp
+A: [generation_images] Extrait réel (huggingface/diffusers) : Please refer to the [How to use Stable Diffusion in Apple Silicon](https://huggingface.co/docs/diffusers/optimization/mps) guide.
+Q: Check out [@FurkanGozukara tutorial](https://github.com/FurkanGozukara/Stable-Diffusion/blob/main/Tutorials/AI-Music-Gen
+A: [generation_audio] Extrait réel (facebookresearch/audiocraft) : Check out [@FurkanGozukara tutorial](https://github.com/FurkanGozukara/Stable-Diffusion/blob/main/Tutorials/AI-Music-Generation-Audiocraft-Tutorial.md#more-info-about-top-k-top-p-temperature-and-classifier-free-guidance-from-chatgpt).
+Q: The North-Star objective of Amphion is to offer a platform for studying the conversion of any inputs into audio.** Amphi
+A: [generation_audio] Extrait réel (open-mmlab/Amphion) : The North-Star objective of Amphion is to offer a platform for studying the conversion of any inputs into audio.** Amphion is designed to support individual generation tasks, including but not limited to,
+Q: Whether you're looking for a simple inference solution or training your own diffusion models, 🤗 Diffusers is a modular t
+A: [generation_images] Extrait réel (huggingface/diffusers) : Whether you're looking for a simple inference solution or training your own diffusion models, 🤗 Diffusers is a modular toolbox that supports both.
+Q: We strongly recommend using `Fun-CosyVoice3-0.5B` for better performance.
+A: [generation_audio] Extrait réel (QwenAudio/CosyVoice) : We strongly recommend using `Fun-CosyVoice3-0.5B` for better performance.
+Q: We recommend putting them in the following dataset: [huggingface/documentation-images](https://huggingface.co/datasets/h
+A: [generation_images] Extrait réel (huggingface/diffusers) : We recommend putting them in the following dataset: [huggingface/documentation-images](https://huggingface.co/datasets/huggingface/documentation-images).
+Q:  **`--cache_latents`**: Caches Qwen-Image VAE outputs so the VAE can be freed from VRAM during training.
+A: [generation_images] Extrait réel (kohya-ss/sd-scripts) :  **`--cache_latents`**: Caches Qwen-Image VAE outputs so the VAE can be freed from VRAM during training.
+Q:  Anima: the number of DiT blocks is now inferred from the checkpoint, so variants which differ from Anima-Preview only i
+A: [generation_images] Extrait réel (kohya-ss/sd-scripts) :  Anima: the number of DiT blocks is now inferred from the checkpoint, so variants which differ from Anima-Preview only in the number of blocks, such as the community [Anima-2.9B](https://huggingface.co/Gazingstars123/Anima-2.9B) (40 blocks), can be used for LoRA training and inference.
+Q: Measured with Anima (28 blocks) on an RTX PRO 6000 Blackwell, about 1MP images, batch size 1, LoRA dim 16, bf16, `--attn
+A: [generation_images] Extrait réel (kohya-ss/sd-scripts) : Measured with Anima (28 blocks) on an RTX PRO 6000 Blackwell, about 1MP images, batch size 1, LoRA dim 16, bf16, `--attn_mode flash`, latents and text encoder outputs cached (peak GPU memory during training as reported by `nvidia-smi`):
+Q: | [Training](https://huggingface.co/docs/diffusers/training/overview) | Guides for how to train a diffusion model for di
+A: [generation_images] Extrait réel (huggingface/diffusers) : | [Training](https://huggingface.co/docs/diffusers/training/overview) | Guides for how to train a diffusion model for different tasks with different training techniques.
+Q: In Musubi Tuner, LoRA training of Qwen-Image on an RTX 3090 with 40 swapped blocks runs at about 14 seconds/sample with
+A: [generation_images] Extrait réel (kohya-ss/sd-scripts) : In Musubi Tuner, LoRA training of Qwen-Image on an RTX 3090 with 40 swapped blocks runs at about 14 seconds/sample with the classic block swap and about 11 seconds/sample with H2D-only, a roughly 25% speedup.
+Q: | [SenseVoice](https://github.com/FunAudioLLM/SenseVoice) | Ultra-fast ASR + emotion + audio event detection | [![](http
+A: [generation_audio] Extrait réel (QwenAudio/CosyVoice) : | [SenseVoice](https://github.com/FunAudioLLM/SenseVoice) | Ultra-fast ASR + emotion + audio event detection | [![](https://img.shields.io/github/stars/FunAudioLLM/SenseVoice?style=social)](https://github.com/FunAudioLLM/SenseVoice) |
+Q:  `transformers` 5.6 also switched the attention implementation of T5 (T5-XXL of FLUX.1 / SD3, byT5 of HunyuanImage) to S
+A: [generation_images] Extrait réel (kohya-ss/sd-scripts) :  `transformers` 5.6 also switched the attention implementation of T5 (T5-XXL of FLUX.1 / SD3, byT5 of HunyuanImage) to SDPA, which should be faster and use less memory.
+Q: We still have some support for fine-tuning an EnCodec model coming from HF in AudioCraft
+A: [generation_audio] Extrait réel (facebookresearch/audiocraft) : We still have some support for fine-tuning an EnCodec model coming from HF in AudioCraft,
+Q: The released pre-trained models are trained on [Emilia](https://huggingface.co/datasets/amphion/Emilia-Dataset) dataset
+A: [generation_audio] Extrait réel (open-mmlab/Amphion) : The released pre-trained models are trained on [Emilia](https://huggingface.co/datasets/amphion/Emilia-Dataset) dataset and achieve SOTA zero-shot VC performance.
+Q: $ tts --text "Text for TTS" --model_name "<model_type>/<language>/<dataset>/<model_name>" --out_path output/path/speech.
+A: [generation_audio] Extrait réel (coqui-ai/TTS) : $ tts --text "Text for TTS" --model_name "<model_type>/<language>/<dataset>/<model_name>" --out_path output/path/speech.wav
+Q: The EnCodec models presented in High Fidelity Neural Audio Compression can be accessed
+A: [generation_audio] Extrait réel (facebookresearch/audiocraft) : The EnCodec models presented in High Fidelity Neural Audio Compression can be accessed
+Q: $ tts --text "Text for TTS" --model_name "tts_models/en/ljspeech/glow-tts" --vocoder_name "vocoder_models/en/ljspeech/un
+A: [generation_audio] Extrait réel (coqui-ai/TTS) : $ tts --text "Text for TTS" --model_name "tts_models/en/ljspeech/glow-tts" --vocoder_name "vocoder_models/en/ljspeech/univnet" --out_path output/path/speech.wav
+Q:  [Masked Loss Training](./docs/masked_loss_README.md) / [Japanese version](./docs/masked_loss_README-ja.md)
+A: [generation_images] Extrait réel (kohya-ss/sd-scripts) :  [Masked Loss Training](./docs/masked_loss_README.md) / [Japanese version](./docs/masked_loss_README-ja.md)
+Q: You can directly discuss on [Github Issues](https://github.com/FunAudioLLM/CosyVoice/issues).
+A: [generation_audio] Extrait réel (QwenAudio/CosyVoice) : You can directly discuss on [Github Issues](https://github.com/FunAudioLLM/CosyVoice/issues).
+Q: Vevo2 supports style-preserved VC/SVC, style-converted VC/SVC, TTS, SVS, Singing Voice Editing, Singing Style Conversion
+A: [generation_audio] Extrait réel (open-mmlab/Amphion) : Vevo2 supports style-preserved VC/SVC, style-converted VC/SVC, TTS, SVS, Singing Voice Editing, Singing Style Conversion, Melody Control, and more.
+Q:  `--vae="<path to Qwen-Image VAE model>"` **[必須]** - Qwen-Image VAEモデルのパスを指定します。
+A: [generation_images] Extrait réel (kohya-ss/sd-scripts) :  `--vae="<path to Qwen-Image VAE model>"` **[必須]** - Qwen-Image VAEモデルのパスを指定します。
+Q: We borrowed a lot of code from [AcademiCodec](https://github.com/yangdongchao/AcademiCodec).
+A: [generation_audio] Extrait réel (QwenAudio/CosyVoice) : We borrowed a lot of code from [AcademiCodec](https://github.com/yangdongchao/AcademiCodec).
+Q: For more details, you could check [here](https://github.com/FunAudioLLM/CosyVoice/tree/main/runtime/triton_trtllm)
+A: [generation_audio] Extrait réel (QwenAudio/CosyVoice) : For more details, you could check [here](https://github.com/FunAudioLLM/CosyVoice/tree/main/runtime/triton_trtllm)
+Q: Please follow the AudioCraft installation instructions from the [README](../README.md).
+A: [generation_audio] Extrait réel (facebookresearch/audiocraft) : Please follow the AudioCraft installation instructions from the [README](../README.md).
+Q: <a href="egs/vocoder/README.md"><img src="https://img.shields.io/badge/README-Vocoder-purple"></a>
+A: [generation_audio] Extrait réel (open-mmlab/Amphion) : <a href="egs/vocoder/README.md"><img src="https://img.shields.io/badge/README-Vocoder-purple"></a>
+Q: $ tts --text "Text for TTS." --out_path output/path/speech.wav --model_name "<language>/<dataset>/<model_name>" --speake
+A: [generation_audio] Extrait réel (coqui-ai/TTS) : $ tts --text "Text for TTS." --out_path output/path/speech.wav --model_name "<language>/<dataset>/<model_name>" --speaker_idx <speaker_id>
+Q:  Added `networks/lora_post_hoc_ema.py`, which merges several LoRA checkpoints of one training run into a single LoRA wit
+A: [generation_images] Extrait réel (kohya-ss/sd-scripts) :  Added `networks/lora_post_hoc_ema.py`, which merges several LoRA checkpoints of one training run into a single LoRA with an exponential moving average (Post-Hoc EMA), ported from Musubi Tuner.
+Q:  Add all the pipeline classes that should be linked in the diffusion model.
+A: [generation_images] Extrait réel (huggingface/diffusers) :  Add all the pipeline classes that should be linked in the diffusion model.
+Q: Employs a single text encoder (Qwen3-0.6B), an LLM Adapter that bridges Qwen3 embeddings to T5-compatible cross-attentio
+A: [generation_images] Extrait réel (kohya-ss/sd-scripts) : Employs a single text encoder (Qwen3-0.6B), an LLM Adapter that bridges Qwen3 embeddings to T5-compatible cross-attention space, and a Qwen-Image VAE (16-channel latent space with 8x spatial downscale).
+Q: Hugging Face stored the model in a specific location, which can be overridden by setting the `AUDIOCRAFT_CACHE_DIR` envi
+A: [generation_audio] Extrait réel (facebookresearch/audiocraft) : Hugging Face stored the model in a specific location, which can be overridden by setting the `AUDIOCRAFT_CACHE_DIR` environment variable for the AudioCraft models.
+Q:  [Vevo-TTS](https://openreview.net/pdf?id=anQDiQZhDP): A zero-shot TTS architecture with controllable timbre and style.
+A: [generation_audio] Extrait réel (open-mmlab/Amphion) :  [Vevo-TTS](https://openreview.net/pdf?id=anQDiQZhDP): A zero-shot TTS architecture with controllable timbre and style.
+Q: How it Differs from the Standard Anima LoRA Script / 通常の Anima LoRA 学習との違い
+A: [generation_images] Extrait réel (kohya-ss/sd-scripts) : How it Differs from the Standard Anima LoRA Script / 通常の Anima LoRA 学習との違い
+Q: Supported for FLUX.1 / Chroma, Lumina Image 2.0, HunyuanImage-2.1, Anima and MOSS-Image (not for SD3).
+A: [generation_images] Extrait réel (kohya-ss/sd-scripts) : Supported for FLUX.1 / Chroma, Lumina Image 2.0, HunyuanImage-2.1, Anima and MOSS-Image (not for SD3).
+Q: Currently, Amphion supports [SingVisio](egs/visualization/SingVisio/README.md), a visualization tool of the diffusion mo
+A: [generation_audio] Extrait réel (open-mmlab/Amphion) : Currently, Amphion supports [SingVisio](egs/visualization/SingVisio/README.md), a visualization tool of the diffusion model for singing voice conversion.
+Q: title={Build LLM-Based Zero-Shot Streaming TTS System with Cosyvoice}
+A: [generation_audio] Extrait réel (QwenAudio/CosyVoice) : title={Build LLM-Based Zero-Shot Streaming TTS System with Cosyvoice},
+Q:  **Spectrogram Distortion**: Frechet Audio Distance (FAD), Mel Cepstral Distortion (MCD), Multi-Resolution STFT Distance
+A: [generation_audio] Extrait réel (open-mmlab/Amphion) :  **Spectrogram Distortion**: Frechet Audio Distance (FAD), Mel Cepstral Distortion (MCD), Multi-Resolution STFT Distance (MSTFT), Perceptual Evaluation of Speech Quality (PESQ), Short Time Objective Intelligibility (STOI), etc.
+Q: One Python process drives a master and one replica per additional GPU without DDP, so no `accelerate launch --multi_gpu`
+A: [generation_images] Extrait réel (kohya-ss/sd-scripts) : One Python process drives a master and one replica per additional GPU without DDP, so no `accelerate launch --multi_gpu`, `torchrun` or NCCL / gloo is needed, and multi-GPU LoRA training also works on Windows.
+Q: linking to in the description, add a ~: \[\`~pipelines.ImagePipelineOutput\`\] will generate a link with `ImagePipelineO
+A: [generation_images] Extrait réel (huggingface/diffusers) : linking to in the description, add a ~: \[\`~pipelines.ImagePipelineOutput\`\] will generate a link with `ImagePipelineOutput` in the description.
+Q: title={Amphion: An Open-Source Audio, Music and Speech Generation Toolkit}
+A: [generation_audio] Extrait réel (open-mmlab/Amphion) : title={Amphion: An Open-Source Audio, Music and Speech Generation Toolkit},
+Q: This document is for an AI coding agent (Claude Code, Codex, Gemini CLI and so on) which starts a training with a user a
+A: [generation_images] Extrait réel (kohya-ss/sd-scripts) : This document is for an AI coding agent (Claude Code, Codex, Gemini CLI and so on) which starts a training with a user and then watches it.
+Q: For Fairseq models, use the following name format: `tts_models/<lang-iso_code>/fairseq/vits`.
+A: [generation_audio] Extrait réel (coqui-ai/TTS) : For Fairseq models, use the following name format: `tts_models/<lang-iso_code>/fairseq/vits`.
+Q:  change iic/CosyVoice-300M to iic/CosyVoice-300M-Instruct if you want to use instruct inference
+A: [generation_audio] Extrait réel (QwenAudio/CosyVoice) :  change iic/CosyVoice-300M to iic/CosyVoice-300M-Instruct if you want to use instruct inference
+Q: <a href="egs/tts/README.md"><img src="https://img.shields.io/badge/README-TTS-blue"></a>
+A: [generation_audio] Extrait réel (open-mmlab/Amphion) : <a href="egs/tts/README.md"><img src="https://img.shields.io/badge/README-TTS-blue"></a>
+Q: $ tts --text "Text for TTS" --model_path path/to/model.pth --config_path path/to/config.json --out_path output/path/spee
+A: [generation_audio] Extrait réel (coqui-ai/TTS) : $ tts --text "Text for TTS" --model_path path/to/model.pth --config_path path/to/config.json --out_path output/path/speech.wav
+Q: More details about the docker images (like GPU support) can be found [here](https://tts.readthedocs.io/en/latest/docker_
+A: [generation_audio] Extrait réel (coqui-ai/TTS) : More details about the docker images (like GPU support) can be found [here](https://tts.readthedocs.io/en/latest/docker_images.html)
+Q: Vevo-Timbre** conducts the style-preserved voice conversion, and **Vevo-Voice** conducts the style-converted voice conve
+A: [generation_audio] Extrait réel (open-mmlab/Amphion) : Vevo-Timbre** conducts the style-preserved voice conversion, and **Vevo-Voice** conducts the style-converted voice conversion.
+Q: | [FunASR](https://github.com/modelscope/FunASR) | Industrial speech recognition — 50+ languages, speaker diarization, s
+A: [generation_audio] Extrait réel (QwenAudio/CosyVoice) : | [FunASR](https://github.com/modelscope/FunASR) | Industrial speech recognition — 50+ languages, speaker diarization, streaming | [![](https://img.shields.io/github/stars/modelscope/FunASR?style=social)](https://github.com/modelscope/FunASR) |
+Q: 🤗 Diffusers is the go-to library for state-of-the-art pretrained diffusion models for generating images, audio, and even
+A: [generation_images] Extrait réel (huggingface/diffusers) : 🤗 Diffusers is the go-to library for state-of-the-art pretrained diffusion models for generating images, audio, and even 3D structures of molecules.
+Q: booktitle={Thirty-seventh Conference on Neural Information Processing Systems}
+A: [generation_audio] Extrait réel (facebookresearch/audiocraft) : booktitle={Thirty-seventh Conference on Neural Information Processing Systems},
+Q: Using TensorRT-LLM to accelerate cosyvoice2 llm could give 4x acceleration comparing with huggingface transformers imple
+A: [generation_audio] Extrait réel (QwenAudio/CosyVoice) : Using TensorRT-LLM to accelerate cosyvoice2 llm could give 4x acceleration comparing with huggingface transformers implementation.
+Q: It uses a Qwen3-0.6B text encoder, an LLM Adapter (6-layer transformer bridge from Qwen3 to T5-compatible space), and a
+A: [generation_images] Extrait réel (kohya-ss/sd-scripts) : It uses a Qwen3-0.6B text encoder, an LLM Adapter (6-layer transformer bridge from Qwen3 to T5-compatible space), and a Qwen-Image VAE (16-channel, 8x spatial downscale).
+Q: bottleneck - a SEANet encoder-decoder with Residual Vector Quantization bottleneck for EnCodec
+A: [generation_audio] Extrait réel (facebookresearch/audiocraft) : bottleneck - a SEANet encoder-decoder with Residual Vector Quantization bottleneck for EnCodec 
+Q: python3 TTS/server/server.py --list_models #To get the list of available models
+A: [generation_audio] Extrait réel (coqui-ai/TTS) : python3 TTS/server/server.py --list_models #To get the list of available models
+Q:  📣 ⓍTTS, our production TTS model that can speak 13 languages, is released [Blog Post](https://coqui.ai/blog/tts/open_xt
+A: [generation_audio] Extrait réel (coqui-ai/TTS) :  📣 ⓍTTS, our production TTS model that can speak 13 languages, is released [Blog Post](https://coqui.ai/blog/tts/open_xtts), [Demo](https://huggingface.co/spaces/coqui/xtts), [Docs](https://tts.readthedocs.io/en/dev/models/xtts.html)
+Q:  [DualCodec-VALLE](models/codec/dualcodec/README.md): A VALLE model trained on 12.5Hz DualCodec tokens for super fast ge
+A: [generation_audio] Extrait réel (open-mmlab/Amphion) :  [DualCodec-VALLE](models/codec/dualcodec/README.md): A VALLE model trained on 12.5Hz DualCodec tokens for super fast generation.
+Q: title={Joint Audio and Symbolic Conditioning for Temporally Controlled Text-to-Music Generation}
+A: [generation_audio] Extrait réel (facebookresearch/audiocraft) : title={Joint Audio and Symbolic Conditioning for Temporally Controlled Text-to-Music Generation},
+Q:  [HiFi-GAN](https://github.com/jik876/hifi-gan) for GAN-based Vocoder's architecture design and training strategy.
+A: [generation_audio] Extrait réel (open-mmlab/Amphion) :  [HiFi-GAN](https://github.com/jik876/hifi-gan) for GAN-based Vocoder's architecture design and training strategy.
+Q: If you plan to code or train models, clone 🐸TTS and install it locally.
+A: [generation_audio] Extrait réel (coqui-ai/TTS) : If you plan to code or train models, clone 🐸TTS and install it locally.
+Q:  [Vevo1.5](models/svc/vevosing/README.md): A versatile zero-shot voice imitation framework for unified speech and singin
+A: [generation_audio] Extrait réel (open-mmlab/Amphion) :  [Vevo1.5](models/svc/vevosing/README.md): A versatile zero-shot voice imitation framework for unified speech and singing voice generation, supporting VC, TTS, AC, SVS, SVC, Editing, Singing Style Conversion, and more.
+Q:  [Jets](Jets): An end-to-end TTS model that jointly trains FastSpeech2 and HiFi-GAN with an alignment module.
+A: [generation_audio] Extrait réel (open-mmlab/Amphion) :  [Jets](Jets): An end-to-end TTS model that jointly trains FastSpeech2 and HiFi-GAN with an alignment module.
+Q: Unlike prior work on masked generative audio Transformers, such as [SoundStorm](https://arxiv.org/abs/2305.09636) and [V
+A: [generation_audio] Extrait réel (facebookresearch/audiocraft) : Unlike prior work on masked generative audio Transformers, such as [SoundStorm](https://arxiv.org/abs/2305.09636) and [VampNet](https://arxiv.org/abs/2307.04686),
+Q: Amphion (/æmˈfaɪən/) is a toolkit for Audio, Music, and Speech Generation.** Its purpose is to support reproducible rese
+A: [generation_audio] Extrait réel (open-mmlab/Amphion) : Amphion (/æmˈfaɪən/) is a toolkit for Audio, Music, and Speech Generation.** Its purpose is to support reproducible research and help junior researchers and engineers get started in the field of audio, music, and speech generation research and development.
+Q: Check out the [Quickstart](https://huggingface.co/docs/diffusers/quicktour) to launch your diffusion journey today!
+A: [generation_images] Extrait réel (huggingface/diffusers) : Check out the [Quickstart](https://huggingface.co/docs/diffusers/quicktour) to launch your diffusion journey today!
+Q:  @hojonathanho original DDPM implementation, available [here](https://github.com/hojonathanho/diffusion) as well as the
+A: [generation_images] Extrait réel (huggingface/diffusers) :  @hojonathanho original DDPM implementation, available [here](https://github.com/hojonathanho/diffusion) as well as the extremely useful translation into PyTorch by @pesser, available [here](https://github.com/pesser/pytorch_diffusion)
+Q: Vevo1.5 can be applied into a series of speech and singing voice generation tasks, including VC, TTS, AC, SVS, SVC, Spee
+A: [generation_audio] Extrait réel (open-mmlab/Amphion) : Vevo1.5 can be applied into a series of speech and singing voice generation tasks, including VC, TTS, AC, SVS, SVC, Speech/Singing Voice Editing, Singing Style Conversion, and more.
+Q:  @CompVis' latent diffusion models library, available [here](https://github.com/CompVis/latent-diffusion)
+A: [generation_images] Extrait réel (huggingface/diffusers) :  @CompVis' latent diffusion models library, available [here](https://github.com/CompVis/latent-diffusion)
