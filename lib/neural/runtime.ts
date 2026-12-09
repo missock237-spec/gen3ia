@@ -51,6 +51,7 @@ import { CORPUS_GEN3 } from "./generation/corpus";
 import { CORPUS_CODE_WEB_SOURCES_REELLES } from "./generation/corpus-code-web-it151";
 import { CORPUS_IMAGE_AUDIO_OPEN_SOURCE } from "./generation/corpus-image-audio-it152";
 import { CORPUS_MULTIDOMAINE_IT153 } from "./generation/corpus-multidomaine-it153";
+import { resoudreCompositionnel as resoudreCompositionnelSolveur } from "./solveurs/repondeur-compositionnel";
 // CORPUS DE QUESTIONS DE LA VOCATION (it.66) : les questions du cadre
 // d'apprentissage (19 domaines de la charte) sont apprises par le cortex
 // à CHAQUE démarrage — le SNN connaît les questions de son cadre.
@@ -166,6 +167,10 @@ export interface NeuralRuntime {
    * paires personnalisées du Studio d'entraînement + plasticité d'usage).
    */
   cortex: CortexLangagierGen3;
+  /** RÉPONDEUR COMPOSITIONNEL (it.154) — retrieval calibré → solveurs exacts
+   *  avec preuve traçable → refus honnête. Garantie anti-hallucination :
+   *  aucune réponse sans provenance vérifiable. */
+  resoudreCompositionnel: (question: string) => ReturnType<typeof import("./solveurs/repondeur-compositionnel").resoudreCompositionnel>;
   /** Moteur d'évolution continue (observation + consolidation autonome). */
   evolution: MoteurEvolutionGen3;
   /**
@@ -625,6 +630,7 @@ export function getNeuralRuntime(): NeuralRuntime {
     hippocampe,
     superviseur,
     cortex,
+    resoudreCompositionnel: (question: string) => resoudreCompositionnelSolveur(question, cortex),
     evolution,
     compartiments,
     coucheRPIA,
