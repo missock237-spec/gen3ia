@@ -1,0 +1,104 @@
+name: npm ci résilient (temporaire)
+
+# ONE-SHOT 2026-12-10 : diagnostique le vrai échec npm ci (debug log npm),
+# augmente les retries npm (/root/.npmrc), active le swap, relance npm ci
+# en nohup (survit à une coupure SSH), sonde par connexions courtes, puis
+# purge blacklist et relance le déploiement quand EXIT=0.
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bootstrap-app-vps
+  cancel-in-progress: false
+
+jobs:
+  npmci:
+    name: Diagnostic npm + ci résilient + déploiement
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Configurer la clé SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Diagnostic + configuration npm + lancement nohup
+        run: |
+          ssh -o ConnectTimeout=15 -o ServerAliveInterval=10 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            echo "=== swap ==="
+            swapon /swapfile 2>/dev/null || true; swapon --show; free -m | head -3
+            echo "=== disque ==="
+            df -h / | tail -1
+            echo "=== OOM récent ? ==="
+            dmesg 2>/dev/null | grep -iE "oom|killed process" | tail -4 || true
+            echo "=== erreur du dernier npm ci (debug log) ==="
+            L=$(ls -t /root/.npm/_logs/*.log 2>/dev/null | head -1)
+            echo "log : $L"
+            [ -n "$L" ] && grep -iE "error|warn ECONNECT|ETIMEDOUT|ECONNRESET|fetch" "$L" | head -12
+            [ -n "$L" ] && tail -n 15 "$L"
+            echo "=== réglages npm résilients (/root/.npmrc) ==="
+            npm config set fetch-retries 8
+            npm config set fetch-retry-maxtimeout 180000
+            npm config set fetch-retry-mintimeout 20000
+            npm config set fetch-timeout 900000
+            npm config set maxsockets 4
+            npm config get fetch-retries
+            echo "=== nettoyage staging + lancement nohup ==="
+            STAG=$(find /opt/gen3ia-updater /tmp -maxdepth 3 -type f -name package.json -path "*stag*" 2>/dev/null | head -1 | xargs dirname 2>/dev/null)
+            echo "staging : ${STAG:-introuvable}"
+            if [ -n "$STAG" ]; then
+              cd "$STAG" && rm -rf node_modules
+              rm -f /tmp/npmci.log
+              nohup bash -c "cd $STAG && NODE_OPTIONS=--max-old-space-size=1024 npm ci --no-audit --no-fund > /tmp/npmci.log 2>&1; echo EXIT=\$? >> /tmp/npmci.log" >/dev/null 2>&1 &
+              echo "npm ci lancé (pid $!)"
+            fi
+          ' 2>&1 | tail -n 60
+
+      - name: Surveillance par connexions courtes (max 15 min)
+        run: |
+          for i in $(seq 1 15); do
+            sleep 60
+            OUT=$(ssh -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
+              'grep -E "^EXIT=" /tmp/npmci.log 2>/dev/null; tail -c 300 /tmp/npmci.log 2>/dev/null | tr "\n" " " | tail -c 200; echo' 2>/dev/null || echo "(sonde ssh échouée)")
+            echo "sonde $i : $OUT"
+            echo "$OUT" | grep -q "^EXIT=" && break
+          done
+          echo "=== résultat final ==="
+          ssh -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
+            -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+            "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            grep -E "^EXIT=" /tmp/npmci.log || echo "pas de fin après 15 min"
+            tail -n 18 /tmp/npmci.log 2>/dev/null
+          ' 2>&1 | tail -n 25
+
+      - name: Déploiement si npm OK
+        run: |
+          ssh -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            if grep -q "^EXIT=0" /tmp/npmci.log 2>/dev/null; then
+              echo "✅ npm ci manuel OK — purge blacklist + déploiement"
+              rm -f /opt/gen3ia-updater/state/failed_commits.txt /opt/gen3ia-updater/state/pull-fail.txt
+              /opt/gen3ia-updater/pull-deploy.sh 2>&1 | tail -n 25
+              for i in $(seq 1 10); do
+                sleep 15
+                if curl -fsS -m 5 http://127.0.0.1:3000/version.json 2>/dev/null; then echo "✅ app locale OK"; break; fi
+              done
+              pm2 ls 2>/dev/null | grep -vE "^(┌|└|│ )" | head -6
+              curl -sS -m 8 -H "Host: gen3ia.online" http://127.0.0.1/version.json 2>/dev/null | head -c 250 || echo "vhost KO"
+            else
+              echo "❌ npm ci pas au vert — voir étape précédente (aucun déploiement)"
+            fi
+            echo "=== journal updater ==="
+            tail -n 6 /opt/gen3ia-updater/state/deploy.log 2>/dev/null
+          ' 2>&1 | tail -n 45
