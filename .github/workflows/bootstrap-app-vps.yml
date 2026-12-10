@@ -1,9 +1,8 @@
-name: Bootstrap app VPS v2 (temporaire)
+name: Bootstrap app VPS v3 (temporaire)
 
-# ONE-SHOT 2026-12-10 : cd-finisher exige un dépôt git dans /opt/gen3ia
-# (vérification SHA anti-rollback). Installation initiale : git init +
-# fetch main (le contenu applicatif vient du tar cd-latest, pas du checkout),
-# puis déploiement immédiat.
+# ONE-SHOT 2026-12-10 : npm ci échoue en staging (probable OOM sur 2 Go).
+# Étapes : swap 2 Go si absent → purge blacklist/backoff → diagnostic npm →
+# npm ci manuel visible → relance pull-deploy → vérif app.
 
 on:
   workflow_dispatch: {}
@@ -17,9 +16,9 @@ concurrency:
 
 jobs:
   bootstrap:
-    name: git init /opt/gen3ia + déploiement
+    name: swap + purge blacklist + npm ci + déploiement
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - name: Configurer la clé SSH
         run: |
@@ -28,32 +27,52 @@ jobs:
           chmod 600 ~/.ssh/vps_deploy
           ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
 
-      - name: Dépôt git + déploiement immédiat
+      - name: Swap, purge, diagnostic, déploiement
         run: |
           ssh -o ConnectTimeout=12 -o StrictHostKeyChecking=accept-new \
               -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
               "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
-            set -e
-            echo "=== dépôt git dans /opt/gen3ia ==="
-            cd /opt/gen3ia
-            [ -d .git ] || git init -q
-            git remote add origin "https://github.com/missock237-spec/gen3ia.git" 2>/dev/null \
-              || git remote set-url origin "https://github.com/missock237-spec/gen3ia.git"
-            git fetch --depth 64 origin main 2>&1 | tail -n 3
-            git --git-dir=.git log --oneline -1 FETCH_HEAD || true
-            echo "=== pull-deploy manuel ==="
-            set +e
-            /opt/gen3ia-updater/pull-deploy.sh 2>&1 | tail -n 35
-            echo "=== attente app :3000 (max 3 min) ==="
-            for i in $(seq 1 12); do
+            echo "=== mémoire avant ==="
+            free -m | head -3
+            echo "=== swap 2G si absent ==="
+            if ! swapon --show | grep -q .; then
+              fallocate -l 2G /swapfile 2>/dev/null || dd if=/dev/zero of=/swapfile bs=1M count=2048 status=none
+              chmod 600 /swapfile && mkswap -q /swapfile && swapon -q /swapfile
+              grep -q "/swapfile" /etc/fstab || echo "/swapfile none swap sw 0 0" >> /etc/fstab
+              echo "swap activé"
+            else
+              echo "swap déjà présent"; swapon --show
+            fi
+            free -m | head -3
+            echo "=== état updater ==="
+            ls /opt/gen3ia-updater/state/
+            echo "=== purge blacklist + backoff ==="
+            find /opt/gen3ia-updater/state -name "*black*" -delete 2>/dev/null
+            find /opt/gen3ia-updater/state -name "*pull-fail*" -delete 2>/dev/null
+            echo "purgé"
+            echo "=== logs npm récents (60 min) ==="
+            for f in $(find /tmp /opt/gen3ia-updater /root/.npm/_logs -maxdepth 4 -name "*.log" -mmin -60 2>/dev/null | head -3); do
+              echo "--- $f"; tail -n 12 "$f"
+            done
+            echo "=== npm ci manuel dans le staging (visible) ==="
+            STAG=$(find /opt/gen3ia-updater /tmp -maxdepth 3 -type f -name package.json -path "*stag*" 2>/dev/null | head -1 | xargs dirname 2>/dev/null)
+            echo "staging : ${STAG:-introuvable}"
+            if [ -n "$STAG" ]; then
+              cd "$STAG"
+              NODE_OPTIONS=--max-old-space-size=1024 npm ci --no-audit --no-fund 2>&1 | tail -n 20
+            fi
+            echo "=== relance pull-deploy (npm en cache) ==="
+            /opt/gen3ia-updater/pull-deploy.sh 2>&1 | tail -n 30
+            echo "=== attente app :3000 (max 4 min) ==="
+            for i in $(seq 1 16); do
               sleep 15
               if curl -fsS -m 5 http://127.0.0.1:3000/version.json 2>/dev/null; then echo "✅ app locale OK"; break; fi
             done
             echo "=== pm2 ==="
             pm2 ls 2>/dev/null | grep -vE "^(┌|└|│ )" | head -8
-            echo "=== vhost (Host gen3ia.online) ==="
+            echo "=== vhost ==="
             curl -sS -m 8 -H "Host: gen3ia.online" http://127.0.0.1/version.json 2>/dev/null | head -c 250 || echo KO
             echo
-            echo "=== journal ==="
-            tail -n 10 /opt/gen3ia-updater/state/deploy.log 2>/dev/null
-          ' 2>&1 | tail -n 100
+            echo "=== journal final ==="
+            tail -n 12 /opt/gen3ia-updater/state/deploy.log 2>/dev/null
+          ' 2>&1 | tail -n 130
