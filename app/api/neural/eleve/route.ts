@@ -37,9 +37,13 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     await requireUser(request);
-    const corps = (await request.json().catch(() => ({}))) as { graine?: unknown };
+    const corps = (await request.json().catch(() => ({}))) as { graine?: unknown; avecRecherche?: unknown };
     const graine = typeof corps.graine === "number" && Number.isInteger(corps.graine) && corps.graine > 0 ? corps.graine : undefined;
-    const rapport = await entraînerEleve({ graine });
+    // Recherche autonome ACTIVÉE par défaut quand le système s'active (les
+    // cinq patrons open source contribuent réellement au curriculum) ;
+    // désactivable avec {"avecRecherche": false}.
+    const avecRecherche = corps.avecRecherche === false ? false : true;
+    const rapport = await entraînerEleve({ graine, avecRecherche });
     return NextResponse.json(rapport);
   } catch (error) {
     return NextResponse.json(errorBody(error), { status: errorStatus(error), headers: { "x-gen3ia-error-code": errorCode(error) } });

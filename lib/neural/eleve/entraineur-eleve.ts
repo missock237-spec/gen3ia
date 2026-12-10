@@ -9,6 +9,8 @@ import { composerDepuisConstruction } from "@/lib/neural/construction/integratio
 import { CORPUS_GEN3 } from "@/lib/neural/generation/corpus";
 import { DOMAINES, INCONNUES, paireDe, sondesDe, SANS_ACCENTS } from "@/scripts/corpus-supervise-verrouille";
 import type { PaireLangage } from "@/lib/neural/generation/corpus";
+import { rechercheAutonome } from "@/lib/recherche-autonome/chercheurs";
+import type { JournalChercheur, ConfigGagnante } from "@/lib/recherche-autonome/chercheurs";
 
 /**
  * ENTRAÎNEUR D'IA ÉLÈVE — gen3 entraîne une AUTRE IA avec SA base de
@@ -188,6 +190,18 @@ export function passerEpreuve(
   return { taux: sondes.length > 0 ? reussites / sondes.length : 0, reussites, sondes: sondes.length, echecsEchantillon };
 }
 
+/** Section RECHERCHE AUTONOME du rapport (chercheurs open source portés natifs). */
+export interface SectionRecherche {
+  /** Journaux réels des cinq chercheurs (patrons MLEvolve, MultiAgentAutoResearch, ML-Agent, autoresearch, AI-Scientist). */
+  chercheurs: JournalChercheur[];
+  /** Paires réellement apportées au curriculum par les chercheurs. */
+  pairesRecherche: number;
+  /** Configuration d'entraînement gardée par l'expérimentation autoresearch. */
+  configGagnante: ConfigGagnante | null;
+  /** Le papier AI-Scientist compilé depuis les registres réels. */
+  papierFichier: string;
+}
+
 export interface RapportEntraînementEleve {
   /** Identifiant de l'élève entraîné. */
   eleveId: string;
@@ -211,6 +225,8 @@ export interface RapportEntraînementEleve {
   avant: { taux: number; reussites: number; sondes: number };
   /** Gain réel imputable à l'entraînement (rappel après − avant). */
   gain: number;
+  /** Recherche autonome (présente quand opts.avecRecherche était activé). */
+  recherche?: SectionRecherche;
   /** Verdict honnête : l'entraînement est PRUVÉ par les mesures. */
   certifiee: boolean;
   /** Raison exacte du verdict (satisfait ou refus motivé). */
@@ -236,7 +252,9 @@ function sondesDeConcepts(concepts: readonly ConnaissanceSavant[], type: "rappel
  * et certifie l'entraînement par épreuves avant/après mesurées. Toutes les
  * étapes sont réelles (voir l'en-tête) ; le verdict est mesuré, jamais déclaré.
  */
-export async function entraînerEleve(opts: { graine?: number } = {}): Promise<RapportEntraînementEleve> {
+export async function entraînerEleve(
+  opts: { graine?: number; avecRecherche?: boolean } = {},
+): Promise<RapportEntraînementEleve> {
   const t0 = Date.now();
   const graine = opts.graine ?? 7;
 
@@ -259,8 +277,33 @@ export async function entraînerEleve(opts: { graine?: number } = {}): Promise<R
   const avant = passerEpreuve([], sondesRappel);
 
   // ENTRAÎNEMENT RÉEL : les paires des concepts d'entraînement UNIQUEMENT
-  // (jamais les témoins) + le matériau conversationnel et enseigné de la base.
+  // (jamais les témoins) + le matériau conversationnel et enseigné de la base
+  // + les contributions RÉELLES des chercheurs autonomes (quand activées).
   const pairesSavant = train.map((e) => paireDe(e, e.domaine));
+
+  // RECHERCHE AUTONOME (patrons des cinq projets open source portés natifs) :
+  // les chercheurs ne travaillent QUE sur les concepts d'entraînement —
+  // jamais sur les témoins — et leurs paires rejoignent le curriculum.
+  let recherche: SectionRecherche | undefined;
+  if (opts.avecRecherche) {
+    const resultats = rechercheAutonome({ concepts: train, graine });
+    const papierFichier = path.join(DIR_RAPPORTS, `papier-${eleveId}.md`);
+    try {
+      await mkdir(DIR_RAPPORTS, { recursive: true });
+      await writeFile(papierFichier, resultats.papier, "utf8");
+    } catch {
+      // La persistance du papier ne fait jamais échouer l'entraînement.
+    }
+    recherche = {
+      chercheurs: resultats.chercheurs,
+      pairesRecherche: resultats.pairesRecherche.length,
+      configGagnante: resultats.configGagnante,
+      papierFichier,
+    };
+    // L'entraînement intègre les paires réellement apportées par les chercheurs.
+    pairesSavant.push(...resultats.pairesRecherche);
+  }
+
   const stats = eleve.apprendre([...pairesSavant, ...base.pairesConversationnelles, ...base.pairesEnseignees], { pourMesure: true });
   const pairesEleve = eleve.pairesPourConstruction();
 
@@ -313,6 +356,7 @@ export async function entraînerEleve(opts: { graine?: number } = {}): Promise<R
     refusInconnues: { refusees, total: INCONNUES.length },
     avant: { taux: avant.taux, reussites: avant.reussites, sondes: avant.sondes },
     gain,
+    recherche,
     certifiee,
     raison: certifiee
       ? `CERTIFIÉ — élève vierge (avant ${avant.reussites}/${avant.sondes}), entraînement réel de ${stats.pairesAjoutees} paires (concepts + base conversationnelle + paires enseignées) : rappel ${Math.round(rappel.taux * 100)} %, reformulation ${Math.round(reformulation.taux * 100)} % (phrasings jamais montrés), déduction ${Math.round(deduction.taux * 100)} % (inférence jamais enseignée), témoin ${Math.round(temoinEpreuve.taux * 100)} % (les non-enseignées restent inconnues), refus des néologismes ${refusees}/${INCONNUES.length}. Gain +${Math.round(gain * 100)} points.`

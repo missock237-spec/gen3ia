@@ -91,6 +91,11 @@ const TOOL_SECURITY: Record<string, ToolSecurityDefinition> = {
   // Une définition manquait ici — un routage par le pipeline standard
   // levait une exception. Outil INTERNE (pas de réseau, pas de fichier).
   "brain.train": { name: "brain.train", risk: "write", requiredPermissions: ["tool.read", "tool.write"] },
+  // eleve.entrainer — gen3 entraîne une AUTRE IA (élève vierge) avec SA base de
+  // connaissances et certifie l'entraînement par épreuves mesurées. Écritures
+  // internes uniquement (cortex élève en mémoire + rapport var/eleve) : aucun
+  // réseau, aucun secret utilisateur, aucune donnée externe.
+  "eleve.entrainer": { name: "eleve.entrainer", risk: "write", requiredPermissions: ["tool.read", "tool.write"] },
   // Médias générés (audit outils médias ; reclassification 10-10 — directive
   // « aucune approbation pour un outil interne »).
   // image.generate : génération d'image sur l'infrastructure Gen3ia (moteur

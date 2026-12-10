@@ -25,6 +25,12 @@ import {
 const EleveInput = z.object({
   /** Graine du partage déterministe train/témoin (reproductibilité). */
   graine: z.number().int().min(1).max(2_147_483_647).optional(),
+  /**
+   * Recherche autonome (défaut : ACTIVÉE — demande utilisateur 2026-12-10 :
+   * les cinq projets open source portés natifs servent à entraîner l'élève
+   * dès que le système d'entraînement s'active). Désactivable explicitement.
+   */
+  avecRecherche: z.boolean().optional(),
 });
 
 export const eleveEntrainerTool: ToolDefinition<
@@ -42,6 +48,8 @@ export const eleveEntrainerTool: ToolDefinition<
   inputSchema: EleveInput,
   async execute(input, context): Promise<RapportEntraînementEleve> {
     void context;
-    return entraînerEleve({ graine: input.graine });
+    // Le système d'entraînement s'active → les chercheurs autonomes (patrons
+    // des cinq projets open source) contribuent RÉELLEMENT au curriculum.
+    return entraînerEleve({ graine: input.graine, avecRecherche: input.avecRecherche ?? true });
   },
 };

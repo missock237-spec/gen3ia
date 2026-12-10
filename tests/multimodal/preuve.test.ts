@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { expect, it } from "vitest";
 
 import { auditerMultimodal } from "@/lib/multimodal/audit";
-import { genererTexte, genererImage, genererAudio, genererVideo } from "@/lib/multimodal/orchestrateur";
+import { genererTexte, genererImage, genererAudio } from "@/lib/multimodal/orchestrateur";
 
 const _DIR = join(process.cwd(), "var", "multimodal");
 
@@ -73,15 +73,6 @@ it("AUDIO réel — voix humaine Edge-TTS + sons paramétriques du monde", { tim
   }
 });
 
-it("VIDÉO réelle — animation du monde virtuel (onde physique exacte) → ffmpeg mp4", { timeout: 180_000 }, async () => {
-  const oeuvre = await genererVideo({
-    modalite: "video",
-    demande: "Animation d'une interférence d'ondes cohérentes dans le monde virtuel gen3",
-    dureeSecondes: 4,
-    traceId: "preuve-video",
-  });
-  console.log("VIDEO:", JSON.stringify({ fichier: oeuvre.fichier, octets: oeuvre.octets, mime: oeuvre.mime, moteur: oeuvre.moteur }));
-  expect(oeuvre.octets).toBeGreaterThan(4_000);     // un vrai mp4 encodé (onde lisse CRF26 ≈ compact)
-  expect(oeuvre.mime).toBe("video/mp4");
-  expect(existsSync(oeuvre.fichier)).toBe(true);
-});
+// it.153 (e6ad7d3) — génération vidéo RETIRÉE du moteur multimodal
+// (orchestrateur limité à texte/image/audio) : la sonde d'audit vidéo reste
+// honnête (dispo:false) et le cas de preuve vidéo est retiré avec elle.

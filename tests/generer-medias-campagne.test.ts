@@ -3,7 +3,6 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import {
   genererVisuelNeuralBrut,
   genererAudioNeuralEtPersister,
-  genererVideoNeuralEtPersister,
 } from "@/lib/neural/media-service";
 
 /**
@@ -63,16 +62,7 @@ describe("génération média gen3 (campagne de tests)", () => {
     console.log(`AUDIO OK ${bytes.length} octets, storage=${rendu.storage}, moteur=${rendu.meta?.moteur ?? "n/a"}`);
   });
 
-  it("VIDÉO — storyboard animé « un phare dans la tempête. puis la ville la nuit »", async () => {
-    assurerSortie();
-    const rendu = await genererVideoNeuralEtPersister({
-      userId: "testeur-campagne",
-      prompt: "un phare dans la tempête. puis la ville la nuit",
-      dureeSecondes: 8,
-    });
-    const { bytes } = decoderDataUri(rendu.url);
-    const cible = `${SORTIE}/media-video-phare-ville.svg`;
-    writeFileSync(cible, bytes, "utf8");
-    console.log(`VIDEO OK ${bytes.length} octets, storage=${rendu.storage}, moteur=${rendu.meta?.moteur ?? "n/a"}`);
-  });
+  // it.153 (e6ad7d3) — génération vidéo RETIRÉE du moteur média : l'effet
+  // vidéo persistant n'existe plus dans lib/neural/media-service, le cas de
+  // campagne vidéo est retiré avec elle (honnêteté : pas de test fantôme).
 });
