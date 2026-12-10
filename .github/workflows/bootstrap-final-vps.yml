@@ -1,0 +1,105 @@
+name: Bootstrap final VPS (première installation gen3ia)
+
+# ONE-SHOT 2026-12 : le finisher échouait sur "mv .next → .next.old
+# impossible" (jamais de production ici) et sur "pm2 restart gen3ia"
+# (processus absent). Ce workflow installe le squelette d'accueil :
+#   · /opt/gen3ia/.next vide (pour le swap atomique)
+#   · process pm2 « gen3ia » qui attend node_modules/.bin/next puis
+#     lance next start (le finisher le redémarrera après le cp -al)
+#   · purge blacklist → le finisher accomplit le premier déploiement
+# puis sondes → certbot TLS → vérification production.
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-app-final
+  cancel-in-progress: false
+
+jobs:
+  bootstrap:
+    name: Squelette + premier déploiement + TLS + production
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Configurer la clé SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Squelette prod + process pm2 + purge
+        run: |
+          ssh -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            set -x
+            cd /opt/gen3ia
+            mkdir -p .next public
+            [ -d .git ] || git init -q
+            git remote add origin https://github.com/missock237-spec/gen3ia.git 2>/dev/null \
+              || git remote set-url origin https://github.com/missock237-spec/gen3ia.git
+            git fetch --depth 8 origin main 2>&1 | tail -n 2
+            git reset --hard FETCH_HEAD 2>&1 | tail -n 1
+            set +x
+            pm2 delete gen3ia 2>/dev/null || true
+            pm2 start bash --name gen3ia -- -c "cd /opt/gen3ia; export NODE_ENV=production; while [ ! -x node_modules/.bin/next ]; do sleep 5; done; exec node node_modules/next/dist/bin/next start -p 3000"
+            sleep 3
+            pm2 ls 2>/dev/null | grep -E "gen3ia|updater" | head -4
+            pm2 save 2>/dev/null | tail -1
+            rm -f /opt/gen3ia-updater/state/failed_commits.txt /opt/gen3ia-updater/state/pull-fail.txt
+            swapon /swapfile 2>/dev/null || true
+            echo "squelette prêt — le cycle updater (≤2 min) accomplit le déploiement"
+          ' 2>&1 | tail -n 30
+
+      - name: Sondes courtes — attendre le premier déploiement (20 min max)
+        run: |
+          APP="KO"
+          for i in $(seq 1 20); do
+            sleep 60
+            OUT=$(ssh -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
+              'curl -fsS -m 5 http://127.0.0.1:3000/version.json >/dev/null 2>&1 && echo APPUP || echo APPDOWN; tail -n 2 /opt/gen3ia-updater/state/deploy.log 2>/dev/null' 2>/dev/null || echo "(sonde ssh échouée)")
+            echo "--- sonde $i --- $OUT"
+            echo "$OUT" | grep -q APPUP && APP="OK" && break
+          done
+          if [ "$APP" = "OK" ]; then echo "APP=OK" >> "$GITHUB_ENV"; else echo "APP=KO" >> "$GITHUB_ENV"; fi
+          echo "résultat sondes : $APP"
+
+      - name: Si échec — diagnostic complet
+        if: env.APP == 'KO'
+        run: |
+          ssh -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            echo "=== journal updater (fin) ==="
+            tail -n 20 /opt/gen3ia-updater/state/deploy.log 2>/dev/null
+            echo "=== pm2 logs gen3ia ==="
+            pm2 logs gen3ia --nostream --lines 15 2>/dev/null || true
+            echo "=== arborescence prod ==="
+            ls -la /opt/gen3ia/ 2>/dev/null | head -15
+          ' 2>&1 | tail -n 50
+
+      - name: Si succès — vhost final + certificat Let's Encrypt
+        if: env.APP == 'OK'
+        run: |
+          ssh -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
+            "curl -fsSL 'https://raw.githubusercontent.com/missock237-spec/gen3ia/main/scripts/vps-auto-deploy/restore-web-gen3ia.sh?v=\$(date +%s)' | bash" 2>&1 | tail -n 40
+
+      - name: Vérification production (depuis le runner)
+        run: |
+          echo "=== http ==="
+          curl -sS -m 15 "http://gen3ia.online/version.json" 2>&1 | head -c 300; echo
+          curl -sS -m 15 "http://gen3ia.online/api/health" 2>&1 | head -c 200; echo
+          echo "=== https (certificat réel, sans -k) ==="
+          curl -sS -m 15 "https://gen3ia.online/version.json" 2>&1 | head -c 300; echo
+          curl -sS -m 15 -o /dev/null -w "https://gen3ia.online/ → HTTP %{http_code}\n" "https://gen3ia.online/" 2>&1 | tail -1
+          echo "=== certificat ==="
+          echo | timeout 15 openssl s_client -connect gen3ia.online:443 -servername gen3ia.online 2>/dev/null | openssl x509 -noout -subject -issuer -dates 2>/dev/null
