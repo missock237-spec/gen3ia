@@ -24,7 +24,7 @@ jobs:
           SPACESHIP_API_KEY: ${{ secrets.SPACESHIP_API_KEY }}
           SPACESHIP_API_SECRET: ${{ secrets.SPACESHIP_API_SECRET }}
         run: |
-          python3 <(curl -fsSL https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/scripts/vps-auto-deploy/spaceship_dns_fix.py)
+          python3 <(curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/scripts/vps-auto-deploy/spaceship_dns_fix.py?v=$GITHUB_RUN_ID-$GITHUB_SHA")
 
       - name: Vérification DNS publique
         run: |

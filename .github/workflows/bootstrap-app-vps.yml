@@ -1,9 +1,9 @@
-name: Bootstrap app VPS (temporaire)
+name: Bootstrap app VPS v2 (temporaire)
 
-# ONE-SHOT 2026-12-10 : l'installation initiale de gen3ia n'a jamais eu lieu
-# sur ce VPS (/opt/gen3ia absent) et pull-deploy.sh l'exige. On crée la
-# structure minimale puis on lance le déploiement immédiat (le tar validé
-# est déjà en cache local → extraction + swap + pm2).
+# ONE-SHOT 2026-12-10 : cd-finisher exige un dépôt git dans /opt/gen3ia
+# (vérification SHA anti-rollback). Installation initiale : git init +
+# fetch main (le contenu applicatif vient du tar cd-latest, pas du checkout),
+# puis déploiement immédiat.
 
 on:
   workflow_dispatch: {}
@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   bootstrap:
-    name: Créer /opt/gen3ia + déployer maintenant
+    name: git init /opt/gen3ia + déploiement
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -28,18 +28,24 @@ jobs:
           chmod 600 ~/.ssh/vps_deploy
           ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
 
-      - name: Structure + déploiement immédiat
+      - name: Dépôt git + déploiement immédiat
         run: |
           ssh -o ConnectTimeout=12 -o StrictHostKeyChecking=accept-new \
               -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
               "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
-            echo "=== structure minimale ==="
-            mkdir -p /opt/gen3ia/public
-            ls -la /opt/gen3ia
-            echo "=== pull-deploy manuel (tar en cache → extraction) ==="
+            set -e
+            echo "=== dépôt git dans /opt/gen3ia ==="
+            cd /opt/gen3ia
+            [ -d .git ] || git init -q
+            git remote add origin "https://github.com/$GITHUB_REPOSITORY.git" 2>/dev/null \
+              || git remote set-url origin "https://github.com/$GITHUB_REPOSITORY.git"
+            git fetch --depth 64 origin main 2>&1 | tail -n 3
+            git --git-dir=.git log --oneline -1 FETCH_HEAD || true
+            echo "=== pull-deploy manuel ==="
+            set +e
             /opt/gen3ia-updater/pull-deploy.sh 2>&1 | tail -n 35
-            echo "=== attente app :3000 (max 2 min) ==="
-            for i in $(seq 1 8); do
+            echo "=== attente app :3000 (max 3 min) ==="
+            for i in $(seq 1 12); do
               sleep 15
               if curl -fsS -m 5 http://127.0.0.1:3000/version.json 2>/dev/null; then echo "✅ app locale OK"; break; fi
             done
@@ -48,6 +54,6 @@ jobs:
             echo "=== vhost (Host gen3ia.online) ==="
             curl -sS -m 8 -H "Host: gen3ia.online" http://127.0.0.1/version.json 2>/dev/null | head -c 250 || echo KO
             echo
-            echo "=== dernier journal ==="
-            tail -n 8 /opt/gen3ia-updater/state/deploy.log 2>/dev/null
-          ' 2>&1 | tail -n 90
+            echo "=== journal ==="
+            tail -n 10 /opt/gen3ia-updater/state/deploy.log 2>/dev/null
+          ' 2>&1 | tail -n 100
