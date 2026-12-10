@@ -36,6 +36,14 @@ jobs:
               "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
             swapon /swapfile 2>/dev/null || true
             echo "=== mémoire ==="; free -m | head -3
+            echo "=== ignore-scripts (postinstall onnxruntime TLS) ==="
+            npm config set ignore-scripts true
+            npm config set fetch-retries 8
+            npm config set fetch-timeout 900000
+            echo "ignore-scripts=$(npm config get ignore-scripts)"
+            sed -i "s/npm ci --include=dev --no-audit --no-fund/npm ci --include=dev --no-audit --no-fund --ignore-scripts/" /opt/gen3ia-updater/cd-finisher.sh 2>/dev/null || true
+            echo "=== ligne npm ci du finisher ==="
+            grep -n "npm ci" /opt/gen3ia-updater/cd-finisher.sh 2>/dev/null | grep -v "^\s*[0-9]*:#" | head -3
             echo "=== purge blacklists/backoff ==="
             rm -f /opt/gen3ia-updater/state/failed_commits.txt /opt/gen3ia-updater/state/pull-fail.txt
             LOCK=/opt/gen3ia-updater/state/deploy.lock
@@ -47,7 +55,7 @@ jobs:
             ls /opt/gen3ia-updater/state/
             echo "=== fin du journal updater ==="
             tail -n 5 /opt/gen3ia-updater/state/deploy.log 2>/dev/null
-          ' 2>&1 | tail -n 30
+          ' 2>&1 | tail -n 35
 
       - name: Sondes courtes — attendre que le poller livre l'app (25 min max)
         run: |
