@@ -1,0 +1,64 @@
+name: Livraison app VPS + DNS Spaceship (temporaire)
+
+# ONE-SHOT 2026-12-10 : 1) livre l'app sur le VPS réel via fix-definitif
+# (poller → pm2 :3000), 2) corrige les A gen3ia.online via l'API Spaceship.
+# Supprimable une fois la production vérifiée.
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: livraison-app-vps
+  cancel-in-progress: false
+
+jobs:
+  livrer:
+    name: Livrer l'app + corriger le DNS
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Configurer la clé SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null \
+            || echo "⚠️ keyscan échoué"
+
+      - name: Livrer l'app sur le VPS (fix-definitif + suivi)
+        continue-on-error: true
+        run: |
+          ssh -o ConnectTimeout=12 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" "
+            echo '=== fix-definitif-vps.sh ==='
+            curl -fsSL https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/scripts/vps-auto-deploy/fix-definitif-vps.sh | bash 2>&1 | tail -n 45
+            echo '=== journal updater ==='
+            tail -n 25 /opt/gen3ia-updater/state/deploy.log 2>/dev/null || echo 'deploy.log absent'
+            echo '=== pm2 ==='
+            pm2 ls 2>/dev/null | head -10
+            echo '=== attente app :3000 (max 3 min) ==='
+            for i in \$(seq 1 12); do
+              sleep 15
+              if curl -fsS -m 5 http://127.0.0.1:3000/version.json 2>/dev/null; then echo '✅ app locale OK'; break; fi
+            done
+            echo '=== vhost nginx local (Host gen3ia.online) ==='
+            curl -sS -m 8 -H 'Host: gen3ia.online' http://127.0.0.1/version.json 2>/dev/null || echo 'vhost KO'
+          " 2>&1 | tail -n 110
+
+      - name: Corriger le DNS via API Spaceship
+        continue-on-error: true
+        env:
+          SPACESHIP_API_KEY: ${{ secrets.SPACESHIP_API_KEY }}
+          SPACESHIP_API_SECRET: ${{ secrets.SPACESHIP_API_SECRET }}
+        run: |
+          python3 <(curl -fsSL https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/scripts/vps-auto-deploy/spaceship_dns_fix.py)
+
+      - name: Résolution DNS publique
+        run: |
+          sleep 20
+          echo "gen3ia.online →" $(dig +short @8.8.8.8 gen3ia.online A | tr '\n' ' ')
+          echo "www →" $(dig +short @8.8.8.8 www.gen3ia.online A | tr '\n' ' ')
