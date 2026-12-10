@@ -35,7 +35,7 @@ def call(method, url, payload=None):
 # 1. trouver la base qui répond
 base, records = None, None
 for b in BASES:
-    code, body = call('GET', f'{b}/dns/records/{DOMAIN}?take=100')
+    code, body = call('GET', f'{b}/dns/records/{DOMAIN}?take=100&skip=0')
     print(f'GET {b}/dns/records/{DOMAIN} → {code}')
     if code == 200:
         base, records = b, body
@@ -67,7 +67,7 @@ code, body = call('PUT', f'{base}/dns/records/{DOMAIN}', {'force': True, 'items'
 print(f'PUT {len(new_items)} A → {code}', body[:300])
 
 # 4. confirmer
-code, body = call('GET', f'{base}/dns/records/{DOMAIN}?take=100')
+code, body = call('GET', f'{base}/dns/records/{DOMAIN}?take=100&skip=0')
 if code == 200:
     items = json.loads(body)
     items = items.get('items') if isinstance(items, dict) else items
