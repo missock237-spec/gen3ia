@@ -69,7 +69,8 @@ else:
 cn = [r for r in items if r.get('type') == 'CNAME' and r.get('name') == 'www']
 if cn:
     print('CNAME www brut :', json.dumps(cn[0])[:300])
-    code, body = call('DELETE', f'{base}/dns/records/{DOMAIN}', [{'type': 'CNAME', 'name': 'www'}])
+    code, body = call('DELETE', f'{base}/dns/records/{DOMAIN}',
+                      [{'type': 'CNAME', 'name': 'www', 'cname': cn[0].get('cname', '')}])
     print(f'DELETE CNAME www → {code}', body[:200])
 
 # 3. poser/actualiser les A (@/www → NEW_IP), seulement si absent

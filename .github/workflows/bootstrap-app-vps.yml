@@ -37,8 +37,8 @@ jobs:
             echo "=== dépôt git dans /opt/gen3ia ==="
             cd /opt/gen3ia
             [ -d .git ] || git init -q
-            git remote add origin "https://github.com/$GITHUB_REPOSITORY.git" 2>/dev/null \
-              || git remote set-url origin "https://github.com/$GITHUB_REPOSITORY.git"
+            git remote add origin "https://github.com/missock237-spec/gen3ia.git" 2>/dev/null \
+              || git remote set-url origin "https://github.com/missock237-spec/gen3ia.git"
             git fetch --depth 64 origin main 2>&1 | tail -n 3
             git --git-dir=.git log --oneline -1 FETCH_HEAD || true
             echo "=== pull-deploy manuel ==="
