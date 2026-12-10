@@ -1,0 +1,100 @@
+name: Déploiement final app VPS (npm ci avec swap)
+
+# ONE-SHOT 2026-12 : cause npm ci = OOM killer (anon-rss 1,25 Go / 2 Go).
+# Le swap 2 Go est actif depuis 18:09 UTC. Ce workflow : purge les
+# blacklists → le poller (cycle 2 min) relance pull-deploy avec npm ci
+# qui dispose enfin de mémoire → sondes SSH courtes jusqu'à app :3000 OK
+# → TLS (certbot via restore-web) → vérification production réelle.
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-app-final
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Purge → poller → app :3000 → TLS → production
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Configurer la clé SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Purge blacklists + état initial
+        run: |
+          ssh -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            swapon /swapfile 2>/dev/null || true
+            echo "=== mémoire ==="; free -m | head -3
+            echo "=== purge blacklists/backoff ==="
+            rm -f /opt/gen3ia-updater/state/failed_commits.txt /opt/gen3ia-updater/state/pull-fail.txt
+            LOCK=/opt/gen3ia-updater/state/deploy.lock
+            if [ -f "$LOCK" ] && [ -n "$(find "$LOCK" -mmin +20)" ]; then
+              echo "lock périmé — purgé"; rm -f "$LOCK"
+            else
+              echo "lock absent ou récent (cycle updater éventuel) — conservé"
+            fi
+            ls /opt/gen3ia-updater/state/
+            echo "=== fin du journal updater ==="
+            tail -n 5 /opt/gen3ia-updater/state/deploy.log 2>/dev/null
+          ' 2>&1 | tail -n 30
+
+      - name: Sondes courtes — attendre que le poller livre l'app (25 min max)
+        run: |
+          APP="KO"
+          for i in $(seq 1 25); do
+            sleep 60
+            OUT=$(ssh -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
+              'curl -fsS -m 5 http://127.0.0.1:3000/version.json >/dev/null 2>&1 && echo APPUP || echo APPDOWN; tail -n 2 /opt/gen3ia-updater/state/deploy.log 2>/dev/null' 2>/dev/null || echo "(sonde ssh échouée)")
+            echo "--- sonde $i --- $OUT"
+            echo "$OUT" | grep -q APPUP && APP="OK" && break
+          done
+          if [ "$APP" = "OK" ]; then echo "APP=OK" >> "$GITHUB_ENV"; else echo "APP=KO" >> "$GITHUB_ENV"; fi
+          echo "résultat sondes : $APP"
+
+      - name: Si échec — extraire la vraie erreur npm
+        if: env.APP == 'KO'
+        run: |
+          ssh -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            echo "=== journal updater (fin) ==="
+            tail -n 15 /opt/gen3ia-updater/state/deploy.log 2>/dev/null
+            echo "=== OOM récent ? ==="
+            dmesg 2>/dev/null | grep -iE "oom|killed process" | tail -3 || true
+            echo "=== erreur du dernier npm (debug log) ==="
+            L=$(ls -t /root/.npm/_logs/*.log 2>/dev/null | head -1); echo "log : $L"
+            [ -n "$L" ] && grep -E "npm error|ELIFECYCLE|ECONN|ETIMEDOUT|EAI_AGAIN|ENOSPC|Killed|out of memory" "$L" | head -15
+            [ -n "$L" ] && tail -n 12 "$L"
+          ' 2>&1 | tail -n 55
+
+      - name: Si succès — vhost final + certificat Let's Encrypt (certbot)
+        if: env.APP == 'OK'
+        run: |
+          ssh -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
+            "curl -fsSL 'https://raw.githubusercontent.com/missock237-spec/gen3ia/main/scripts/vps-auto-deploy/restore-web-gen3ia.sh?v=\$(date +%s)' | bash" 2>&1 | tail -n 40
+
+      - name: Vérification production (depuis le runner)
+        run: |
+          echo "=== http ==="
+          curl -sS -m 15 "http://gen3ia.online/version.json" 2>&1 | head -c 300; echo
+          curl -sS -m 15 "http://gen3ia.online/api/health" 2>&1 | head -c 200; echo
+          echo "=== https (certificat réel, sans -k) ==="
+          curl -sS -m 15 "https://gen3ia.online/version.json" 2>&1 | head -c 300; echo
+          curl -sS -m 15 -o /dev/null -w "https://gen3ia.online/ → HTTP %{http_code} (TLS %{ssl_verify_result})\n" "https://gen3ia.online/" 2>&1 | tail -1
+          echo "=== certificat ==="
+          echo | timeout 15 openssl s_client -connect gen3ia.online:443 -servername gen3ia.online 2>/dev/null | openssl x509 -noout -subject -issuer -dates 2>/dev/null
