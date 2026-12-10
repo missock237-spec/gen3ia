@@ -37,6 +37,7 @@ import { socialPublishTool } from "@/lib/integrations/social/tools";
 import { webhookEmitTool } from "@/lib/integrations/webhooks/tools";
 import { githubCreateRepositoryTool } from "@/lib/integrations/github/tools";
 import { brainTrainTool } from "@/lib/tools/brain-train";
+import { eleveEntrainerTool } from "@/lib/tools/eleve-entrainer";
 import { generateImageNeuralTool } from "@/lib/tools/media/generate-image-neural";
 // Analyse média LOCALE réelle (sharp + ffprobe + images clés) : rend réel
 // le contrat « media.analyze » annoncé au registre — l'outil fantôme cité
@@ -206,6 +207,10 @@ export function createDefaultToolRegistry(): ToolRegistry {
   // interne : scénario → visuels neuronaux → narration utilisateur →
   // montage Ken Burns → rendu).
   registry.register(brainTrainTool);
+  // eleve.entrainer : gen3 entraîne une AUTRE IA (élève vierge) avec SA base
+  // de connaissances et certifie l'entraînement par épreuve avant/après —
+  // verdict mesuré, jamais déclaré.
+  registry.register(eleveEntrainerTool);
   registry.register(generateImageNeuralTool);
   // media.analyze RÉEL : lecture locale des images/audios/vidéos du compte
   // (le planificateur voyait l'outil promis, aucun exécuteur n'existait).
