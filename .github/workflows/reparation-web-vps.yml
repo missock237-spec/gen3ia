@@ -1,0 +1,68 @@
+name: Réparation web VPS (temporaire)
+
+# ONE-SHOT 2026-12-10 : diagnostic SSH + restauration du vhost gen3ia.online
+# directement depuis un runner GitHub (canal SSH rétabli par la rotation de clé).
+# Supprimable une fois la production vérifiée.
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reparation-web-vps
+  cancel-in-progress: false
+
+jobs:
+  reparer:
+    name: Diagnostic + restauration web sur le VPS
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Configurer la clé SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null \
+            || echo "⚠️ keyscan échoué — sshd injoignable depuis le runner"
+
+      - name: Diagnostic VPS
+        continue-on-error: true
+        run: |
+          ssh -o ConnectTimeout=12 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            echo "=== hôte / IP publique ==="
+            hostname
+            curl -4 -fsS -m 8 https://api.ipify.org 2>/dev/null || echo "(ipify muet)"
+            echo "=== sshd ==="
+            systemctl is-active ssh 2>/dev/null || systemctl is-active sshd 2>/dev/null || echo "sshd INACTIF"
+            echo "=== authorized_keys (marqueurs seulement) ==="
+            grep -oE "cd-gen3ia@runner[^ ]*" /root/.ssh/authorized_keys 2>/dev/null | sort | uniq -c || echo "aucun marqueur cd-gen3ia (clé non ajoutée ?)"
+            echo "=== logs gen3ia ==="
+            tail -n 12 /var/log/gen3ia-fix.log 2>/dev/null || echo "pas de gen3ia-fix.log"
+            echo "---"
+            tail -n 25 /var/log/gen3ia-web.log 2>/dev/null || echo "pas de gen3ia-web.log"
+            echo "=== nginx ==="
+            nginx -v 2>&1 || echo "nginx absent"
+            ls /etc/nginx/sites-enabled/ 2>/dev/null || ls /etc/nginx/conf.d/ 2>/dev/null
+            echo "=== app pm2 + :3000 ==="
+            pm2 ls 2>/dev/null | head -8 || echo "pm2 muet"
+            curl -fsS -m 5 http://127.0.0.1:3000/version.json 2>/dev/null || echo "app :3000 muette"
+          ' 2>&1 | tail -n 90
+
+      - name: Restaurer vhost + TLS (restore-web-gen3ia.sh)
+        run: |
+          ssh -o ConnectTimeout=12 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
+            "curl -fsSL https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/scripts/vps-auto-deploy/restore-web-gen3ia.sh | bash" 2>&1 | tail -n 70
+
+      - name: Vérification externe gen3ia.online
+        run: |
+          sleep 5
+          curl -fsS -m 15 https://gen3ia.online/version.json \
+            && echo "✅ PRODUCTION ACCESSIBLE" \
+            || { echo "::warning::gen3ia.online pas encore accessible depuis ce runner"; }
