@@ -51,15 +51,22 @@ print(f'zone actuelle ({len(items)} enregistrements) :')
 for r in items:
     print('  ', r.get('type'), r.get('name'), '→', r.get('address'), 'ttl', r.get('ttl'))
 
-# 2. supprimer les A obsolètes (@/www → OLD_IP)
-stale = [{'type': 'A', 'name': r['name'], 'address': r['address']}
-         for r in items
-         if r.get('type') == 'A' and r.get('name') in NAMES and r.get('address') == OLD_IP]
+# 2. nettoyer le parking obsolète : tout A pointant OLD_IP (@/ftp/webdisk…)
+#    et le CNAME www en conflit avec le A www
+stale = []
+for r in items:
+    t, n, a = r.get('type'), r.get('name'), r.get('address')
+    if t == 'A' and a == OLD_IP:
+        stale.append({'type': 'A', 'name': n, 'address': a})
+    elif t == 'CNAME' and n == 'www':
+        val = r.get('alias') or a or ''
+        if val:
+            stale.append({'type': 'CNAME', 'name': n, 'address': val})
 if stale:
     code, body = call('DELETE', f'{base}/dns/records/{DOMAIN}', stale)
-    print(f'DELETE {len(stale)} A obsolètes → {code}', body[:200])
+    print(f'DELETE {len(stale)} enregistrements obsolètes → {code}', body[:200])
 else:
-    print('aucun A obsolète à supprimer')
+    print('aucun enregistrement obsolète à supprimer')
 
 # 3. poser les nouveaux A (@/www → NEW_IP)
 new_items = [{'type': 'A', 'name': n, 'address': NEW_IP, 'ttl': 300} for n in NAMES]
