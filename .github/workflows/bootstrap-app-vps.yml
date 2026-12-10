@@ -1,0 +1,53 @@
+name: Bootstrap app VPS (temporaire)
+
+# ONE-SHOT 2026-12-10 : l'installation initiale de gen3ia n'a jamais eu lieu
+# sur ce VPS (/opt/gen3ia absent) et pull-deploy.sh l'exige. On crée la
+# structure minimale puis on lance le déploiement immédiat (le tar validé
+# est déjà en cache local → extraction + swap + pm2).
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bootstrap-app-vps
+  cancel-in-progress: false
+
+jobs:
+  bootstrap:
+    name: Créer /opt/gen3ia + déployer maintenant
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Configurer la clé SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Structure + déploiement immédiat
+        run: |
+          ssh -o ConnectTimeout=12 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            echo "=== structure minimale ==="
+            mkdir -p /opt/gen3ia/public
+            ls -la /opt/gen3ia
+            echo "=== pull-deploy manuel (tar en cache → extraction) ==="
+            /opt/gen3ia-updater/pull-deploy.sh 2>&1 | tail -n 35
+            echo "=== attente app :3000 (max 2 min) ==="
+            for i in $(seq 1 8); do
+              sleep 15
+              if curl -fsS -m 5 http://127.0.0.1:3000/version.json 2>/dev/null; then echo "✅ app locale OK"; break; fi
+            done
+            echo "=== pm2 ==="
+            pm2 ls 2>/dev/null | grep -vE "^(┌|└|│ )" | head -8
+            echo "=== vhost (Host gen3ia.online) ==="
+            curl -sS -m 8 -H "Host: gen3ia.online" http://127.0.0.1/version.json 2>/dev/null | head -c 250 || echo KO
+            echo
+            echo "=== dernier journal ==="
+            tail -n 8 /opt/gen3ia-updater/state/deploy.log 2>/dev/null
+          ' 2>&1 | tail -n 90

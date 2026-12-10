@@ -51,27 +51,36 @@ print(f'zone actuelle ({len(items)} enregistrements) :')
 for r in items:
     print('  ', r.get('type'), r.get('name'), '→', r.get('address'), 'ttl', r.get('ttl'))
 
-# 2. nettoyer le parking obsolète : tout A pointant OLD_IP (@/ftp/webdisk…)
-#    et le CNAME www en conflit avec le A www
+# 2. nettoyer le parking obsolète : tout A pointant une ancienne IP (parking
+#    66.29.148.39 ou l'erronée 209.74.86.62) et le CNAME www en conflit
+OLD_IPS = {'66.29.148.39', '209.74.86.62'}
 stale = []
 for r in items:
     t, n, a = r.get('type'), r.get('name'), r.get('address')
-    if t == 'A' and a == OLD_IP:
+    if t == 'A' and a in OLD_IPS:
         stale.append({'type': 'A', 'name': n, 'address': a})
-    elif t == 'CNAME' and n == 'www':
-        val = r.get('alias') or a or ''
-        if val:
-            stale.append({'type': 'CNAME', 'name': n, 'address': val})
 if stale:
     code, body = call('DELETE', f'{base}/dns/records/{DOMAIN}', stale)
-    print(f'DELETE {len(stale)} enregistrements obsolètes → {code}', body[:200])
+    print(f'DELETE {len(stale)} A obsolètes → {code}', body[:200])
 else:
-    print('aucun enregistrement obsolète à supprimer')
+    print('aucun A obsolète à supprimer')
 
-# 3. poser les nouveaux A (@/www → NEW_IP)
-new_items = [{'type': 'A', 'name': n, 'address': NEW_IP, 'ttl': 300} for n in NAMES]
-code, body = call('PUT', f'{base}/dns/records/{DOMAIN}', {'force': True, 'items': new_items})
-print(f'PUT {len(new_items)} A → {code}', body[:300])
+# 2b. CNAME www (conflit avec le A www) — suppression par type+nom
+cn = [r for r in items if r.get('type') == 'CNAME' and r.get('name') == 'www']
+if cn:
+    print('CNAME www brut :', json.dumps(cn[0])[:300])
+    code, body = call('DELETE', f'{base}/dns/records/{DOMAIN}', [{'type': 'CNAME', 'name': 'www'}])
+    print(f'DELETE CNAME www → {code}', body[:200])
+
+# 3. poser/actualiser les A (@/www → NEW_IP), seulement si absent
+have = {(r.get('type'), r.get('name'), r.get('address')) for r in items}
+missing = [n for n in NAMES if ('A', n, NEW_IP) not in have]
+if missing:
+    new_items = [{'type': 'A', 'name': n, 'address': NEW_IP, 'ttl': 300} for n in missing]
+    code, body = call('PUT', f'{base}/dns/records/{DOMAIN}', {'force': True, 'items': new_items})
+    print(f'PUT {len(new_items)} A {missing} → {code}', body[:300])
+else:
+    print('A @/www déjà corrects')
 
 # 4. confirmer
 code, body = call('GET', f'{base}/dns/records/{DOMAIN}?take=100&skip=0')
