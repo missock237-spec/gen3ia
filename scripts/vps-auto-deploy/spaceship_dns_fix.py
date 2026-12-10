@@ -11,7 +11,7 @@ NEW_IP = os.environ.get('NEW_IP', '104.207.90.81')
 OLD_IP = os.environ.get('OLD_IP', '209.74.86.62')
 NAMES = ['@', 'www']
 
-BASES = ['https://api.spaceship.dev/v1', 'https://spaceship.dev/api/v1']
+BASES = ['https://spaceship.dev/api/v1', 'https://api.spaceship.dev/v1']
 HEADERS = {
     'X-Api-Key': KEY,
     'X-Api-Secret': SECRET,
@@ -29,6 +29,8 @@ def call(method, url, payload=None):
             return r.status, body
     except urllib.error.HTTPError as e:
         return e.code, e.read().decode()
+    except urllib.error.URLError as e:
+        return 0, f'injoignable : {e}'
 
 # 1. trouver la base qui répond
 base, records = None, None
