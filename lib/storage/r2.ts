@@ -19,20 +19,43 @@ const R2_HTTP_HANDLER = new NodeHttpHandler({
   socketTimeout: 20_000,
 });
 
+/**
+ * ENDPOINT S3 SURCHARGÉ — backend souverain local (SeaweedFS sur le VPS).
+ *
+ * Quand S3_ENDPOINT_OVERRIDE (ou SEAWEEFS_S3_ENDPOINT) est présent, TOUTE
+ * la couche de stockage (r2fs, identités, wallet, réglages, livrables)
+ * opère sur la passerelle S3 locale au lieu de Cloudflare R2 : les données
+ * utilisateur sont conservées SUR LE DISQUE DU VPS (base de données gen3).
+ * Accès anonyme (passerelle locale sans identités, ports 127.0.0.1).
+ */
+const S3_ENDPOINT_OVERRIDE =
+  process.env.S3_ENDPOINT_OVERRIDE || process.env.SEAWEEFS_S3_ENDPOINT || "";
+
 function getConfig() {
+  if (S3_ENDPOINT_OVERRIDE) {
+    return {
+      accountId: "seaweedfs-local",
+      accessKeyId: process.env.SEAWEEFS_ACCESS_KEY_ID || "anonymous",
+      secretAccessKey: process.env.SEAWEEFS_SECRET_ACCESS_KEY || "anonymous",
+      bucket: process.env.R2_BUCKET || process.env.SEAWEEFS_S3_BUCKET || "gen3db",
+      endpointOverride: S3_ENDPOINT_OVERRIDE,
+    };
+  }
   const accountId = process.env.R2_ACCOUNT_ID;
   const accessKeyId = process.env.R2_ACCESS_KEY_ID;
   const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY;
   const bucket = process.env.R2_BUCKET;
   if (!accountId || !accessKeyId || !secretAccessKey || !bucket) throw new Error("R2 configuration is incomplete");
-  return { accountId, accessKeyId, secretAccessKey, bucket };
+  return { accountId, accessKeyId, secretAccessKey, bucket, endpointOverride: "" };
 }
 
 function getClient() {
-  const { accountId, accessKeyId, secretAccessKey } = getConfig();
+  const { accountId, accessKeyId, secretAccessKey, endpointOverride } = getConfig();
   return new S3Client({
-    region: "auto",
-    endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
+    region: endpointOverride ? "us-east-1" : "auto",
+    endpoint: endpointOverride || `https://${accountId}.r2.cloudflarestorage.com`,
+    // SeaweedFS n'a pas de DNS virtual-host : accès path-style obligatoire.
+    forcePathStyle: endpointOverride ? true : undefined,
     credentials: { accessKeyId, secretAccessKey },
     requestHandler: R2_HTTP_HANDLER,
     maxAttempts: 2,
@@ -451,8 +474,10 @@ export interface R2HealthStatus {
   reason?: string;
 }
 
-/** Indique si les variables d'environnement R2 sont complètes, sans lever d'exception. */
+/** Indique si les variables d'environnement R2 sont complètes, sans lever d'exception.
+ *  Avec S3_ENDPOINT_OVERRIDE (SeaweedFS local), le stockage est TOUJOURS configuré. */
 export function isR2Configured(): boolean {
+  if (S3_ENDPOINT_OVERRIDE) return true;
   return Boolean(
     process.env.R2_ACCOUNT_ID &&
     process.env.R2_ACCESS_KEY_ID &&

@@ -1,0 +1,48 @@
+name: Activation du backend SeaweedFS pour le stockage gen3 (VPS)
+
+# Ajoute S3_ENDPOINT_OVERRIDE (passerelle S3 SeaweedFS locale) et
+# R2_BUCKET=gen3db dans /opt/gen3ia/.env.production.local. Avec le
+# correctif lib/storage/r2.ts, TOUTE la couche de stockage utilisateur
+# (r2fs : identités, wallet, réglages, livrables) écrit alors SUR LE
+# DISQUE DU VPS au lieu de Cloudflare R2. Idempotent.
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  enable:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Configurer la clé SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Écrire les variables + redémarrer l'app + vérifier
+        run: |
+          ssh -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            touch /opt/gen3ia/.env.production.local
+            sed -i "/^S3_ENDPOINT_OVERRIDE=/d;/^R2_BUCKET=/d" /opt/gen3ia/.env.production.local
+            printf "S3_ENDPOINT_OVERRIDE=http://127.0.0.1:8333\nR2_BUCKET=gen3db\n" >> /opt/gen3ia/.env.production.local
+            chmod 600 /opt/gen3ia/.env.production.local
+            echo "=== variables stockage (fin du fichier) ==="
+            grep -E "^(S3_ENDPOINT_OVERRIDE|R2_BUCKET|GITHUB_CLIENT_ID)" /opt/gen3ia/.env.production.local | sed "s/SECRET=.*/SECRET=[masqué]/"
+            export S3_ENDPOINT_OVERRIDE=http://127.0.0.1:8333 R2_BUCKET=gen3db
+            pm2 restart gen3ia --update-env >/dev/null 2>&1 || pm2 restart gen3ia >/dev/null 2>&1
+            sleep 8
+            echo "=== env du process (masqué) ==="
+            PID=$(pm2 pid gen3ia)
+            tr "\0" "\n" < /proc/$PID/environ | grep -E "^(S3_ENDPOINT_OVERRIDE|R2_BUCKET)=" 
+            echo "=== sonde infra (stockage ok ?) ==="
+            curl -sS -m 15 http://127.0.0.1:3000/api/health/infra | head -c 400; echo
+            echo "=== session (dégradé ?) ==="
+            curl -sS -m 15 http://127.0.0.1:3000/api/auth/session | head -c 120; echo
+          ' 2>&1 | tail -n 25
