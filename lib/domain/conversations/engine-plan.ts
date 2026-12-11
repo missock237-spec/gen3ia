@@ -641,9 +641,12 @@ export async function runPlanTurn(ctx: TurnContext): Promise<ConversationTurnRes
         step.status = "done";
         step.output = condenseToolOutput(result.output);
         executedSomething = true;
-        if (toolName === "web.search") {
+        if (toolName === "web.search" || toolName === "web.deep_research") {
           // La matière réelle de la recherche est conservée pour la synthèse
-          // (le condensé d'étape ne suffit pas à citer les sources).
+          // (le condensé d'étape ne suffit pas à citer les sources). Constat
+          // navigateur 2026-12-11 : deep_research lisait 11+ pages mais sa
+          // sortie n'arrivait jamais à la synthèse (capturé pour web.search
+          // seul) — le rapport réel prime désormais sur le texte générique.
           sortieRechercheWeb = result.output;
         }
         if (TOOL_OUTPUT_ARTIFACTS.has(toolName)) {
