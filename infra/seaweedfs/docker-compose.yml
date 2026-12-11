@@ -51,9 +51,13 @@ services:
     command: >-
       filer -master=master:9333 -port=8888
       -defaultStoreDir=/data/filerdb
-    # working_dir : la metadata leveldb2 (filerdb2) doit atterrir dans le
-    # montage bind → PERSISTANCE SUR LE DISQUE DU VPS (sinon elle reste
-    # dans le filesystem éphémère du container).
+    # Metadata leveldb2 PERSISTANTE : filer.toml explicite (monté depuis le
+    # disque du VPS, écrit par seaweedfs-fix2) qui force le store sur
+    # /data/filerdb — sinon la metadata reste dans le FS éphémère du
+    # container et disparaît à chaque recréation.
+    volumes:
+      - ./data/filerdb:/data/filerdb
+      - ./data/filer.toml:/etc/weed/filer.toml
     working_dir: /data/filerdb
     ports:
       - "127.0.0.1:8888:8888"
@@ -65,7 +69,9 @@ services:
 
   s3:
     image: chrislusf/seaweedfs:3.80
-    command: s3 -filer=filer:8888 -port=8333
+    # ip.bind=0.0.0.0 : sans lui, la passerelle n'était joignable que depuis
+    # l'intérieur du container (docker-proxy → « Empty reply from server »).
+    command: s3 -filer=filer:8888 -port=8333 -ip.bind=0.0.0.0
     ports:
       - "127.0.0.1:8333:8333"
     depends_on:

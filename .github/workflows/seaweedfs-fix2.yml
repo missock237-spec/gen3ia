@@ -1,0 +1,72 @@
+name: Fix2 SeaweedFS (filer.toml persistant + s3 ip.bind) + preuves complètes
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  fix2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Configurer la clé SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Diagnostic filer/s3 + déploiement corrigé
+        env:
+          COMPOSE_VER: ${{ github.sha }}
+        run: |
+          ssh -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            echo "=== filer.toml interne ? ==="
+            docker exec seaweedfs-filer-1 sh -c "cat /etc/weed/filer.toml 2>/dev/null | head -8; find / -maxdepth 5 -name filerdb2 -not -path \"/proc/*\" -not -path \"/sys/*\" 2>/dev/null | head -3" || true
+            echo "=== s3 joignable depuis l INTÉRIEUR du container ? ==="
+            docker exec seaweedfs-s3-1 sh -c "wget -qO- -T 5 http://127.0.0.1:8333/ 2>&1 | head -c 120" || true
+            echo
+            echo "=== déploiement du compose corrigé ==="
+            curl -fsSL "https://raw.githubusercontent.com/missock237-spec/gen3ia/main/infra/seaweedfs/docker-compose.yml?ver=$COMPOSE_VER" \
+              -o /opt/seaweedfs/docker-compose.yml
+            printf "[leveldb2]\nenabled = true\ndir = \"/data/filerdb\"\n" > /opt/seaweedfs/data/filer.toml
+            cat /opt/seaweedfs/data/filer.toml
+            cd /opt/seaweedfs && docker compose down 2>&1 | tail -2
+            docker compose up -d 2>&1 | tail -4
+            sleep 18
+            docker compose ps 2>/dev/null | tail -5
+          ' 2>&1 | tail -n 35
+
+      - name: Preuves — S3 anonyme, PUT/GET, down/up, metadata sur disque
+        run: |
+          ssh -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            echo "=== ListBuckets S3 (depuis le HOST maintenant) ==="
+            curl -sS -m 8 http://127.0.0.1:8333/ | head -c 200; echo
+            TEST="gen3-$(date +%s)"
+            echo "donnée gen3 $(date -u +%FT%TZ)" > /tmp/$TEST.txt
+            NAME=$(basename "$TEST")
+            echo "=== PUT via S3 (anonyme) ==="
+            curl -fsS -m 10 -X PUT --data-binary @/tmp/$TEST.txt \
+              http://127.0.0.1:8333/gen3db/diag/$NAME && echo " ← PUT S3 OK"
+            echo "=== GET via S3 ==="
+            curl -fsS -m 10 http://127.0.0.1:8333/gen3db/diag/$NAME && echo " ← GET S3 OK"
+            echo "=== filerdb2 sur le DISQUE du VPS ? ==="
+            ls /opt/seaweedfs/data/filerdb/ 2>/dev/null | head -5
+            echo "=== DOWN/UP complet puis relecture (via filer) ==="
+            cd /opt/seaweedfs && docker compose down 2>&1 | tail -1
+            docker compose up -d 2>&1 | tail -1
+            sleep 18
+            curl -fsS -m 10 "http://127.0.0.1:8888/gen3db-test/persistance/$(ls /tmp/gen3-* | tail -1 | xargs basename)" \
+              && echo " ← DONNÉE SURVÉCUE AU DOWN/UP — persistance TOTALE PROUVÉE"
+            echo "=== route app (cycle SDK S3) ==="
+            S=$(grep -oE "SEAWEEFS_DIAG_SECRET=.*" /opt/gen3ia/.env.production.local | cut -d= -f2)
+            curl -sS -m 30 http://127.0.0.1:3000/api/storage/seaweedfs-status \
+              -H "x-seaweedfs-diag-secret: $S" | head -c 350; echo
+            df -h / | tail -1
+          ' 2>&1 | tail -n 40
