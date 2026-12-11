@@ -441,6 +441,24 @@ export async function runChatTurn(ctx: TurnContext): Promise<ConversationTurnRes
     }
   }
 
+  // VISION PROFESSEUR (demande 2026-12-11) : l'interprétation du contenu
+  // RÉEL de l'image jointe est mesurée dans le contexte média par le
+  // professeur vision (IA externe) — le composeur ne la cite pas toujours ;
+  // on l'appose explicitement à la réponse pour que l'utilisateur voie ce
+  // que gen3 a compris de l'image. Étiquetée honnêtement ; absente quand
+  // le professeur n'est pas configuré (mesures locales seules).
+  try {
+    const blocVision = (ctx.mediaAnalysisContext ?? "").match(
+      /Interprétation du contenu \(professeur vision — IA externe\) : ([^\n]+)/,
+    );
+    const descriptionVision = blocVision?.[1]?.trim();
+    if (descriptionVision && !content.includes(descriptionVision.slice(0, 60))) {
+      content = `${content}\n\n👁️ Contenu de l'image jointe (professeur vision — IA externe) : ${descriptionVision}`;
+    }
+  } catch {
+    // fail-soft : la réponse reste inchangée
+  }
+
   const assistantMessage = await appendMessage({
     conversationId: ctx.conversationId,
     userId: ctx.userId,

@@ -131,7 +131,6 @@ export function verifierReponse(reponse: string, memoire: MemoireConnaissances):
       continue;
     }
     const candidates = rechercherProgressive(memoire, cles);
-    if (candidates.length > 0) perimetreMemorise = true;
     let meilleur: { similarite: number; concept: string; sourceId: string; lotId: string } | null = null;
     let contredit: { concept: string; sourceId: string } | null = null;
 
@@ -152,6 +151,12 @@ export function verifierReponse(reponse: string, memoire: MemoireConnaissances):
         contredit = { concept: c.concept, sourceId: c.provenances[0]?.sourceId ?? "inconnu" };
       }
     }
+
+    // Périmètre mémorisé STRICT : une connaissance PERTINENTE (similarité
+    // ≥ 0.22) a été trouvée pour cette phrase. Les recherches floues
+    // renvoient presque toujours des candidats — les compter c'était marquer
+    // le périmètre couvert partout (bannière persistante, constat 2026-12-11).
+    if (contredit || meilleur) perimetreMemorise = true;
 
     if (contredit) {
       affirmations.push({

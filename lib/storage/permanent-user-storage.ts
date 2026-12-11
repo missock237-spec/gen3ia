@@ -5,6 +5,7 @@ import { adminDb } from "@/lib/firebase/admin";
 import {
   abortMultipartUpload,
   assureBucketCorsPourTeleversement,
+  backendLocal,
   completeMultipartUpload,
   createDownloadUrl,
   createMultipartUpload,
@@ -171,7 +172,19 @@ export async function createUploadSessions(params: { userId: string; intents: Va
     const partsTotal = partCountFor(intent.sizeBytes);
     const partUrls: Array<{ partNumber: number; url: string }> = [];
     for (let partNumber = 1; partNumber <= partsTotal; partNumber += 1) {
-      partUrls.push({ partNumber, url: await presignPartUpload(key, r2UploadId, partNumber) });
+      if (backendLocal()) {
+        // Backend local (SeaweedFS) : le PUT direct navigateur vers
+        // 127.0.0.1 est impossible (constat 2026-12-11) — la partie transite
+        // par la route proxy de l'app, identifiée par le DOC ID de session
+        // (l'uploadId multipart S3 contient des « _ » que le validateur
+        // rejette et n'identifie pas la session Firestore).
+        partUrls.push({
+          partNumber,
+          url: `/api/storage/permanent/part?uploadId=${encodeURIComponent(uploadId)}&partNumber=${partNumber}`,
+        });
+      } else {
+        partUrls.push({ partNumber, url: await presignPartUpload(key, r2UploadId, partNumber) });
+      }
     }
     const doc: SessionDocWrite = {
       userId: params.userId,

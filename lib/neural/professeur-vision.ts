@@ -48,45 +48,69 @@ export async function interpreterImageProfesseur(params: {
   const dataUrl = `data:${mime};base64,${params.buffer.toString("base64")}`;
   const question = params.question?.trim() ||
     "Décris précisément ce que montre cette image : objets, personnes, texte visible, scène et ambiance. Réponds en français, factuel, en 3 à 5 phrases. N'invente rien.";
-  const modèle = process.env.GEN3_PROFESSEUR_VISION_MODEL || "glm-4.5v";
+  const messages = [
+    {
+      role: "user",
+      content: [
+        { type: "text", text: question },
+        { type: "image_url", image_url: { url: dataUrl } },
+      ],
+    },
+  ];
 
+  const extraire = (json: unknown): string => {
+    const choix = (json as { choices?: Array<{ message?: { content?: string | Array<{ text?: string }> } }> })
+      ?.choices?.[0]?.message?.content;
+    return typeof choix === "string"
+      ? choix.trim()
+      : Array.isArray(choix)
+        ? choix.map((p) => p.text ?? "").join(" ").trim()
+        : "";
+  };
+
+  // 1) Passerelle du professeur (config principale — même protocole que
+  //    /images/generations : OpenAI-compatible, en-têtes de la passerelle).
+  const modèlePasserelle = process.env.GEN3_PROFESSEUR_VISION_MODEL || "glm-4.5v";
   try {
     const réponse = await fetchAvecDélai(
       `${config.baseUrl}/chat/completions`,
-      {
-        method: "POST",
-        headers: enTetes(config),
-        body: JSON.stringify({
-          model: modèle,
-          messages: [
-            {
-              role: "user",
-              content: [
-                { type: "text", text: question },
-                { type: "image_url", image_url: { url: dataUrl } },
-              ],
-            },
-          ],
-        }),
-      },
+      { method: "POST", headers: enTetes(config), body: JSON.stringify({ model: modèlePasserelle, messages }) },
       DÉLAI_VISION_MS,
     );
-    if (!réponse.ok) return null;
-    const json = (await réponse.json()) as {
-      choices?: Array<{ message?: { content?: string | Array<{ text?: string }> } }>;
-    };
-    const brut = json.choices?.[0]?.message?.content;
-    const description =
-      typeof brut === "string"
-        ? brut.trim()
-        : Array.isArray(brut)
-          ? brut.map((p) => p.text ?? "").join(" ").trim()
-          : "";
-    if (description.length < 10) return null;
-    return { description: description.slice(0, 1200), moteur: modèle };
+    if (réponse.ok) {
+      const description = extraire(await réponse.json());
+      if (description.length >= 10) {
+        return { description: description.slice(0, 1200), moteur: modèlePasserelle };
+      }
+    }
   } catch {
-    // Fail-soft total : sans réponse du professeur, aucune interprétation —
-    // le contexte média reste sur les mesures locales honnêtes.
-    return null;
+    // Passerelle injoignable depuis le VPS : repli HF ci-dessous.
   }
+
+  // 2) Repli Hugging Face Inference Providers (jeton du professeur) : les
+  //    images générées par le professeur utilisent déjà cette voie — la
+  //    vision suit le même chemin quand la passerelle n'est pas joignable.
+  if (config.hfToken && process.env.GEN3_PROFESSEUR_VISION !== "0") {
+    const modèleHF = process.env.GEN3_PROFESSEUR_VISION_HF_MODEL || "Qwen/Qwen2.5-VL-7B-Instruct";
+    try {
+      const réponse = await fetchAvecDélai(
+        "https://router.huggingface.co/v1/chat/completions",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${config.hfToken}` },
+          body: JSON.stringify({ model: modèleHF, messages }),
+        },
+        DÉLAI_VISION_MS,
+      );
+      if (réponse.ok) {
+        const description = extraire(await réponse.json());
+        if (description.length >= 10) {
+          return { description: description.slice(0, 1200), moteur: modèleHF };
+        }
+      }
+    } catch {
+      // Les deux voies ont échoué : null — mesures locales seules (honnête).
+    }
+  }
+  return null;
 }

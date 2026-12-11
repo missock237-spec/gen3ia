@@ -118,6 +118,22 @@ export function demandeAnalyseDeFichierJoint(messageNormalise: string): boolean 
 }
 
 /**
+ * Garde CRÉATION DE LIVRABLE (constat production 2026-12-11) : « Donne moi
+ * un rapport détaillé sur l'IA dans un fichier pdf » contenait le mot
+ * « fichier » → intention pilotage `fichiers` → réponse de statistiques
+ * (« Fichiers : rien d'importé… ») au lieu du document demandé. Une demande
+ * de CRÉATION de document (verbe de production + objet livrable) n'est
+ * JAMAIS du pilotage — elle repart vers la détection d'outil
+ * (artifact.create : pdf, docx, pptx…). Message déjà normalisé
+ * (minuscules, accents retirés) par l'appelant.
+ */
+function estDemandeDeDocument(messageNormalise: string): boolean {
+  const verbe = /\b(fais|prepare\w*|cree\w*|genere\w*|redige\w*|construis|produis|transforme|exporte|donn\w*|fourni\w*|ecris|imprime\w*|envoi\w*)\b/;
+  const objet = /\b(rapport|compte rendu|comptes rendus|note de synthese|presentation|diaporama|slides?|documents?|pdf|docx|word|excel|xlsx|powerpoint|pptx|tableau de bord)\b/;
+  return verbe.test(messageNormalise) && objet.test(messageNormalise);
+}
+
+/**
  * Détecte l'intention de pilotage d'un message. Retourne null quand le
  * message n'est pas une commande de pilotage (la conversation continue
  * normalement). Les intentions SPÉCIFIQUES priment sur la vue d'ensemble :
@@ -130,6 +146,9 @@ export function demandeAnalyseDeFichierJoint(messageNormalise: string): boolean 
 export function detecterIntentionPilotage(message: string): IntentionPilotage | null {
   const m = normaliser(message);
   if (!m.trim()) return null;
+  // GARDE LIVRABLE (avant toute intention) : créer/rédiger un document n'est
+  // jamais une consultation de statistiques (constat 2026-12-11).
+  if (estDemandeDeDocument(m)) return null;
 
   for (const [intention, mots] of Object.entries(MOTS_CLES) as Array<
     [Exclude<IntentionPilotage, "vue_ensemble">, string[]]

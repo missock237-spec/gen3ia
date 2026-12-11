@@ -221,13 +221,14 @@ export async function createMultipartUpload(key: string, contentType: string): P
 /** URL presignee (1 h) pour qu'un navigateur depose une piece directement chez R2. */
 export async function presignPartUpload(key: string, uploadId: string, partNumber: number, expiresIn = 3600): Promise<string> {
   if (!Number.isInteger(partNumber) || partNumber < 1 || partNumber > 10000) throw new Error("Numéro de partie invalide.");
-  if (S3_ENDPOINT_OVERRIDE) {
-    // Backend local : PUT direct navigateur impossible (127.0.0.1) — la
-    // partie transite par la route proxy authentifiée par session cookie.
-    return `/api/storage/permanent/part?uploadId=${encodeURIComponent(uploadId)}&partNumber=${partNumber}`;
-  }
   const { bucket } = getConfig();
   return getSignedUrl(getClient(), new UploadPartCommand({ Bucket: bucket, Key: key, UploadId: uploadId, PartNumber: partNumber }), { expiresIn });
+}
+
+/** Backend stockage local (SeaweedFS sur le VPS) ? Les URLs client doivent
+ *  alors passer par les proxys same-origin de l'app (jamais 127.0.0.1). */
+export function backendLocal(): boolean {
+  return Boolean(S3_ENDPOINT_OVERRIDE);
 }
 
 /** Assemble definitivement l'objet a partir des pieces recues. */

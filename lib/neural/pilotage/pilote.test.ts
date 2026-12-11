@@ -43,9 +43,22 @@ describe("détection d'intention de pilotage", () => {
 
   it("détecte la vue d'ensemble (globale) quand aucune cible précise", () => {
     expect(detecterIntentionPilotage("état de la plateforme")).toBe("vue_ensemble");
-    expect(detecterIntentionPilotage("fais-moi un tableau de bord")).toBe("vue_ensemble");
+    // Garde livrable (2026-12-11) : « fais-moi un tableau de bord » est une
+    // CRÉATION de document (voie artifact.create) — plus du pilotage, en
+    // cohérence avec engine-intent qui liste « tableau de bord » comme objet
+    // de livrable.
+    expect(detecterIntentionPilotage("fais-moi un tableau de bord")).toBeNull();
     expect(detecterIntentionPilotage("vue d'ensemble de mon espace")).toBe("vue_ensemble");
     expect(detecterIntentionPilotage("ce que tu pilotes")).toBe("vue_ensemble");
+  });
+
+  it("garde livrable : créer un rapport/PDF n'est jamais du pilotage (constat 2026-12-11)", () => {
+    expect(detecterIntentionPilotage("donne moi un rapport détaillé sur l'ia dans un fichier pdf")).toBeNull();
+    expect(detecterIntentionPilotage("prépare un rapport sur mes ventes")).toBeNull();
+    expect(detecterIntentionPilotage("génère un document word avec le récapitulatif")).toBeNull();
+    // Les consultations de statistiques restent du pilotage :
+    expect(detecterIntentionPilotage("montre-moi mes fichiers importés")).toBe("fichiers");
+    expect(detecterIntentionPilotage("combien de fichiers")).toBe("fichiers");
   });
 
   it("les intentions SPÉCIFIQUES priment sur la vue globale", () => {
