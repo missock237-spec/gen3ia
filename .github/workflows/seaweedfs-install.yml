@@ -1,0 +1,70 @@
+name: Installation SeaweedFS sur le VPS (base de données gen3 sur disque)
+
+# Déploie /opt/seaweedfs (master + volume + filer + passerelle S3) depuis
+# infra/seaweedfs/docker-compose.yml, puis prouve :
+#   1. le cycle PUT/GET via le filer ;
+#   2. la CONSERVATION SUR LE DISQUE DU VPS (fichiers .dat/.idx/.ldb) ;
+#   3. l'intégrité après redémarrage des containers (persistance réelle).
+# Idempotent : rejouable sans perte de données (volumes bind-mount).
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: Installer + prouver la persistance disque
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Configurer la clé SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Déployer la stack SeaweedFS
+        run: |
+          ssh -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            mkdir -p /opt/seaweedfs/data
+            curl -fsSL https://raw.githubusercontent.com/missock237-spec/gen3ia/main/infra/seaweedfs/docker-compose.yml \
+              -o /opt/seaweedfs/docker-compose.yml
+            cd /opt/seaweedfs
+            docker compose up -d 2>&1 | tail -6
+            sleep 8
+            echo "=== containers ==="
+            docker compose ps 2>/dev/null | tail -6
+            echo "=== status cluster ==="
+            curl -fsS -m 8 http://127.0.0.1:9333/cluster/status | head -c 250; echo
+            curl -fsS -m 8 -o /dev/null -w "filer :8888 → HTTP %{http_code}\n" http://127.0.0.1:8888/
+            curl -fsS -m 8 -o /dev/null -w "S3 :8333 → HTTP %{http_code}\n" http://127.0.0.1:8333/
+          ' 2>&1 | tail -n 30
+
+      - name: Prouver le cycle + la persistance disque (session unique)
+        run: |
+          ssh -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            TEST="gen3-$(date +%s)"
+            echo "donnée gen3 écrite à $(date -u +%FT%TZ)" > /tmp/$TEST.txt
+            echo "=== PUT via filer (:8888) ==="
+            curl -fsS -m 10 -X PUT --data-binary @/tmp/$TEST.txt \
+              "http://127.0.0.1:8888/gen3db-test/persistance/$TEST.txt" >/dev/null \
+              && echo "PUT OK"
+            echo "=== GET ==="
+            curl -fsS -m 10 "http://127.0.0.1:8888/gen3db-test/persistance/$TEST.txt" && echo " ← GET OK"
+            echo "=== fichiers physiques sur le disque du VPS ==="
+            du -sh /opt/seaweedfs/data/* 2>/dev/null
+            find /opt/seaweedfs/data -type f | head -8
+            echo "=== redémarrage des containers ==="
+            cd /opt/seaweedfs && docker compose restart 2>&1 | tail -5
+            sleep 8
+            echo "=== relecture après redémarrage ==="
+            curl -fsS -m 10 "http://127.0.0.1:8888/gen3db-test/persistance/$TEST.txt" \
+              && echo " ← DONNÉE INTACTE APRÈS REDÉMARRAGE — persistance disque PROUVÉE"
+          ' 2>&1 | tail -n 35

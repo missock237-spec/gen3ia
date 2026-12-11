@@ -1,0 +1,62 @@
+# SeaweedFS — BASE DE DONNÉES SOUVERAINE de gen3 (fichiers + documents JSON).
+#
+# Déployé sur le VPS à /opt/seaweedfs/ ; TOUTES les données sont conservées
+# SUR LE DISQUE DU VPS via montages « bind » :
+#   · /opt/seaweedfs/data/master   — topologie + volumelocations (master)
+#   · /opt/seaweedfs/data/volumes  — LES DONNÉES (chunks .dat/.idx)
+#   · /opt/seaweedfs/data/filerdb  — métadonnées filer (leveldb2 : arborescence)
+# Réplication « 000 » : un seul volume local — souveraineté totale, aucun
+# cloud tiers. Ports écoutés UNIQUEMENT sur 127.0.0.1 (l'app pm2 est sur le
+# même hôte ; rien n'est exposé publiquement).
+#
+# Démarrage : cd /opt/seaweedfs && docker compose up -d
+# Status    : curl http://127.0.0.1:9333/cluster/status
+
+name: seaweedfs
+
+services:
+  master:
+    image: chrislusf/seaweedfs:3.80
+    command: >-
+      master -ip=master -port=9333 -mdir=/data
+      -defaultReplication=000 -volumeSizeLimitMB=1024
+    ports:
+      - "127.0.0.1:9333:9333"
+    volumes:
+      - ./data/master:/data
+    restart: unless-stopped
+
+  volume:
+    image: chrislusf/seaweedfs:3.80
+    command: >-
+      volume -ip=volume -port=8080 -dir=/data
+      -master=master:9333 -idleTimeout=60 -max=0
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./data/volumes:/data
+    depends_on:
+      - master
+    restart: unless-stopped
+
+  filer:
+    image: chrislusf/seaweedfs:3.80
+    command: >-
+      filer -master=master:9333 -port=8888
+      -defaultStoreDir=/data/filerdb
+    ports:
+      - "127.0.0.1:8888:8888"
+    volumes:
+      - ./data/filerdb:/data/filerdb
+    depends_on:
+      - volume
+    restart: unless-stopped
+
+  s3:
+    image: chrislusf/seaweedfs:3.80
+    command: s3 -filer=filer:8888 -port=8333
+    ports:
+      - "127.0.0.1:8333:8333"
+    depends_on:
+      - filer
+    restart: unless-stopped

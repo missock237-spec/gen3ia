@@ -1,0 +1,51 @@
+name: Vérification SeaweedFS ↔ app gen3 (route de diagnostic)
+
+# À lancer APRÈS le déploiement du build contenant
+# app/api/storage/seaweedfs-status/route.ts. Injecte SEAWEEFS_DIAG_SECRET
+# dans /opt/gen3ia/.env.production.local (jamais journalisé : dérivé du
+# secret DOTENV_PRODUCTION), redémarre l'app, puis appelle la route qui
+# fait le cycle SDK S3 complet (put/get/list/delete) vers SeaweedFS.
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Configurer la clé SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Injecter le secret de diagnostic + tester la route de l'app
+        env:
+          DOTENV_SRC: ${{ secrets.DOTENV_PRODUCTION }}
+        run: |
+          SECRET=$(printf '%s' "$DOTENV_SRC" | sha256sum | cut -c1-32)
+          export SECRET
+          printf '%s' "$SECRET" | ssh -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            read -r S
+            touch /opt/gen3ia/.env.production.local
+            grep -q "SEAWEEFS_DIAG_SECRET" /opt/gen3ia/.env.production.local || \
+              printf "SEAWEEFS_DIAG_SECRET=%s\n" "$S" >> /opt/gen3ia/.env.production.local
+            chmod 600 /opt/gen3ia/.env.production.local
+            pm2 restart gen3ia --update-env >/dev/null 2>&1 || pm2 restart gen3ia >/dev/null 2>&1
+            sleep 8
+            echo "=== route /api/storage/seaweedfs-status (cycle SDK S3 complet) ==="
+            curl -sS -m 30 http://127.0.0.1:3000/api/storage/seaweedfs-status \
+              -H "x-seaweedfs-diag-secret: $S" | head -c 500
+            echo
+            echo "=== données physiques SeaweedFS (disque du VPS) ==="
+            du -sh /opt/seaweedfs/data/* 2>/dev/null
+            echo "=== production publique ==="
+            curl -fsS -m 10 https://gen3ia.online/version.json | head -c 200; echo
+          ' 2>&1 | tail -n 30
