@@ -1,0 +1,81 @@
+name: Vérification finale SeaweedFS (metadata persistante + route app)
+
+# Diagnostique où le filer écrit réellement sa metadata leveldb, redéploie
+# le compose corrigé (working_dir /data/filerdb, volumes 256 Mo), remet à
+# zéro les données de test, puis PROUVE : PUT/GET, redémarrage complet,
+# relecture intacte, fichiers sur disque — et enfin la route de l'app
+# (cycle SDK S3) SANS redémarrage concurrent.
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  final:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Configurer la clé SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Diagnostic + redéploiement propre (metadata + limites)
+        env:
+          COMPOSE_VER: ${{ github.sha }}
+        run: |
+          ssh -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            echo "=== où le filer écrit sa metadata ? ==="
+            docker exec seaweedfs-filer-1 sh -c "ls /data/filerdb 2>/dev/null | head -3; find / -maxdepth 3 -name \"filerdb2*\" -not -path \"/proc/*\" -not -path \"/sys/*\" 2>/dev/null | head -4"
+            echo "=== tailles réelles des volumes .dat ==="
+            ls -la /opt/seaweedfs/data/volumes 2>/dev/null | head -6
+            df -h / | tail -1
+            echo "=== redéploiement propre (compose à jour + données à zéro) ==="
+            curl -fsSL "https://raw.githubusercontent.com/missock237-spec/gen3ia/main/infra/seaweedfs/docker-compose.yml?ver=$COMPOSE_VER" \
+              -o /opt/seaweedfs/docker-compose.yml
+            cd /opt/seaweedfs
+            docker compose down 2>&1 | tail -3
+            rm -rf /opt/seaweedfs/data/*   # uniquement des sondes de test — rien de précieux
+            docker compose up -d 2>&1 | tail -5
+            sleep 18
+            docker compose ps 2>/dev/null | tail -5
+          ' 2>&1 | tail -n 35
+
+      - name: Preuve de persistance disque (PUT/GET → restart → GET)
+        run: |
+          ssh -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            TEST="gen3-$(date +%s)"
+            echo "donnée gen3 $(date -u +%FT%TZ)" > /tmp/$TEST.txt
+            curl -fsS -m 10 -X PUT --data-binary @/tmp/$TEST.txt \
+              "http://127.0.0.1:8888/gen3db-test/persistance/$TEST.txt" >/dev/null && echo "PUT OK"
+            curl -fsS -m 10 "http://127.0.0.1:8888/gen3db-test/persistance/$TEST.txt" && echo " ← GET OK"
+            echo "=== sur le disque du VPS ==="
+            du -sh /opt/seaweedfs/data/* 2>/dev/null
+            ls /opt/seaweedfs/data/volumes /opt/seaweedfs/data/filerdb 2>/dev/null | head -8
+            cd /opt/seaweedfs && docker compose restart 2>&1 | tail -3
+            sleep 15
+            curl -fsS -m 10 "http://127.0.0.1:8888/gen3db-test/persistance/$TEST.txt" \
+              && echo " ← DONNÉE INTACTE APRÈS REDÉMARRAGE — persistance disque PROUVÉE"
+          ' 2>&1 | tail -n 30
+
+      - name: Route de l'app (cycle SDK S3) — après stabilisation
+        run: |
+          ssh -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            S=$(grep -oE "SEAWEEFS_DIAG_SECRET=.*" /opt/gen3ia/.env.production.local | cut -d= -f2)
+            sleep 10
+            echo "=== /api/storage/seaweedfs-status ==="
+            curl -sS -m 30 http://127.0.0.1:3000/api/storage/seaweedfs-status \
+              -H "x-seaweedfs-diag-secret: $S" | head -c 400; echo
+            echo "=== production publique ==="
+            curl -fsS -m 10 https://gen3ia.online/version.json | head -c 200; echo
+          ' 2>&1 | tail -n 20

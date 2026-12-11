@@ -17,9 +17,12 @@ name: seaweedfs
 services:
   master:
     image: chrislusf/seaweedfs:3.80
+    # volumeSizeLimitMB 256 : les fichiers .dat plafonnent à 256 Mo chacun
+    # (disque VPS 24 Go partagé avec n8n + l'app) — SeaweedFS crée de
+    # nouveaux volumes automatiquement au-delà.
     command: >-
       master -ip=master -port=9333 -mdir=/data
-      -defaultReplication=000 -volumeSizeLimitMB=1024
+      -defaultReplication=000 -volumeSizeLimitMB=256
     ports:
       - "127.0.0.1:9333:9333"
     volumes:
@@ -48,6 +51,10 @@ services:
     command: >-
       filer -master=master:9333 -port=8888
       -defaultStoreDir=/data/filerdb
+    # working_dir : la metadata leveldb2 (filerdb2) doit atterrir dans le
+    # montage bind → PERSISTANCE SUR LE DISQUE DU VPS (sinon elle reste
+    # dans le filesystem éphémère du container).
+    working_dir: /data/filerdb
     ports:
       - "127.0.0.1:8888:8888"
     volumes:
