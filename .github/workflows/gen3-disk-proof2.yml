@@ -1,0 +1,37 @@
+name: Preuve disque v2 — données utilisateur dans le bucket gen3db
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  prove:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Configurer la clé SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Lister /buckets/gen3db via le filer + contenu d un objet
+        run: |
+          ssh -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            echo "=== buckets visibles (filer) ==="
+            curl -sS -m 10 "http://127.0.0.1:8888/buckets/" | head -c 300; echo
+            echo "=== gen3db/fs (collections utilisateur) ==="
+            curl -sS -m 10 "http://127.0.0.1:8888/buckets/gen3db/fs/" | head -c 400; echo
+            echo "=== userSettings (fichiers créés par le provisioning) ==="
+            curl -sS -m 10 "http://127.0.0.1:8888/buckets/gen3db/fs/userSettings/" | head -c 400; echo
+            KEY=$(curl -sS -m 10 "http://127.0.0.1:8888/buckets/gen3db/fs/userSettings/" | grep -oE "userSettings/[A-Za-z0-9]+\.json" | head -1)
+            echo "=== contenu de $KEY ==="
+            [ -n "$KEY" ] && curl -sS -m 10 "http://127.0.0.1:8888/buckets/gen3db/$KEY" | head -c 250; echo
+            echo "=== disque ==="
+            du -sh /opt/seaweedfs/data/* 2>/dev/null
+          ' 2>&1 | tail -n 25
