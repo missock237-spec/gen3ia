@@ -1,0 +1,58 @@
+name: Réparation livraison — redémarrer updater et livrer 4beee216
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Configurer la clé SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Diagnostic updater (pourquoi stopped ?)
+        run: |
+          ssh -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            echo "=== pm2 ==="
+            pm2 list 2>/dev/null | sed -n "1,12p"
+            echo "=== erreurs updater (stderr récent) ==="
+            tail -n 30 /root/.pm2/logs/updater-error.log 2>/dev/null || echo "pas de log stderr"
+            echo "=== out updater (récent) ==="
+            tail -n 12 /root/.pm2/logs/updater-out.log 2>/dev/null || echo "pas de log out"
+            echo "=== disque ==="
+            df -h / | tail -1
+          ' 2>&1 | tail -n 50
+
+      - name: Redémarrer l'updater
+        run: |
+          ssh -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            pm2 restart updater 2>/dev/null || pm2 start updater
+            sleep 5
+            pm2 list 2>/dev/null | grep -E "updater|gen3ia" | sed -n "1,4p"
+          ' 2>&1 | tail -n 6
+
+      - name: Attendre la livraison (version.json → 4beee216)
+        run: |
+          for i in $(seq 1 40); do
+            SHA=$(curl -sS -m 15 "https://www.gen3ia.online/version.json" | python3 -c "import json,sys;print(json.load(sys.stdin)['gitSha'][:7])" 2>/dev/null || echo "?")
+            echo "sonde $i : prod=$SHA"
+            if [ "$SHA" = "4beee21" ]; then echo "LIVRÉ ✅"; exit 0; fi
+            sleep 30
+          done
+          echo "toujours pas livré après 20 min — logs updater :"
+          ssh -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
+              'tail -n 25 /opt/gen3ia-updater/state/deploy.log 2>/dev/null; pm2 list | sed -n "1,12p"' 2>&1 | tail -n 40
+          exit 1
