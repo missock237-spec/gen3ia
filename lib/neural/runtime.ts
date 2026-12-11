@@ -51,6 +51,7 @@ import { CORPUS_GEN3 } from "./generation/corpus";
 import { CORPUS_CODE_WEB_SOURCES_REELLES } from "./generation/corpus-code-web-it151";
 import { CORPUS_IMAGE_AUDIO_OPEN_SOURCE } from "./generation/corpus-image-audio-it152";
 import { CORPUS_MULTIDOMAINE_IT153 } from "./generation/corpus-multidomaine-it153";
+import { CORPUS_ML_EXTERNES_IT154 } from "./generation/corpus-ml-externes-it154";
 import { resoudreCompositionnel as resoudreCompositionnelSolveur } from "./solveurs/repondeur-compositionnel";
 // CORPUS DE QUESTIONS DE LA VOCATION (it.66) : les questions du cadre
 // d'apprentissage (19 domaines de la charte) sont apprises par le cortex
@@ -482,9 +483,16 @@ export function getNeuralRuntime(): NeuralRuntime {
   const statsIt151 = cortex.apprendre(CORPUS_CODE_WEB_SOURCES_REELLES);
   const statsIt152 = cortex.apprendre(CORPUS_IMAGE_AUDIO_OPEN_SOURCE);
   const statsIt153 = cortex.apprendre(CORPUS_MULTIDOMAINE_IT153);
+  // it.154 — ENTRAÎNEMENT À GRANDE ÉCHELLE sur 9 dépôts ML open source
+  // (kandinsky-5, diffusers, PixArt-alpha, litgpt, espnet, StyleTTS2,
+  // audiocraft, torchtune, Megatron-LM) : le savoir réel de ces projets
+  // (architectures, pipelines, recettes, APIs) est réappris à chaque boot —
+  // le cortex répond avec précision sur la génération d'images/audio et
+  // l'entraînement de LLM (qualité de contenu, demande propriétaire).
+  const statsIt154 = cortex.apprendre(CORPUS_ML_EXTERNES_IT154);
   console.log(
     "[NEURAL] corpus durables apprissent au boot — it151:" + statsIt151.pairesAjoutees +
-    " it152:" + statsIt152.pairesAjoutees + " it153:" + statsIt153.pairesAjoutees,
+    " it152:" + statsIt152.pairesAjoutees + " it153:" + statsIt153.pairesAjoutees + " it154:" + statsIt154.pairesAjoutees,
   );
   // Paires question→réponse de la vocation (déterministes, charte-source) :
   // mêmes règles que le corpus d'amorçage — réapprises au démarrage,
