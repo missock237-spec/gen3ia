@@ -772,6 +772,21 @@ export async function runPlanTurn(ctx: TurnContext): Promise<ConversationTurnRes
   };
 }
 
+/** Détecte une réponse GÉNÉRIQUE du corpus (méthode de raisonnement ou charte
+ *  de vocation) — constat navigateur 2026-12-11 : après une recherche web
+ *  RÉELLE (web.deep_research, pages lues), la synthèse livrait la méthode
+ *  « planification » au lieu du rapport fondé sur les pages. Ces textes
+ *  génériques ne répondent pas à la demande : quand un matériau réel
+ *  (rapport de recherche) existe, il prime. */
+function reponseGeneriqueCorpus(texte: string): boolean {
+  if (!texte) return false;
+  return (
+    texte.includes("charte de vocation gen3") ||
+    texte.includes("Un plan part de l'objectif final") ||
+    texte.includes("fait partie de mon cadre d'apprentissage")
+  );
+}
+
 /** Synthèse lisible du tour de plan (modèle, avec repli déterministe). */
 async function summarizePlanTurn(
   ctx: TurnContext,
@@ -859,10 +874,16 @@ async function summarizePlanTurn(
         SUMMARY_BUDGET_MS,
         "synthèse du plan",
       );
-      return appendFailureAppendix(response.text || deterministic, steps);
+      const texteBrut = reponseGeneriqueCorpus(response.text || "") && rapportRecherche
+        ? deterministic
+        : response.text || deterministic;
+      return appendFailureAppendix(texteBrut, steps);
     }
     const response = await withTimeout(generate(request), SUMMARY_BUDGET_MS, "synthèse du plan");
-    return appendFailureAppendix(response.text || deterministic, steps);
+    const texteBrut = reponseGeneriqueCorpus(response.text || "") && rapportRecherche
+      ? deterministic
+      : response.text || deterministic;
+    return appendFailureAppendix(texteBrut, steps);
   } catch {
     // Synthèse indisponible (ou flux interrompu) : le repli déterministe est
     // renvoyé d'un bloc — le client remplace le texte en cours par la version
