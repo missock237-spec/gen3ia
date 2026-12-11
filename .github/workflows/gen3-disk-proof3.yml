@@ -1,0 +1,39 @@
+name: Preuve disque v3 — listing S3 anonyme du bucket gen3db
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  prove:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Configurer la clé SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: ListObjects S3 (fs/) + lecture d un objet
+        run: |
+          ssh -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            echo "=== clés sous fs/ (passerelle S3 :8333, anonyme) ==="
+            curl -sS -m 10 "http://127.0.0.1:8333/gen3db?list-type=2&prefix=fs/&max-keys=20" \
+              | grep -oE "<Key>[^<]+</Key>" | head -15
+            echo "=== nombre total d objets fs/ ==="
+            curl -sS -m 10 "http://127.0.0.1:8333/gen3db?list-type=2&prefix=fs/" \
+              | grep -oE "<Key>[^<]+</Key>" | wc -l
+            echo "=== lecture d un objet userSettings ==="
+            OBJ=$(curl -sS -m 10 "http://127.0.0.1:8333/gen3db?list-type=2&prefix=fs/userSettings/" \
+              | grep -oE "<Key>[^<]+</Key>" | head -1 | sed "s/<[^>]*>//g")
+            echo "objet : $OBJ"
+            [ -n "$OBJ" ] && curl -sS -m 10 "http://127.0.0.1:8333/gen3db/$OBJ" | head -c 220; echo
+            echo "=== buckets ==="
+            curl -sS -m 10 "http://127.0.0.1:8333/" | grep -oE "<Name>[^<]+</Name>" | head -5
+          ' 2>&1 | tail -n 30
