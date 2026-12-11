@@ -830,7 +830,11 @@ export async function runConversationTurn(input: ConversationTurnInput): Promise
     // (voir forcePlanDocumentaireSiExplicite dans engine-plan.ts).
     intent = forcePlanDocumentaireSiExplicite(input.message, intent, catalog, customApis);
   }
-  const result = await runPlanTurn({ ...input, conversation, project, projectId, userMessage, priorHistory, intent, filesContext, complexityScore: complexity.score });
+  // Matériaux RÉELS transmis au plan (constat 2026-12-11) : le repli
+  // déterministe des livrables (blocsDepuisMateriauxReels) compose le
+  // document depuis la recherche web et les connaissances — sans eux le
+  // document serait réduit à la demande seule.
+  const result = await runPlanTurn({ ...input, conversation, project, projectId, userMessage, priorHistory, intent, filesContext, webContext: webContextAvecTempsReel, knowledgeContext, mediaAnalysisContext, complexityScore: complexity.score });
   await onEvent({
     type: "done",
     assistantMessage: result.assistantMessage,

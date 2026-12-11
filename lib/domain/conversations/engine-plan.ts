@@ -119,6 +119,64 @@ const DocumentBlocksSchema = z.object({
 });
 
 /**
+ * Repli déterministe du livrable (constat production 2026-12-11) : quand les
+ * trois tentatives de rédaction JSON échouent (le moteur neural local ne
+ * produit pas d'objet JSON — « aucun objet JSON détecté »), le document est
+ * composé depuis les MATÉRIAUX RÉELS du tour — demande de l'utilisateur,
+ * recherche web systématique, fichiers importés, base de connaissances —
+ * chaque section portant sa provenance. Jamais de contenu inventé ; la
+ * limitation du moteur est dite dans le document. Retourne null s'il n'y a
+ * strictement aucun matériau (jamais de fichier vide).
+ */
+const FORMATS_DOCUMENT_VALIDES = new Set(["pdf", "docx", "xlsx", "pptx", "csv", "md", "txt", "json", "html", "odt", "ods", "odp", "rtf", "yaml"]);
+
+function blocsDepuisMateriauxReels(
+  ctx: TurnContext,
+  titre: string | undefined,
+  format: string,
+): { title: string; format: string; blocks: Array<Record<string, unknown>> } | null {
+  const demande = (ctx.intent.objective ?? ctx.message ?? "").trim();
+  if (!demande) return null;
+  const titreFinal = (titre ?? demande).slice(0, 120);
+  const blocks: Array<Record<string, unknown>> = [
+    { type: "title", text: titreFinal },
+    { type: "paragraph", text: `Document généré par Gen3ia à partir de votre demande : « ${demande.slice(0, 600)} ».` },
+  ];
+  const web = (ctx.webContext ?? "").trim();
+  if (web.length >= 120) {
+    blocks.push({ type: "heading", level: 1, text: "Synthèse des sources web consultées" });
+    // Paragraphes RÉELS de la recherche systématique — recopiés, jamais
+    // réinventés (l'honnêteté prime : chaque paragraphe vient des pages lues).
+    const paragraphes = web
+      .split(/\n{2,}/)
+      .map((p) => p.trim().replace(/\s+/g, " "))
+      .filter((p) => p.length >= 80)
+      .slice(0, 6);
+    for (const p of paragraphes) blocks.push({ type: "paragraph", text: p.slice(0, 3000) });
+  }
+  const fichiers = (ctx.filesContext ?? "").trim();
+  if (fichiers.length >= 80) {
+    blocks.push({ type: "heading", level: 1, text: "Contenu de vos fichiers importés" });
+    blocks.push({ type: "paragraph", text: fichiers.slice(0, 6000) });
+  }
+  const connaissances = (ctx.knowledgeContext ?? "").trim();
+  if (connaissances.length >= 80) {
+    blocks.push({ type: "heading", level: 1, text: "Base de connaissances du projet" });
+    blocks.push({ type: "paragraph", text: connaissances.slice(0, 6000) });
+  }
+  blocks.push({ type: "heading", level: 1, text: "Limitation actuelle du moteur" });
+  blocks.push({
+    type: "paragraph",
+    text: "La rédaction longue assistée par modèle n'a pas produit de chapitres développés pour ce sujet (moteur local sans fournisseur de rédaction JSON disponible). Ce document rassemble les matériaux réels collectés pendant le tour ; précisez votre demande, joignez des documents ou lancez une recherche approfondie pour enrichir le contenu.",
+  });
+  return {
+    title: titreFinal,
+    format: FORMATS_DOCUMENT_VALIDES.has(format) ? format : "pdf",
+    blocks,
+  };
+}
+
+/**
  * Complète l'entrée d'artifact.create quand le plan ne contient pas les blocs
  * du document : l'IA d'intention ne peut pas pré-rédiger tout un document dans
  * son budget de tokens. Un appel de rédaction dédié produit le contenu
@@ -268,10 +326,25 @@ async function ensureArtifactInput(
           reason: raison,
           format: toolInput.format ?? "pdf",
         }));
-        // Rédaction réellement indisponible : l'étape sera ignorée
-        // proprement et la RAISON réelle est remontée au détail d'étape
-        // (l'utilisateur et la sonde E2E voient POURQUOI, jamais un
-        // « rédaction impossible » muet).
+        // DERNIER REPLI DÉTERMINISTE : plutôt que d'esquiver le livrable
+        // demandé (constat 2026-12-11 : « étape skipped, aucun fichier »),
+        // le document est construit depuis les matériaux réels du tour.
+        const repli = blocsDepuisMateriauxReels(
+          ctx,
+          hasTitle ? String(toolInput.title) : undefined,
+          typeof toolInput.format === "string" ? toolInput.format : "pdf",
+        );
+        if (repli) {
+          console.log(JSON.stringify({
+            event: "artifact.redaction_materiaux_reels",
+            format: repli.format,
+            blocs: repli.blocks.length,
+          }));
+          return { ok: true, plan: { ...toolInput, title: repli.title, format: repli.format, blocks: repli.blocks } };
+        }
+        // Rédaction réellement indisponible ET aucun matériau : l'étape est
+        // ignorée proprement et la RAISON réelle est remontée au détail
+        // d'étape (jamais un « rédaction impossible » muet).
         return { ok: false, raison };
       }
     }
