@@ -1,0 +1,86 @@
+name: TLS final gen3ia (libération 443 n8n + certbot)
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  tls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Configurer la clé SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Inspection docker n8n-nginx (sécurité avant libération 443)
+        run: |
+          ssh -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            echo "=== config nginx du container n8n ==="
+            docker exec n8n-nginx-1 sh -c "cat /etc/nginx/conf.d/default.conf 2>/dev/null; ls /etc/nginx/conf.d/ 2>/dev/null" 2>/dev/null | grep -E "server_name|listen|return|proxy_pass" | head -12
+            echo "=== compose file ==="
+            WD=$(docker inspect n8n-nginx-1 --format "{{index .Config.Labels \"com.docker.compose.project.working_dir\"}}" 2>/dev/null)
+            CF=$(docker inspect n8n-nginx-1 --format "{{index .Config.Labels \"com.docker.compose.project.config_files\"}}" 2>/dev/null)
+            echo "dir : $WD | file : $CF"
+            grep -n "443" "$CF" 2>/dev/null | head -5
+          ' 2>&1 | tail -n 25
+
+      - name: Libérer le 443 du n8n-nginx (compose) si aucun domaine servi
+        run: |
+          ssh -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            DOM=$(docker exec n8n-nginx-1 sh -c "grep -h server_name /etc/nginx/conf.d/*.conf 2>/dev/null" | grep -vE "_|localhost|104\." | grep -E "[a-z]+\.[a-z]{2,}" | head -3)
+            if [ -n "$DOM" ]; then
+              echo "!! un domaine est servi par n8n-nginx : $DOM — ABSTENTION, vérification manuelle requise"
+              exit 42
+            fi
+            echo "aucun domaine servi par n8n-nginx (cert auto-signé sur IP nue) — libération du 443"
+            WD=$(docker inspect n8n-nginx-1 --format "{{index .Config.Labels \"com.docker.compose.project.working_dir\"}}")
+            CF=$(docker inspect n8n-nginx-1 --format "{{index .Config.Labels \"com.docker.compose.project.config_files\"}}")
+            F="$WD/${CF##*/}"
+            cd "$WD" || exit 1
+            cp "$F" "$F.bak-tlsgen3ia"
+            sed -i.bak2 -E "s/^([[:space:]]*-[[:space:]]*[\"0-9.]*443:443.*)$/# TLSGEN3IA \1/" "$F"
+            grep -n "443\|TLSGEN3IA" "$F" | head -5
+            if docker compose version >/dev/null 2>&1; then
+              docker compose -f "$F" up -d 2>&1 | tail -4
+            else
+              docker-compose -f "$F" up -d 2>&1 | tail -4
+            fi
+            sleep 3
+            echo "=== listeners 443 après ==="
+            if ss -ltn | grep -q ":443 "; then
+              echo "!! 443 toujours occupé — ABSTENTION"
+              ss -ltnp | grep ":443 "
+              exit 43
+            fi
+            echo "443 libéré OK"
+          ' 2>&1 | tail -n 30
+
+      - name: restore-web (certbot + vhost HTTPS) — invocation corrigée
+        if: success()
+        run: |
+          ssh -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
+              "curl -fsSL https://raw.githubusercontent.com/missock237-spec/gen3ia/main/scripts/vps-auto-deploy/restore-web-gen3ia.sh | bash" 2>&1 | tail -n 45
+
+      - name: Vérification production finale (depuis le runner)
+        run: |
+          echo "=== https://gen3ia.online (cert vérifié) ==="
+          curl -sS -m 15 "https://gen3ia.online/version.json" 2>&1 | head -c 300; echo
+          curl -sS -m 15 -o /dev/null -w "https://gen3ia.online/ → HTTP %{http_code}\n" "https://gen3ia.online/" 2>&1 | tail -1
+          echo "=== https://www ==="
+          curl -sS -m 15 -o /dev/null -w "https://www.gen3ia.online/version.json → HTTP %{http_code}\n" "https://www.gen3ia.online/version.json" 2>&1 | tail -1
+          echo "=== redirection http ==="
+          curl -sS -m 15 -o /dev/null -w "http://gen3ia.online/ → HTTP %{http_code} → %{redirect_url}\n" "http://gen3ia.online/" 2>&1 | tail -1
+          echo "=== certificat ==="
+          echo | timeout 15 openssl s_client -connect gen3ia.online:443 -servername gen3ia.online 2>/dev/null | openssl x509 -noout -subject -issuer -dates 2>/dev/null
