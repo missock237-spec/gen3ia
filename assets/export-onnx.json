@@ -1,0 +1,7 @@
+{
+  "onnx": "/home/z/my-project/download/diffusion-gen3/gen3-diffusion-unet.onnx",
+  "pas_entrainement": 6000,
+  "taille_octets": 3755647,
+  "entree": "float32 [lot,3,32,32] + int64 [lot]",
+  "sortie": "bruit pr\u00e9dit [lot,3,32,32]"
+}

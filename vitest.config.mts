@@ -19,6 +19,12 @@ export default defineConfig({
       "server-only": path.resolve(import.meta.dirname, "vitest/stubs/server-only.ts"),
     },
   },
+  // Diffusion locale (ONNX) : le module natif onnxruntime-node doit rester
+  // EXTERNAL à Vite — sinon son binding .node n'est pas résolu
+  // (« no available backend found ») dans les tests d'inférence.
+  ssr: {
+    external: ["onnxruntime-node", "onnxruntime-common"],
+  },
   test: {
     environment: "node",
     include: [

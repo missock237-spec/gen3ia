@@ -77,18 +77,67 @@ export function alphaCumule(): Float64Array {
   return alphas;
 }
 
+/** Types minimaux du moteur ONNX (sans dépendre du paquet natif) : le wasm
+ *  d'onnxruntime-web et le natif partagent la même surface utilisée ici. */
+interface TensorOnnx {
+  data: Float32Array | ArrayBufferLike;
+  dims: readonly number[];
+}
+interface SessionOnnx {
+  run: (alimentations: Record<string, unknown>) => Promise<Record<string, TensorOnnx>>;
+}
+interface MoteurOnnx {
+  ort: {
+    Tensor: new (type: string, donnees: Float32Array | BigInt64Array, dims: readonly number[]) => object;
+    InferenceSession: { create: (chemin: string, options?: Record<string, unknown>) => Promise<SessionOnnx> };
+  };
+  fournisseurs: string[];
+}
+
+/** Chargement du moteur ONNX : wasm (onnxruntime-web, universel — aucun
+ *  binding natif, fonctionne dans Next ET vitest) d'abord ; le module natif
+ *  onnxruntime-node via require CJS en repli (via createRequire, hors
+ *  bundler). Les .wasm sont résolus par chemin absolu du dist du paquet. */
+async function chargerMoteurOnnx(): Promise<MoteurOnnx | null> {
+  try {
+    const { createRequire } = await import("node:module");
+    const requiert = createRequire(import.meta.url);
+    const nomWeb = ["onnxruntime", "web"].join("-");
+    const ort = requiert(nomWeb) as unknown as MoteurOnnx["ort"] & { env: { wasm: { wasmPaths: string } } };
+    const dossierDist = join(process.cwd(), "node_modules", nomWeb, "dist") + "/";
+    ort.env.wasm.wasmPaths = dossierDist;
+    return { ort, fournisseurs: ["wasm"] };
+  } catch {
+    try {
+      const requiert2 = createRequireFn();
+      const nomNode = ["onnxruntime", "node"].join("-");
+      const ort = requiert2(nomNode) as unknown as MoteurOnnx["ort"];
+      return { ort, fournisseurs: ["CPUExecutionProvider"] };
+    } catch {
+      return null;
+    }
+  }
+}
+
+function createRequireFn(): (id: string) => unknown {
+  // séparée pour rester hors portée des bundlers
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  return require("node:module").createRequire(import.meta.url);
+}
+
 /** Génération DDIM complète → RenduImage honnête, ou null si indisponible. */
 export async function tenterDiffusionLocale(plan: PlanScene): Promise<RenduImage | null> {
   if (process.env.GEN3_DIFFUSION !== "1") return null;
   const chemin = cheminOnnx();
   if (!existsSync(chemin)) return null;
-  const ort = (await import("onnxruntime-node").catch(() => null)) as typeof import("onnxruntime-node") | null;
-  if (!ort) return null;
+  // Moteur ONNX universel (wasm) puis natif en repli — voir chargerMoteurOnnx.
+  const moteur = await chargerMoteurOnnx();
+  if (!moteur) return null;
 
   const meta = JSON.parse(readFileSync(join(chemin, "..", "export-onnx.json"), "utf-8")) as {
     pas_entrainement: number;
   };
-  const session = await ort.InferenceSession.create(chemin, { executionProviders: ["CPUExecutionProvider"] });
+  const session = await moteur.ort.InferenceSession.create(chemin, { executionProviders: moteur.fournisseurs });
 
   const alphas = alphaCumule();
   const bruit = bruitDeterministe(graineDuPlan(plan), 3 * TAILLE * TAILLE);
@@ -101,8 +150,8 @@ export async function tenterDiffusionLocale(plan: PlanScene): Promise<RenduImage
   // boucle DDIM de PAS_DDIM-1 → 1 puis pas final vers x0 (même algorithme que Python)
   for (let i = PAS_DDIM - 1; i >= 0; i--) {
     const tMaintenant = indicesPas[i];
-    const tb = new ort.Tensor("int64", BigInt64Array.from([BigInt(tMaintenant)]), [1]);
-    const image = new ort.Tensor("float32", donnees, [...forme]);
+    const tb = new moteur.ort.Tensor("int64", BigInt64Array.from([BigInt(tMaintenant)]), [1]);
+    const image = new moteur.ort.Tensor("float32", donnees, [...forme]);
     const sortie = await session.run({ image, pas_t: tb });
     const eps = sortie["bruit_predit"].data as Float32Array;
     const ac = alphas[tMaintenant];
