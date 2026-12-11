@@ -1,0 +1,47 @@
+name: audit-capacites-vps
+
+# Relevé HONNÊTE des capacités réelles du VPS : CPU, RAM, disque, GPU
+# (nvidia-smi), CUDA, Python/Torch disponibles — pour décider de la
+# faisabilité réelle de l'entraînement à grande échelle (litgpt, diffusers,
+# PixArt, espnet, StyleTTS2, audiocraft, torchtune, Megatron-LM).
+
+on:
+  workflow_dispatch: {}
+  push:
+    paths:
+      - ".github/workflows/audit-capacites-vps.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  releve:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Relevé capacités VPS via SSH
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/vps_audit
+          chmod 600 ~/.ssh/vps_audit
+          ssh-keyscan -p "$VPS_PORT" "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+          ssh -i ~/.ssh/vps_audit -p "$VPS_PORT" root@"$VPS_HOST" bash -s <<'REMOTE'
+          set +e
+          echo "=== OS ==="; uname -a; cat /etc/os-release 2>/dev/null | head -2
+          echo "=== CPU ==="; nproc; grep "model name" /proc/cpuinfo | head -1
+          echo "=== RAM ==="; free -h | head -2
+          echo "=== DISQUE ==="; df -h / /opt 2>/dev/null | head -4
+          echo "=== GPU nvidia-smi ==="; nvidia-smi 2>&1 | head -15
+          echo "=== CUDA toolkit ==="; nvcc --version 2>&1 | tail -1 || ls /usr/local/ | grep -i cuda || echo "aucun CUDA"
+          echo "=== Docker ==="; docker --version 2>/dev/null || echo "docker absent"
+          echo "=== Python ==="; python3 --version 2>/dev/null; pip3 --version 2>/dev/null | head -1
+          echo "=== Torch (import) ==="; python3 -c "import torch; print('torch', torch.__version__, '| cuda:', torch.cuda.is_available())" 2>&1 | head -2
+          echo "=== Node (app) ==="; node --version 2>/dev/null
+          echo "=== PM2 ==="; pm2 ls 2>/dev/null | head -6
+          echo "=== Réseau sortant (pypi/hf/gitlab) ==="
+          curl -sS -m 8 -o /dev/null -w "pypi: %{http_code}\n" https://pypi.org/simple/ 2>&1 || echo "pypi: injoignable"
+          curl -sS -m 8 -o /dev/null -w "huggingface: %{http_code}\n" https://huggingface.co 2>&1 || echo "hf: injoignable"
+          REMOTE
