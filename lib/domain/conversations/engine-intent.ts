@@ -162,6 +162,16 @@ export function detectExplicitToolIntent(message: string, catalog: ToolCatalogEn
     return { toolName: "web.search", query: extractSearchQuery(message) };
   }
 
+  // 2bis) Question d'info actuelle SANS verbe d'action (constat navigateur
+  //    2026-12-11 : « Quel est le prix actuel du bitcoin en dollars ? »
+  //    échappait à la détection — aucun verbe de recherche — et le composeur
+  //    répondait avec sa charte de vocation au lieu de chercher réellement).
+  //    Un sujet d'info actuelle + un mot interrogatif = recherche web réelle.
+  const motQuestion = /\b(quel(?:le)?s?|combien|quand|où|qu'est-ce|cours du|prix actuel|cote)\b/i;
+  if (currentInfoSubject.test(lower) && motQuestion.test(lower) && catalogNames.has("web.search")) {
+    return { toolName: "web.search", query: extractSearchQuery(message) };
+  }
+
   // 3) Livrable document explicite (« prépare un rapport », « crée un PDF ») :
   //    force un plan avec artifact.create — le moteur complète les blocs de
   //    contenu à l'exécution (voir ensureArtifactInput).
