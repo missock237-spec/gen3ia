@@ -1,0 +1,71 @@
+name: Remédiation SeaweedFS (volume) + preuve de persistance
+
+# Le container volume bouclait au 1er déploiement (collision probable du
+# port hôte 8080). Ce workflow : diagnostique (docker logs), redéploie le
+# compose corrigé (volume sans exposition hôte), puis prouve le cycle
+# filer PUT/GET, la présence physique sur disque et l'intégrité après
+# redémarrage. Idempotent.
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Configurer la clé SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Diagnostic + redéploiement du compose corrigé
+        env:
+          COMPOSE_VER: ${{ github.sha }}
+        run: |
+          ssh -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            echo "=== logs volume (cause de la boucle) ==="
+            docker logs seaweedfs-volume-1 --tail 15 2>&1 | grep -vE "^$" | head -15
+            echo "=== port 8080 côté hôte ==="
+            ss -ltn | grep ":8080 " || echo "8080 libre côté hôte"
+            echo "=== compose corrigé (volume sans ports) ==="
+            curl -fsSL "https://raw.githubusercontent.com/missock237-spec/gen3ia/main/infra/seaweedfs/docker-compose.yml?ver=$COMPOSE_VER" \
+              -o /opt/seaweedfs/docker-compose.yml
+            grep -A3 "volume:" /opt/seaweedfs/docker-compose.yml | head -6
+            cd /opt/seaweedfs && docker compose up -d --force-recreate 2>&1 | tail -5
+            sleep 15
+            echo "=== ps après recréation ==="
+            docker compose ps 2>/dev/null | tail -5
+          ' 2>&1 | tail -n 40
+
+      - name: Cycle filer + disque + persistance après redémarrage
+        run: |
+          ssh -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            echo "=== master ==="
+            curl -fsS -m 10 http://127.0.0.1:9333/cluster/status | head -c 200; echo
+            echo "=== filer / S3 ==="
+            curl -fsS -m 10 -o /dev/null -w "filer :8888 → HTTP %{http_code}\n" http://127.0.0.1:8888/
+            curl -fsS -m 10 -o /dev/null -w "S3 :8333 → HTTP %{http_code}\n" http://127.0.0.1:8333/
+            TEST="gen3-$(date +%s)"
+            echo "donnée gen3 écrite à $(date -u +%FT%TZ)" > /tmp/$TEST.txt
+            curl -fsS -m 10 -X PUT --data-binary @/tmp/$TEST.txt \
+              "http://127.0.0.1:8888/gen3db-test/persistance/$TEST.txt" >/dev/null && echo "PUT OK"
+            curl -fsS -m 10 "http://127.0.0.1:8888/gen3db-test/persistance/$TEST.txt" && echo " ← GET OK"
+            echo "=== fichiers physiques sur le disque du VPS ==="
+            du -sh /opt/seaweedfs/data/* 2>/dev/null
+            find /opt/seaweedfs/data -type f | head -8
+            echo "=== redémarrage complet + relecture ==="
+            cd /opt/seaweedfs && docker compose restart 2>&1 | tail -5
+            sleep 12
+            curl -fsS -m 10 "http://127.0.0.1:8888/gen3db-test/persistance/$TEST.txt" \
+              && echo " ← DONNÉE INTACTE APRÈS REDÉMARRAGE — persistance disque PROUVÉE"
+          ' 2>&1 | tail -n 40

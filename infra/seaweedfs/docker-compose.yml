@@ -31,13 +31,14 @@ services:
     command: >-
       volume -ip=volume -port=8080 -dir=/data
       -master=master:9333 -idleTimeout=60 -max=0
-    ports:
-      - "127.0.0.1:8080:8080"
     volumes:
       - ./data/volumes:/data
     depends_on:
       - master
     restart: unless-stopped
+    # PAS de mapping de ports : le filer accède au volume via le réseau
+    # Docker interne (« volume:8080 ») ; une exposition hôte du 8080 risque
+    # une collision (port très courant) qui ferait boucler le container.
 
   filer:
     image: chrislusf/seaweedfs:3.80
