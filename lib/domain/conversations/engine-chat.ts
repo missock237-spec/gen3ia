@@ -124,6 +124,29 @@ function construireTelemetrie(
   }
 }
 
+/** Compose la réponse média depuis le bloc d'analyse réelle du tour —
+ *  mesures + vision linguistique + interprétation professeur (si présente) ;
+ *  sans interprétation, la limite est dite honnêtement (jamais prétendue). */
+function composerReponseMedia(bloc: RegExpMatchArray): string {
+  const nom = (bloc[1] ?? "média").trim();
+  const details = (bloc[2] ?? "")
+    .split(/\n\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const mesures = details[0] ?? "";
+  const visionLinguistique = details.find((d) => d.startsWith("Vision linguistique :"));
+  const interpretation = details.find((d) => d.startsWith("Interprétation du contenu"));
+  const parties = [`Analyse RÉELLE du média « ${nom} » (mesures du moteur Gen3ia) :`, `• ${mesures}`];
+  if (visionLinguistique) parties.push(`• ${visionLinguistique}`);
+  if (interpretation) parties.push(`• ${interpretation}`);
+  else {
+    parties.push(
+      "L'interprétation du contenu par le professeur vision n'est pas disponible pour le moment (aucun fournisseur de vision joignable). Au-delà des mesures ci-dessus, je ne prétends pas voir ce que l'image représente — honnêteté moteur.",
+    );
+  }
+  return parties.join("\n");
+}
+
 export async function runChatTurn(ctx: TurnContext): Promise<ConversationTurnResult> {
   const onEvent = safeEmitter(ctx.onEvent);
   const streaming = Boolean(ctx.onEvent);
@@ -275,13 +298,34 @@ export async function runChatTurn(ctx: TurnContext): Promise<ConversationTurnRes
   const knowledgeContextUnifie =
     [ctx.filesContext, ctx.knowledgeContext, ctx.webContext].filter(Boolean).join("\n\n---\n\n") || undefined;
 
+  // COMPOSEUR MÉDIA DÉTERMINISTE (constat navigateur 2026-12-11) : une
+  // question portant sur une IMAGE JOINTE (« que montre cette image ? »,
+  // « décris les objets… ») tombait dans la charte de vocation « rédaction de
+  // texte » au lieu du contexte média — le pont connaissances matche trop
+  // strictement par mots-clés. Quand l'analyse média d'une image existe et
+  // que la demande référence le média, la réponse est composée DIRECTEMENT
+  // depuis le bloc média (mesures réelles + interprétation professeur si
+  // disponible) — déterministe, honnête, zéro invention.
+  const referenceMedia =
+    /\b(image|photo|capture|montre|montrer|décris|decris|décrire|decrire|visible|contenu|couleur|couleurs|objets?|analys\w*)\b/i;
+  const blocMedia = (ctx.mediaAnalysisContext ?? "").match(/— « ([^»]+) » : ([^\n]+(?:\n  [^\n]+)*)/);
+  const compositionMedia =
+    ctx.mediaAnalysisContext && referenceMedia.test(ctx.message) && blocMedia
+      ? composerReponseMedia(blocMedia)
+      : null;
+
   let content: string;
   let provider: string | undefined;
   let model: string | undefined;
   let usage: { inputTokens: number; outputTokens: number; totalTokens: number } | undefined;
   let generationStatus: "complete" | "failed" = "complete";
 
-  if (streaming) {
+  if (compositionMedia) {
+    // Réponse média déterministe : émise d'un bloc (persistée + événements).
+    content = compositionMedia;
+    provider = "gen3ia";
+    model = "gen3-snn-v1";
+  } else if (streaming) {
     // Streaming réel : chaque fragment est transmis au client au fil de
     // l'arrivée ; le texte complet est ensuite persisté d'un bloc.
     // Filtrage anti-balises de raisonnement (<think>…) : le client ne voit
