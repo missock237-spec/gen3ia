@@ -1,0 +1,42 @@
+name: Diagnostic s3 bind + filer metadata (introspection finale)
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Configurer la clé SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Introspection s3 (flags + sockets) et filer (metadata)
+        run: |
+          ssh -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            sleep 8
+            echo "=== flags bind du binaire s3 ==="
+            docker exec seaweedfs-s3-1 sh -c "/entrypoint.sh s3 -h 2>&1 | grep -iE \"bind|^  -ip\" | head -6" || true
+            echo "=== sockets TCP du container s3 (208D = 8333) ==="
+            docker exec seaweedfs-s3-1 sh -c "cat /proc/net/tcp /proc/net/tcp6 2>/dev/null | grep -i \"208D\" | head -4" || true
+            echo "=== wget interne sur IP du container s3 ==="
+            IP=$(docker inspect seaweedfs-s3-1 --format "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}")
+            echo "IP s3 : $IP"
+            docker exec seaweedfs-s3-1 sh -c "wget -qO- -T 5 http://$IP:8333/ 2>&1 | head -c 120" || true
+            echo
+            echo "=== logs s3 (10 dernières) ==="
+            docker logs seaweedfs-s3-1 --tail 10 2>&1 | grep -viE "^$" | head -10
+            echo "=== filer : toml lu ? metadata où ? ==="
+            docker exec seaweedfs-filer-1 sh -c "cat /etc/weed/filer.toml 2>/dev/null | head -4; echo ---; ls -la /data/filerdb/ 2>/dev/null | head -8; echo ---; find /data /root /var -maxdepth 4 -name \"*.ldb\" 2>/dev/null | head -4" || true
+            echo "=== test S3 depuis le HOST ==="
+            curl -sS -m 8 http://127.0.0.1:8333/ 2>&1 | head -c 150; echo
+          ' 2>&1 | tail -n 50
