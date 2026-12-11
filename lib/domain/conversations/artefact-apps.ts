@@ -379,7 +379,7 @@ export function appendPreviewLinks(content: string, artifacts: ConversationArtif
     liens.push(
       autres
         .map((artifact) => {
-          const identifiant = /art_[A-Za-z0-9]+/.exec(artifact.storagePath ?? "")?.[0] ?? artifact.id;
+          const identifiant = /art_[A-Za-z0-9-]+/.exec(artifact.storagePath ?? "")?.[0] ?? artifact.id;
           return `📥 **Télécharger « ${artifact.title} » (${artifact.type}) : [/api/files/artifacts/${identifiant}?redirect=1](${"/api/files/artifacts/"}${identifiant}?redirect=1)**`;
         })
         .join("\n"),
