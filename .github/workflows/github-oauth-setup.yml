@@ -1,0 +1,53 @@
+name: Injection des identifiants GitHub OAuth dans le VPS (app gen3ia)
+
+# Stocke GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET dans
+# /opt/gen3ia/.env.production.local (lu par Next.js au démarrage) + met à
+# jour l'environnement pm2 (--update-env). Les valeurs proviennent des
+# secrets chiffrés OAUTH_GITHUB_CLIENT_ID / OAUTH_GITHUB_CLIENT_SECRET —
+# jamais affichés dans les logs (masquage GitHub + transfert par stdin,
+# jamais en argv). Idempotent (réécriture des seules lignes GITHUB_*).
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  inject:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Configurer la clé SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Écrire .env.production.local + redémarrer l'app + vérifier
+        env:
+          OAUTH_ID: ${{ secrets.OAUTH_GITHUB_CLIENT_ID }}
+          OAUTH_SECRET: ${{ secrets.OAUTH_GITHUB_CLIENT_SECRET }}
+        run: |
+          printf '%s\n%s\n' "$OAUTH_ID" "$OAUTH_SECRET" | \
+          ssh -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            read -r CID
+            read -r CSECRET
+            touch /opt/gen3ia/.env.production.local
+            sed -i "/^GITHUB_CLIENT_ID=/d;/^GITHUB_CLIENT_SECRET=/d;/^GITHUB_OAUTH_CLIENT_ID=/d;/^GITHUB_OAUTH_CLIENT_SECRET=/d" /opt/gen3ia/.env.production.local
+            printf "GITHUB_CLIENT_ID=%s\nGITHUB_CLIENT_SECRET=%s\nGITHUB_OAUTH_CLIENT_ID=%s\nGITHUB_OAUTH_CLIENT_SECRET=%s\n" \
+              "$CID" "$CSECRET" "$CID" "$CSECRET" >> /opt/gen3ia/.env.production.local
+            chmod 600 /opt/gen3ia/.env.production.local
+            export GITHUB_CLIENT_ID="$CID" GITHUB_CLIENT_SECRET="$CSECRET"
+            pm2 restart gen3ia --update-env >/dev/null 2>&1 || pm2 restart gen3ia >/dev/null 2>&1
+            sleep 8
+            echo "=== env du process pm2 (secret masqué) ==="
+            PID=$(pm2 pid gen3ia)
+            tr "\0" "\n" < /proc/$PID/environ | grep -E "^GITHUB_(CLIENT|OAUTH)" | sed "s/SECRET=.*/SECRET=[masqué]/"
+            echo "=== app vivante ? ==="
+            curl -sS -m 15 http://127.0.0.1:3000/api/auth/session | head -c 200; echo
+            curl -sS -m 15 https://gen3ia.online/version.json | grep gitSha
+          ' 2>&1 | tail -n 20
