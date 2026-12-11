@@ -20,6 +20,39 @@ import type { PlanScene } from "./encodeur-prompt-scene";
 import type { RenduImage } from "./generateur-images";
 import { ecrirePNG } from "./generateur-images";
 
+/**
+ * CLASSES DE LA DIFFUSION CONDITIONNELLE (entraînée CIFAR-10 + CelebA) :
+ * 0 avion, 1 automobile, 2 oiseau, 3 chat, 4 cerf, 5 chien, 6 grenouille,
+ * 7 cheval, 8 bateau, 9 camion, 10 visage (CelebA). Le prompt français est
+ * mappé par lexique ; SANS classe reconnue → null (la façade retombe sur le
+ * composeur structurel typé) — jamais d'image hors-sujet.
+ */
+export const NOMS_CLASSES = [
+  "avion", "automobile", "oiseau", "chat", "cerf", "chien", "grenouille", "cheval", "bateau", "camion", "visage",
+] as const;
+
+const LEXIQUE_CLASSES: ReadonlyArray<readonly [RegExp, number]> = [
+  [/(avion|a[ée]ronef|jet|biplan)/i, 0],
+  [/(voiture|automobile|auto)/i, 1],
+  [/(oiseau|mouette|corbeau|pigeon|canard)/i, 2],
+  [/(chat|chaton)/i, 3],
+  [/(cerf|biche)/i, 4],
+  [/(chien|chiot)/i, 5],
+  [/(grenouille)/i, 6],
+  [/(cheval|jument|poulain)/i, 7],
+  [/(bateau|navire|voilier|barque)/i, 8],
+  [/(camion)/i, 9],
+  [/(homme|femme|enfant|visage|portrait|personne|personnage|monsieur|dame)/i, 10],
+];
+
+/** Classe du prompt français, ou null si rien de reconnu. */
+export function classeDuPrompt(prompt: string): number | null {
+  for (const [re, c] of LEXIQUE_CLASSES) {
+    if (re.test(prompt)) return c;
+  }
+  return null;
+}
+
 export const T_PAS = 500;
 export const PAS_DDIM = 40;
 export const TAILLE = 32;
@@ -128,6 +161,10 @@ function createRequireFn(): (id: string) => unknown {
 /** Génération DDIM complète → RenduImage honnête, ou null si indisponible. */
 export async function tenterDiffusionLocale(plan: PlanScene): Promise<RenduImage | null> {
   if (process.env.GEN3_DIFFUSION !== "1") return null;
+  // CONDITIONNEMENT PROMPT → CLASSE : sans classe reconnue, pas de génération
+  // neuronale (elle serait hors-sujet) — null → composeur structurel typé.
+  const classe = classeDuPrompt(plan.prompt);
+  if (classe === null) return null;
   const chemin = cheminOnnx();
   if (!existsSync(chemin)) return null;
   // Moteur ONNX universel (wasm) puis natif en repli — voir chargerMoteurOnnx.
@@ -151,8 +188,9 @@ export async function tenterDiffusionLocale(plan: PlanScene): Promise<RenduImage
   for (let i = PAS_DDIM - 1; i >= 0; i--) {
     const tMaintenant = indicesPas[i];
     const tb = new moteur.ort.Tensor("int64", BigInt64Array.from([BigInt(tMaintenant)]), [1]);
+    const cb = new moteur.ort.Tensor("int64", BigInt64Array.from([BigInt(classe)]), [1]);
     const image = new moteur.ort.Tensor("float32", donnees, [...forme]);
-    const sortie = await session.run({ image, pas_t: tb });
+    const sortie = await session.run({ image, pas_t: tb, classe: cb });
     const eps = sortie["bruit_predit"].data as Float32Array;
     const ac = alphas[tMaintenant];
     const acp = i >= 1 ? alphas[indicesPas[i - 1]] : 1;
@@ -182,6 +220,6 @@ export async function tenterDiffusionLocale(plan: PlanScene): Promise<RenduImage
     hauteur: 256,
     // étiquette honnête : ébauche apprise sur CPU — PAS "photoréaliste-réseau"
     niveauRealisme: "structurel-local",
-    fournisseur: `gen3-diffusion-local-32 (${meta.pas_entrainement} pas d'entraînement)`,
+    fournisseur: `gen3-diffusion-local-32 ${NOMS_CLASSES[classe]} (${meta.pas_entrainement} pas d'entraînement)`,
   };
 }

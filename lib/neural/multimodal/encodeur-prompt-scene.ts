@@ -14,11 +14,27 @@ export type NiveauRealisme =
   | "structurel-local" // rendu local déterministe : composition, lumière, formes — PAS photoréaliste
   | "photoréaliste-réseau"; // fournisseur distant branché (diffusion / vidéo frontière)
 
+/** TYPE DE SUJET — détermine la silhouette réellement dessinée par le
+ *  composeur (bug réel : « un homme » rendait le même trapèze qu'une tour).
+ *  Déterministe : lexique français → forme canonique. */
+export type TypeSujet =
+  | "personne" // figure humaine : tête, torse, bras, jambes (robe si femme)
+  | "animal" // quadrupède : corps, 4 pattes, tête, queue ; oiseau : ailes
+  | "vehicule" // voiture/bateau/avion : caisse + roues / coque + mât / ailes
+  | "batiment" // maison : murs + toit ; tour : tour droite
+  | "arbre" // tronc + couronne feuillue
+  | "fleur" // tige + pétales
+  | "objet"; // forme générique (trapèze) — sans catégorie reconnue
+
 export interface PlanScene {
   /** Prompt d'origine (verbatim). */
   prompt: string;
   /** Sujet principal détecté (lemmes de tête significatifs). */
   sujet: string;
+  /** Type canonique du sujet (silhouette dessinée par le composeur). */
+  typeSujet: TypeSujet;
+  /** Détail de rendu du sujet (ex. « robe » pour femme). */
+  detailSujet?: string;
   /** Éléments secondaires détectés. */
   elements: string[];
   /** Éclairage : normalisé parmi une palette déterministe. */
@@ -52,6 +68,29 @@ export interface SceneVideo {
 const MOTS_OUTILS = new Set([
   "le", "la", "les", "un", "une", "des", "de", "du", "d", "l", "à", "au", "aux", "et", "en", "sur", "sous", "avec", "pour", "dans", "qui", "que", "ce", "cette", "son", "sa", "ses", "mon", "ma", "mes", "très", "plus", "moins", "par", "comme", "puis", "ensuite",
 ]);
+
+/** LEXIQUE SUJETS (fr) : mot → [type, détail ?] — ordre = priorité. */
+export const LEXIQUE_SUJETS: ReadonlyArray<readonly [RegExp, TypeSujet, string?]> = [
+  [/\b(homme|monsieur|mec|gar[çc]on|pi[èe]tre|soldat|chevalier|cow-boy|paysan|musicien|acteur|roi|p[èe]re|fr[èe]re|dieu|ange)\b/i, "personne"],
+  [/\b(femme|dame|madame|fille|actrice|reine|m[èe]re|s[œœ]ur|princesse|berg[èe]re)\b/i, "personne", "robe"],
+  [/\b(enfant|b[ée]b[ée]|adolescent|adolescente|gosse|personnage|gens|foule|visage|portrait)\b/i, "personne"],
+  [/\b(oiseau|mouette|corbeau|pigeon|canard)\b/i, "animal", "oiseau"],
+  [/\b(chat|chien|cheval|vache|mouton|cerf|loup|ours|lapin|renard|animal|grenouille|licorne)\b/i, "animal"],
+  [/\b(voiture|automobile|camion|bus|v[ée]lo|moto|train)\b/i, "vehicule", "roues"],
+  [/\b(bateau|navire|voilier|barque)\b/i, "vehicule", "coque"],
+  [/\b(avion|a[ée]ronef|jet|biplan)\b/i, "vehicule", "ailes"],
+  [/\b(maison|immeuble|tour|ch[âa]teau|[ée]glise|grattaciel|cabane|usine|temple|b[âa]timent)\b/i, "batiment"],
+  [/\b(arbre|sapin|ch[êe]ne|pin|palmier|olivier)\b/i, "arbre"],
+  [/\b(fleur|rose|tulipe|tournesol|pivoine|coquelicot)\b/i, "fleur"],
+];
+
+/** Détermine le type de sujet du prompt (première correspondance gagne). */
+export function detecterTypeSujet(prompt: string): { type: TypeSujet; detail?: string } {
+  for (const [re, type, detail] of LEXIQUE_SUJETS) {
+    if (re.test(prompt)) return { type, detail };
+  }
+  return { type: "objet" };
+}
 
 const MOTS_CADRAGE: Array<[RegExp, PlanScene["cadrage"]]> = [
   [/\b(gros\s*plan|portrait|visage|proche)\b/i, "gros-plan"],
@@ -96,9 +135,12 @@ export function planifierScene(prompt: string, realismeDemande: NiveauRealisme =
   const cadrage = MOTS_CADRAGE.find(([re]) => re.test(prompt))?.[1] ?? "plan-moyen";
   const sujet = mots[0] ?? "sujet";
   const elements = mots.slice(1, 5);
+  const { type, detail } = detecterTypeSujet(prompt);
   return {
     prompt,
     sujet,
+    typeSujet: type,
+    detailSujet: detail,
     elements,
     eclairage,
     cadrage,

@@ -34,8 +34,13 @@ describe("diffusion locale end-to-end (modèle entraîné réel)", () => {
     process.env.GEN3_DIFFUSION = "1";
     try {
       const profil = { nom: "declaré-neutre", consentement: "déclaré" } as unknown as ProfilVoix;
-      const livraison = await creerLivraisonMultimodale("une rue la nuit, néon", profil);
-      expect(livraison.image.fournisseur).toContain("gen3-diffusion-local-32");
+      // prompt SANS classe reconnue → repli composeur structurel (jamais
+      // hors-sujet) ; prompt AVEC classe → diffusion conditionnelle
+      const sansClasse = await creerLivraisonMultimodale("une rue la nuit, néon", profil);
+      expect(sansClasse.image.fournisseur).not.toContain("gen3-diffusion-local-32");
+      const avecClasse = await creerLivraisonMultimodale("un homme de profil, studio", profil);
+      expect(avecClasse.image.fournisseur).toContain("gen3-diffusion-local-32");
+      expect(avecClasse.image.fournisseur).toContain("visage"); // classe suivie
     } finally {
       delete process.env.GEN3_DIFFUSION;
     }

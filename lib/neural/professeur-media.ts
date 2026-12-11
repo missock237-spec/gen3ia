@@ -437,6 +437,18 @@ export async function professeurImage(params: {
     const taille = TAILLES_IMAGE[params.ratio ?? "1:1"] ?? "1024x1024";
     const [largeur, hauteur] = taille.split("x").map((n) => Math.max(64, Math.min(1024, parseInt(n, 10) || 512)));
     const plan = planifierScene(durcirPromptImage(params.prompt), "structurel-local");
+    // Diffusion locale CONDITIONNELLE (entraînée CIFAR-10/CelebA, classe
+    // déduite du prompt) si GEN3_DIFFUSION=1 et classe reconnue — sinon le
+    // composeur structurel typé ; étiquette honnête dans les deux cas.
+    const { tenterDiffusionLocale } = await import("@/lib/neural/multimodal/fournisseur-diffusion");
+    const diffusion = await tenterDiffusionLocale(plan).catch(() => null);
+    if (diffusion) {
+      return {
+        buffer: diffusion.png,
+        mime: "image/png",
+        meta: { moteur: diffusion.fournisseur, realisme: diffusion.niveauRealisme, prompt: params.prompt.slice(0, 200) },
+      };
+    }
     const rendu = await genererImage(plan, undefined, largeur, hauteur);
     return {
       buffer: rendu.png,
