@@ -184,7 +184,7 @@ export async function convertFileBuffer(
   if (contentType.startsWith("image/") || ["png", "jpg", "jpeg", "gif", "webp", "svg"].includes(extension)) {
     const meta = metadonneesImage(buffer);
     const note = meta
-      ? `Image ${meta.format.toUpperCase()} importée : ${meta.largeur}×${meta.hauteur} px (ratio ${(meta.largeur / meta.hauteur).toFixed(2)}), ${Math.round(sizeBytes / 1024)} Ko. L'analyse visuelle du contenu est disponible — demandez « analyse cette image ».`
+      ? `Image ${meta.format.toUpperCase()} importée : ${meta.largeur}×${meta.hauteur} px (ratio ${(meta.largeur / meta.hauteur).toFixed(2)}), ${Math.round(sizeBytes / 1024)} Ko. Le contenu visuel peut être décrit à la discussion (vision du professeur quand elle est disponible) — sinon gen3 partage ses mesures réelles du fichier.`
       : "Image importée : métadonnées stockées (format non reconnu par signature).";
     return { kind: "image", text: "", conversion: "metadata-only", note };
   }

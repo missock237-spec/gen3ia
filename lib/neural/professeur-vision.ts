@@ -90,26 +90,37 @@ export async function interpreterImageProfesseur(params: {
   // 2) Repli Hugging Face Inference Providers (jeton du professeur) : les
   //    images générées par le professeur utilisent déjà cette voie — la
   //    vision suit le même chemin quand la passerelle n'est pas joignable.
+  //    CANDIDATS VÉRIFIÉS (sonde VPS 2026-12-11) : la passerelle z-ai
+  //    (internal-api.z.ai) n'est joignable QUE du sandbox ; côté HF le jeton
+  //    autorise gemma-3-it et les Qwen VL (sonde /v1/models : 103 modèles).
+  //    On essaie les candidats vision dans l'ordre jusqu'au premier qui
+  //    répond (échecs possibles : 400 modèle non activé, 402 crédits).
   if (config.hfToken && process.env.GEN3_PROFESSEUR_VISION !== "0") {
-    const modèleHF = process.env.GEN3_PROFESSEUR_VISION_HF_MODEL || "Qwen/Qwen2.5-VL-7B-Instruct";
-    try {
-      const réponse = await fetchAvecDélai(
-        "https://router.huggingface.co/v1/chat/completions",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${config.hfToken}` },
-          body: JSON.stringify({ model: modèleHF, messages }),
-        },
-        DÉLAI_VISION_MS,
-      );
-      if (réponse.ok) {
+    const candidatsHF = [
+      process.env.GEN3_PROFESSEUR_VISION_HF_MODEL,
+      "google/gemma-3-12b-it",
+      "Qwen/Qwen2.5-VL-72B-Instruct",
+      "Qwen/Qwen3-VL-8B-Instruct",
+    ].filter(Boolean) as string[];
+    for (const modèleHF of candidatsHF) {
+      try {
+        const réponse = await fetchAvecDélai(
+          "https://router.huggingface.co/v1/chat/completions",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${config.hfToken}` },
+            body: JSON.stringify({ model: modèleHF, messages }),
+          },
+          DÉLAI_VISION_MS,
+        );
+        if (!réponse.ok) continue;
         const description = extraire(await réponse.json());
         if (description.length >= 10) {
           return { description: description.slice(0, 1200), moteur: modèleHF };
         }
+      } catch {
+        // Candidat suivant.
       }
-    } catch {
-      // Les deux voies ont échoué : null — mesures locales seules (honnête).
     }
   }
   return null;
