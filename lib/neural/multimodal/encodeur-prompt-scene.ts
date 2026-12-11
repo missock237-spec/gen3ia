@@ -58,6 +58,8 @@ const MOTS_CADRAGE: Array<[RegExp, PlanScene["cadrage"]]> = [
   [/\b(plan\s*large|panorama|paysage|horizon|ville|montagne)\b/i, "plan-large"],
 ];
 
+import { paletteFusionnee } from "./stats-images-reelles";
+
 const MOTS_ECLAIRAGE: Array<[RegExp, PlanScene["eclairage"]]> = [
   [/\b(nuit|nocturne|étoil|lune|obscur)\b/i, "nuit"],
   [/\b(heure\s*dorée|coucher\s*de\s*soleil|lever\s*de\s*soleil|crépuscule|sunset)\b/i, "heure-doree"],
@@ -100,7 +102,10 @@ export function planifierScene(prompt: string, realismeDemande: NiveauRealisme =
     elements,
     eclairage,
     cadrage,
-    palette: PALETTES[eclairage],
+    // Palette fondue 50/50 avec la statistique RÉELLE des datasets d'entraînement
+    // (CIFAR-10 / CelebA / COCO, mesurée) — le composeur hérite de la couleur
+    // d'images naturelles réelles, en restant déterministe.
+    palette: paletteFusionnee(eclairage, PALETTES[eclairage]),
     realismeDemande,
   };
 }

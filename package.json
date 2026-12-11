@@ -55,6 +55,7 @@
     "hyparquet": "^1.31.5",
     "hyparquet-compressors": "^1.1.2",
     "next": "15.5.28",
+    "onnxruntime-node": "^1.31.1",
     "onnxruntime-web": "^1.30.0",
     "pdf-lib": "^1.17.1",
     "pino": "^9.0.0",

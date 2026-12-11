@@ -52,6 +52,7 @@ import { CORPUS_CODE_WEB_SOURCES_REELLES } from "./generation/corpus-code-web-it
 import { CORPUS_IMAGE_AUDIO_OPEN_SOURCE } from "./generation/corpus-image-audio-it152";
 import { CORPUS_MULTIDOMAINE_IT153 } from "./generation/corpus-multidomaine-it153";
 import { CORPUS_ML_EXTERNES_IT154 } from "./generation/corpus-ml-externes-it154";
+import { CORPUS_DATASETS_IMAGES_IT155 } from "./generation/corpus-datasets-images-it155";
 import { resoudreCompositionnel as resoudreCompositionnelSolveur } from "./solveurs/repondeur-compositionnel";
 // CORPUS DE QUESTIONS DE LA VOCATION (it.66) : les questions du cadre
 // d'apprentissage (19 domaines de la charte) sont apprises par le cortex
@@ -490,9 +491,13 @@ export function getNeuralRuntime(): NeuralRuntime {
   // le cortex répond avec précision sur la génération d'images/audio et
   // l'entraînement de LLM (qualité de contenu, demande propriétaire).
   const statsIt154 = cortex.apprendre(CORPUS_ML_EXTERNES_IT154);
+  // it.155 — DATASETS IMAGES RÉELS (CIFAR-10, CelebA, COCO via Kaggle) :
+  // les connaissances de l'entraînement à la génération d'images (datasets,
+  // méthode DDPM, artefacts, limites honnêtes) sont réapprises à chaque boot.
+  const statsIt155 = cortex.apprendre(CORPUS_DATASETS_IMAGES_IT155);
   console.log(
     "[NEURAL] corpus durables apprissent au boot — it151:" + statsIt151.pairesAjoutees +
-    " it152:" + statsIt152.pairesAjoutees + " it153:" + statsIt153.pairesAjoutees + " it154:" + statsIt154.pairesAjoutees,
+    " it152:" + statsIt152.pairesAjoutees + " it153:" + statsIt153.pairesAjoutees + " it154:" + statsIt154.pairesAjoutees + " it155:" + statsIt155.pairesAjoutees,
   );
   // Paires question→réponse de la vocation (déterministes, charte-source) :
   // mêmes règles que le corpus d'amorçage — réapprises au démarrage,

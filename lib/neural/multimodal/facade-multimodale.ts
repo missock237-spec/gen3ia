@@ -11,6 +11,7 @@
 import { planifierScene, type PlanScene } from "./encodeur-prompt-scene";
 import { genererImage, type FournisseurImages, type RenduImage } from "./generateur-images";
 import { genererVoix, type FournisseurVoix, type ProfilVoix } from "./generateur-voix";
+import { tenterDiffusionLocale } from "./fournisseur-diffusion";
 
 export interface LivraisonMultimodale {
   image: RenduImage;
@@ -32,7 +33,11 @@ export interface FournisseursMultimodaux {
  */
 export async function creerLivraisonMultimodale(prompt: string, profil: ProfilVoix, fournisseurs: FournisseursMultimodaux = {}, options: { largeur?: number; hauteur?: number } = {}): Promise<LivraisonMultimodale> {
   const plan = planifierScene(prompt);
-  const image = await genererImage(plan, fournisseurs.images, options.largeur ?? 512, options.hauteur ?? 384);
+  // Diffusion locale entraînée (CIFAR-10/CelebA/COCO, ONNX CPU) si activée
+  // (GEN3_DIFFUSION=1) — sinon fournisseurs branchés, sinon composeur
+  // structurel ; l'étiquette de réalisme reste TOUJOURS honnête.
+  const diffusion = await tenterDiffusionLocale(plan).catch(() => null);
+  const image = diffusion ?? (await genererImage(plan, fournisseurs.images, options.largeur ?? 512, options.hauteur ?? 384));
   const textePrononce = `Voici ${plan.sujet} : ${prompt}`;
   const audio = await genererVoix(textePrononce, profil, fournisseurs.voix);
   return { image, audio, plan, textePrononce };

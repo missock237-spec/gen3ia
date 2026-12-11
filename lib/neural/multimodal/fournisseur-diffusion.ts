@@ -1,0 +1,138 @@
+/**
+ * FOURNISSEUR DIFFUSION LOCAL — gen3 (demande : entraîné sur CIFAR-10 /
+ * CelebA / COCO via Kaggle, générer des images avec les données réelles)
+ *
+ * Le UNet entraîné (export ONNX, 0,93M paramètres) débuisse un bruit fixé
+ * par graine via onnxruntime-node (CPU, sans torch) — échantillonneur DDIM
+ * déterministe (40 pas), mêmes formules que l'échantillonnage Python.
+ *
+ * HONNÊTETÉ (étiquette `niveauRealisme`) : le rendu reste "structurel-local"
+ * — le modèle est une ÉBAUCHE apprise sur CPU (perte documentée) ; il est
+ * étiqueté fournisseur "gen3-diffusion-local-32" et NE PRÉTEND PAS au
+ * photoréalisme réseau. Activé par GEN3_DIFFUSION=1 avec présence du ONNX ;
+ * sinon la façade retombe sur le composeur structurel (inchangé).
+ */
+
+import "server-only";
+import { readFileSync, existsSync } from "node:fs";
+import { join } from "node:path";
+import type { PlanScene } from "./encodeur-prompt-scene";
+import type { RenduImage } from "./generateur-images";
+import { ecrirePNG } from "./generateur-images";
+
+export const T_PAS = 500;
+export const PAS_DDIM = 40;
+export const TAILLE = 32;
+
+/** Chemin du modèle ONNX (artefact d'entraînement dans le dépôt). */
+export function cheminOnnx(): string {
+  return process.env.GEN3_DIFFUSION_ONNX ?? join(process.cwd(), "assets", "gen3-diffusion-unet.onnx");
+}
+
+/** Œuvre du composeur : graine déterministe du plan → bruit reproductible. */
+function graineDuPlan(plan: PlanScene): number {
+  let h = 2166136261;
+  const s = `${plan.prompt}|${plan.eclairage}|${plan.cadrage}|${plan.sujet}`;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+/** PRNG déterministe (xorshift 32 bits) → gaussiennes Box-Muller. */
+function bruitDeterministe(graine: number, n: number): Float32Array {
+  let s = graine || 1;
+  const out = new Float32Array(n);
+  let acc = 0;
+  for (let i = 0; i < n; i++) {
+    s ^= s << 13;
+    s ^= s >>> 17;
+    s ^= s << 5;
+    s >>>= 0;
+    const u1 = (s % 4294967296) / 4294967296;
+    s ^= s << 13;
+    s ^= s >>> 17;
+    s ^= s << 5;
+    s >>>= 0;
+    const u2 = (s % 4294967296) / 4294967296;
+    const g = Math.sqrt(-2 * Math.log(Math.max(u1, 1e-12))) * Math.cos(2 * Math.PI * u2);
+    out[i] = Math.max(-6, Math.min(6, g));
+    acc += out[i] * out[i];
+  }
+  const rms = Math.sqrt(acc / n) || 1;
+  for (let i = 0; i < n; i++) out[i] /= rms;
+  return out;
+}
+
+/** ᾱ_t du calendrier DDPM (β linéaire 1e-4 → 0,02 sur 500 pas). */
+export function alphaCumule(): Float64Array {
+  const alphas = new Float64Array(T_PAS);
+  let cumul = 1;
+  for (let t = 0; t < T_PAS; t++) {
+    const beta = 1e-4 + ((0.02 - 1e-4) * t) / (T_PAS - 1);
+    cumul *= 1 - beta;
+    alphas[t] = cumul;
+  }
+  return alphas;
+}
+
+/** Génération DDIM complète → RenduImage honnête, ou null si indisponible. */
+export async function tenterDiffusionLocale(plan: PlanScene): Promise<RenduImage | null> {
+  if (process.env.GEN3_DIFFUSION !== "1") return null;
+  const chemin = cheminOnnx();
+  if (!existsSync(chemin)) return null;
+  const ort = (await import("onnxruntime-node").catch(() => null)) as typeof import("onnxruntime-node") | null;
+  if (!ort) return null;
+
+  const meta = JSON.parse(readFileSync(join(chemin, "..", "export-onnx.json"), "utf-8")) as {
+    pas_entrainement: number;
+  };
+  const session = await ort.InferenceSession.create(chemin, { executionProviders: ["CPUExecutionProvider"] });
+
+  const alphas = alphaCumule();
+  const bruit = bruitDeterministe(graineDuPlan(plan), 3 * TAILLE * TAILLE);
+  let donnees = Float32Array.from(bruit);
+  const forme = [1, 3, TAILLE, TAILLE] as const;
+
+  const indicesPas: number[] = [];
+  for (let i = 0; i < PAS_DDIM; i++) indicesPas.push(Math.round((i * (T_PAS - 1)) / (PAS_DDIM - 1)));
+
+  // boucle DDIM de PAS_DDIM-1 → 1 puis pas final vers x0 (même algorithme que Python)
+  for (let i = PAS_DDIM - 1; i >= 0; i--) {
+    const tMaintenant = indicesPas[i];
+    const tb = new ort.Tensor("int64", BigInt64Array.from([BigInt(tMaintenant)]), [1]);
+    const image = new ort.Tensor("float32", donnees, [...forme]);
+    const sortie = await session.run({ image, pas_t: tb });
+    const eps = sortie["bruit_predit"].data as Float32Array;
+    const ac = alphas[tMaintenant];
+    const acp = i >= 1 ? alphas[indicesPas[i - 1]] : 1;
+    const suivant = new Float32Array(eps.length);
+    for (let j = 0; j < eps.length; j++) {
+      const x0 = (donnees[j] - Math.sqrt(1 - ac) * eps[j]) / Math.sqrt(ac);
+      suivant[j] = Math.sqrt(acp) * x0 + (i >= 1 ? Math.sqrt(1 - acp) * eps[j] : 0);
+    }
+    donnees = suivant;
+  }
+
+  // NCHW [-1,1] → RGB [0,255], agrandis ×8 (256×256, plus proche voisin)
+  const pixels = Buffer.alloc(256 * 256 * 3);
+  for (let y = 0; y < 256; y++) {
+    const sy = Math.floor(y / 8);
+    for (let px = 0; px < 256; px++) {
+      const sx = Math.floor(px / 8);
+      const i = (sy * TAILLE + sx) * 3;
+      pixels[(y * 256 + px) * 3] = Math.round(Math.max(0, Math.min(1, (donnees[i] + 1) / 2)) * 255);
+      pixels[(y * 256 + px) * 3 + 1] = Math.round(Math.max(0, Math.min(1, (donnees[i + 1] + 1) / 2)) * 255);
+      pixels[(y * 256 + px) * 3 + 2] = Math.round(Math.max(0, Math.min(1, (donnees[i + 2] + 1) / 2)) * 255);
+    }
+  }
+  return {
+    png: ecrirePNG(256, 256, pixels),
+    largeur: 256,
+    hauteur: 256,
+    // étiquette honnête : ébauche apprise sur CPU — PAS "photoréaliste-réseau"
+    niveauRealisme: "structurel-local",
+    fournisseur: `gen3-diffusion-local-32 (${meta.pas_entrainement} pas d'entraînement)`,
+  };
+}
