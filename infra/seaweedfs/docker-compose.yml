@@ -4,7 +4,9 @@
 # SUR LE DISQUE DU VPS via montages « bind » :
 #   · /opt/seaweedfs/data/master   — topologie + volumelocations (master)
 #   · /opt/seaweedfs/data/volumes  — LES DONNÉES (chunks .dat/.idx)
-#   · /opt/seaweedfs/data/filerdb  — métadonnées filer (leveldb2 : arborescence)
+#   · /opt/seaweedfs/data/filerdb  — métadonnées filer (leveldb2, via
+#     filer.toml monté dans /etc/weed/) — sinon elles resteraient dans le
+#     FS éphémère du container et disparaîtraient à chaque recréation.
 # Réplication « 000 » : un seul volume local — souveraineté totale, aucun
 # cloud tiers. Ports écoutés UNIQUEMENT sur 127.0.0.1 (l'app pm2 est sur le
 # même hôte ; rien n'est exposé publiquement).
@@ -51,18 +53,14 @@ services:
     command: >-
       filer -master=master:9333 -port=8888
       -defaultStoreDir=/data/filerdb
-    # Metadata leveldb2 PERSISTANTE : filer.toml explicite (monté depuis le
-    # disque du VPS, écrit par seaweedfs-fix2) qui force le store sur
-    # /data/filerdb — sinon la metadata reste dans le FS éphémère du
-    # container et disparaît à chaque recréation.
+    # filer.toml explicite (monté depuis le disque du VPS, écrit par
+    # seaweedfs-fix2) qui force le store leveldb2 sur /data/filerdb.
     volumes:
       - ./data/filerdb:/data/filerdb
       - ./data/filer.toml:/etc/weed/filer.toml
     working_dir: /data/filerdb
     ports:
       - "127.0.0.1:8888:8888"
-    volumes:
-      - ./data/filerdb:/data/filerdb
     depends_on:
       - volume
     restart: unless-stopped
