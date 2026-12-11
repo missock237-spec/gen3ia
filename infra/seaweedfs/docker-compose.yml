@@ -28,9 +28,12 @@ services:
 
   volume:
     image: chrislusf/seaweedfs:3.80
+    # NB : pour le serveur volume, le flag de connexion au master est
+    # -mserver (le flag -master est celui du filer) — sinon le binaire
+    # rejette le flag et boucle sur l'affichage de son aide.
     command: >-
       volume -ip=volume -port=8080 -dir=/data
-      -master=master:9333 -idleTimeout=60 -max=0
+      -mserver=master:9333 -idleTimeout=60 -max=0
     volumes:
       - ./data/volumes:/data
     depends_on:
