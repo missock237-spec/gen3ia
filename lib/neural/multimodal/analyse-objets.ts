@@ -84,7 +84,7 @@ export async function analyserObjetsEtPersonnes(buffer: Buffer): Promise<Analyse
   const bins = new Map<number, { n: number; r: number; g: number; b: number }>();
   let nbChair = 0;
   const total = width * height;
-  const quantifie = new Uint8Array(total);
+  const quantifie = new Uint16Array(total); // clés > 255 (quantification 5 bits × 3 canaux)
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const [r, g, b] = pixel(x, y);
@@ -247,7 +247,7 @@ export function blocObjetsEtPersonnes(a: AnalyseObjetsPersonnes): string {
   if (a.objets.length > 0) {
     for (const o of a.objets.slice(0, 4)) {
       lignes.push(
-        `  • région ${o.couleur} — ${o.surfacePct} % de l'image, centrée à (${o.centre.xPct} %, ${o.centre.yPct} %)`,
+        `  • région de couleur ${o.couleur} — ${o.surfacePct} % de l'image, centrée à (${o.centre.xPct} %, ${o.centre.yPct} %)`,
       );
     }
   } else {

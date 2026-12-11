@@ -126,8 +126,10 @@ function construireTelemetrie(
 }
 
 /** Compose la réponse média depuis le bloc d'analyse réelle du tour —
- *  mesures + vision linguistique + interprétation professeur (si présente) ;
- *  sans interprétation, la limite est dite honnêtement (jamais prétendue). */
+ *  mesures + vision linguistique + SEGMENTATION OBJETS/PERSONNES (vision
+ *  interne, lignes « Objets et personnes… ») + interprétation professeur
+ *  complémentaire (si présente) ; sans aucun contenu au-delà des mesures,
+ *  la limite est dite honnêtement (jamais prétendue). */
 function composerReponseMedia(bloc: RegExpMatchArray): string {
   const nom = (bloc[1] ?? "média").trim();
   const details = (bloc[2] ?? "")
@@ -136,13 +138,21 @@ function composerReponseMedia(bloc: RegExpMatchArray): string {
     .filter(Boolean);
   const mesures = details[0] ?? "";
   const visionLinguistique = details.find((d) => d.startsWith("Vision linguistique :"));
-  const interpretation = details.find((d) => d.startsWith("Interprétation du contenu"));
+  const interpretation = details.find((d) => d.startsWith("Interprétation complémentaire"));
+  // SEGMENTATION OBJETS + PERSONNES POSSIBLES (vision interne) : toutes les
+  // lignes du bloc segmentation sont restituées TELLES QUELLES (mesures
+  // réelles — régions, %, centres, heuristique honnête).
+  const debutObjets = details.findIndex((d) => d.startsWith("Objets et personnes"));
+  const objets = debutObjets >= 0 ? details.slice(debutObjets) : [];
   const parties = [`Analyse RÉELLE du média « ${nom} » (mesures du moteur Gen3ia) :`, `• ${mesures}`];
   if (visionLinguistique) parties.push(`• ${visionLinguistique}`);
+  if (objets.length > 0) {
+    parties.push("", ...objets.map((ligne) => (ligne.startsWith("•") ? ligne : `• ${ligne}`)));
+  }
   if (interpretation) parties.push(`• ${interpretation}`);
-  else {
+  else if (objets.length === 0) {
     parties.push(
-      "L'interprétation du contenu par le professeur vision n'est pas disponible pour le moment (aucun fournisseur de vision joignable). Au-delà des mesures ci-dessus, je ne prétends pas voir ce que l'image représente — honnêteté moteur.",
+      "La segmentation des objets n'a pas pu être calculée pour cette image (format non décodable). Au-delà des mesures ci-dessus, je ne prétends pas voir ce que l'image représente — honnêteté moteur.",
     );
   }
   return parties.join("\n");
