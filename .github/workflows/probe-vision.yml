@@ -1,0 +1,49 @@
+name: Sonde vision VPS — passerelle z-ai et repli HF
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Configurer la clé SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Tester la passerelle et HF depuis le VPS (valeurs masquées)
+        run: |
+          ssh -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            BASE=$(python3 -c "import json;d=json.load(open(\"/opt/gen3ia/.z-ai-config\"));print(d.get(\"baseUrl\",\"\"))" 2>/dev/null)
+            HASKEY=$(python3 -c "import json;d=json.load(open(\"/opt/gen3ia/.z-ai-config\"));print(\"oui\" if d.get(\"apiKey\") else \"non\"" 2>/dev/null)
+            HASTOKEN=$(python3 -c "import json;d=json.load(open(\"/opt/gen3ia/.z-ai-config\"));print(\"oui\" if d.get(\"hfToken\") or d.get(\"token\") else \"non\"" 2>/dev/null)
+            echo "config: baseUrl=$BASE apiKey=$HASKEY hfToken/token=$HASTOKEN"
+            echo "--- passerelle /chat/completions (texte) ---"
+            CODE=$(curl -sS -m 20 -o /tmp/gw-resp.txt -w "%{http_code}" -X POST "$BASE/chat/completions" \
+              -H "Content-Type: application/json" \
+              -H "Authorization: Bearer $(python3 -c "import json;print(json.load(open(\"/opt/gen3ia/.z-ai-config\")).get(\"apiKey\",\"\"))")" \
+              -H "X-Z-AI-From: Z" \
+              -d "{\"model\":\"glm-4.5v\",\"messages\":[{\"role\":\"user\",\"content\":\"Dis juste: pong\"}]}" 2>&1 || echo "CURL_FAIL")
+            echo "HTTP: $CODE"
+            head -c 400 /tmp/gw-resp.txt 2>/dev/null; echo
+            echo "--- HF router (clé hf si présente) ---"
+            HF=$(python3 -c "import json;d=json.load(open(\"/opt/gen3ia/.z-ai-config\"));print(d.get(\"hfToken\") or d.get(\"token\") or \"\")" 2>/dev/null)
+            if [ -n "$HF" ]; then
+              CODE2=$(curl -sS -m 25 -o /tmp/hf-resp.txt -w "%{http_code}" -X POST "https://router.huggingface.co/v1/chat/completions" \
+                -H "Content-Type: application/json" -H "Authorization: Bearer $HF" \
+                -d "{\"model\":\"Qwen/Qwen2.5-VL-7B-Instruct\",\"messages\":[{\"role\":\"user\",\"content\":\"Dis juste: pong\"}]}" 2>&1 || echo "CURL_FAIL")
+              echo "HTTP HF: $CODE2"
+              head -c 300 /tmp/hf-resp.txt 2>/dev/null; echo
+            else
+              echo "aucun jeton HF dans la config — repli HF inopérant"
+            fi
+          ' 2>&1 | tail -n 25

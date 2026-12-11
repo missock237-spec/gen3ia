@@ -582,6 +582,35 @@ export async function runConversationTurn(input: ConversationTurnInput): Promise
     return clarifyResult;
   }
 
+  // LIVRABLE EXPLICITE AVANT LE CHOIX DE MODE (constat e2e 2026-12-11) :
+  // « Donne moi un rapport détaillé sur l'IA dans un fichier pdf » classifiait
+  // en mode plan → la détection d'outil explicite (consultée SEULEMENT en mode
+  // chat) n'était jamais atteinte → plan générique sans document. Une demande
+  // explicite de livrable (artifact.create) force ce plan quel que soit le
+  // mode initial — même construction que la branche chat (voir infra).
+  if (!input.webSearch) {
+    const expliciteLivrable = detectExplicitToolIntent(input.message, catalog, customApis);
+    if (expliciteLivrable?.toolName === "artifact.create") {
+      intent = {
+        mode: "plan",
+        understanding: "Demande explicite d'un livrable document téléchargeable.",
+        objective: input.message.slice(0, 400),
+        steps: [
+          {
+            title: `Rédaction du contenu (${expliciteLivrable.document.format})`,
+            detail: "Rédige un contenu structuré et complet pour le document demandé.",
+          },
+          {
+            title: `Création du document « ${expliciteLivrable.document.title} »`,
+            detail: "Génère le fichier téléchargeable et le range dans les livrables de la conversation.",
+            toolName: "artifact.create",
+            toolInput: { title: expliciteLivrable.document.title, format: expliciteLivrable.document.format },
+          },
+        ],
+      };
+    }
+  }
+
   if (intent.mode === "chat") {
     // Garde-fou : la demande exige explicitement un outil réel ?
     // Bouton « Recherche web » activé : la recherche est DEMANDÉE par l'utilisateur
