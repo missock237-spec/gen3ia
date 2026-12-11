@@ -56,7 +56,7 @@ services:
     # filer.toml explicite (monté depuis le disque du VPS, écrit par
     # seaweedfs-fix2) qui force le store leveldb2 sur /data/filerdb.
     volumes:
-      - ./data/filerdb:/data/filerdb
+      - ./data/filerdb:/data
       - ./data/filer.toml:/etc/weed/filer.toml
     working_dir: /data/filerdb
     ports:
