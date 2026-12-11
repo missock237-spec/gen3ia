@@ -1,0 +1,61 @@
+name: Preuve finale SeaweedFS (route app + persistance down/up)
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Configurer la clé SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Quel store filer ? + route de l'app (SDK S3)
+        run: |
+          ssh -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            echo "=== logs filer (store/metadata) ==="
+            docker logs seaweedfs-filer-1 2>&1 | grep -iE "leveldb|store|toml|metadata|filerdb" | head -8
+            echo "=== flag defaultStoreDir ==="
+            docker exec seaweedfs-filer-1 sh -c "/entrypoint.sh filer -h 2>&1 | grep -iA2 defaultStoreDir | head -5" || true
+            echo "=== route app : cycle SDK S3 complet ==="
+            S=$(grep -oE "SEAWEEFS_DIAG_SECRET=.*" /opt/gen3ia/.env.production.local | cut -d= -f2)
+            curl -sS -m 30 http://127.0.0.1:3000/api/storage/seaweedfs-status \
+              -H "x-seaweedfs-diag-secret: $S" | head -c 350; echo
+            echo "=== écriture d une preuve via S3 (host) ==="
+            echo "preuve-persistance-$(date -u +%FT%TZ)" > /tmp/proof.txt
+            curl -fsS -m 10 -X PUT --data-binary @/tmp/proof.txt \
+              http://127.0.0.1:8333/gen3db/diag/proof.txt >/dev/null && echo "PUT S3 OK"
+            curl -fsS -m 10 http://127.0.0.1:8333/gen3db/diag/proof.txt && echo " ← GET S3 OK"
+          ' 2>&1 | tail -n 30
+
+      - name: DOWN/UP complet → relecture de la preuve
+        run: |
+          ssh -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            cd /opt/seaweedfs
+            docker compose down 2>&1 | tail -1
+            docker compose up -d 2>&1 | tail -1
+            sleep 30
+            echo "=== relecture après DOWN/UP complet ==="
+            CODE=$(curl -sS -m 10 -o /tmp/relit.txt -w "%{http_code}" http://127.0.0.1:8333/gen3db/diag/proof.txt 2>/dev/null)
+            echo "HTTP $CODE — contenu : $(cat /tmp/relit.txt 2>/dev/null | head -c 80)"
+            if [ "$CODE" = "200" ]; then
+              echo "★★★ PERSISTANCE TOTALE PROUVÉE (metadata + données sur le disque du VPS) ★★★"
+            else
+              echo "!! metadata perdue au down/up → store filer éphémère, ajustement toml requis"
+            fi
+            echo "=== /data/filerdb sur le disque ==="
+            ls -la /opt/seaweedfs/data/filerdb/ 2>/dev/null | head -8
+            df -h / | tail -1
+          ' 2>&1 | tail -n 25
