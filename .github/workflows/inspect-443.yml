@@ -1,0 +1,43 @@
+name: Inspection 443 + certificats
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Configurer la clé SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: État ports + nginx + certbot + app
+        run: |
+          ssh -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            echo "=== listeners 80/443 ==="
+            ss -ltnp 2>/dev/null | grep -E ":443 |:80 " || echo "(rien)"
+            echo "=== docker ==="
+            docker ps --format "{{.Names}} | {{.Image}} | {{.Ports}}" 2>/dev/null | head -8 || echo "(docker absent)"
+            echo "=== certbot certificates ==="
+            certbot certificates 2>/dev/null | grep -E "Certificate Name|Domains|Expiry|Path" | head -12 || echo "(aucun)"
+            ls /etc/letsencrypt/live/ 2>/dev/null
+            echo "=== vhosts gen3ia (listen + server_name) ==="
+            nginx -T 2>/dev/null | grep -E "listen|server_name" | grep -B1 -A1 "gen3ia" | head -20
+            echo "=== nginx erreur récente ==="
+            tail -n 6 /var/log/nginx/error.log 2>/dev/null | grep -iE "bind|emerg|443" || echo "(pas d'erreur bind)"
+            echo "=== app :3000 ==="
+            curl -fsS -m 5 http://127.0.0.1:3000/version.json 2>/dev/null | head -c 150 || echo muette
+            echo
+            echo "=== vhost via Host gen3ia.online ==="
+            curl -sS -m 8 -H "Host: gen3ia.online" http://127.0.0.1/version.json 2>/dev/null | head -c 150 || echo KO
+            echo
+          ' 2>&1 | tail -n 50
