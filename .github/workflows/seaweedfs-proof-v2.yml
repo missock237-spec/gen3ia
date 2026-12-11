@@ -1,8 +1,4 @@
-name: Preuve SeaweedFS v2 (compose embarqué + metadata /data montée)
-
-# Le compose est ÉCRIT PAR LE WORKFLOW (heredoc) — aucun fetch raw → zéro
-# doute de cache CDN. Prouve : PUT S3, présence du store leveldb2 sur le
-# disque du VPS, puis DOWN/UP complet et relecture de la donnée.
+name: Preuve SeaweedFS v2 (compose base64 + metadata /data montee)
 
 on:
   workflow_dispatch: {}
@@ -15,61 +11,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Configurer la clé SSH
+      - name: Configurer la cle SSH
         run: |
           mkdir -p ~/.ssh
           printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
           chmod 600 ~/.ssh/vps_deploy
           ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
 
-      - name: Écrire le compose + redémarrer proprement
+      - name: Ecrire le compose (decode base64) + redemarrer
         run: |
           ssh -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
               -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
               "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
             mkdir -p /opt/seaweedfs/data/filerdb
-            cat > /opt/seaweedfs/docker-compose.yml <<'"'"'COMPOSE'"'"'
-name: seaweedfs
-
-services:
-  master:
-    image: chrislusf/seaweedfs:3.80
-    command: master -ip=master -port=9333 -mdir=/data -defaultReplication=000 -volumeSizeLimitMB=256
-    ports:
-      - "127.0.0.1:9333:9333"
-    volumes:
-      - ./data/master:/data
-    restart: unless-stopped
-
-  volume:
-    image: chrislusf/seaweedfs:3.80
-    command: volume -ip=volume -port=8080 -dir=/data -mserver=master:9333 -idleTimeout=60 -max=0
-    volumes:
-      - ./data/volumes:/data
-    depends_on:
-      - master
-    restart: unless-stopped
-
-  filer:
-    image: chrislusf/seaweedfs:3.80
-    command: filer -master=master:9333 -port=8888
-    volumes:
-      - ./data/filerdb:/data
-    ports:
-      - "127.0.0.1:8888:8888"
-    depends_on:
-      - volume
-    restart: unless-stopped
-
-  s3:
-    image: chrislusf/seaweedfs:3.80
-    command: s3 -filer=filer:8888 -port=8333 -ip.bind=0.0.0.0
-    ports:
-      - "127.0.0.1:8333:8333"
-    depends_on:
-      - filer
-    restart: unless-stopped
-COMPOSE
+            echo "IyBTZWF3ZWVkRlMg4oCUIEJBU0UgREUgRE9OTsOJRVMgU09VVkVSQUlORSBkZSBnZW4zIChmaWNoaWVycyArIGRvY3VtZW50cyBKU09OKS4KIwojIETDqXBsb3nDqSBzdXIgbGUgVlBTIMOgIC9vcHQvc2Vhd2VlZGZzLyA7IFRPVVRFUyBsZXMgZG9ubsOpZXMgc29udCBjb25zZXJ2w6llcwojIFNVUiBMRSBESVNRVUUgRFUgVlBTIHZpYSBtb250YWdlcyDCqyBiaW5kIMK7IDoKIyAgIMK3IC9vcHQvc2Vhd2VlZGZzL2RhdGEvbWFzdGVyICAg4oCUIHRvcG9sb2dpZSArIHZvbHVtZWxvY2F0aW9ucyAobWFzdGVyKQojICAgwrcgL29wdC9zZWF3ZWVkZnMvZGF0YS92b2x1bWVzICDigJQgTEVTIERPTk7DiUVTIChjaHVua3MgLmRhdC8uaWR4KQojICAgwrcgL29wdC9zZWF3ZWVkZnMvZGF0YS9maWxlcmRiICDigJQgbcOpdGFkb25uw6llcyBmaWxlciAobGV2ZWxkYjIgOiBtb250w6kKIyAgICAgc3VyIC9kYXRhIGR1IGNvbnRhaW5lciBmaWxlciDigJQgbGUgYmluYWlyZSBzdG9ja2UgZGFucyBzb24gQ1dEKS4KIyBSw6lwbGljYXRpb24gwqsgMDAwIMK7IDogdW4gc2V1bCB2b2x1bWUgbG9jYWwg4oCUIHNvdXZlcmFpbmV0w6kgdG90YWxlLCBhdWN1bgojIGNsb3VkIHRpZXJzLiBQb3J0cyDDqWNvdXTDqXMgVU5JUVVFTUVOVCBzdXIgMTI3LjAuMC4xIChsJ2FwcCBwbTIgZXN0IHN1ciBsZQojIG3Dqm1lIGjDtHRlIDsgcmllbiBuJ2VzdCBleHBvc8OpIHB1YmxpcXVlbWVudCkuCiMKIyBEw6ltYXJyYWdlIDogY2QgL29wdC9zZWF3ZWVkZnMgJiYgZG9ja2VyIGNvbXBvc2UgdXAgLWQKIyBTdGF0dXMgICAgOiBjdXJsIGh0dHA6Ly8xMjcuMC4wLjE6OTMzMy9jbHVzdGVyL3N0YXR1cwoKbmFtZTogc2Vhd2VlZGZzCgpzZXJ2aWNlczoKICBtYXN0ZXI6CiAgICBpbWFnZTogY2hyaXNsdXNmL3NlYXdlZWRmczozLjgwCiAgICAjIHZvbHVtZVNpemVMaW1pdE1CIDI1NiA6IGxlcyBmaWNoaWVycyAuZGF0IHBsYWZvbm5lbnQgw6AgMjU2IE1vIGNoYWN1bgogICAgIyAoZGlzcXVlIFZQUyAyNCBHbyBwYXJ0YWfDqSBhdmVjIG44biArIGwnYXBwKSDigJQgU2Vhd2VlZEZTIGNyw6llIGRlCiAgICAjIG5vdXZlYXV4IHZvbHVtZXMgYXV0b21hdGlxdWVtZW50IGF1LWRlbMOgLgogICAgY29tbWFuZDogPi0KICAgICAgbWFzdGVyIC1pcD1tYXN0ZXIgLXBvcnQ9OTMzMyAtbWRpcj0vZGF0YQogICAgICAtZGVmYXVsdFJlcGxpY2F0aW9uPTAwMCAtdm9sdW1lU2l6ZUxpbWl0TUI9MjU2CiAgICBwb3J0czoKICAgICAgLSAiMTI3LjAuMC4xOjkzMzM6OTMzMyIKICAgIHZvbHVtZXM6CiAgICAgIC0gLi9kYXRhL21hc3RlcjovZGF0YQogICAgcmVzdGFydDogdW5sZXNzLXN0b3BwZWQKCiAgdm9sdW1lOgogICAgaW1hZ2U6IGNocmlzbHVzZi9zZWF3ZWVkZnM6My44MAogICAgIyBOQiA6IHBvdXIgbGUgc2VydmV1ciB2b2x1bWUsIGxlIGZsYWcgZGUgY29ubmV4aW9uIGF1IG1hc3RlciBlc3QKICAgICMgLW1zZXJ2ZXIgKGxlIGZsYWcgLW1hc3RlciBlc3QgY2VsdWkgZHUgZmlsZXIpIOKAlCBzaW5vbiBsZSBiaW5haXJlCiAgICAjIHJlamV0dGUgbGUgZmxhZyBldCBib3VjbGUgc3VyIGwnYWZmaWNoYWdlIGRlIHNvbiBhaWRlLgogICAgY29tbWFuZDogPi0KICAgICAgdm9sdW1lIC1pcD12b2x1bWUgLXBvcnQ9ODA4MCAtZGlyPS9kYXRhCiAgICAgIC1tc2VydmVyPW1hc3Rlcjo5MzMzIC1pZGxlVGltZW91dD02MCAtbWF4PTAKICAgIHZvbHVtZXM6CiAgICAgIC0gLi9kYXRhL3ZvbHVtZXM6L2RhdGEKICAgIGRlcGVuZHNfb246CiAgICAgIC0gbWFzdGVyCiAgICByZXN0YXJ0OiB1bmxlc3Mtc3RvcHBlZAogICAgIyBQQVMgZGUgbWFwcGluZyBkZSBwb3J0cyA6IGxlIGZpbGVyIGFjY8OoZGUgYXUgdm9sdW1lIHZpYSBsZSByw6lzZWF1CiAgICAjIERvY2tlciBpbnRlcm5lICjCqyB2b2x1bWU6ODA4MCDCuykgOyB1bmUgZXhwb3NpdGlvbiBow7R0ZSBkdSA4MDgwIHJpc3F1ZQogICAgIyB1bmUgY29sbGlzaW9uIChwb3J0IHRyw6hzIGNvdXJhbnQpIHF1aSBmZXJhaXQgYm91Y2xlciBsZSBjb250YWluZXIuCgogIGZpbGVyOgogICAgaW1hZ2U6IGNocmlzbHVzZi9zZWF3ZWVkZnM6My44MAogICAgIyBBVUNVTiBmbGFnIGRlZmF1bHRTdG9yZURpciBuaSBmaWxlci50b21sIDogbGUgYmluYWlyZSB1dGlsaXNlIHNvbiBDV0QKICAgICMgKC9kYXRhIGRhbnMgbCdpbWFnZSwgY2YuIGxvZ3MgwqsgZmlsZXIgc3RvcmUgbGV2ZWxkYjIgZGlyOgogICAgIyAvZGF0YS9maWxlcmxkYjIgwrspIOKGkiBlbiBtb250YW50IC9kYXRhIGRlcHVpcyBsZSBkaXNxdWUgZHUgVlBTLCBsYQogICAgIyBtZXRhZGF0YSBQRVJTSVNURSBhdXggcmVjcsOpYXRpb25zIGRlIGNvbnRhaW5lcnMuCiAgICBjb21tYW5kOiBmaWxlciAtbWFzdGVyPW1hc3Rlcjo5MzMzIC1wb3J0PTg4ODgKICAgIHZvbHVtZXM6CiAgICAgIC0gLi9kYXRhL2ZpbGVyZGI6L2RhdGEKICAgIHBvcnRzOgogICAgICAtICIxMjcuMC4wLjE6ODg4ODo4ODg4IgogICAgZGVwZW5kc19vbjoKICAgICAgLSB2b2x1bWUKICAgIHJlc3RhcnQ6IHVubGVzcy1zdG9wcGVkCgogIHMzOgogICAgaW1hZ2U6IGNocmlzbHVzZi9zZWF3ZWVkZnM6My44MAogICAgIyBpcC5iaW5kPTAuMC4wLjAgOiBzYW5zIGx1aSwgbGEgcGFzc2VyZWxsZSBuJ8OpdGFpdCBqb2lnbmFibGUgcXVlIGRlcHVpcwogICAgIyBsJ2ludMOpcmlldXIgZHUgY29udGFpbmVyIChkb2NrZXItcHJveHkg4oaSIMKrIEVtcHR5IHJlcGx5IGZyb20gc2VydmVyIMK7KS4KICAgIGNvbW1hbmQ6IHMzIC1maWxlcj1maWxlcjo4ODg4IC1wb3J0PTgzMzMgLWlwLmJpbmQ9MC4wLjAuMAogICAgcG9ydHM6CiAgICAgIC0gIjEyNy4wLjAuMTo4MzMzOjgzMzMiCiAgICBkZXBlbmRzX29uOgogICAgICAtIGZpbGVyCiAgICByZXN0YXJ0OiB1bmxlc3Mtc3RvcHBlZAo=" | base64 -d > /opt/seaweedfs/docker-compose.yml
+            grep -A2 "  filer:" /opt/seaweedfs/docker-compose.yml | head -3
             cd /opt/seaweedfs
             docker compose down 2>&1 | tail -1
             docker compose up -d 2>&1 | tail -2
@@ -94,13 +50,13 @@ COMPOSE
             cd /opt/seaweedfs && docker compose down 2>&1 | tail -1
             docker compose up -d 2>&1 | tail -1
             sleep 30
-            echo "=== relecture après DOWN/UP ==="
+            echo "=== relecture apres DOWN/UP ==="
             CODE=$(curl -sS -m 10 -o /tmp/relit2.txt -w "%{http_code}" http://127.0.0.1:8333/gen3db/diag/proof2.txt 2>/dev/null)
             echo "HTTP $CODE — contenu : $(head -c 60 /tmp/relit2.txt 2>/dev/null)"
             if [ "$CODE" = "200" ]; then
-              echo "★★★ PERSISTANCE TOTALE PROUVÉE — metadata + données sur le disque du VPS ★★★"
+              echo "★★★ PERSISTANCE TOTALE PROUVEE — metadata + donnees sur le disque du VPS ★★★"
             else
-              echo "!! metadata encore éphémère — store hors /data"
+              echo "!! metadata encore ephemere — store hors /data"
             fi
             df -h / | tail -1
           ' 2>&1 | tail -n 22
