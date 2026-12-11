@@ -4,9 +4,8 @@
 # SUR LE DISQUE DU VPS via montages « bind » :
 #   · /opt/seaweedfs/data/master   — topologie + volumelocations (master)
 #   · /opt/seaweedfs/data/volumes  — LES DONNÉES (chunks .dat/.idx)
-#   · /opt/seaweedfs/data/filerdb  — métadonnées filer (leveldb2, via
-#     filer.toml monté dans /etc/weed/) — sinon elles resteraient dans le
-#     FS éphémère du container et disparaîtraient à chaque recréation.
+#   · /opt/seaweedfs/data/filerdb  — métadonnées filer (leveldb2 : monté
+#     sur /data du container filer — le binaire stocke dans son CWD).
 # Réplication « 000 » : un seul volume local — souveraineté totale, aucun
 # cloud tiers. Ports écoutés UNIQUEMENT sur 127.0.0.1 (l'app pm2 est sur le
 # même hôte ; rien n'est exposé publiquement).
@@ -50,15 +49,13 @@ services:
 
   filer:
     image: chrislusf/seaweedfs:3.80
-    command: >-
-      filer -master=master:9333 -port=8888
-      -defaultStoreDir=/data/filerdb
-    # filer.toml explicite (monté depuis le disque du VPS, écrit par
-    # seaweedfs-fix2) qui force le store leveldb2 sur /data/filerdb.
+    # AUCUN flag defaultStoreDir ni filer.toml : le binaire utilise son CWD
+    # (/data dans l'image, cf. logs « filer store leveldb2 dir:
+    # /data/filerldb2 ») → en montant /data depuis le disque du VPS, la
+    # metadata PERSISTE aux recréations de containers.
+    command: filer -master=master:9333 -port=8888
     volumes:
       - ./data/filerdb:/data
-      - ./data/filer.toml:/etc/weed/filer.toml
-    working_dir: /data/filerdb
     ports:
       - "127.0.0.1:8888:8888"
     depends_on:

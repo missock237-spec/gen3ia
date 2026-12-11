@@ -1,0 +1,106 @@
+name: Preuve SeaweedFS v2 (compose embarqué + metadata /data montée)
+
+# Le compose est ÉCRIT PAR LE WORKFLOW (heredoc) — aucun fetch raw → zéro
+# doute de cache CDN. Prouve : PUT S3, présence du store leveldb2 sur le
+# disque du VPS, puis DOWN/UP complet et relecture de la donnée.
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  proof2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Configurer la clé SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Écrire le compose + redémarrer proprement
+        run: |
+          ssh -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            mkdir -p /opt/seaweedfs/data/filerdb
+            cat > /opt/seaweedfs/docker-compose.yml <<'"'"'COMPOSE'"'"'
+name: seaweedfs
+
+services:
+  master:
+    image: chrislusf/seaweedfs:3.80
+    command: master -ip=master -port=9333 -mdir=/data -defaultReplication=000 -volumeSizeLimitMB=256
+    ports:
+      - "127.0.0.1:9333:9333"
+    volumes:
+      - ./data/master:/data
+    restart: unless-stopped
+
+  volume:
+    image: chrislusf/seaweedfs:3.80
+    command: volume -ip=volume -port=8080 -dir=/data -mserver=master:9333 -idleTimeout=60 -max=0
+    volumes:
+      - ./data/volumes:/data
+    depends_on:
+      - master
+    restart: unless-stopped
+
+  filer:
+    image: chrislusf/seaweedfs:3.80
+    command: filer -master=master:9333 -port=8888
+    volumes:
+      - ./data/filerdb:/data
+    ports:
+      - "127.0.0.1:8888:8888"
+    depends_on:
+      - volume
+    restart: unless-stopped
+
+  s3:
+    image: chrislusf/seaweedfs:3.80
+    command: s3 -filer=filer:8888 -port=8333 -ip.bind=0.0.0.0
+    ports:
+      - "127.0.0.1:8333:8333"
+    depends_on:
+      - filer
+    restart: unless-stopped
+COMPOSE
+            cd /opt/seaweedfs
+            docker compose down 2>&1 | tail -1
+            docker compose up -d 2>&1 | tail -2
+            sleep 25
+            docker compose ps 2>/dev/null | tail -5
+          ' 2>&1 | tail -n 12
+
+      - name: PUT/GET S3 + preuve disque + DOWN/UP + relecture
+        run: |
+          ssh -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            echo "=== PUT/GET via S3 (host) ==="
+            echo "preuve-v2-$(date -u +%FT%TZ)" > /tmp/proof2.txt
+            curl -fsS -m 10 -X PUT --data-binary @/tmp/proof2.txt \
+              http://127.0.0.1:8333/gen3db/diag/proof2.txt >/dev/null && echo "PUT OK"
+            curl -fsS -m 10 http://127.0.0.1:8333/gen3db/diag/proof2.txt && echo " ← GET OK"
+            echo "=== metadata leveldb2 SUR LE DISQUE du VPS ==="
+            ls /opt/seaweedfs/data/filerdb/ 2>/dev/null | head -6
+            du -sh /opt/seaweedfs/data/filerdb 2>/dev/null
+            echo "=== DOWN/UP complet ==="
+            cd /opt/seaweedfs && docker compose down 2>&1 | tail -1
+            docker compose up -d 2>&1 | tail -1
+            sleep 30
+            echo "=== relecture après DOWN/UP ==="
+            CODE=$(curl -sS -m 10 -o /tmp/relit2.txt -w "%{http_code}" http://127.0.0.1:8333/gen3db/diag/proof2.txt 2>/dev/null)
+            echo "HTTP $CODE — contenu : $(head -c 60 /tmp/relit2.txt 2>/dev/null)"
+            if [ "$CODE" = "200" ]; then
+              echo "★★★ PERSISTANCE TOTALE PROUVÉE — metadata + données sur le disque du VPS ★★★"
+            else
+              echo "!! metadata encore éphémère — store hors /data"
+            fi
+            df -h / | tail -1
+          ' 2>&1 | tail -n 22
