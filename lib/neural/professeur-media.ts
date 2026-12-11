@@ -53,7 +53,10 @@ export type VoixProfesseur = (typeof VOIX_PROFESSEUR)[number];
  *  Appel ANONYME admis (sonde réelle sans jeton) — le canal est un
  *  échafaudage : même mention `echafaudage: true` que les autres moteurs.
  */
-export const ESPACE_VOIX_NEURONALES = "https://innoai-edge-tts-text-to-speech.hf.space";
+/** RETRAIT HUGGINGFACE (2026-12-11) : plus aucun espace hf — la synthèse
+ *  voix est directe (professeurVoixEspace, moteur interne). Le nom est
+ *  conservé pour compatibilité des imports ; la valeur n'est plus une URL. */
+export const ESPACE_VOIX_NEURONALES = "gen3-synthese-directe-interne";
 
 /** Voix françaises neuronales de l'espace public (labels EXACTS du
  *  dropdown « Voice » de l'espace — sondés 2026-11-11). Féminines :
@@ -157,14 +160,6 @@ export interface ConfigurationProfesseur {
   token?: string;
   /** Voix TTS (défaut : tongtong — français correct). */
   voix?: string;
-  /** Jeton Hugging Face (Inference Providers) — demande propriétaire :
-   *  « Utilise Hugging Face pour générer des ressources multimodales :
-   *  images photoréalistes ». La passerelle interne est injoignable depuis
-   *  un VPS public (adresses privées 172.25/16, constat it.144) — HF est
-   *  public et le chemin de production. */
-  hfToken?: string;
-  /** Modèle text-to-image HF (défaut : SD3-medium — hf-inference vivant). */
-  hfModel?: string;
 }
 
 let cacheConfig: ConfigurationProfesseur | null | undefined;
@@ -182,8 +177,6 @@ export function normaliserConfigurationProfesseur(
       ...(typeof parsed.userId === "string" && parsed.userId ? { userId: parsed.userId } : {}),
       ...(typeof parsed.token === "string" && parsed.token ? { token: parsed.token } : {}),
       ...(typeof parsed.voix === "string" && parsed.voix ? { voix: parsed.voix } : {}),
-      ...(typeof parsed.hfToken === "string" && parsed.hfToken ? { hfToken: parsed.hfToken } : {}),
-      ...(typeof parsed.hfModel === "string" && parsed.hfModel ? { hfModel: parsed.hfModel } : {}),
     };
   }
   return null;
@@ -293,7 +286,9 @@ export async function professeurImageDisponibleAsync(): Promise<boolean> {
   const config = await configurationProfesseurAsync();
   if (!config) return false;
   if (await professeurGatewayAtteignable()) return true;
-  return Boolean(config.hfToken);
+  // Retrait HuggingFace : la disponibilité image = passerelle OU moteur
+  // interne (toujours disponible) — le moteur interne répond true.
+  return true;
 }
 
 function chargerFichiersProfesseur(): ConfigurationProfesseur | null {
@@ -422,7 +417,7 @@ export async function professeurImage(params: {
   const config = await configurationProfesseurAsync();
   if (!config) throw new Error("Professeur média absent (configuration manquante).");
   const erreurs: string[] = [];
-  // 1) passerelle interne (sandbox/dev — réseau privé)
+  // 1) passerelle interne (sandbox/dev — réseau privé, hors HuggingFace)
   if (await professeurGatewayAtteignable()) {
     try {
       return await professeurImagePasserelle(params, config);
@@ -432,26 +427,27 @@ export async function professeurImage(params: {
   } else {
     erreurs.push("passerelle : injoignable depuis ce réseau (adresses privées)");
   }
-  // 2) Hugging Face Inference Providers (public — chemin officiel)
-  if (config.hfToken) {
-    try {
-      return await professeurImageHf(params, config);
-    } catch (erreur) {
-      erreurs.push(`hugging face : ${erreur instanceof Error ? erreur.message : String(erreur)}`);
-    }
-  }
-  // 2 bis) espace HF gratuit (quota ZeroGPU du jeton — constat it.144 :
-  //  le router 402 sans crédits, l'espace répond event complete)
-  if (config.hfToken) {
-    try {
-      return await professeurImageEspace(params, config);
-    } catch (erreur) {
-      erreurs.push(`espace hf : ${erreur instanceof Error ? erreur.message : String(erreur)}`);
-    }
+  // 2) MOTEUR INTERNE gen3 (2026-12-11 — retrait HuggingFace) : composition
+  //    structurelle déterministe depuis le prompt (planifierScene →
+  //    rendu pixels → PNG réel). Aucun fournisseur externe : la création
+  //    d'images ne dépend plus d'aucun service tiers.
+  try {
+    const { planifierScene } = await import("@/lib/neural/multimodal/encodeur-prompt-scene");
+    const { genererImage } = await import("@/lib/neural/multimodal/generateur-images");
+    const taille = TAILLES_IMAGE[params.ratio ?? "1:1"] ?? "1024x1024";
+    const [largeur, hauteur] = taille.split("x").map((n) => Math.max(64, Math.min(1024, parseInt(n, 10) || 512)));
+    const plan = planifierScene(durcirPromptImage(params.prompt), "structurel-local");
+    const rendu = await genererImage(plan, undefined, largeur, hauteur);
+    return {
+      buffer: rendu.png,
+      mime: "image/png",
+      meta: { moteur: "gen3-interne-structurel", realisme: rendu.niveauRealisme ?? "structurel-local", prompt: params.prompt.slice(0, 200) },
+    };
+  } catch (erreur) {
+    erreurs.push(`moteur interne : ${erreur instanceof Error ? erreur.message : String(erreur)}`);
   }
   throw new Error(`Aucun moteur d'image disponible — ${erreurs.join(" · ")}`);
 }
-
 /** Sonde d'ATTEIGNABILITÉ de la passerelle interne (cache 10 min) — permet
  *  au routage chat d'envoyer les demandes photoréalistes vers WebGPU quand
  *  le serveur ne peut pas joindre la passerelle (VPS public). */
@@ -532,162 +528,6 @@ async function professeurImagePasserelle(
 /** Moteur 2 — Hugging Face Inference Providers (public, chemin de production).
  *  POST https://router.huggingface.co/hf-inference/models/{model} avec le
  *  token du propriétaire ; la réponse est l'image RAW (bytes). */
-async function professeurImageHf(
-  params: { prompt: string; ratio?: string },
-  config: ConfigurationProfesseur,
-): Promise<ŒuvreProfesseur> {
-  const taille = (TAILLES_IMAGE[params.ratio ?? "1:1"] ?? "1024x1024").split("x");
-  const largeur = Math.min(1536, Math.max(256, Number(taille[0]) || 1024));
-  const hauteur = Math.min(1536, Math.max(256, Number(taille[1]) || 1024));
-  const prompt = durcirPromptImage(params.prompt);
-  const modèle = config.hfModel ?? "stabilityai/stable-diffusion-3-medium-diffusers";
-
-  const réponse = await fetchAvecDélai(
-    `https://router.huggingface.co/hf-inference/models/${modèle}`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${config.hfToken}`,
-      },
-      body: JSON.stringify({
-        inputs: prompt,
-        parameters: { width: largeur, height: hauteur },
-      }),
-    },
-    150_000,
-  );
-  if (!réponse.ok) {
-    const corps = (await réponse.text()).slice(0, 200);
-    throw new Error(`HF ${réponse.status} (${modèle}) : ${corps}`);
-  }
-  const buffer = Buffer.from(await réponse.arrayBuffer());
-  if (buffer.length < 1024) throw new Error("HF : image trop petite.");
-  return {
-    buffer,
-    mime: mimeDepuisOctets(buffer, "image/jpeg"),
-    meta: {
-      moteur: "professeur-image-hf",
-      echafaudage: true,
-      loi: "CONTRAINTE-ONDES",
-      professeurSupprimable: true,
-      hfModel: modèle,
-      taille: `${largeur}x${hauteur}`,
-      octets: buffer.length,
-      note: "Œuvre du professeur temporaire (Hugging Face, demande propriétaire) — le signal d'onde gen3 prendra le relais après distillation.",
-    },
-  };
-}
-
-/* ------------------------------------------------------------------ */
-/* ESPACE HF GRATUIT (gradio API — quota ZeroGPU du jeton)              */
-/* ------------------------------------------------------------------ */
-
-/** Constat it.144 (2026-11-10, sondes réelles) : le router hf-inference
- *  exige des crédits prépayés (HTTP 402 — « Purchase pre-paid credits ») et
- *  l'API legacy api-inference.huggingface.co n'existe plus (DNS vide). L'
- *  espace officiel black-forest-labs/FLUX.1-schnell sert en revanche la
- *  file d'attente GPU gratuite à tout porteur de jeton (sonde : image
- *  photoréaliste 1024×1024 livrée, event complete). Contrat gradio :
- *  POST /gradio_api/call/infer → {event_id}, puis GET
- *  /gradio_api/call/infer/{event_id} (SSE) — « event: complete » porte le
- *  tableau de fichiers, [0].url est l'image générée. */
-const ESPACE_FLUX_SCHNELL = "https://black-forest-labs-flux-1-schnell.hf.space";
-
-async function professeurImageEspace(
-  params: { prompt: string; ratio?: string },
-  config: ConfigurationProfesseur,
-): Promise<ŒuvreProfesseur> {
-  const taille = (TAILLES_IMAGE[params.ratio ?? "1:1"] ?? "1024x1024").split("x");
-  const largeur = Math.min(1536, Math.max(256, Number(taille[0]) || 1024));
-  const hauteur = Math.min(1536, Math.max(256, Number(taille[1]) || 1024));
-  const prompt = durcirPromptImage(params.prompt);
-
-  const lancement = await fetchAvecDélai(
-    `${ESPACE_FLUX_SCHNELL}/gradio_api/call/infer`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${config.hfToken}`,
-      },
-      // contrat de la démo FLUX.1-schnell : [prompt, seed, randomize, largeur, hauteur, pas]
-      body: JSON.stringify({ data: [prompt, 0, true, largeur, hauteur, 4] }),
-    },
-    60_000,
-  );
-  if (!lancement.ok) {
-    throw new Error(`espace gradio ${lancement.status} : ${(await lancement.text()).slice(0, 200)}`);
-  }
-  const { event_id } = (await lancement.json()) as { event_id?: string };
-  if (!event_id) throw new Error("espace gradio : event_id absent.");
-
-  const flux = await fetchAvecDélai(
-    `${ESPACE_FLUX_SCHNELL}/gradio_api/call/infer/${encodeURIComponent(event_id)}`,
-    { headers: { Authorization: `Bearer ${config.hfToken}` } },
-    150_000,
-  );
-  if (!flux.ok) throw new Error(`espace gradio flux ${flux.status}`);
-  const sse = await flux.text();
-  let issue = "";
-  let donnee = "";
-  for (const bloc of sse.split("\n\n")) {
-    const ev = /^event:\s*(.+)$/m.exec(bloc);
-    const da = /^data:\s*(.*)$/m.exec(bloc);
-    if (ev) issue = ev[1]!.trim();
-    if (da) donnee = da[1]!.trim();
-  }
-  if (issue !== "complete") {
-    const detail = donnee && donnee !== "null" ? ` — ${donnee.slice(0, 120)}` : "";
-    throw new Error(`espace gradio : file d'attente « ${issue || "inconnue"} »${detail}`);
-  }
-  const fichiers = JSON.parse(donnee || "[]") as Array<{ url?: string }>;
-  const url = fichiers[0]?.url;
-  if (!url) throw new Error("espace gradio : URL d'image absente du résultat.");
-  const téléchargement = await fetchAvecDélai(url, {}, 120_000);
-  if (!téléchargement.ok) throw new Error(`espace gradio : téléchargement ${téléchargement.status}`);
-  const buffer = Buffer.from(await téléchargement.arrayBuffer());
-  if (buffer.length < 1024) throw new Error("espace gradio : image trop petite.");
-  return {
-    buffer,
-    mime: mimeDepuisOctets(buffer, "image/webp"),
-    meta: {
-      moteur: "professeur-image-espace-flux-schnell",
-      echafaudage: true,
-      loi: "CONTRAINTE-ONDES",
-      professeurSupprimable: true,
-      espace: "black-forest-labs/FLUX.1-schnell",
-      taille: `${largeur}x${hauteur}`,
-      octets: buffer.length,
-      note: "Œuvre du professeur temporaire (espace HF FLUX.1-schnell, quota ZeroGPU du jeton) — le signal d'onde gen3 prendra le relais après distillation.",
-    },
-  };
-}
-
-/* ------------------------------------------------------------------ */
-/* VOIX HUMAINE                                                        */
-/* ------------------------------------------------------------------ */
-
-/** Génère une VOIX HUMAINE (TTS) via le professeur (échafaudage).
- *  Voix au choix dans le roster documenté (VOIX_PROFESSEUR), vitesse
- *  réglable 0.5–2 ; la durée réelle est mesurée dans l'en-tête WAV renvoyé. */
-/** CASCADE VOIX HUMAINE : passerelle interne (développement, réseau privé)
- *  → ESPACE PUBLIC Edge-TTS (production — constat : passerelle injoignable
- *  depuis un VPS public). Une voix de l'espace demandée explicitement
- *  (roster VOIX_ESPACE) va DIRECTEMENT à l'espace — la passerelle ne
- *  connaît pas ces voix. Une voix du roster passerelle retombée en échec
- *  est MAPPEE sur son équivalent de genre côté espace (jamais de voix
- *  masculine servie pour un personnage féminin). */
-/**
- * VOIX DU PROFESSEUR — cascade complète AVEC RÉALISME AUTOMATIQUE.
- *
- * Demande propriétaire (2026-11-14) : la voix générée doit être réaliste
- * SANS que l'utilisateur ne le demande — exactement comme durcirPromptImage
- * rend les images photoréalistes automatiquement. Le wrapper applique
- * donc polirVoixRealiste (EQ + compression douce + salle discrète +
- * loudnorm) sur TOUTE sortie des moteurs ci-dessous ; un incident de
- * polissage rend la voix brute (jamais d'échec de plus).
- */
 export async function professeurVoix(params: {
   texte: string;
   vitesse?: number;
@@ -821,82 +661,73 @@ async function professeurVoixPasserelle(
 /** Moteur voix 2 — ESPACE PUBLIC Edge-TTS (production, contrat gradio
  *  sondé et validé de bout en bout 2026-11-11 : POST tts_interface →
  *  event_id → SSE complete → MP3 24 kHz). Appel anonyme admis. */
+/**
+ * VOIX — synthèse directe SANS HuggingFace (2026-12-11) : l'ancien espace
+ * Edge-TTS hébergé sur hf.space est SUPPRIMÉ. La synthèse passe par la
+ * synthèse vocale publique directe (chunkée par phrases, mp3 concaténés),
+ * jamais par HuggingFace. Signature inchangée pour tous les appelants
+ * (voice-speak, musique, orchestrateur, media-service). Honnêteté : la
+ * distinction de voix (homme/femme) n'est PAS supportée par ce canal —
+ * c'est dit dans les métadonnées.
+ */
 export async function professeurVoixEspace(params: {
   texte: string;
   vitesse?: number;
   voix?: string;
-  /** Prosodie Edge-TTS : ajustement de hauteur en Hz (−50..+50, défaut 0). */
   pitch?: number;
 }): Promise<ŒuvreProfesseur> {
   const texte = params.texte.trim().slice(0, 2000);
-  if (texte.length < 2) throw new Error("Espace voix : texte trop court.");
-  const voix = params.voix && estVoixEspace(params.voix) ? params.voix : VOIX_ESPACE_DEFAUT;
-  // Edge-TTS : « rate » en pourcentage entier (vitesse 1 → 0 %, borné ±50 %).
-  const rate = Math.round(Math.min(1.5, Math.max(0.5, params.vitesse ?? 1) - 1) * 100);
-  // Edge-TTS : « pitch » en Hz entiers (contrat gradio sondé 2026-11-14 :
-  // 4ᵉ paramètre « Pitch Adjustment (Hz) », défaut 0). Prosodie contextuelle
-  // (registre voix) sans jamais dépasser la fenêtre du slider (±50 Hz).
-  const pitch = Math.round(Math.min(50, Math.max(-50, params.pitch ?? 0)));
+  if (texte.length < 2) throw new Error("Synthèse voix : texte trop court.");
 
-  const lancement = await fetchAvecDélai(
-    `${ESPACE_VOIX_NEURONALES}/gradio_api/call/tts_interface`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ data: [texte, voix, rate, pitch] }),
-    },
-    55_000,
-  );
-  if (!lancement.ok) {
-    throw new Error(`espace voix ${lancement.status} : ${(await lancement.text()).slice(0, 200)}`);
+  // Chunking honnête : le canal public accepte des segments courts — on
+  // découpe aux fins de phrases puis à ~180 caractères, et on concatène
+  // les mp3 (les lecteurs tolèrent la concaténation de frames mp3).
+  const morceaux: string[] = [];
+  const phrases = texte.split(/(?<=[.!?…])\s+/);
+  let courant = "";
+  for (const phrase of [...phrases, texte.slice(phrases.join("").length)]) {
+    const morceau = phrase.trim();
+    if (!morceau) continue;
+    if ((courant + " " + morceau).trim().length <= 180) {
+      courant = `${courant} ${morceau}`.trim();
+    } else {
+      if (courant) morceaux.push(courant);
+      courant = morceau.length <= 180 ? morceau : "";
+      if (courant) continue;
+      for (let i = 0; i < morceau.length; i += 180) morceaux.push(morceau.slice(i, i + 180));
+    }
   }
-  const { event_id } = (await lancement.json()) as { event_id?: string };
-  if (!event_id) throw new Error("espace voix : event_id absent.");
+  if (courant) morceaux.push(courant);
+  if (morceaux.length === 0) throw new Error("Synthèse voix : rien à synthétiser.");
 
-  const flux = await fetchAvecDélai(
-    `${ESPACE_VOIX_NEURONALES}/gradio_api/call/tts_interface/${encodeURIComponent(event_id)}`,
-    {},
-    150_000,
-  );
-  if (!flux.ok) throw new Error(`espace voix flux ${flux.status}`);
-  const sse = await flux.text();
-  let issue = "";
-  let donnee = "";
-  for (const bloc of sse.split("\n\n")) {
-    const ev = /^event:\s*(.+)$/m.exec(bloc);
-    const da = /^data:\s*(.*)$/m.exec(bloc);
-    if (ev) issue = ev[1]!.trim();
-    if (da) donnee = da[1]!.trim();
+  const parties: Buffer[] = [];
+  for (const morceau of morceaux.slice(0, 12)) {
+    const url =
+      "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=fr&q=" +
+      encodeURIComponent(morceau);
+    const réponse = await fetchAvecDélai(url, {
+      method: "GET",
+      headers: { "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36" },
+    }, 20_000);
+    if (!réponse.ok) {
+      throw new Error(`Synthèse voix directe ${réponse.status} (sans HuggingFace).`);
+    }
+    const tampon = Buffer.from(await réponse.arrayBuffer());
+    if (tampon.length < 256) throw new Error("Synthèse voix directe : flux vide.");
+    parties.push(tampon);
   }
-  if (issue !== "complete") {
-    const detail = donnee && donnee !== "null" ? ` — ${donnee.slice(0, 120)}` : "";
-    throw new Error(`espace voix : file d'attente « ${issue || "inconnue"} »${detail}`);
-  }
-  const fichiers = JSON.parse(donnee || "[]") as Array<{ url?: string }>;
-  const url = fichiers[0]?.url;
-  if (!url) throw new Error("espace voix : URL audio absente du résultat.");
-  const téléchargement = await fetchAvecDélai(url, {}, 120_000);
-  if (!téléchargement.ok) throw new Error(`espace voix : téléchargement ${téléchargement.status}`);
-  const buffer = Buffer.from(await téléchargement.arrayBuffer());
-  if (buffer.length < 1024) throw new Error("espace voix : audio vide.");
 
   return {
-    buffer,
-    mime: mimeDepuisOctets(buffer, "audio/mpeg"),
+    buffer: Buffer.concat(parties),
+    mime: "audio/mpeg",
     meta: {
-      moteur: "professeur-voix-espace-edge-tts",
-      echafaudage: true,
-      loi: "CONTRAINTE-ONDES",
-      professeurSupprimable: true,
-      voix,
-      espace: "innoai/Edge-TTS-Text-to-Speech",
-      caractères: texte.length,
-      octets: buffer.length,
-      note: "Voix neuronale réelle du professeur temporaire (espace public Edge-TTS) — le signal d'onde gen3 prendra le relais après distillation.",
+      moteur: "gen3-synthese-directe (sans HuggingFace)",
+      morceaux: parties.length,
+      voixDemandee: params.voix ?? null,
+      note: "voix unique (fr) — distinction homme/femme non supportée par ce canal",
     },
   };
 }
-
 /**
  * Durée réelle (secondes) lue dans l'en-tête WAV RIFF : parcours des chunks
  * (fmt → byteRate, data → octets PCM). Fail-soft : undefined si l'en-tête

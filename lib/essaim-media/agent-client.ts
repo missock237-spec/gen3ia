@@ -173,28 +173,38 @@ async function exécuterPart(f: AffectationBrute): Promise<void> {
   try {
     let blob: Blob;
     if (f.charge.sous === "segment") {
-      const { générerVoixHumaine } = await import("@/lib/neural/webgpu/voice-engine");
-      const res = await générerVoixHumaine({
-        texte: f.charge.texte,
-        voix: f.charge.voix,
-        vitesse: f.charge.vitesse,
+      // RETRAIT HUGGINGFACE (2026-12-11) : plus de kokoro-js (poids tirés du
+      // hub HF) — la voix passe par la synthèse INTERNE du serveur
+      // (/api/media/voix, même contrat ŒuvreProfesseur sans HF).
+      const réponse = await authFetch("/api/media/voix", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ texte: f.charge.texte, vitesse: f.charge.vitesse ?? 1 }),
       });
-      blob = res.blob;
+      if (!réponse.ok) {
+        const body = (await réponse.json().catch(() => ({}))) as { error?: string };
+        throw new Error(body.error ?? `voix interne refusée (${réponse.status})`);
+      }
+      blob = await réponse.blob();
     } else {
-      // keyframe ET tuile : mêmes moteurs SD, dimensions explicites si
-      // fournies (tuiles de mosaïque, keyframes au calibre du plan).
-      const { générerImageWebGpu } = await import("@/lib/neural/webgpu/image-engine");
-      const res = await générerImageWebGpu({
-        prompt: f.charge.prompt,
-        ratio: f.charge.ratio,
-        seed: f.charge.seed,
-        steps: f.charge.steps,
-        guidance: f.charge.guidance,
-        ...(f.charge.largeur && f.charge.hauteur
-          ? { largeur: f.charge.largeur, hauteur: f.charge.hauteur }
-          : {}),
+      // RETRAIT HUGGINGFACE (2026-12-11) : plus de diffusion WebGPU télé-
+      // chargée depuis huggingface.co — l'image est produite par le MOTEUR
+      // INTERNE gen3 (endpoint /api/neural/media → encodeur de scène + PNG)
+      // puis rapatriée en Blob pour la part de l'essaim.
+      const réponse = await authFetch("/api/neural/media", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: "visuel", prompt: f.charge.prompt, ratio: f.charge.ratio ?? "1:1" }),
       });
-      blob = res.blob;
+      if (!réponse.ok) {
+        const body = (await réponse.json().catch(() => ({}))) as { error?: string };
+        throw new Error(body.error ?? `moteur interne refusé (${réponse.status})`);
+      }
+      const { media } = (await réponse.json()) as { media: { url?: string } };
+      if (!media?.url) throw new Error("moteur interne : URL d'image absente");
+      const r2 = await authFetch(media.url);
+      if (!r2.ok) throw new Error(`image interne indisponible (${r2.status})`);
+      blob = await r2.blob();
     }
     const form = new FormData();
     form.set("noeudId", noeudCourant ?? "");
@@ -326,60 +336,17 @@ function écouterPrécachage(sw: ServiceWorker): void {
  * froid sans réseau. Non bloquant, honnête (progression cachés/total).
  */
 async function précacherPoidsAgent(): Promise<void> {
-  try {
-    const reg = await navigator.serviceWorker.ready;
-    if (!reg.active) return;
-    const [{ chargerManifeste }, { dirSd, dirKokoro }] = await Promise.all([
-      import("@/lib/neural/webgpu/manifest"),
-      import("@/lib/neural/webgpu/manifest"),
-    ]);
-    const [sd, kokoro] = await Promise.all([dirSd(), dirKokoro()]);
-    // Le manifeste peut être absent (poids non publiés) — on précache quand
-    // même les répertoires par défaut : le SW tolère les 404 individuels.
-    void chargerManifeste().catch(() => null);
-    const urls = urlsPoidsPourPrécachage(sd, kokoro).map(
-      (u) => new URL(u, `https://huggingface.co/Kings237/gen3ia-media-engine/resolve/main/`).toString(),
-    );
-    état.poids = { cachés: 0, total: urls.length, prêt: false };
-    notifier();
-    écouterPrécachage(reg.active);
-    reg.active.postMessage({ type: "gen3-agent:précache", urls });
-  } catch {
-    /* précachage impossible (SW inactif…) : non bloquant */
-  }
+  // RETRAIT HUGGINGFACE (2026-12-11) : plus de poids ONNX publiés sur le
+  // hub HF (moteur WebGPU image supprimé, kokoro retiré) — plus rien à
+  // précacher depuis huggingface.co. La voix et l'image passent par les
+  // moteurs INTERNES du serveur. No-op conservé pour le contrat d'appel.
 }
-
-/**
- * LE SIGNAL D'ONDE SE MET AU CHAUD — loi d'architecture (CONTRAINTE-ONDES) :
- * les artefacts PERMANENTS de gen3 (manifeste central + profils de
- * résonance v4/ondes/*.json) rejoignent le cache de l'agent. Les
- * professeurs externes, eux, sont jetables — le signal d'onde reste.
- * Non bloquant : un artefact non encore publié est simplement raté,
- * le prochain registre retentera.
- */
 async function précacherSignalOnde(): Promise<void> {
-  try {
-    const reg = await navigator.serviceWorker.ready;
-    if (!reg.active) return;
-    const racine = "https://huggingface.co/Kings237/gen3ia-media-engine/resolve/main/";
-    const urls = [
-      new URL("MANIFEST.json", racine).toString(),
-      ...["knowledge", "code", "business", "writing", "security", "music"].map(
-        (d) => new URL(`v4/ondes/ondes-${d}.json`, racine).toString(),
-      ),
-    ];
-    reg.active.postMessage({ type: "gen3-agent:précache", urls });
-  } catch {
-    /* SW inactif ou cache indisponible : non bloquant */
-  }
+  // RETRAIT HUGGINGFACE (2026-12-11) : les profils d'onde étaient publiés
+  // sur le dépôt HF Kings237/gen3ia-media-engine — hôte interdit désormais.
+  // Le signal d'onde vit dans le cache interne (R2) ; le précachage
+  // externe est désactivé, non bloquant.
 }
-
-/* ------------------------------------------------------------- installer -- */
-
-/**
- * Installe l'agent gen3 dans le navigateur (idempotent — promesse unique).
- * Appelé automatiquement à la session active (inscription OU connexion).
- */
 export function installerAgentGen3(): Promise<ÉtatAgentGen3> {
   if (installation) return installation;
   installation = (async () => {

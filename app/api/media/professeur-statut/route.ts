@@ -92,8 +92,9 @@ export async function GET(_request: NextRequest) {
           baseUrlHôte: (() => { try { return new URL(config.baseUrl).host; } catch { return "invalide"; } })(),
           apiKeyLongueur: config.apiKey.length,
           tokenLongueur: config.token?.length ?? 0,
-          hfTokenPrésent: typeof config.hfToken === "string" && config.hfToken.length > 0,
-          hfModel: config.hfModel ?? "stabilityai/stable-diffusion-3-medium-diffusers (défaut)",
+          // RETRAIT HUGGINGFACE (2026-12-11) : plus de jeton HF dans la
+          // configuration — les images passent par le moteur interne gen3.
+          huggingface: false,
           voix: config.voix ?? "tongtong",
         }
       : null,

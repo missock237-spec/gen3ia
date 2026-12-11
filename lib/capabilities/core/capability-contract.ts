@@ -116,7 +116,6 @@ export const DISCOVERY_SOURCES = [
   "npm",
   "pypi",
   "github",
-  "huggingface",
   "mcp",
   "api",
   "interne",

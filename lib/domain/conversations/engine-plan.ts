@@ -44,6 +44,7 @@ import { detectApiWriteIntent } from "./engine-intent";
 import { CONVERSATION_EXECUTION_POLICY, condenseToolOutput, conversationToolCatalog, dataScopeForTool, estimatedCostForTool, stepRequiresApproval } from "./engine-tools";
 import { SUMMARY_BUDGET_MS, historyForModel, withTimeout } from "./engine-turn";
 import type { ConversationTurnResult } from "./engine-turn";
+import { directivePour, finaliserReponse } from "@/lib/domain/responses";
 
 /* ------------------------------------------------------------------ */
 /* Tour « plan » — timeline, outils, approbations, artefacts           */
@@ -853,7 +854,10 @@ async function summarizePlanTurn(
             "qu'un résultat est livré/terminé/produit si l'étape correspondante est en échec ; cite " +
             "explicitement chaque échec et ce qui reste à faire. Les étapes [done] seules peuvent " +
             "être annoncées comme réalisées, avec leur sortie réelle.\n\n" +
-            `PERSONNALITÉ DE LA RÉPONSE (ton et longueur uniquement — n'affaiblit JAMAIS les règles d'honnêteté ci-dessus) :\n${sectionPersonnalite(personnalite)}`,
+            `PERSONNALITÉ DE LA RÉPONSE (ton et longueur uniquement — n'affaiblit JAMAIS les règles d'honnêteté ci-dessus) :\n${sectionPersonnalite(personnalite)}\n\n` +
+            // RESPONSE INTELLIGENCE : structure de réponse guidée (même
+            // pipeline que le chat) — la forme, jamais le fond.
+            directivePour(ctx.message, ctx.attachments?.length ?? 0),
         },
         {
           role: "user" as const,
@@ -880,18 +884,30 @@ async function summarizePlanTurn(
       const texteBrut = reponseGeneriqueCorpus(response.text || "") && rapportRecherche
         ? deterministic
         : response.text || deterministic;
-      return appendFailureAppendix(texteBrut, steps);
+      return appendFailureAppendix(finaliserSynthese(texteBrut, ctx), steps);
     }
     const response = await withTimeout(generate(request), SUMMARY_BUDGET_MS, "synthèse du plan");
     const texteBrut = reponseGeneriqueCorpus(response.text || "") && rapportRecherche
       ? deterministic
       : response.text || deterministic;
-    return appendFailureAppendix(texteBrut, steps);
+    return appendFailureAppendix(finaliserSynthese(texteBrut, ctx), steps);
   } catch {
     // Synthèse indisponible (ou flux interrompu) : le repli déterministe est
     // renvoyé d'un bloc — le client remplace le texte en cours par la version
     // finale au moment de message_complete.
-    return appendFailureAppendix(deterministic, steps);
+    return appendFailureAppendix(finaliserSynthese(deterministic, ctx), steps);
+  }
+}
+
+/** RESPONSE INTELLIGENCE — finalisation de la synthèse de plan (forme
+ *  uniquement : normalisation markdown, déduplication exacte hors code,
+ *  validation journalisée). Fail-soft : la synthèse d'origine est livrée
+ *  si le pipeline rencontre un problème. */
+function finaliserSynthese(texte: string, ctx: TurnContext): string {
+  try {
+    return finaliserReponse(texte, ctx.message, ctx.attachments?.length ?? 0).texte;
+  } catch {
+    return texte;
   }
 }
 

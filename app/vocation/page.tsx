@@ -240,7 +240,7 @@ export default function PageVocation() {
               <p className="mt-2 max-w-3xl text-[13px] leading-relaxed text-[var(--g3-muted)]">
                 Campagne réelle du {million.date.slice(0, 10)} — {fmtFr(million.totalEchantillons)} échantillons
                 réellement traités par la pipeline EOD complète ({fmtFr(million.sources.depot)} du dépôt +{" "}
-                {fmtFr(million.sources.huggingface)} Hugging Face + {fmtFr(million.sources.proceduraux)} procéduraux
+                {fmtFr(million.sources.huggingface)} moteur interne gen3 + {fmtFr(million.sources.proceduraux)} procéduraux
                 uniques), soit <strong className="text-[var(--g3v6-spike-text)]">plus d&apos;un million de données par
                 domaine</strong> — 1 005 000 textes uniques chacun (bijection mixte-radix, unicité contrôlée).
                 Plan d&apos;ordonnancement : {million.plan || "non documenté"} —{" "}

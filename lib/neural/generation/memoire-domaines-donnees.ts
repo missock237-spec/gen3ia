@@ -230,9 +230,9 @@ export const SOURCES_PAR_DOMAINE: Readonly<Record<string, readonly SourceDataset
       "emplacement": "corpus commis + 999 935 paires gravées bande 0 (snapshot SNN)"
     },
     {
-      "nom": "HuggingFaceH4/ultrachat_200k",
+      "nom": "moteur interne gen3H4/ultrachat_200k",
       "plateforme": "huggingface",
-      "reference": "hf:HuggingFaceH4/ultrachat_200k",
+      "reference": "hf:moteur interne gen3H4/ultrachat_200k",
       "statut": "cible",
       "emplacement": "prochaine fenêtre d'acquisition (dialogues multi-tours)"
     }
@@ -285,9 +285,9 @@ export const SOURCES_PAR_DOMAINE: Readonly<Record<string, readonly SourceDataset
       "emplacement": "consolidé dans le corpus commis (it.84, conversations FR)"
     },
     {
-      "nom": "HuggingFaceH4/ultrachat_200k",
+      "nom": "moteur interne gen3H4/ultrachat_200k",
       "plateforme": "huggingface",
-      "reference": "hf:HuggingFaceH4/ultrachat_200k#sft",
+      "reference": "hf:moteur interne gen3H4/ultrachat_200k#sft",
       "statut": "cible",
       "emplacement": "prochaine fenêtre d'acquisition (génération conversationnelle)"
     }
@@ -301,9 +301,9 @@ export const SOURCES_PAR_DOMAINE: Readonly<Record<string, readonly SourceDataset
       "emplacement": "corpus commis + hippocampe (10 tours) + mémoire de réflexion (256 délibérations)"
     },
     {
-      "nom": "HuggingFaceH4/ultrachat_200k",
+      "nom": "moteur interne gen3H4/ultrachat_200k",
       "plateforme": "huggingface",
-      "reference": "hf:HuggingFaceH4/ultrachat_200k",
+      "reference": "hf:moteur interne gen3H4/ultrachat_200k",
       "statut": "cible",
       "emplacement": "prochaine fenêtre d'acquisition"
     }
@@ -490,7 +490,7 @@ export const PAIRES_MEMOIRE_DOMAINES: readonly { motif: string; reponse: string;
   },
   {
     motif: "De quels datasets tes données proviennent-elles ?",
-    reponse: "Acquises (dans ma mémoire, mesurées) : rafaelpadilla/coco2017 (images réelles annotées), google/fleurs fr_fr (parole française + transcriptions officielles), sayakpaul/ucf101-subset (vidéo, fenêtre épuisée), Kings237/gen3ia-media-engine v4 (338 439 échantillons, 19 domaines), alpaga-gpt4-french (conversations FR), corpus raisonnement-humain-fr (999 935 paires bande 0). Cibles (acquisition planifiée, fenêtres suivantes) : openai/gsm8k et microsoft/orca-math-word-problems-200k (math), allenai/openbookqa (sciences), nyu-mll/glue et rajpurkar/squad (compréhension), HuggingFaceH4/ultrachat_200k (conversation), openai/openai_humaneval et google-research-datasets/mbpp (code), mozilla-foundation/common_voice et openslr/librispeech_asr (voix), awsaf49/coco-2017-dataset et uciml/iris (Kaggle). Mon registre trace chaque source avec son emplacement mémoire exact.",
+    reponse: "Acquises (dans ma mémoire, mesurées) : rafaelpadilla/coco2017 (images réelles annotées), google/fleurs fr_fr (parole française + transcriptions officielles), sayakpaul/ucf101-subset (vidéo, fenêtre épuisée), Kings237/gen3ia-media-engine v4 (338 439 échantillons, 19 domaines), alpaga-gpt4-french (conversations FR), corpus raisonnement-humain-fr (999 935 paires bande 0). Cibles (acquisition planifiée, fenêtres suivantes) : openai/gsm8k et microsoft/orca-math-word-problems-200k (math), allenai/openbookqa (sciences), nyu-mll/glue et rajpurkar/squad (compréhension), moteur interne gen3H4/ultrachat_200k (conversation), openai/openai_humaneval et google-research-datasets/mbpp (code), mozilla-foundation/common_voice et openslr/librispeech_asr (voix), awsaf49/coco-2017-dataset et uciml/iris (Kaggle). Mon registre trace chaque source avec son emplacement mémoire exact.",
     theme: "memoire-domaines",
   },
   {

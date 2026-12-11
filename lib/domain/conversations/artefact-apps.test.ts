@@ -181,9 +181,14 @@ describe("Contrat ARTEFACTS — lien web d'aperçu", () => {
     expect(content).toContain("Résultat en direct");
   });
 
-  it("ne modifie pas le message sans artefact exécutable", () => {
+  it("sans artefact exécutable, ajoute le LIEN DE TÉLÉCHARGEMENT (demande 2026-12-11)", () => {
     const content = appendPreviewLinks("Document créé.", [artifact({ id: "d1", type: "document", content: "rapport", language: undefined })]);
-    expect(content).toBe("Document créé.");
+    expect(content).toContain("Télécharger");
+    expect(content).toContain("/api/files/artifacts/d1?redirect=1");
+  });
+
+  it("ne modifie pas un message SANS aucun artefact", () => {
+    expect(appendPreviewLinks("Réponse simple.", [])).toBe("Réponse simple.");
   });
 
   it("previewLinkMarkdown produit un lien markdown cliquable", () => {

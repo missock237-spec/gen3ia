@@ -9,6 +9,7 @@ import {
   isR2Configured,
 } from "@/lib/storage/r2";
 import { isOwnedPermanentKey } from "@/lib/files/import";
+import { analyserObjetsEtPersonnes, blocObjetsEtPersonnes, type AnalyseObjetsPersonnes } from "@/lib/neural/multimodal/analyse-objets";
 import { probeMedia, runFfmpeg, cleanupTmpDir } from "@/lib/media/ffmpeg";
 import { VIDEO_LIMITS } from "@/lib/media/security";
 import { tenterTranscriptionProfesseur } from "@/lib/neural/professeur-media";
@@ -61,6 +62,8 @@ export interface AnalyseMediaLocale {
   resume: string;
   /** Mesures brutes structurées (traçabilité, outillage, tests). */
   details: Record<string, unknown>;
+  /** Segmentation objets + personnes possibles (vision interne, images). */
+  objetsPersonnes?: AnalyseObjetsPersonnes;
 }
 
 /* ------------------------------------------------------------------ */
@@ -328,6 +331,18 @@ export async function analyserImageLocale(buffer: Buffer, mime: string): Promise
     .map((c) => `${c.hex} (${c.part} %, ${qualifierTemperature(c.hex)})`)
     .join(", ");
 
+  // SEGMENTATION OBJETS + PERSONNES POSSIBLES (vision interne gen3, 2026-12-11)
+  // : régions colorées cohérentes, régions de tons chair, texte probable —
+  // mesures RÉELLES des pixels, aucun fournisseur externe. Fail-soft : sans
+  // segmentation, l'analyse reste celle d'avant (aucune régression).
+  let objetsPersonnes: AnalyseObjetsPersonnes | null = null;
+  try {
+    const segmentation = await analyserObjetsEtPersonnes(buffer);
+    if (segmentation) objetsPersonnes = segmentation;
+  } catch {
+    // l'analyse objet reste optionnelle
+  }
+
   const resume = [
     `Image ${meta.format?.toUpperCase() ?? mime} de ${largeur}×${hauteur} px (orientation ${orientation}).`,
     `Couleurs dominantes : ${paletteTexte}.`,
@@ -350,6 +365,7 @@ export async function analyserImageLocale(buffer: Buffer, mime: string): Promise
       palette,
       opaque: stats.isOpaque,
     },
+    ...(objetsPersonnes ? { objetsPersonnes } : {}),
   };
 }
 
@@ -649,13 +665,17 @@ export async function construireContexteAnalyseMedias(params: {
       // donne au moteur TEXTE de quoi raisonner sur l'image jointe —
       // honnêteté conservée (aucune perception d'objets annoncée).
       const vision = decrireVisionLinguistique(analyse);
-      // INTERPRÉTATION DES PIXELS (demande 2026-12-11) : quand le professeur
-      // est configuré (passerelle z-ai du VPS), le CONTENU réel de l'image
-      // est décrit par un modèle de vision — toujours étiqueté « IA externe ».
-      // Sans professeur ou sur échec : silence, les mesures locales suffisent
-      // (aucune perception prétendue — invariant honnêteté).
+      // INTERPRÉTATION DU CONTENU (2026-12-11 — retrait HuggingFace) : la
+      // segmentation objets/personnes/texte est calculée LOCALEMENT dans
+      // analyserImageLocale (composantes connexes sur les pixels réels) et
+      // ajoutée au contexte — aucune dépendance externe. Le professeur
+      // (passerelle z-ai, distincte de HF) reste un complément optionnel :
+      // sur échec, silence — les mesures locales suffisent (honnêteté).
       let interprétation = "";
       if (analyse.kind === "image") {
+        if (analyse.objetsPersonnes) {
+          interprétation += `\n  ${blocObjetsEtPersonnes(analyse.objetsPersonnes)}`;
+        }
         try {
           const { interpreterImageProfesseur } = await import("@/lib/neural/professeur-vision");
           const source = await chargerBufferSource({
@@ -665,10 +685,10 @@ export async function construireContexteAnalyseMedias(params: {
           });
           const vue = await interpreterImageProfesseur({ buffer: source.buffer, mime: source.mime });
           if (vue) {
-            interprétation = `\n  Interprétation du contenu (professeur vision — IA externe) : ${vue.description}`;
+            interprétation += `\n  Interprétation complémentaire (professeur vision) : ${vue.description}`;
           }
         } catch {
-          // fail-soft : mesures locales seules
+          // fail-soft : segmentation locale seule
         }
       }
       blocs.push(`— « ${nom} » : ${analyse.resume}${vision ? `\n  Vision linguistique : ${vision}` : ""}${interprétation}`);

@@ -280,9 +280,10 @@ async function executerCycleMaitrise(args: ArgumentsCycleMaitrise): Promise<Rapp
     // 1. VISER — le domaine non maîtrisé à la rotation courante.
     const domaine = choisirDomaineCible(blocInitial, etatInitial.cyclesExecutes);
     const etatDomaine = blocInitial.domaines[domaine.id];
-    const providers: HubSource[] = client.estConfigure("kaggle")
-      ? ["huggingface", "kaggle"]
-      : ["huggingface"];
+    // RETRAIT HUGGINGFACE (2026-12-11, décision propriétaire) : la boucle
+    // auto ne s'alimente PLUS depuis HF — kaggle si configuré, sinon les
+    // seules sources procédurales internes du cycle.
+    const providers: HubSource[] = client.estConfigure("kaggle") ? ["kaggle"] : [];
 
     // 2. DÉCOUVRIR — les requêtes DU domaine (anti-rejoue du domaine +
     //    globale), borné aux plafonds du cycle.
@@ -585,9 +586,10 @@ export async function executerCycleAuto(opts: OptionsCycle = {}): Promise<Rappor
 
   try {
     // 1. DÉCOUVRIR — HF toujours ; Kaggle seulement si configuré (honnête).
-    const providers: HubSource[] = client.estConfigure("kaggle")
-      ? ["huggingface", "kaggle"]
-      : ["huggingface"];
+    // RETRAIT HUGGINGFACE (2026-12-11, décision propriétaire) : la boucle
+    // auto ne s'alimente PLUS depuis HF — kaggle si configuré, sinon les
+    // seules sources procédurales internes du cycle.
+    const providers: HubSource[] = client.estConfigure("kaggle") ? ["kaggle"] : [];
 
     const recherches: RechercheObjectif[] = [];
     const considerees: Record<HubSource, number> = { huggingface: 0, kaggle: 0 };

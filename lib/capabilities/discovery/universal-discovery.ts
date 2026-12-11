@@ -22,14 +22,15 @@ import {
 import { decouvrirNpm } from "./npm-discovery";
 import { decouvrirPypiParNom } from "./pypi-discovery";
 import { decouvrirGithub } from "./github-discovery";
-import { decouvrirModeles } from "./model-discovery";
 import { decouvrirMcp } from "./mcp-discovery";
 import { decouvrirApis } from "./api-discovery";
 import { obtenirGestionnaireCapacites } from "../core/capability-manager";
 import { sauvegarder } from "../storage/capability-repository";
 import { refuserSiSecret } from "../security/secrets-protection";
 
-export const SOURCES_DISPONIBLES: DiscoverySource[] = ["npm", "pypi", "github", "huggingface", "mcp", "api"];
+// RETRAIT HUGGINGFACE (2026-12-11, décision propriétaire) : la source
+// "huggingface" est retirée de la découverte de capacités.
+export const SOURCES_DISPONIBLES: DiscoverySource[] = ["npm", "pypi", "github", "mcp", "api"];
 
 export interface OptionsDecouverteUniverselle {
   requete: string;
@@ -61,7 +62,6 @@ export async function decouvrirUniversellement(options: OptionsDecouverteUnivers
   const taches: Array<{ source: DiscoverySource; promesse: Promise<{ statut: string; cause?: string; fiches: CapabilityDiscovery[] }> }> = [];
   if (sources.includes("npm")) taches.push({ source: "npm", promesse: decouvrirNpm(options.requete, limite) });
   if (sources.includes("github")) taches.push({ source: "github", promesse: decouvrirGithub(options.requete, limite) });
-  if (sources.includes("huggingface")) taches.push({ source: "huggingface", promesse: decouvrirModeles(options.requete, limite) });
   if (sources.includes("mcp")) taches.push({ source: "mcp", promesse: decouvrirMcp(options.requete, limite) });
   if (sources.includes("api")) {
     taches.push({

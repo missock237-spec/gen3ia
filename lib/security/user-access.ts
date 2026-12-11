@@ -141,6 +141,14 @@ const PUBLIC_API_PREFIXES: ReadonlyArray<readonly [string, RouteFamily]> = [
  * `/api/agents/schedules/<id>/run` mais PAS `/api/agents/run`.
  */
 const USER_API_PREFIXES: ReadonlyArray<readonly [string, RouteFamily]> = [
+  // TOUS LES MODULES OUVERTS (demande propriétaire 2026-12-11) — chaque
+  // route conserve requireUser + son scoping utilisateur.
+  ["/api/essaim", "studio"],
+  ["/api/monde", "studio"],
+  ["/api/ondes", "training"],
+  ["/api/extensions", "parametres"],
+  ["/api/developer", "studio"],
+  ["/api/media", "fichiers"],
   // Chat IA (pages /chat, /dashboard, /workspace/conversations) — l'ancienne
   // page /chat-v4 est supprimée et redirigée vers /chat (Task C).
   // /api/agent/chat ne couvre plus que /approve (approbations missions/ads) ;
@@ -387,6 +395,19 @@ const USER_PAGE_EXACT: Readonly<Record<string, RouteFamily>> = {
 };
 
 const USER_PAGE_PREFIXES: ReadonlyArray<readonly [string, RouteFamily]> = [
+  // TOUS LES MODULES OUVERTS (demande propriétaire 2026-12-11 : « il ne doit
+  // avoir aucun module dont les utilisateurs n'aient pas accès ») : les
+  // espaces gén3 sont accessibles à TOUT COMPTE CONNECTÉ — le scoping des
+  // données reste garanti par chaque route API (requireUser + userId).
+  ["/arene", "studio"],
+  ["/capacites", "training"],
+  ["/code", "studio"],
+  ["/essaim", "studio"],
+  ["/extensions", "parametres"],
+  ["/monde", "studio"],
+  ["/multimodal", "studio"],
+  ["/ondes", "training"],
+  ["/developer", "studio"],
   // Approbations du flux agent
   ["/approvals", "chat"],
   // ÉQUIPE (demande propriétaire — accessible à TOUS LES COMPTES)

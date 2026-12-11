@@ -390,7 +390,7 @@ function clientMaitriseFactice(): ClientHubAuto {
       return Buffer.from(JSONL_LANGAGE_60, "utf8");
     },
     estConfigure(provider) {
-      return provider === "huggingface";
+      return provider === "kaggle";
     },
   };
 }

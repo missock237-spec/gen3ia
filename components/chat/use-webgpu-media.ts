@@ -154,14 +154,10 @@ export function useWebGpuMedia(options: {
     async (job: JobWebGpu) => {
       if (verrou.current.has(job.jobId)) return; // idempotence stricte
       verrou.current.add(job.jobId);
-      onStatut?.("Vérification de votre GPU…");
+      // RETRAIT HUGGINGFACE (2026-12-11) : les moteurs sont SERVEUR — plus
+      // de prérequis GPU navigateur ; la sonde n'est qu'informatif.
       const cap = await sonder();
       setCapacité({ disponible: cap.disponible, raison: cap.raison });
-      if (!cap.disponible) {
-        await repli(job, cap.raison ?? "WebGPU indisponible");
-        verrou.current.delete(job.jobId);
-        return;
-      }
       try {
         // 1. ESSAIM GEN3 : décomposition + distribution aux 5 meilleurs GPU.
         onStatut?.("L'IA centrale répartit votre requête dans l'essaim gen3…");
@@ -184,45 +180,41 @@ export function useWebGpuMedia(options: {
         }
         // 2. GÉNÉRATION LOCALE (voie autonome, qualité haute).
         if (job.kind === "image") {
-          const { générerImageWebGpu } = await import("@/lib/neural/webgpu/image-engine");
-          const res = await générerImageWebGpu({
-            prompt: job.prompt,
-            ratio: job.ratio,
-            qualité: "haute",
-            onProgress: (i) => {
-              onProgress?.({ jobId: job.jobId, étape: i.étape, pourcent: i.pourcent });
-              onStatut?.(i.étape);
-            },
+          // RETRAIT HUGGINGFACE (2026-12-11) : plus de diffusion ONNX
+          // téléchargée du hub HF — l'image vient du MOTEUR INTERNE gen3
+          // (serveur, encodeur de scène → PNG réel).
+          onStatut?.("Le moteur interne gen3 compose votre image…");
+          const r = await fetch("/api/neural/media", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ type: "visuel", prompt: job.prompt, ratio: job.ratio ?? "1:1" }),
           });
-          await compléter(job, res.blob, {
-            moteur: "sd-webgpu",
-            adaptateur: res.adaptateur,
-            pas: res.pas,
-            seed: res.seed,
-            largeur: res.largeur,
-            hauteur: res.hauteur,
-            duréeMs: res.duréeMs,
+          if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? "moteur interne refusé");
+          const { media } = (await r.json()) as { media: { url?: string } };
+          if (!media?.url) throw new Error("moteur interne : URL absente");
+          const r2 = await fetch(media.url);
+          if (!r2.ok) throw new Error(`image interne indisponible (${r2.status})`);
+          const debut = Date.now();
+          await compléter(job, await r2.blob(), {
+            moteur: "gen3-interne-structurel",
+            duréeMs: Date.now() - debut,
           });
         } else if (job.kind === "voice") {
-          const { générerVoixHumaine } = await import("@/lib/neural/webgpu/voice-engine");
-          // Mapping honnête Edge-TTS → roster local Kokoro (même genre) : la
-          // voix neuronale du navigateur respecte le personnage demandé.
-          const masculine = /\b(?:Male|Homme)\b|fr-FR-Henri|Remy|Gerard|Antoine|Jean|Thierry|Fabrice/i.test(job.voix ?? "");
-          const res = await générerVoixHumaine({
-            texte: job.prompt,
-            segmenter: true,
-            ...(job.voix ? { voix: masculine ? ("am_michael" as const) : ("ff_siwis" as const) } : {}),
-            onProgress: (i) => {
-              onProgress?.({ jobId: job.jobId, étape: i.étape, pourcent: i.pourcent });
-              onStatut?.(i.étape);
-            },
+          // RETRAIT HUGGINGFACE (2026-12-11) : synthèse vocale directe du
+          // serveur (sans espace HF ni kokoro-js). La distinction de voix
+          // n'est pas supportée par ce canal — dit dans les métadonnées.
+          onStatut?.("Synthèse vocale interne gen3…");
+          const r = await fetch("/api/media/voix", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ texte: job.prompt }),
           });
-          if (lectureAutomatique) jouerBlobAudio(res.blob);
-          await compléter(job, res.blob, {
-            moteur: res.moteur,
-            voix: res.voix,
-            duréeSecondes: res.duréeSecondes,
-            duréeMs: res.duréeMs,
+          if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? "voix interne refusée");
+          const blobVoix = await r.blob();
+          if (lectureAutomatique) jouerBlobAudio(blobVoix);
+          await compléter(job, blobVoix, {
+            moteur: "gen3-synthese-directe",
+            note: "voix unique (fr) — distinction homme/femme non supportée",
           });
         }
         onStatut?.(null);
@@ -238,10 +230,14 @@ export function useWebGpuMedia(options: {
   /** Lecture vocale HUMAINE d'un texte (mode chat voix — remplace speakFr). */
   const lireVoixHumaine = useCallback(async (texte: string): Promise<boolean> => {
     try {
-      const { générerVoixHumaine } = await import("@/lib/neural/webgpu/voice-engine");
-      const res = await générerVoixHumaine({ texte, segmenter: true });
-      jouerBlobAudio(res.blob);
-      return true;
+      const r = await fetch("/api/media/voix", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ texte }),
+    });
+    if (!r.ok) return false; // l'appelant retombe sur Web Speech puis texte
+    jouerBlobAudio(await r.blob());
+    return true;
     } catch {
       return false; // l'appelant retombe sur Web Speech puis texte
     }

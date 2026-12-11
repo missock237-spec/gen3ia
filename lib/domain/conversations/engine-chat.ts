@@ -28,6 +28,7 @@ import { generate, generateStream } from "@/lib/ai/router";
 // sémantique inter-conversations (mémoire vérifiable, plancher 0.55) +
 // passe de self-review AVANT livraison de la réponse.
 import { buildTruthContext } from "@/lib/ai/truth-context";
+import { directivePour, finaliserReponse } from "@/lib/domain/responses";
 import { reviewVisibleAnswer } from "@/lib/ai/self-review";
 import { enregistrerSelfReview } from "@/lib/observability/self-review-metrics";
 import { ThinkTagStreamFilter, stripThinkTags } from "@/lib/ai/think-filter";
@@ -224,6 +225,17 @@ export async function runChatTurn(ctx: TurnContext): Promise<ConversationTurnRes
     ctx.webContext ? `Ces contenus proviennent de la recherche web RÉELLE effectuée par la plateforme au moment de la demande (liens fournis par l'utilisateur et/ou recherche systématique multi-pages déclenchée pour comprendre ta demande). Appuie-toi sur ces sources pour répondre, cite-les fidèlement, et ne complète JAMAIS par une invention de leur contenu :${securiserContexteChat("Pages web récupérées", ctx.webContext, false)}` : "",
     ctx.knowledgeContext ? `Ces extraits proviennent de la BASE DE CONNAISSANCES du projet (documents indexés par l'utilisateur) — cite-les fidèlement quand ils répondent à la demande et ne complète JAMAIS par une invention de leur contenu :${securiserContexteChat("Base de connaissances", ctx.knowledgeContext, false)}` : "",
   ].filter(Boolean);
+
+  // RESPONSE INTELLIGENCE (demande propriétaire 2026-12-11) : la structure de
+  // réponse est choisie AVANT génération (Intent Analyzer → Structure
+  // Selector → directive) — le moteur compose déjà structuré, le streaming
+  // reste inchangé. La directive guide la forme ; elle ne remplace ni les
+  // faits ni les règles d'honnêteté existantes.
+  try {
+    systemParts.push(directivePour(ctx.message, ctx.attachments?.length ?? 0));
+  } catch {
+    // fail-soft : sans directive, le tour répond comme avant.
+  }
 
   // VISION : les images réellement jointes au message sont transmises aux
   // modèles vision (parts image_url / blocs image selon le provider) —
@@ -501,6 +513,20 @@ export async function runChatTurn(ctx: TurnContext): Promise<ConversationTurnRes
     }
   } catch {
     // fail-soft : la réponse reste inchangée
+  }
+
+  // RESPONSE INTELLIGENCE — finalisation : normalisation markdown +
+  // déduplication EXACTE (hors code) + validation structurelle journalisée.
+  // Forme uniquement : aucun chiffre, source, code ou sens n'est altéré.
+  // Le composeur média déterministe est déjà structuré — il n'est pas
+  // ré-optimisé (son texte est canonique).
+  if (!compositionMedia) {
+    try {
+      const finalisee = finaliserReponse(content, ctx.message, ctx.attachments?.length ?? 0);
+      content = finalisee.texte;
+    } catch {
+      // fail-soft : la réponse d'origine est livrée.
+    }
   }
 
   const assistantMessage = await appendMessage({

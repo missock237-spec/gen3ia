@@ -137,7 +137,8 @@ async function blocAutoApprentissagePublic() {
       pairesCumulees: etat.pairesCumulees,
       echantillonsCumules: etat.echantillonsCumules,
       datasetsIngestes: etat.datasetsIngestes.length,
-      hubs: { huggingface: true, kaggle: Boolean(process.env.KAGGLE_API_TOKEN) },
+      // RETRAIT HUGGINGFACE : le hub HF n'est plus une source du projet.
+      hubs: { huggingface: false, kaggle: Boolean(process.env.KAGGLE_API_TOKEN) },
       maitrise: {
         complete: maitriseComplete(etat),
         atteinteA: bloc?.atteinteA ?? null,

@@ -360,9 +360,31 @@ export function previewLinkMarkdown(artifact: ConversationArtifact): string {
  */
 export function appendPreviewLinks(content: string, artifacts: ConversationArtifact[]): string {
   const apps = artifacts.filter((artifact) => isRunnableHtmlApp(artifact));
-  if (apps.length === 0) return content;
-  const links = apps
-    .map((artifact) => `▶ **Résultat en direct : ${previewLinkMarkdown(artifact)}** — cliquez pour voir le rendu dans votre navigateur.`)
-    .join("\n\n");
-  return `${content.trimEnd()}\n\n${links}`;
+  const liens: string[] = [];
+  if (apps.length > 0) {
+    liens.push(
+      ...apps.map(
+        (artifact) => `▶ **Résultat en direct : ${previewLinkMarkdown(artifact)}** — cliquez pour voir le rendu dans votre navigateur.`,
+      ),
+    );
+  }
+  // DEMANDE PROPRIÉTAIRE (2026-12-11) : CHAQUE artefact — document, image,
+  // audio, vidéo, code, tableau — doit être téléchargeable DIRECTEMENT dans
+  // la conversation (route authentifiée ?redirect=1 → le fichier réel, pas
+  // un panneau). L'identifiant de stockage (art_…) est préféré à l'id de
+  // la ligne conversation quand il est disponible : c'est celui que la
+  // route de téléchargement connaît.
+  const autres = artifacts.filter((artifact) => !isRunnableHtmlApp(artifact));
+  if (autres.length > 0) {
+    liens.push(
+      autres
+        .map((artifact) => {
+          const identifiant = /art_[A-Za-z0-9]+/.exec(artifact.storagePath ?? "")?.[0] ?? artifact.id;
+          return `📥 **Télécharger « ${artifact.title} » (${artifact.type}) : [/api/files/artifacts/${identifiant}?redirect=1](${"/api/files/artifacts/"}${identifiant}?redirect=1)**`;
+        })
+        .join("\n"),
+    );
+  }
+  if (liens.length === 0) return content;
+  return `${content.trimEnd()}\n\n${liens.join("\n\n")}`;
 }

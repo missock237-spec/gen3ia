@@ -103,7 +103,8 @@ function gunzipBorne(buffer: Buffer, maxBytes: number): Buffer {
 /** État de configuration des connecteurs (affiché côté UI, sans secret). */
 export function hubIntegrationStatus(): Array<{ provider: HubProvider; configured: boolean }> {
   return [
-    { provider: "huggingface", configured: true },
+    // RETRAIT HUGGINGFACE : le connecteur est désactivé, jamais "configuré".
+    { provider: "huggingface", configured: false },
     { provider: "kaggle", configured: kaggleToken() !== null },
   ];
 }

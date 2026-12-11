@@ -152,6 +152,26 @@ export function LiveExecuteur({ sessionId, sourceInitiale = "screen", cameraFaci
   const [sourceActuelle, setSourceActuelle] = useState<SourceCapture>(sourceInitiale);
   const [cameraFacing, setCameraFacing] = useState<CameraFacing>(cameraFacingInitiale);
   const [observations, setObservations] = useState<ObservationEntry[]>([]);
+  // GUIDANCE VOCALE CONTINUE (demande propriétaire 2026-12-11) : l'agent
+  // PARLE de ce qu'il voit à chaque observation (Web Speech interne du
+  // navigateur — aucun service externe), bornée à une annonce / 10 s.
+  const [vocalActif, setVocalActif] = useState(true);
+  const vocalActifRef = useRef(true);
+  const dernierAnnonceRef = useRef(0);
+  const parler = useCallback((texte: string) => {
+    if (!vocalActifRef.current) return;
+    const maintenant = Date.now();
+    if (maintenant - dernierAnnonceRef.current < 10_000) return;
+    dernierAnnonceRef.current = maintenant;
+    try {
+      const utterance = new SpeechSynthesisUtterance(texte.slice(0, 220));
+      utterance.lang = "fr-FR";
+      utterance.rate = 1.05;
+      window.speechSynthesis?.speak(utterance);
+    } catch {
+      // Voix indisponible : la guidance reste dans le journal (honnête).
+    }
+  }, []);
   const [pendingApproval, setPendingApproval] = useState<{ actionId: string; action: LiveAction } | null>(null);
   const [approbBusy, setApprobBusy] = useState(false);
   const [erreurExecution, setErreurExecution] = useState<string | null>(null);
@@ -311,6 +331,7 @@ export function LiveExecuteur({ sessionId, sourceInitiale = "screen", cameraFaci
       setPendingApproval(data.pendingApproval ?? null);
       if (data.decision?.message) {
         log(data.decision.done ? "info" : "observation", data.decision.message);
+        parler(data.decision.message);
       }
       if (data.decision?.done) {
         stopCaptureLoop();
@@ -525,6 +546,17 @@ export function LiveExecuteur({ sessionId, sourceInitiale = "screen", cameraFaci
               Terminer
             </button>
           )}
+          <button
+            type="button"
+            onClick={() => {
+              vocalActifRef.current = !vocalActifRef.current;
+              setVocalActif(vocalActifRef.current);
+              log("info", vocalActifRef.current ? "Guidance vocale activée — l'agent décrit ce qu'il voit." : "Guidance vocale coupée.");
+            }}
+            className="rounded-full border border-[var(--g3-border)] px-3 py-1.5 text-xs"
+          >
+            {vocalActif ? "🔊 voix ON" : "🔇 voix OFF"}
+          </button>
         </div>
         <div className="mt-2 overflow-hidden rounded-xl border border-[var(--g3-border)] bg-black/90" aria-busy={statut === "demarrage"}>
           <video ref={videoRef} autoPlay muted playsInline className="max-h-56 w-full object-contain" />

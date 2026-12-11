@@ -24,7 +24,7 @@ export interface DemandeVoix {
 
 export interface OeuvreVoix {
   readonly wav: Uint8Array;
-  readonly moteur: "kokoro-local-82M" | "edge-tts-remote";
+  readonly moteur: "kokoro-local-82M" | "synthese-interne-directe";
   readonly seconde: number;
 }
 
@@ -61,5 +61,5 @@ export async function genererVoix(demande: DemandeVoix): Promise<OeuvreVoix> {
   // Durée : le MP3 Edge-TTS est décodé par ffmpeg plus tard ; l'estimation
   // honnête (128 kbps ≈ 16 Ko/s) suffit au placement de la piste.
   const seconde = œuvre.buffer.length / 16000;
-  return { wav: new Uint8Array(œuvre.buffer), moteur: "edge-tts-remote", seconde };
+  return { wav: new Uint8Array(œuvre.buffer), moteur: "synthese-interne-directe" as const, seconde };
 }

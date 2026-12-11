@@ -1,5 +1,7 @@
 "use client";
 
+import { CarteImageGen3 } from "./image-gen3";
+
 /**
  * NOVA CHAT — LA surface de l'IA Gen3ia (accueil /, /chat, /dashboard).
  *
@@ -612,8 +614,9 @@ const MessageView = React.memo(function MessageView({ m, dernierBot, dernierUser
                   ),
                 )}
                 {m.imageUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={m.imageUrl} alt="Image générée par Gen3ia" className="nova-image-generee" />
+                  // IMAGE VIVANTE (demande propriétaire 2026-12-11) : plein
+                  // écran + zoom, édition canvas, téléchargement direct.
+                  <CarteImageGen3 src={m.imageUrl} titre="Image générée par Gen3ia" />
                 ) : null}
                 {m.audioUrl ? (
                   // LIVRAISON AUDIO DURABLE : lecteur embarqué jouable à
@@ -1216,6 +1219,18 @@ export default function NovaChat() {
       return courants.filter((_, i) => i !== index);
     });
   }, []);
+
+  // IMAGE MODIFIÉE → CONVERSATION (demande propriétaire 2026-12-11) : la
+  // carte image gén3 (éditeur canvas) émet « gen3:joindre-fichier » ; le
+  // chat réutilise SON flux d'attachements (import réel, aperçu, envoi).
+  React.useEffect(() => {
+    const surJoindre = (e: Event) => {
+      const detail = (e as CustomEvent<{ fichiers?: File[] }>).detail;
+      if (detail?.fichiers?.length) ajouterFichiers(detail.fichiers);
+    };
+    window.addEventListener("gen3:joindre-fichier", surJoindre);
+    return () => window.removeEventListener("gen3:joindre-fichier", surJoindre);
+  }, [ajouterFichiers]);
 
   /* ---- Plugins : applications connectées + API personnelles ---- */
   const chargerApps = React.useCallback(async () => {
