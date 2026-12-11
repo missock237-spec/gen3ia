@@ -32,17 +32,17 @@ export const NOMS_CLASSES = [
 ] as const;
 
 const LEXIQUE_CLASSES: ReadonlyArray<readonly [RegExp, number]> = [
-  [/(avion|a[ée]ronef|jet|biplan)/i, 0],
-  [/(voiture|automobile|auto)/i, 1],
-  [/(oiseau|mouette|corbeau|pigeon|canard)/i, 2],
-  [/(chat|chaton)/i, 3],
-  [/(cerf|biche)/i, 4],
-  [/(chien|chiot)/i, 5],
-  [/(grenouille)/i, 6],
-  [/(cheval|jument|poulain)/i, 7],
-  [/(bateau|navire|voilier|barque)/i, 8],
-  [/(camion)/i, 9],
-  [/(homme|femme|enfant|visage|portrait|personne|personnage|monsieur|dame)/i, 10],
+  [/\b(avion|a[ée]ronef|jet|biplan)\b/i, 0],
+  [/\b(voiture|automobile|auto)\b/i, 1],
+  [/\b(oiseau|mouette|corbeau|pigeon|canard)\b/i, 2],
+  [/\b(chat|chaton)\b/i, 3],
+  [/\b(cerf|biche)\b/i, 4],
+  [/\b(chien|chiot)\b/i, 5],
+  [/\b(grenouille)\b/i, 6],
+  [/\b(cheval|jument|poulain)\b/i, 7],
+  [/\b(bateau|navire|voilier|barque)\b/i, 8],
+  [/\b(camion)\b/i, 9],
+  [/\b(homme|femme|enfant|visage|portrait|personne|personnage|monsieur|dame)\b/i, 10],
 ];
 
 /** Classe du prompt français, ou null si rien de reconnu. */
