@@ -1,0 +1,58 @@
+name: Diagnostic passerelle S3 SeaweedFS + persistance down/up
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Configurer la clé SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Sondes verbeuses passerelle S3 (:8333) + logs
+        run: |
+          ssh -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            cd /opt/seaweedfs
+            docker compose ps 2>/dev/null | tail -5
+            echo "=== ListBuckets anonyme ==="
+            curl -v -m 8 http://127.0.0.1:8333/ 2>&1 | grep -E "^(<|>|\*)" | head -14
+            echo "=== PUT anonyme S3 ==="
+            echo "probe-s3" > /tmp/probe-s3.txt
+            curl -v -m 8 -X PUT --data-binary @/tmp/probe-s3.txt \
+              http://127.0.0.1:8333/gen3db/diag/probe-s3.txt 2>&1 | grep -E "^(<|>|\*)" | head -12
+            echo "=== logs S3 après requêtes ==="
+            docker logs seaweedfs-s3-1 --tail 8 2>&1
+            echo "=== où est filerdb2 ? ==="
+            ls -la /opt/seaweedfs/data/filerdb/ 2>/dev/null | head -6
+            docker exec seaweedfs-filer-1 sh -c "ls /data/filerdb/ 2>/dev/null | head -4; ls / | head -20"
+          ' 2>&1 | tail -n 45
+
+      - name: Persistance RÉELLE (down → up → relecture)
+        run: |
+          ssh -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            cd /opt/seaweedfs
+            TEST=$(ls /tmp/gen3-* 2>/dev/null | tail -1)
+            [ -z "$TEST" ] && { echo "aucun fichier de test"; exit 0; }
+            NAME=$(basename "$TEST")
+            docker compose down 2>&1 | tail -2
+            docker compose up -d 2>&1 | tail -2
+            sleep 15
+            echo "=== relecture après down/up complet ==="
+            curl -fsS -m 10 "http://127.0.0.1:8888/gen3db-test/persistance/$NAME" \
+              && echo " ← DONNÉE SURVÉCUE À UN DOWN/UP COMPLET — métadonnées + données sur disque PROUVÉES"
+            ls /opt/seaweedfs/data/filerdb/ 2>/dev/null | head -5
+            df -h / | tail -1
+          ' 2>&1 | tail -n 20
