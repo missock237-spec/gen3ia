@@ -8,6 +8,7 @@ import {
   completeMultipartUpload,
   createDownloadUrl,
   createMultipartUpload,
+  deposerPartieProxy,
   deleteFromR2,
   ensureBucketCors,
   listObjectsUnderPrefix,
@@ -255,6 +256,23 @@ async function loadOwnedSession(userId: string, uploadId: string) {
   const data = snap.data() as SessionDoc | undefined;
   if (!data || data.userId !== userId) throw new Error("Session de televersement introuvable.");
   return data;
+}
+
+/**
+ * Dépôt d'une partie multipart VIA L'APP (proxy navigateur — backend local
+ * SeaweedFS : le PUT direct navigateur vers 127.0.0.1 est impossible,
+ * constat 2026-12-11). La session doit appartenir à l'utilisateur (aucun
+ * dépôt dans un upload tiers) et être encore active.
+ */
+export async function deposerPartieViaSession(params: {
+  userId: string;
+  uploadId: string;
+  partNumber: number;
+  body: Buffer;
+}): Promise<string> {
+  const session = await loadOwnedSession(params.userId, params.uploadId);
+  if (session.status !== "active") throw new Error("Session de televersement close.");
+  return deposerPartieProxy(session.r2Key, session.r2UploadId, params.partNumber, params.body);
 }
 
 /* ------------------------------------------------------------------ */

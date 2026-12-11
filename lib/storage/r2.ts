@@ -1,6 +1,8 @@
 import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client, HeadObjectCommand, ListObjectsV2Command, CreateMultipartUploadCommand, UploadPartCommand, CompleteMultipartUploadCommand, AbortMultipartUploadCommand, PutBucketCorsCommand } from "@aws-sdk/client-s3";
 import { NodeHttpHandler } from "@smithy/node-http-handler";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { createHash } from "node:crypto";
+import { Readable } from "node:stream";
 
 /**
  * Timeouts HTTP EXPLICITES (audit 10-10 — erreurs « <!DOCTYPE … is not valid
@@ -124,9 +126,77 @@ export async function deleteObject(key: string): Promise<void> {
   return deleteFromR2(key);
 }
 
-export async function createR2DownloadUrl(key: string, expiresIn = 300): Promise<string> {
+/* ------------------------------------------------------------------ */
+/* Proxy same-origin (backend local — URLs joignables par le navigateur) */
+/* ------------------------------------------------------------------ */
+
+/**
+ * BACKEND LOCAL (S3_ENDPOINT_OVERRIDE = SeaweedFS sur le VPS) : la passerelle
+ * écoute sur 127.0.0.1 — une URL présignée vers ce host est INJOIGNABLE depuis
+ * le navigateur de l'utilisateur (constat production 2026-12-11 : « Failed to
+ * fetch » au téléversement, images générées cassées). Toute URL consommée par
+ * le navigateur passe donc par un PROXY same-origin de l'app :
+ *   - téléchargement : /api/storage/s3-proxy?key=…&exp=…&sig=…  (HMAC + TTL) ;
+ *   - parties d'upload : /api/storage/permanent/part (session cookie + vérif
+ *     de propriété de la session multipart).
+ * Avec R2 cloud (pas d'override), les URLs présignées directes restent
+ * inchangées — le navigateur joint *.r2.cloudflarestorage.com sans proxy.
+ */
+const S3_PROXY_SECRET =
+  process.env.S3_PROXY_SECRET ||
+  process.env.SESSION_SECRET ||
+  `gen3ia-proxy::${process.env.R2_BUCKET ?? "gen3db"}::${process.env.S3_ENDPOINT_OVERRIDE ?? ""}`;
+
+function signerProxy(cle: string, exp: number): string {
+  return createHash("sha256").update(`${cle}|${exp}|${S3_PROXY_SECRET}`).digest("hex").slice(0, 40);
+}
+
+/** Vérifie (constante de temps, jamais d'exception) une signature de proxy. */
+export function verifierSignatureProxy(cle: string, exp: number, sig: string): boolean {
+  if (!cle || !Number.isFinite(exp) || !sig) return false;
+  const attendu = signerProxy(cle, exp);
+  if (attendu.length !== sig.length) return false;
+  let diff = 0;
+  for (let i = 0; i < attendu.length; i++) diff |= attendu.charCodeAt(i) ^ sig.charCodeAt(i);
+  return diff === 0;
+}
+
+/** Lit un objet via la passerelle (réservé au proxy signé) — flux réel. */
+export async function lireObjetProxy(key: string): Promise<{
+  body: ReadableStream<Uint8Array>;
+  contentType?: string;
+  contentLength?: number;
+}> {
   const { bucket } = getConfig();
+  const data = await getClient().send(new GetObjectCommand({ Bucket: bucket, Key: key }));
+  if (!data.Body) throw new Error("Objet vide");
+  return {
+    body: Readable.toWeb(data.Body as Readable) as ReadableStream<Uint8Array>,
+    ...(data.ContentType ? { contentType: data.ContentType } : {}),
+    ...(typeof data.ContentLength === "number" ? { contentLength: data.ContentLength } : {}),
+  };
+}
+
+/** Dépose une partie multipart via la passerelle (proxy navigateur). */
+export async function deposerPartieProxy(key: string, uploadId: string, partNumber: number, body: Buffer): Promise<string> {
+  const { bucket } = getConfig();
+  const réponse = await getClient().send(new UploadPartCommand({
+    Bucket: bucket, Key: key, UploadId: uploadId, PartNumber: partNumber, Body: body,
+  }));
+  const etag = réponse.ETag ?? "";
+  if (!etag) throw new Error("Partie acceptée sans ETag (passerelle)");
+  return etag.replace(/"/g, "");
+}
+
+export async function createR2DownloadUrl(key: string, expiresIn = 300): Promise<string> {
   if (!Number.isInteger(expiresIn) || expiresIn < 1 || expiresIn > 3600) throw new Error("Invalid signed URL expiration");
+  if (S3_ENDPOINT_OVERRIDE) {
+    // Backend local : le host 127.0.0.1 est inatteignable depuis un navigateur
+    // — l'app sert l'objet elle-même (signature HMAC + expiration courte).
+    const exp = Math.floor(Date.now() / 1000) + Math.min(expiresIn, 3600);
+    return `/api/storage/s3-proxy?key=${encodeURIComponent(key)}&exp=${exp}&sig=${signerProxy(key, exp)}`;
+  }
+  const { bucket } = getConfig();
   return getSignedUrl(getClient(), new GetObjectCommand({ Bucket: bucket, Key: key }), { expiresIn });
 }
 
@@ -150,8 +220,13 @@ export async function createMultipartUpload(key: string, contentType: string): P
 
 /** URL presignee (1 h) pour qu'un navigateur depose une piece directement chez R2. */
 export async function presignPartUpload(key: string, uploadId: string, partNumber: number, expiresIn = 3600): Promise<string> {
-  const { bucket } = getConfig();
   if (!Number.isInteger(partNumber) || partNumber < 1 || partNumber > 10000) throw new Error("Numéro de partie invalide.");
+  if (S3_ENDPOINT_OVERRIDE) {
+    // Backend local : PUT direct navigateur impossible (127.0.0.1) — la
+    // partie transite par la route proxy authentifiée par session cookie.
+    return `/api/storage/permanent/part?uploadId=${encodeURIComponent(uploadId)}&partNumber=${partNumber}`;
+  }
+  const { bucket } = getConfig();
   return getSignedUrl(getClient(), new UploadPartCommand({ Bucket: bucket, Key: key, UploadId: uploadId, PartNumber: partNumber }), { expiresIn });
 }
 

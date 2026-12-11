@@ -649,7 +649,29 @@ export async function construireContexteAnalyseMedias(params: {
       // donne au moteur TEXTE de quoi raisonner sur l'image jointe —
       // honnêteté conservée (aucune perception d'objets annoncée).
       const vision = decrireVisionLinguistique(analyse);
-      blocs.push(`— « ${nom} » : ${analyse.resume}${vision ? `\n  Vision linguistique : ${vision}` : ""}`);
+      // INTERPRÉTATION DES PIXELS (demande 2026-12-11) : quand le professeur
+      // est configuré (passerelle z-ai du VPS), le CONTENU réel de l'image
+      // est décrit par un modèle de vision — toujours étiqueté « IA externe ».
+      // Sans professeur ou sur échec : silence, les mesures locales suffisent
+      // (aucune perception prétendue — invariant honnêteté).
+      let interprétation = "";
+      if (analyse.kind === "image") {
+        try {
+          const { interpreterImageProfesseur } = await import("@/lib/neural/professeur-vision");
+          const source = await chargerBufferSource({
+            userId: params.userId,
+            source: attachment.path || attachment.url || "",
+            contentTypeAnnonce: attachment.contentType,
+          });
+          const vue = await interpreterImageProfesseur({ buffer: source.buffer, mime: source.mime });
+          if (vue) {
+            interprétation = `\n  Interprétation du contenu (professeur vision — IA externe) : ${vue.description}`;
+          }
+        } catch {
+          // fail-soft : mesures locales seules
+        }
+      }
+      blocs.push(`— « ${nom} » : ${analyse.resume}${vision ? `\n  Vision linguistique : ${vision}` : ""}${interprétation}`);
     } catch (erreur) {
       const raison = erreur instanceof Error ? erreur.message.slice(0, 160) : "analyse impossible";
       blocs.push(`— « ${nom} » : analyse indisponible (${raison}).`);

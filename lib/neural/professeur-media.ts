@@ -351,7 +351,7 @@ export function professeurDisponible(): boolean {
 /* Client HTTP minimal (endpoints du professeur)                       */
 /* ------------------------------------------------------------------ */
 
-function enTetes(config: ConfigurationProfesseur): Record<string, string> {
+export function enTetes(config: ConfigurationProfesseur): Record<string, string> {
   const h: Record<string, string> = {
     "Content-Type": "application/json",
     Authorization: `Bearer ${config.apiKey}`,
@@ -363,7 +363,7 @@ function enTetes(config: ConfigurationProfesseur): Record<string, string> {
   return h;
 }
 
-async function fetchAvecDélai(
+export async function fetchAvecDélai(
   url: string,
   init: RequestInit,
   délaiMs: number,

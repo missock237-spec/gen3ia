@@ -33,8 +33,16 @@ export interface AffirmationVerifiee {
 
 /** Rapport de vérification d'une réponse candidate. */
 export interface RapportAntiHallucination {
-  /** FONDÉE (≥ 60 % soutenu, 0 contredit) · PARTIELLEMENT_FONDÉE · NON_FONDÉE. */
-  verdict: "FONDÉE" | "PARTIELLEMENT_FONDÉE" | "NON_FONDÉE";
+  /**
+   * FONDÉE (≥ 60 % soutenu, 0 contredit) · PARTIELLEMENT_FONDÉE · NON_FONDÉE
+   * · HORS_PERIMETRE (constat 2026-12-11 : une réponse conversationnelle —
+   * « Voici l'image générée… » — n'a RIEN à vérifier dans la mémoire du
+   * cerveau ; la qualifier de NON_FONDÉE collait une bannière d'alerte sur
+   * quasiment toutes les réponses du chat. HORS_PERIMETRE = aucune
+   * connaissance mémoire ne couvre le sujet : ce n'est pas une
+   * hallucination, c'est hors du périmètre vérifié — pas de bannière.)
+   */
+  verdict: "FONDÉE" | "PARTIELLEMENT_FONDÉE" | "NON_FONDÉE" | "HORS_PERIMETRE";
   /** Ratio d'affirmations soutenues (mesuré 0..1). */
   tauxSoutien: number;
   affirmations: AffirmationVerifiee[];
@@ -103,6 +111,12 @@ function rechercherProgressive(memoire: MemoireConnaissances, cles: string[]): R
 export function verifierReponse(reponse: string, memoire: MemoireConnaissances): RapportAntiHallucination {
   const affirmations: AffirmationVerifiee[] = [];
   const incertitudes: string[] = [];
+  // Périmètre mémorisé : au moins UNE phrase du sujet a trouvé des
+  // connaissances dans la mémoire (même sous le seuil de soutien). Sans
+  // cela, la réponse porte sur des sujets que le cerveau n'a jamais
+  // vérifiés — la qualifier de NON_FONDÉE était faux (constat 2026-12-11 :
+  // bannière sur toutes les réponses conversationnelles du chat).
+  let perimetreMemorise = false;
 
   for (const phrase of affirmer(reponse)) {
     const cles = motsCles(phrase);
@@ -117,6 +131,7 @@ export function verifierReponse(reponse: string, memoire: MemoireConnaissances):
       continue;
     }
     const candidates = rechercherProgressive(memoire, cles);
+    if (candidates.length > 0) perimetreMemorise = true;
     let meilleur: { similarite: number; concept: string; sourceId: string; lotId: string } | null = null;
     let contredit: { concept: string; sourceId: string } | null = null;
 
@@ -168,7 +183,18 @@ export function verifierReponse(reponse: string, memoire: MemoireConnaissances):
   const contredits = affirmations.filter((a) => a.verdict === "CONTREDIT").length;
   const tauxSoutien = total === 0 ? 0 : Math.round((soutenus / total) * 100) / 100;
   const verdict: RapportAntiHallucination["verdict"] =
-    contredits > 0 ? "NON_FONDÉE" : tauxSoutien >= 0.6 ? "FONDÉE" : tauxSoutien > 0 ? "PARTIELLEMENT_FONDÉE" : "NON_FONDÉE";
+    contredits > 0
+      ? "NON_FONDÉE"
+      : !perimetreMemorise
+        ? // Aucune connaissance mémoire sur le sujet : hors périmètre vérifié,
+          // pas une hallucination (bannière réservée aux contradictions et
+          // aux sujets réellement couverts mais non soutenus).
+          "HORS_PERIMETRE"
+        : tauxSoutien >= 0.6
+          ? "FONDÉE"
+          : tauxSoutien > 0
+            ? "PARTIELLEMENT_FONDÉE"
+            : "NON_FONDÉE";
 
   return { verdict, tauxSoutien, affirmations, incertitudes };
 }

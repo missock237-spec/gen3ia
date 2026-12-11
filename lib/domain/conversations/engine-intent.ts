@@ -165,7 +165,11 @@ export function detectExplicitToolIntent(message: string, catalog: ToolCatalogEn
   // 3) Livrable document explicite (« prépare un rapport », « crée un PDF ») :
   //    force un plan avec artifact.create — le moteur complète les blocs de
   //    contenu à l'exécution (voir ensureArtifactInput).
-  const documentVerb = /\b(fais|pr[ée]par\w*|cr[ée]\w*|g[ée]n[èe]r\w*|r[ée]dig\w*|construis|produis|transforme|exporte)\b/i;
+  //    Constat production 2026-12-11 : « Donne moi un rapport détaillé sur
+  //    l'IA dans un fichier pdf » échappait à la détection (verbe « donne »
+  //    absent) et repartait en chat générique sans livrable — d'où l'ajout
+  //    de donne/donnez, fournis, écris, imprime, envoie.
+  const documentVerb = /\b(fais|pr[ée]par\w*|cr[ée]\w*|g[ée]n[èe]r\w*|r[ée]dig\w*|construis|produis|transforme|exporte|donn\w*|fourni\w*|écris|ecris|imprime\w*|envoi\w*)\b/i;
   const documentObject = /\b(rapport|comptes? rendus?|note de synth[èe]se|pr[ée]sentation|diaporama|slides?|documents?|pdf|docx|word|excel|xlsx|powerpoint|pptx|tableau de bord)\b/i;
   if (documentVerb.test(lower) && documentObject.test(lower) && catalogNames.has("artifact.create")) {
     return {
