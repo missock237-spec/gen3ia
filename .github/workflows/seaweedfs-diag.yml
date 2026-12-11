@@ -1,0 +1,44 @@
+name: Diagnostic SeaweedFS (logs containers + cycle)
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Configurer la clé SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Logs de chaque container + test filer
+        run: |
+          ssh -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            sleep 12
+            cd /opt/seaweedfs
+            echo "=== ps ==="
+            docker compose ps 2>/dev/null | tail -5
+            echo "=== logs VOLUME (6 dernières) ==="
+            docker logs seaweedfs-volume-1 --tail 6 2>&1
+            echo "=== logs FILER (6 dernières) ==="
+            docker logs seaweedfs-filer-1 --tail 6 2>&1
+            echo "=== logs MASTER (4 dernières) ==="
+            docker logs seaweedfs-master-1 --tail 4 2>&1
+            echo "=== logs S3 (4 dernières) ==="
+            docker logs seaweedfs-s3-1 --tail 4 2>&1
+            echo "=== test filer PUT/GET ==="
+            TEST="diag-$(date +%s)"
+            echo "probe $TEST" > /tmp/$TEST.txt
+            curl -sS -m 10 -X PUT --data-binary @/tmp/$TEST.txt \
+              "http://127.0.0.1:8888/gen3db-test/$TEST.txt" | head -c 150; echo
+            curl -sS -m 10 "http://127.0.0.1:8888/gen3db-test/$TEST.txt" | head -c 150; echo
+          ' 2>&1 | tail -n 45
