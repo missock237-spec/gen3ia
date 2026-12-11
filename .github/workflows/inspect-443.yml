@@ -33,7 +33,7 @@ jobs:
             echo "=== vhosts gen3ia (listen + server_name) ==="
             nginx -T 2>/dev/null | grep -E "listen|server_name" | grep -B1 -A1 "gen3ia" | head -20
             echo "=== nginx erreur récente ==="
-            tail -n 6 /var/log/nginx/error.log 2>/dev/null | grep -iE "bind|emerg|443" || echo "(pas d'erreur bind)"
+            tail -n 6 /var/log/nginx/error.log 2>/dev/null | grep -iE "bind|emerg|443" || echo "(pas d erreur bind)"
             echo "=== app :3000 ==="
             curl -fsS -m 5 http://127.0.0.1:3000/version.json 2>/dev/null | head -c 150 || echo muette
             echo
