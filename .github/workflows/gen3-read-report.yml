@@ -1,0 +1,38 @@
+name: Lecture rapport loadtest
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  cat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Cle SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+      - name: Lire les rapports
+        run: |
+          ssh -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            python3 -c "
+import json
+d = json.load(open(\"/opt/gen3-loadtest2-report.json\"))
+print(\"PHASE2 total:\", d[\"totalRequests\"], \"erreurs:\", d[\"totalErrors\"], \"taux:\", d[\"errorRatePct\"], \"% | throttled:\", d[\"throttled429\"])
+for k, v in d[\"perRoute\"].items():
+    errs = v[\"err_5xx\"] + v[\"err_404\"] + v[\"err_net\"] + v[\"err_timeout\"] + v[\"err_json\"]
+    if v[\"total\"]:
+        print(f\"{k:40s} total={v[\"total\"]:4d} erreurs={errs:3d} p95={v[\"latency\"][\"p95\"]}ms\")
+print(\"--- échantillons uniques ---\")
+seen = set()
+for s in d[\"errorSamples\"][:60]:
+    key = (s[\"route\"], s[\"cls\"], s[\"status\"])
+    if key not in seen:
+        seen.add(key)
+        print(key, \"→\", s[\"detail\"][:100])
+"
+          ' 2>&1 | tail -n 40
