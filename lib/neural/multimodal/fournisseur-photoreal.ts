@@ -329,7 +329,12 @@ async function produireImage(
     const sigma = sigmaMax * (1 - pas / T);
     const sigmaNext = sigmaMax * (1 - (pas + 1) / T);
     const lt = new Float32Array(latents.length);
-    for (let i = 0; i < latents.length; i++) lt[i] = latents[i] * (sigma / sigmaMax);
+    // scale_model_input (k-diffusion) : l'UNet reçoit latents/√(σ²+1) — un
+    // bruit ~unitaire, PAS latents×σ. Sans cette normalisation l'entrée est
+    // ~14,6× hors distribution → ε dégradé → bruit pixel (bug racine du
+    // 12 déc., confirmé par confrontation au pipeline diffusers).
+    const facteur = Math.sqrt(sigma * sigma + 1);
+    for (let i = 0; i < latents.length; i++) lt[i] = latents[i] * (sigma / sigmaMax) / facteur;
     const outUNet = await sessionUnet.run({
       sample: new Tenseur("float16", floatVersHalf(lt), [1, CH, D, D]),
       timestep: new Tenseur("int64", BigInt64Array.from([BigInt(timestep)]), [1]),

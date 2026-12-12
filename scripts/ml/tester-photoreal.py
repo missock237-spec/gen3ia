@@ -80,25 +80,24 @@ def main() -> int:
     clip = ort.InferenceSession(f"{BASE}/clip_fp16.onnx", sess_options=so)
     emb_onnx = clip.run(None, {"input_ids": np.array([ids], dtype=np.int64)})[0].astype(np.float32)
     del clip
-    g = np.random.default_rng(2166136261 % (2**32))
-    latents_moteur = (g.standard_normal(CH * D * D) * SIGMA_MAX).astype(np.float32)
-    stats("latents_moteur", latents_moteur)
-    d_lat = float(np.abs(latents_moteur - sample_pipe.flatten()).mean())
-    print(f"|latents_moteur−latents_pipe| moyen = {d_lat:.2f} (attendu ~11 : graines différentes, stats seules à comparer)", flush=True)
+    # FIX scale_model_input : entrée UNet = latents/√(σ²+1) (bruit ~unitaire)
+    # — sur les MÊMES latentes que la vérité terrain (reconstruites du hook)
+    facteur = (SIGMA_MAX**2 + 1) ** 0.5
+    latents_full = (sample_pipe.flatten() * facteur).astype(np.float32)
+    stats("latents_full (reconstruites du hook)", latents_full)
+    entre_unet = (latents_full.reshape(1, CH, D, D) / facteur).astype(np.float16)
     unet = ort.InferenceSession(f"{BASE}/unet_fp16.onnx", sess_options=so)
     eps_onnx = unet.run(None, {
-        "sample": latents_moteur.reshape(1, CH, D, D).astype(np.float16),
+        "sample": entre_unet,
         "timestep": np.array([int(pipe.scheduler.timesteps[0])], dtype=np.int64),
         "encoder_hidden_states": emb_onnx.astype(np.float16),
     })[0].astype(np.float32)
     del unet
     stats("eps_onnx", eps_onnx)
     corr = float(np.corrcoef(eps_onnx.flatten(), eps_pipe.flatten())[0, 1])
-    print(f"corr(ε_onnx[latents moteur], ε_pipe[latents pipeline]) = {corr:.4f}", flush=True)
-    # même UNet, mêmes poids : si <0,99 → les ENTRÉES diffèrent (latents/emb) ;
-    # si ≥0,99 → ε cohérent et le bug est ailleurs (scheduler/VAE)
+    print(f"corr(ε_onnx, ε_pipe) mêmes latentes + entrée normalisée = {corr:.4f} (≥0,99 attendu)", flush=True)
     vae = ort.InferenceSession(f"{BASE}/vae_fp32.onnx", sess_options=so)
-    x0_onnx = latents_moteur.reshape(1, CH, D, D) - SIGMA_MAX * eps_onnx.reshape(1, CH, D, D)
+    x0_onnx = latents_full.reshape(1, CH, D, D) - SIGMA_MAX * eps_onnx.reshape(1, CH, D, D)
     img_onnx = vae.run(None, {"latent_sample": x0_onnx / 0.18215})[0][0]
     del vae
     stats("img_onnx", img_onnx.flatten())
