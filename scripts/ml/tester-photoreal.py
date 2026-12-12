@@ -42,8 +42,10 @@ def main() -> int:
     ids = [49407 if (i > i_eos or v == 0) else v for i, v in enumerate(ids)]
     print("jetons [73..76]:", ids[73:77], flush=True)
 
-    opts = {"intra_op_num_threads": 4, "graph_optimization_level": ort.GraphOptimizationLevel.ORB_DISABLE if False else ort.GraphOptimizationLevel.ORT_ENABLE_BASIC}
-    clip = ort.InferenceSession(f"{BASE}/clip_fp16.onnx", opts)
+    so = ort.SessionOptions()
+    so.intra_op_num_threads = 4
+    so.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_BASIC
+    clip = ort.InferenceSession(f"{BASE}/clip_fp16.onnx", sess_options=so)
     out = clip.run(None, {"input_ids": np.array([ids], dtype=np.int64)})
     cachee = out[0].astype(np.float32)
     print("embeddings:", cachee.shape, "min/max %.2f/%.2f" % (cachee.min(), cachee.max()), flush=True)
