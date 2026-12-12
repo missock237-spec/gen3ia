@@ -92,8 +92,8 @@ export async function verifierDisponibilitePhotoreal(): Promise<{ ok: boolean; r
   if (!modelesPhotorealPresents()) return { ok: false, raison: "Les poids SD-Turbo/ONNX requis sont absents ou incomplets." };
   const selection = process.env.GEN3_PHOTOREAL_UNET;
   if (selection) {
-    if (selection !== "unet_fp16.onnx" && selection !== "unet_q8.onnx") {
-      return { ok: false, raison: "GEN3_PHOTOREAL_UNET doit être unet_fp16.onnx ou unet_q8.onnx." };
+    if (selection !== "unet_fp32.onnx" && selection !== "unet_fp16.onnx" && selection !== "unet_q8.onnx") {
+      return { ok: false, raison: "GEN3_PHOTOREAL_UNET doit être unet_fp32.onnx, unet_fp16.onnx ou unet_q8.onnx." };
     }
     const manifestPath = path.join(dossierModelesPhotoreal(), "model_manifest.json");
     if (!statNonVide(manifestPath)) return { ok: false, raison: "model_manifest.json est requis pour valider le modèle UNet sélectionné." };
@@ -251,10 +251,11 @@ function fichierClip(base: string): string {
   return path.join(base, "clip_q8.onnx");
 }
 function fichierUnet(base: string): string {
-  // Permet de sélectionner explicitement le UNet Gen3ia fraîchement exporté.
+  // FP32 est le format compatible avec les opérateurs CPU d'ONNX Runtime.
   const requested = process.env.GEN3_PHOTOREAL_UNET;
-  if (requested === "unet_fp16.onnx" || requested === "unet_q8.onnx") return requested;
-  // q8 historique préféré par défaut ; fp16 si aucun bundle q8 n'est présent.
+  if (requested === "unet_fp32.onnx" || requested === "unet_fp16.onnx" || requested === "unet_q8.onnx") return requested;
+  if (existsSync(path.join(base, "unet_fp32.onnx"))) return "unet_fp32.onnx";
+  // Compatibilité des anciens bundles ; préférer FP32 pour les nouveaux exports.
   if (existsSync(path.join(base, "unet_q8.onnx"))) return "unet_q8.onnx";
   return "unet_fp16.onnx";
 }
@@ -332,12 +333,12 @@ export class FournisseurPhotorealLocal implements FournisseurImages {
     for (let i = 0; i < 77; i++) inputIds[i] = BigInt(Number.isFinite(liste[i]) ? liste[i] : 0);
     const sessionClip = await sessionEphemere(base, fichierClip(base));
     if (!sessionClip) throw new Error("session CLIP indisponible");
-    let cacheeHalf: Uint16Array;
+    let cacheeFloat: Float32Array;
     try {
       const outCLIP = await sessionClip.run({ input_ids: new moteur.ort.Tensor("int64", inputIds, [1, 77]) });
       const donnees = outCLIP.last_hidden_state.data as Float32Array | Uint16Array;
-      // clip_q8 → fp32 ; repli clip_fp16 → déjà en half
-      cacheeHalf = donnees instanceof Uint16Array ? donnees : floatVersHalf(Float32Array.from(donnees));
+      // Normaliser les embeddings CLIP en FP32 pour le UNet CPU ONNX.
+      cacheeFloat = donnees instanceof Uint16Array ? halfVersFloat(donnees) : Float32Array.from(donnees);
     } finally {
       await sessionClip.release();
     }
@@ -360,11 +361,12 @@ export class FournisseurPhotorealLocal implements FournisseurImages {
         const lt = new Float32Array(latents.length);
         for (let i = 0; i < latents.length; i++) lt[i] = latents[i] * (sigma / sigmaMax);
         const outUNet = await sessionUnet.run({
-          sample: new Tenseur("float16", floatVersHalf(lt), [1, CH, D, D]),
+          sample: new Tenseur("float32", lt, [1, CH, D, D]),
           timestep: new Tenseur("int64", BigInt64Array.from([BigInt(timestep)]), [1]),
-          encoder_hidden_states: new Tenseur("float16", cacheeHalf, [1, 77, 1024]),
+          encoder_hidden_states: new Tenseur("float32", cacheeFloat, [1, 77, 1024]),
         });
-        const eps = halfVersFloat(Object.values(outUNet)[0].data as Uint16Array);
+        const sortieUNet = Object.values(outUNet)[0].data as Float32Array;
+        const eps = sortieUNet instanceof Float32Array ? sortieUNet : Float32Array.from(sortieUNet);
         for (let i = 0; i < latents.length; i++) latents[i] = latents[i] * (sigma / sigmaMax) - (sigma - sigmaNext) * eps[i];
         timestep = Math.max(1, Math.round(timestep * (1 - 1 / T)));
       }
