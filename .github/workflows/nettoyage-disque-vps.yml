@@ -43,6 +43,8 @@ jobs:
             du -xh -d1 /opt 2>/dev/null | sort -h | tail -12
             echo "=== PURGE CIBLEE ==="
             rm -rf /opt/gen3ia/.next.old 2>/dev/null || true
+            # staging du déploiement blue-green : reconstruit à chaque déploiement
+            rm -rf /opt/gen3ia-staging/* 2>/dev/null || true
             rm -rf /opt/gen3ia-old* /opt/gen3ia-2* /opt/*backup* /opt/*.tar.gz 2>/dev/null || true
             find /tmp -mindepth 1 -maxdepth 1 ! -name "poids-photoreal" -exec rm -rf {} + 2>/dev/null || true
             echo "=== GROS CONSOMMATEURS ==="
