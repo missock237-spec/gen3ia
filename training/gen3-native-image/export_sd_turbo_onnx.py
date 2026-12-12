@@ -32,6 +32,8 @@ def main() -> None:
     parser.add_argument("--opset", type=int, default=17)
     parser.add_argument("--cpu-smoke", action="store_true", help="Exécute une inférence ONNX de contrôle sur CPU après export.")
     args = parser.parse_args()
+    if not torch.cuda.is_available():
+        raise SystemExit("GPU CUDA obligatoire pour fusionner et exporter le UNet ; l'inférence finale reste CPU.")
 
     try:
         import onnx
