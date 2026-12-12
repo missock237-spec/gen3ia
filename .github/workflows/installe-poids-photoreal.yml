@@ -46,8 +46,11 @@ jobs:
 
       - name: Déposer les poids sur le VPS
         run: |
+          ssh -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" 'mkdir -p /tmp/poids-photoreal'
           scp -o StrictHostKeyChecking=accept-new -P "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
-            -r poids/ "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}":/tmp/poids-photoreal/
+            -r poids/. "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}":/tmp/poids-photoreal/
 
       - name: Installer dans cache-modeles, redémarrer gen3ia
         run: |

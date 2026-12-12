@@ -32,10 +32,12 @@ let moteurCharge: MoteurOrt | null = null;
 async function chargerMoteur(): Promise<MoteurOrt | null> {
   if (moteurCharge) return moteurCharge;
   try {
-    // require hors bundler (même technique que le fournisseur de diffusion)
+    // require hors bundler (même technique que le fournisseur de diffusion).
+    // ATTENTION : exports CJS d'onnxruntime-node PLATS (InferenceSession, Tensor…)
+    // — déstructurer une clé « ort » donnerait undefined.
     const { createRequire } = await import("node:module");
     const require = createRequire(import.meta.url);
-    const { ort } = require("onnxruntime-node");
+    const ort = require("onnxruntime-node");
     const { AutoTokenizer } = await import("@huggingface/transformers");
     moteurCharge = { ort, AutoTokenizer: AutoTokenizer as unknown as MoteurOrt["AutoTokenizer"] };
     return moteurCharge;
@@ -50,14 +52,17 @@ export function dossierModelesPhotoreal(): string {
 }
 
 /** Tous les poids requis sont-ils présents (taille > 0) ?
- *  CLIP : clip_q8.onnx (quantifié, préféré) OU clip_fp16/clip_fp32 (+ .data). */
+ *  CLIP : clip_q8.onnx OU clip_fp16/clip_fp32 (+ .data).
+ *  UNet : unet_q8.onnx (quantifié, préféré — session ~0,5 Go) OU unet_fp16.onnx. */
 export function modelesPhotorealPresents(): boolean {
   const base = dossierModelesPhotoreal();
   const clipOk = statNonVide(path.join(base, "clip_q8.onnx"))
     || (statNonVide(path.join(base, "clip_fp16.onnx")) && statNonVide(path.join(base, "clip_fp16.onnx.data")))
     || (statNonVide(path.join(base, "clip_fp32.onnx")) && statNonVide(path.join(base, "clip_fp32.onnx.data")));
   if (!clipOk) return false;
-  for (const f of ["unet_fp16.onnx", "vae_fp32.onnx", "tokenizer/tokenizer.json", "scheduler/scheduler_config.json"]) {
+  const unetOk = statNonVide(path.join(base, "unet_q8.onnx")) || statNonVide(path.join(base, "unet_fp16.onnx"));
+  if (!unetOk) return false;
+  for (const f of ["vae_fp32.onnx", "tokenizer/tokenizer.json", "scheduler/scheduler_config.json"]) {
     if (!statNonVide(path.join(base, f))) return false;
   }
   return true;
@@ -209,13 +214,19 @@ function fichierClip(base: string): string {
   }
   return path.join(base, "clip_q8.onnx");
 }
+function fichierUnet(base: string): string {
+  // q8 préféré : session ~0,5 Go (RAM VPS 2 Go) — fp16 ~2 Go en repli
+  if (existsSync(path.join(base, "unet_q8.onnx"))) return "unet_q8.onnx";
+  return "unet_fp16.onnx";
+}
 const SESSION_OPTS: import("onnxruntime-node").InferenceSession.SessionOptions = { graphOptimizationLevel: "all", intraOpNumThreads: 2, executionMode: "sequential" };
 async function sessionEphemere(base: string, fichier: string): Promise<import("onnxruntime-node").InferenceSession | null> {
   const moteur = await chargerMoteur();
   if (!moteur) return null;
   try {
     return await moteur.ort.InferenceSession.create(path.join(base, fichier), SESSION_OPTS);
-  } catch {
+  } catch (erreur) {
+    console.error(`[photoreal] session ${fichier} échouée:`, erreur instanceof Error ? erreur.message : erreur);
     return null;
   }
 }
@@ -268,7 +279,7 @@ export class FournisseurPhotorealLocal implements FournisseurImages {
     const latents = new Float32Array(CH * D * D);
     for (let i = 0; i < latents.length; i++) latents[i] = gauss() * sigmaMax;
     const Tenseur = moteur.ort.Tensor as unknown as new (type: string, data: unknown, dims: number[]) => import("onnxruntime-node").Tensor;
-    const sessionUnet = await sessionEphemere(base, "unet_fp16.onnx");
+    const sessionUnet = await sessionEphemere(base, fichierUnet(base));
     if (!sessionUnet) throw new Error("session UNet indisponible");
     let timestep = 999;
     try {

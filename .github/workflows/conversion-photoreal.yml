@@ -77,8 +77,7 @@ jobs:
           path: |
             modeles-sd/clip_fp16.onnx
             modeles-sd/clip_fp16.onnx.data
-            modeles-sd/unet_fp16.onnx
-            modeles-sd/unet_fp16.onnx.data
+            modeles-sd/unet_q8.onnx
             modeles-sd/vae_fp32.onnx
             modeles-sd/vae_fp32.onnx.data
             modeles-sd/tokenizer/

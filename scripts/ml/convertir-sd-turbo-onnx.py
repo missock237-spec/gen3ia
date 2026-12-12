@@ -46,7 +46,46 @@ def convertir_unet():
         external_data=True,
     )
     del modele, echantillon, pas, cachee; gc.collect()
-    print(f"unet_fp16.onnx ✓ {time.time()-t0:.0f}s (safetensors déjà supprimé)")
+
+    # 1) réparer l'export dynamo : l'attribut num_outputs de Split est refusé
+    #    par ORT en opset 17 → on le retire (ORT déduit du nombre de sorties)
+    import onnx
+    graphe = onnx.load(f"{SORTIES}/unet_fp16.onnx", load_external_data=False)
+    repares = 0
+    for node in graphe.graph.node:
+        if node.op_type == "Split":
+            avant = len(node.attribute)
+            attrs = [a for a in node.attribute if a.name != "num_outputs"]
+            if len(attrs) != avant:
+                del node.attribute[:]
+                node.attribute.extend(attrs)
+                repares += 1
+    onnx.save(graphe, f"{SORTIES}/unet_fp16.onnx")
+    del graphe; gc.collect()
+    print(f"unet_fp16.onnx réparé ({repares} Split) {time.time()-t0:.0f}s", flush=True)
+
+    # 2) quantification int8 : session ~0,5 Go (contre ~2 Go fp16) — la RAM du
+    #    VPS de production (2 Go + swap) et du bac à sable l'exige. ORT exige
+    #    du fp32 pour quantifier → upcast en mémoire puis fichier temporaire.
+    import onnxruntime  # noqa: F401 (vérifie la présence)
+    from onnxruntime.quantization import quantize_dynamic, QuantType
+    import numpy as np
+    from onnx import numpy_helper
+    graphe = onnx.load(f"{SORTIES}/unet_fp16.onnx", load_external_data=True)
+    for init in graphe.graph.initializer:
+        if init.data_type == onnx.TensorProto.FLOAT16:
+            init.CopyFrom(numpy_helper.from_array(numpy_helper.to_array(init).astype(np.float32), init.name))
+    tmp = f"{SORTIES}/unet_fp32_tmp.onnx"
+    onnx.save(graphe, tmp)
+    del graphe; gc.collect()
+    quantize_dynamic(tmp, f"{SORTIES}/unet_q8.onnx", weight_type=QuantType.QInt8)
+    os.remove(tmp)
+    if os.path.exists(tmp + ".data"):
+        os.remove(tmp + ".data")
+    os.remove(f"{SORTIES}/unet_fp16.onnx")
+    if os.path.exists(f"{SORTIES}/unet_fp16.onnx.data"):
+        os.remove(f"{SORTIES}/unet_fp16.onnx.data")
+    print(f"unet_q8.onnx ✓ {time.time()-t0:.0f}s (safetensors déjà supprimé)")
 
 def convertir_vae():
     t0 = time.time()
