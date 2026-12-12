@@ -40,19 +40,27 @@ def main() -> int:
     captures: list = []
     hook = pipe.unet.register_forward_hook(
         lambda m, inp, out: captures.append((inp[0].detach().numpy().copy(), out[0].detach().numpy().copy())))
+    cap_vae: list = []
+    hook_vae = pipe.vae.decoder.register_forward_hook(
+        lambda m, inp, out: cap_vae.append(inp[0].detach().numpy().copy()))
     img_full = pipe(PROMPT_EN, num_inference_steps=1, guidance_scale=0.0).images[0]
     img_full.save("work/rendu-diffusers-complet.png")
     print(f"PNG {os.path.getsize('work/rendu-diffusers-complet.png')} octets → work/rendu-diffusers-complet.png (vérité terrain)", flush=True)
     hook.remove()
+    hook_vae.remove()
     sample_pipe, eps_pipe = captures[0]
+    latentes_finales = cap_vae[0]  # ce que le pipeline décode réellement
     print("scheduler timesteps:", pipe.scheduler.timesteps, "sigmas[:3]:", pipe.scheduler.sigmas[:3], "init_noise_sigma:", pipe.scheduler.init_noise_sigma, flush=True)
     stats("latents_pipe (entrée UNet réelle)", sample_pipe.flatten())
     stats("eps_pipe (sortie UNet réelle)", eps_pipe.flatten())
     sigma_init = float(pipe.scheduler.sigmas[0])
     x0_pipe = sample_pipe.reshape(1, CH, D, D) - sigma_init * eps_pipe.reshape(1, CH, D, D)
     stats("x0_pipe", x0_pipe.flatten())
+    stats("latentes_finales_pipeline (×0.18215, entrée decoder)", latentes_finales.flatten())
+    print("corr(x0_pipe/0.18215, latentes_finales) =", float(np.corrcoef(x0_pipe.flatten() / 0.18215, latentes_finales.flatten())[0, 1]), flush=True)
+    print("|x0_pipe/0.18215 − latentes_finales| moyen =", float(np.abs(x0_pipe.flatten() / 0.18215 - latentes_finales.flatten()).mean()), flush=True)
     with torch.no_grad():
-        img_pipe = pipe.vae.decode(x0_pipe / 0.18215).sample.numpy()[0]
+        img_pipe = pipe.vae.decode(torch.from_numpy(x0_pipe / 0.18215).float()).sample.numpy()[0]
     stats("img_pipe (x0_pipe → VAE)", img_pipe.flatten())
     sauver(img_pipe, "work/rendu-pipe-x0.png")
     del pipe.unet, pipe.text_encoder, pipe.vae
