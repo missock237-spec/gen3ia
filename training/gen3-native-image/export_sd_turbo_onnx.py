@@ -60,7 +60,8 @@ def main() -> None:
                     (-torch.log(torch.tensor(10000.0, device="cuda")) / max(1, half - 1))
                 )
                 # SD-Turbo runtime uses guidance_scale=0, hence embedding(0 - 1).
-                args = -1.0 * frequencies
+                # Diffusers get_guidance_scale_embedding multiplie w par 1000.
+                args = -1000.0 * frequencies
                 embedding = torch.cat([torch.sin(args), torch.cos(args)], dim=0)
                 if guidance_dim % 2:
                     embedding = torch.nn.functional.pad(embedding, (0, 1))
