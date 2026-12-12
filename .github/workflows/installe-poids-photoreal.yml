@@ -46,9 +46,17 @@ jobs:
 
       - name: Déposer les poids sur le VPS
         run: |
+          # ne transmettre QUE les composants utiles (q8 et clip_fp16 cassé
+          # exclus : ~1,5 Go de transfert et d espace VPS en moins)
+          rm -f poids/unet_q8.onnx poids/clip_fp16.onnx poids/clip_fp16.onnx.data
+          ls -la poids/
           ssh -o StrictHostKeyChecking=accept-new \
               -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
-              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" 'mkdir -p /tmp/poids-photoreal'
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            rm -rf /tmp/poids-photoreal && mkdir -p /tmp/poids-photoreal
+            echo "=== disque avant envoi ==="
+            df -h / | tail -1
+          '
           scp -o StrictHostKeyChecking=accept-new -P "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
             -r poids/. "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}":/tmp/poids-photoreal/
 
