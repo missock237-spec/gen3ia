@@ -76,7 +76,9 @@ def convertir_unet():
         if init.data_type == onnx.TensorProto.FLOAT16:
             init.CopyFrom(numpy_helper.from_array(numpy_helper.to_array(init).astype(np.float32), init.name))
     tmp = f"{SORTIES}/unet_fp32_tmp.onnx"
-    onnx.save(graphe, tmp)
+    # proto fp32 = 3,4 Go > limite protobuf 2 Go → données externes obligatoires
+    onnx.save(graphe, tmp, save_as_external_data=True,
+              location="unet_fp32_tmp.onnx.data", size_threshold=4096)
     del graphe; gc.collect()
     quantize_dynamic(tmp, f"{SORTIES}/unet_q8.onnx", weight_type=QuantType.QInt8)
     os.remove(tmp)
