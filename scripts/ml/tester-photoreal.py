@@ -81,7 +81,7 @@ def main() -> int:
         ids = ids[0]
     i_eos = ids.index(49407) if 49407 in ids else len(ids) - 1
     ids = [49407 if (i > i_eos or v == 0) else v for i, v in enumerate(ids)]
-    clip = ort.InferenceSession(f"{BASE}/clip_fp16.onnx", sess_options=so)
+    clip = ort.InferenceSession(f"{BASE}/clip_fp32.onnx", sess_options=so)
     emb_onnx = clip.run(None, {"input_ids": np.array([ids], dtype=np.int64)})[0].astype(np.float32)
     del clip
     print("corr(emb_onnx, emb_ref) =", float(np.corrcoef(emb_onnx.flatten(), emb_ref.flatten())[0, 1]), "(≥0,99 = export CLIP sain)", flush=True)
