@@ -75,7 +75,7 @@ python training/gen3-native-image/train_sd_turbo_lora.py \
 Le script :
 - refuse explicitement le CPU ;
 - vérifie la VRAM minimale et la dimension de cross-attention attendue par Gen3ia ;
-- entraîne uniquement les adaptateurs LoRA du UNet ;
+- entraîne uniquement les adaptateurs LoRA du UNet, avec calcul FP16 sur le GPU ;
 - écrit des checkpoints et un manifeste avec le GPU, les paramètres et le hash de l'adaptateur.
 
 ## Export ONNX compatible CPU
