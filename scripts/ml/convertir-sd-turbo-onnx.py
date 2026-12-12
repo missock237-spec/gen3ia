@@ -47,7 +47,7 @@ def convertir_unet():
         output_names=["bruit"], opset_version=17, do_constant_folding=False,
         external_data=True,
     )
-    del modele, echantillon, pas, cachee; gc.collect()
+    del echantillon, cachee; gc.collect()
 
     # réparer l'export dynamo : l'attribut num_outputs de Split est refusé
     # par ORT en opset 17 → on le retire (ORT déduit du nombre de sorties)
@@ -88,7 +88,7 @@ def convertir_unet():
         output_names=["bruit"], opset_version=17, do_constant_folding=False,
         external_data=True,
     )
-    del modele, echantillon16, cachee16; gc.collect()
+    del modele, echantillon16, cachee16, pas; gc.collect()
     print(f"unet_fp16.onnx ✓ {time.time()-t0:.0f}s")
 
 def convertir_vae():
