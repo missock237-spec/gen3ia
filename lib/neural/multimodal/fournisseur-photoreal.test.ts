@@ -10,6 +10,7 @@ import {
   rngGaussien,
   traduirePromptFrEn,
   verifierDisponibilitePhotoreal,
+  FournisseurPhotorealLocal,
 } from "./fournisseur-photoreal";
 
 const dirsTmp: string[] = [];
@@ -183,5 +184,14 @@ describe("manifest UNet exporté", () => {
       ok: false,
       raison: "L'empreinte SHA-256 du modèle UNet ne correspond pas au manifeste.",
     });
+  });
+});
+
+describe("FournisseurPhotorealLocal metadata", () => {
+  it("exposes its native output size and local realism label", () => {
+    const fournisseur = new FournisseurPhotorealLocal();
+    expect(fournisseur.largeur).toBe(512);
+    expect(fournisseur.hauteur).toBe(512);
+    expect(fournisseur.niveauRealisme).toBe("photoréaliste-local");
   });
 });
