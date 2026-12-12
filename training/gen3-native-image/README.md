@@ -72,14 +72,15 @@ Sur la même machine GPU, avec le même modèle de base et le même adaptateur :
 ~~~bash
 python training/gen3-native-image/export_sd_turbo_onnx.py \
   --adapter /data/outputs/gen3ia-sd-turbo/adapter \
-  --output /data/exports/gen3ia-sd-turbo-v1
+  --output /data/exports/gen3ia-sd-turbo-v1 \
+  --cpu-smoke
 ~~~
 
 L'export produit :
 - `unet_fp16.onnx` ;
 - `model_manifest.json` avec dimensions attendues, taille et SHA-256.
 
-Le script vérifie le graphe ONNX. Il n'exporte pas CLIP/VAE/tokenizer : ceux-ci doivent provenir du bundle SD-Turbo compatible déjà utilisé par le runtime. Ne mélange jamais les composants de versions ou de backbones différents.
+Le script vérifie le graphe ONNX. Avec --cpu-smoke, il charge le modèle avec CPUExecutionProvider, contrôle les types/formes des entrées et exécute une inférence réelle sur tenseurs de test. Il n'exporte pas CLIP/VAE/tokenizer : ceux-ci doivent provenir du bundle SD-Turbo compatible déjà utilisé par le runtime. Ne mélange jamais les composants de versions ou de backbones différents.
 
 ## Installer le nouvel UNet sur le VPS CPU
 
