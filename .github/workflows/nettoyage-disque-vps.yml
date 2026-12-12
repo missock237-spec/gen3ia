@@ -32,15 +32,20 @@ jobs:
               -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
               "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
             echo "=== AVANT ==="
-            df -h / | tail -2
-            du -sh /opt/gen3ia/.next /opt/gen3ia/node_modules /var/log /root/.npm /tmp 2>/dev/null | sort -h | tail -8
+            df -h / | tail -1
+            echo "=== GROS CONSOMMATEURS ==="
+            du -sh /opt/gen3ia /var/lib/docker /var/log /root /home 2>/dev/null | sort -h | tail -6
+            du -sh /opt/gen3ia/.next /opt/gen3ia/releases /opt/gen3ia/cache-modeles /opt/gen3ia/var 2>/dev/null | sort -h | tail -6
+            du -sh /var/log/* 2>/dev/null | sort -h | tail -5
+            find / -maxdepth 2 -name "*.log" -size +100M 2>/dev/null | head -5
             pm2 flush 2>/dev/null || true
             journalctl --vacuum-time=2d 2>/dev/null || true
             apt-get clean 2>/dev/null || true
-            rm -rf /root/.npm/_cacache 2>/dev/null || true
-            rm -rf /opt/gen3ia/.next/cache 2>/dev/null || true
-            rm -rf /opt/gen3ia/node_modules/.cache 2>/dev/null || true
-            rm -rf /tmp/poids-photoreal /tmp/poids.zip 2>/dev/null || true
+            rm -rf /root/.npm/_cacache /root/.cache 2>/dev/null || true
+            rm -rf /opt/gen3ia/.next/cache /opt/gen3ia/node_modules/.cache 2>/dev/null || true
+            rm -rf /tmp/poids-photoreal /tmp/poids.zip /tmp/*.log 2>/dev/null || true
+            docker system prune -af 2>/dev/null | tail -1 || true
+            find /var/log -name "*.gz" -mtime +2 -delete 2>/dev/null || true
             echo "=== APRES ==="
-            df -h / | tail -2
+            df -h / | tail -1
           '
