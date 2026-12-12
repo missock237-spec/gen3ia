@@ -39,7 +39,7 @@ export async function creerLivraisonMultimodale(prompt: string, profil: ProfilVo
   const photoStrict = process.env.GEN3_IMAGE_REQUIRE_PHOTOREAL === "1";
   let image: RenduImage;
   if (photoStrict) {
-    const disponibilite = verifierDisponibilitePhotoreal();
+    const disponibilite = await verifierDisponibilitePhotoreal();
     if (!disponibilite.ok) throw new Error(`GEN3_PHOTOREAL_UNAVAILABLE: ${disponibilite.raison}`);
     image = await genererImage(plan, new FournisseurPhotorealLocal());
   } else {
