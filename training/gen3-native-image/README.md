@@ -11,6 +11,8 @@
 
 Le runtime de génération actuel consomme un UNet ONNX avec les entrées suivantes : sample FP16 [1,4,64,64], timestep INT64 [1], encoder_hidden_states FP16 [1,77,1024]. Le reste du bundle (CLIP, VAE, tokenizer et scheduler) doit correspondre au même backbone.
 
+Le runtime actuel produit uniquement du 512×512 (ratio 1:1) ; le mode strict refuse les autres ratios au lieu de les déclarer incorrectement. La génération est étiquetée comme sortie du modèle, mais la validation sémantique du photoréalisme reste à construire : aucune IA de scoring ne garantit actuellement que chaque image est parfaite ou réellement photographique.
+
 Cette branche ajoute une première chaîne d'adaptation **compatible avec le backbone SD-Turbo déjà visé par le runtime** :
 1. fine-tuning LoRA du UNet SD-Turbo sur GPU ;
 2. fusion de l'adaptateur dans le UNet de base ;
