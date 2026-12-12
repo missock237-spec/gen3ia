@@ -13,6 +13,7 @@
  */
 import { existsSync, statSync, readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
+import { createReadStream } from "node:fs";
 import zlib from "node:zlib";
 import path from "node:path";
 import type { PlanScene } from "./encodeur-prompt-scene";
@@ -77,7 +78,17 @@ function statNonVide(p: string): boolean {
 }
 
 /** Contrôle préalable du mode photo strict : aucune substitution silencieuse. */
-export function verifierDisponibilitePhotoreal(): { ok: boolean; raison?: string } {
+async function empreinteFichier(chemin: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const hash = createHash("sha256");
+    const stream = createReadStream(chemin);
+    stream.on("data", (bloc: Buffer) => hash.update(bloc));
+    stream.on("error", reject);
+    stream.on("end", () => resolve(hash.digest("hex")));
+  });
+}
+
+export async function verifierDisponibilitePhotoreal(): Promise<{ ok: boolean; raison?: string }> {
   if (!photorealActive()) return { ok: false, raison: "GEN3_PHOTOREAL=1 est requis pour activer le moteur photoréaliste local." };
   if (!modelesPhotorealPresents()) return { ok: false, raison: "Les poids SD-Turbo/ONNX requis sont absents ou incomplets." };
   const selection = process.env.GEN3_PHOTOREAL_UNET;
@@ -90,7 +101,7 @@ export function verifierDisponibilitePhotoreal(): { ok: boolean; raison?: string
     try {
       const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as { file?: string; sha256?: string };
       const modelPath = path.join(dossierModelesPhotoreal(), selection);
-      const digest = createHash("sha256").update(readFileSync(modelPath)).digest("hex");
+      const digest = await empreinteFichier(modelPath);
       if (manifest.file !== selection || manifest.sha256 !== digest) {
         return { ok: false, raison: "L'empreinte SHA-256 du modèle UNet ne correspond pas au manifeste." };
       }
