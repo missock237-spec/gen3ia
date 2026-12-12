@@ -23,6 +23,7 @@ afterEach(() => {
   for (const d of dirsTmp) rmSync(d, { recursive: true, force: true });
   dirsTmp.length = 0;
   delete process.env.GEN3_MODELES_PHOTOREAL;
+  delete process.env.GEN3_PHOTOREAL;
 });
 
 describe("traduirePromptFrEn", () => {
