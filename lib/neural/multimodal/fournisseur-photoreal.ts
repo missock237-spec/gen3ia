@@ -5,7 +5,7 @@
  *
  * Pipeline (sur le modèle SD-Turbo, 512×512, Euler 1 pas — turbo) :
  *   prompt FR → lexique FR→EN → CLIP q8 → latents N(0,1)·σ_max (graine
- *   déterministe) → UNet fp16 → x0 = xt − σ·ε → VAE fp32 → PNG.
+ *   déterministe) → UNet fp32 → x0 = xt − σ·ε → VAE fp32 → PNG.
  *
  * HONNÊTETÉ : sans modèles présents/téléchargeables, renvoie null → le
  * composeur structurel typé prend le relais. Le niveau de réalisme annoncé
@@ -47,14 +47,14 @@ async function chargerMoteur(): Promise<MoteurOrt | null> {
   }
 }
 
-/** Dossier des poids (UNet fp16, VAE fp32, CLIP q8, tokenizer, scheduler). */
+/** Dossier des poids (UNet fp32 pour CPU, VAE fp32, CLIP q8, tokenizer, scheduler). */
 export function dossierModelesPhotoreal(): string {
   return process.env.GEN3_MODELES_PHOTOREAL || path.join(process.cwd(), "cache-modeles", "sd-turbo");
 }
 
 /** Tous les poids requis sont-ils présents (taille > 0) ?
  *  CLIP : clip_q8.onnx OU clip_fp16/clip_fp32 (+ .data).
- *  UNet : unet_q8.onnx (quantifié, préféré — session ~0,5 Go) OU unet_fp16.onnx. */
+ *  UNet : unet_fp32.onnx (requis en mode strict CPU) ; les anciens bundles q8/fp16 ne sont pas acceptés par le mode strict. */
 export function modelesPhotorealPresents(): boolean {
   const base = dossierModelesPhotoreal();
   const clipOk = statNonVide(path.join(base, "clip_q8.onnx"))
