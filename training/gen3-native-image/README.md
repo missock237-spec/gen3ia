@@ -1,79 +1,116 @@
-# Gen3ia Native Image Engine — GPU training / CPU inference
+# Gen3ia Image Engine — entraînement GPU, inférence CPU
 
-## Décision verrouillée
+## Décision d'architecture
 
-- **Entraînement : GPU CUDA obligatoire.** Aucun entraînement d'image ne doit être exécuté sur le VPS applicatif CPU.
-- **Génération : CPU exclusivement.** Le runtime ONNX est configuré explicitement avec CPUExecutionProvider ; aucun fallback CUDA n'est autorisé.
-- **Propriété du modèle :** la cible est un modèle Gen3ia dont l'architecture, les checkpoints et les versions sont contrôlés par le dépôt et le stockage Gen3ia. Un modèle externe peut servir de professeur temporaire uniquement si une décision produit l'autorise ; il ne doit pas être présenté comme un modèle entraîné de zéro par Gen3ia.
+- Entraînement et export : worker avec GPU NVIDIA CUDA obligatoire.
+- Génération : service Gen3ia sur CPU uniquement, via ONNX Runtime et CPUExecutionProvider.
+- Le VPS applicatif 2 Go RAM ne doit pas entraîner de modèle.
+- Les checkpoints et bundles sont versionnés dans Gen3ia Model Storage, pas dans Git.
 
-## Ce qui est livré dans cette branche
+## État honnête du moteur livré
 
-1. Le fournisseur ONNX photoréaliste local force le fournisseur d'exécution CPU.
-2. Le mode strict GEN3_IMAGE_REQUIRE_PHOTOREAL=1 utilise le fournisseur photoréaliste local et **échoue explicitement** si le moteur ou les poids sont indisponibles. Il ne peut pas retomber sur le composeur SVG ni sur le petit modèle 32×32.
-3. Le résultat du fournisseur local est étiqueté photoréaliste-local, distinct d'un fournisseur réseau.
-4. Le nombre de threads CPU est réglable avec GEN3_PHOTOREAL_CPU_THREADS (défaut : 2).
+Le runtime de génération actuel consomme un UNet ONNX avec les entrées suivantes : sample FP16 [1,4,64,64], timestep INT64 [1], encoder_hidden_states FP16 [1,77,1024]. Le reste du bundle (CLIP, VAE, tokenizer et scheduler) doit correspondre au même backbone.
 
-## Configuration du mode strict
+Cette branche ajoute une première chaîne d'adaptation **compatible avec le backbone SD-Turbo déjà visé par le runtime** :
+1. fine-tuning LoRA du UNet SD-Turbo sur GPU ;
+2. fusion de l'adaptateur dans le UNet de base ;
+3. export ONNX FP16 avec exactement les noms et dimensions d'entrée utilisés par le runtime ;
+4. manifeste SHA-256 ;
+5. validation du manifeste avant le chargement strict du modèle choisi.
+
+**Limite fondamentale :** SD-Turbo reste un backbone préentraîné tiers. Le pipeline ajoute un adaptateur entraîné par Gen3ia ; il ne constitue pas encore une architecture de fondation propriétaire entraînée de zéro. Le script SDXL existant n'est pas utilisé, car ses poids LoRA ne sont pas compatibles avec le UNet SD-Turbo.
+
+## Préparer le dataset
+
+Structure attendue :
+
+~~~text
+dataset/
+  train.jsonl
+  validation.jsonl       # optionnel
+  images/
+    photo-0001.jpg
+    photo-0002.jpg
+~~~
+
+Chaque ligne JSONL doit contenir au minimum :
+
+~~~json
+{"image_path":"images/photo-0001.jpg","caption":"Photographie réaliste d'un marché africain au lever du soleil, lumière naturelle."}
+~~~
+
+Les chemins d'images doivent rester à l'intérieur du dossier dataset. Utiliser des images dont les droits autorisent l'entraînement et conserver un split validation/test séparé du train. Éliminer les doublons et les images de faible résolution ou corrompues.
+
+## Entraînement GPU
+
+Sur une machine avec CUDA et au moins 8 Go de VRAM (plus recommandé pour un entraînement stable) :
+
+~~~bash
+python -m venv .venv
+source .venv/bin/activate
+# Installer d'abord PyTorch avec la roue CUDA adaptée au pilote de la machine.
+pip install -r training/gen3-native-image/requirements-gpu.txt
+
+python training/gen3-native-image/train_sd_turbo_lora.py \
+  --dataset /data/gen3ia-image-dataset \
+  --output /data/outputs/gen3ia-sd-turbo \
+  --steps 1500 \
+  --rank 8 \
+  --resolution 512
+~~~
+
+Le script :
+- refuse explicitement le CPU ;
+- vérifie la VRAM minimale et la dimension de cross-attention attendue par Gen3ia ;
+- entraîne uniquement les adaptateurs LoRA du UNet ;
+- écrit des checkpoints et un manifeste avec le GPU, les paramètres et le hash de l'adaptateur.
+
+## Export ONNX compatible CPU
+
+Sur la même machine GPU, avec le même modèle de base et le même adaptateur :
+
+~~~bash
+python training/gen3-native-image/export_sd_turbo_onnx.py \
+  --adapter /data/outputs/gen3ia-sd-turbo/adapter \
+  --output /data/exports/gen3ia-sd-turbo-v1
+~~~
+
+L'export produit :
+- `unet_fp16.onnx` ;
+- `model_manifest.json` avec dimensions attendues, taille et SHA-256.
+
+Le script vérifie le graphe ONNX. Il n'exporte pas CLIP/VAE/tokenizer : ceux-ci doivent provenir du bundle SD-Turbo compatible déjà utilisé par le runtime. Ne mélange jamais les composants de versions ou de backbones différents.
+
+## Installer le nouvel UNet sur le VPS CPU
+
+Copier `unet_fp16.onnx` et `model_manifest.json` dans le dossier de bundle SD-Turbo existant, après sauvegarde de l'ancien UNet. Ne remplacer aucun autre composant du bundle.
+
+Configuration :
 
 ~~~env
 GEN3_IMAGE_REQUIRE_PHOTOREAL=1
 GEN3_PHOTOREAL=1
 GEN3_MODELES_PHOTOREAL=/srv/gen3ia/models/sd-turbo
+GEN3_PHOTOREAL_UNET=unet_fp16.onnx
 GEN3_PHOTOREAL_CPU_THREADS=2
 ~~~
 
-Le dossier de poids doit contenir les fichiers attendus par fournisseur-photoreal.ts : UNet ONNX quantifié ou FP16, CLIP ONNX, VAE FP32, tokenizer et scheduler. Les fichiers volumineux doivent être montés depuis le stockage de modèles ; ne pas les committer dans Git.
+Lorsque `GEN3_PHOTOREAL_UNET` est défini, Gen3ia exige le manifeste et vérifie le SHA-256 du fichier en flux (sans charger le modèle entier dans la RAM). Le fournisseur ONNX utilise explicitement CPUExecutionProvider.
 
-Si les poids manquent ou sont incomplets, l'API doit renvoyer une erreur explicite GEN3_PHOTOREAL_UNAVAILABLE. C'est voulu : une illustration structurelle ne doit pas être présentée comme une photographie.
+**Attention RAM :** le fichier FP16 peut être trop volumineux pour un VPS de 2 Go. L'export n'est pas une promesse de compatibilité mémoire. Ne l'activer sur ce VPS qu'après un test réel de chargement, de pic RAM et de latence. En cas d'OOM, utiliser un worker CPU avec davantage de RAM ou développer/valider une quantification compatible avec les types d'entrée du runtime. Ne pas supprimer l'ancien bundle avant validation.
 
-## État réel des briques d'entraînement
+## Tests et critères de validation
 
-Le script existant training/gen3-media-pack/train_image_sdxl.py exige déjà CUDA et entraîne un LoRA sur SDXL. Il constitue une preuve que le chemin d'entraînement peut être GPU-only, mais **ce n'est pas encore l'entraînement du modèle natif Gen3ia** :
-- il dépend d'un backbone SDXL préentraîné ;
-- il produit un adaptateur SDXL ;
-- le runtime photoréaliste local actuel consomme un bundle SD-Turbo ONNX distinct ;
-- aucun export automatique et validé de cet adaptateur vers ce runtime n'existe.
+- [ ] CUDA absent : l'entraînement s'arrête avec un message explicite.
+- [ ] Dataset invalide ou chemin hors dossier : entraînement refusé.
+- [ ] Le UNet exporté passe onnx.checker.
+- [ ] Les noms, types et dimensions ONNX correspondent au contrat runtime.
+- [ ] Le manifeste correspond exactement au hash du fichier exporté.
+- [ ] L'inférence s'exécute avec CPUExecutionProvider uniquement.
+- [ ] Mesure de pic RAM, latence p50/p95 et stabilité sur le VPS cible.
+- [ ] Évaluation humaine et automatique sur des prompts et images non vus pendant l'entraînement.
+- [ ] Aucun fallback structurel ne peut être retourné en mode strict.
 
-Il serait incorrect de brancher ces artefacts comme s'ils étaient compatibles. La prochaine étape d'ingénierie est donc un pipeline d'entraînement Gen3ia qui produit exactement le bundle ONNX attendu par l'inférence CPU, accompagné d'un manifeste, d'une empreinte SHA-256, d'une validation d'images et d'un jeu d'évaluation indépendant.
+## Prochaine étape pour un modèle Gen3ia réellement propriétaire
 
-## Architecture cible
-
-~~~text
-Dataset photo + captions
-        |
-        v
-GPU training worker (CUDA only)
-        |
-        +--> checkpoints versionnés
-        +--> validation / évaluation
-        +--> export ONNX + manifeste + SHA-256
-                    |
-                    v
-             Gen3ia Model Storage
-                    |
-             déploiement contrôlé
-                    |
-                    v
-Next.js / API Gen3ia ---> CPU ONNX runtime ---> PNG
-                               |
-                               +-- CPUExecutionProvider only
-                               +-- concurrence limitée
-                               +-- pas de fallback trompeur
-~~~
-
-## Déploiement et contraintes
-
-- Le VPS applicatif 2 Go RAM ne doit héberger que l'API et les traitements légers ; il ne doit pas entraîner.
-- Le bundle quantifié doit être dimensionné et benchmarké sur la RAM réellement disponible. La quantification ne garantit pas à elle seule qu'un modèle rentre dans 2 Go.
-- L'inférence CPU sera plus lente que l'inférence GPU. Mesurer la latence p50/p95, la RAM maximale, la taille du bundle et le taux de réussite avant d'activer le mode strict pour tous les utilisateurs.
-- Ne jamais annoncer « photoréaliste garanti » sans tests visuels représentatifs. Le mode strict garantit le choix du moteur et l'absence de fallback structurel, pas la qualité esthétique de chaque échantillon.
-
-## Critères d'acceptation avant mise en production
-
-- [ ] Le worker d'entraînement refuse explicitement un environnement sans CUDA.
-- [ ] L'export produit les entrées/sorties documentées et un manifeste versionné.
-- [ ] Le runtime démarre avec CPU uniquement, même si CUDA est disponible sur la machine.
-- [ ] Le runtime refuse un bundle incomplet ou dont le SHA-256 ne correspond pas.
-- [ ] Une demande en mode strict sans poids retourne GEN3_PHOTOREAL_UNAVAILABLE.
-- [ ] Aucune branche de code du mode strict ne retourne une image SVG/structurelle.
-- [ ] Tests de charge sur la machine CPU cible et évaluation humaine/automatique d'un corpus tenu à l'écart de l'entraînement.
+Remplacer progressivement le backbone SD-Turbo par une architecture de fondation Gen3ia entraînée sur GPU, puis conserver le contrat de déploiement CPU seulement si le modèle exporté respecte les mêmes contraintes de mémoire et de latence. Cette étape nécessite un corpus photographique massif, une architecture, un entraînement multi-phase, une évaluation indépendante et des ressources GPU significativement supérieures à celles du VPS.
