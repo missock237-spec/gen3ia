@@ -107,4 +107,11 @@ describe("professeurImage — mode strict CPU", () => {
       professeurImage({ prompt: "Un paysage photographique au lever du soleil" }),
     ).rejects.toThrow(/GEN3_PHOTOREAL_UNAVAILABLE: GEN3_PHOTOREAL=1 est requis/);
   });
+
+  it("refuse un ratio non pris en charge au lieu de déclarer une mauvaise dimension", async () => {
+    process.env.GEN3_IMAGE_REQUIRE_PHOTOREAL = "1";
+    await expect(
+      professeurImage({ prompt: "Un paysage photographique", ratio: "16:9" }),
+    ).rejects.toThrow(/GEN3_PHOTOREAL_UNSUPPORTED_RATIO/);
+  });
 });
