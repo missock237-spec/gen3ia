@@ -1,10 +1,11 @@
-name: Conversion CLIP photoréaliste (ONNX)
+name: Conversion photoréaliste complète (ONNX)
 
-# Le bac à sable de développement est borné (4 Go RAM / 10 Go disque) :
-# l'export ONNX du CLIP y dépasse le disque. Ce workflow produit
-# clip_fp16.onnx (+ données externes) sur un runner 14 Go et le publie
-# en artefact — source unique pour le test local ET les poids de prod.
-# Les étapes unet/vae restent locales (script ml/convertir-sd-turbo-onnx.py).
+# Poids ONNX sd-turbo pour le photoréalisme local (gen3) :
+# CLIP fp16 + UNet fp16 + VAE fp32 (décodeur seul) + tokenizer + scheduler.
+# Produits sur runner GitHub (14 Go disque / 7 Go RAM — le bac à sable de
+# développement est borné) puis publiés en artefact : source unique pour le
+# test local ET l'installation des poids en production (VPS).
+# Script : scripts/ml/convertir-sd-turbo-onnx.py (étapes clip, vae, unet).
 
 on:
   workflow_dispatch: {}
@@ -13,10 +14,10 @@ permissions:
   contents: read
 
 jobs:
-  clip:
-    name: Export CLIP fp16 → ONNX
+  poids:
+    name: Export ONNX sd-turbo complet
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -27,31 +28,52 @@ jobs:
       - name: Installer torch CPU + ONNX
         run: |
           pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
-          pip install --quiet safetensors transformers onnx onnxruntime onnxscript
+          pip install --quiet safetensors diffusers transformers onnx onnxruntime onnxscript
 
-      - name: Télécharger le text encoder (miroir ModelScope)
+      - name: Télécharger les poids fp16 (miroir ModelScope)
         run: |
-          mkdir -p modeles-sd/text_encoder
+          mkdir -p modeles-sd/{unet,text_encoder,vae,tokenizer,scheduler}
           B="https://modelscope.cn/models/AI-ModelScope/sd-turbo/resolve/master"
-          curl -sSLf --retry 5 -C - -o modeles-sd/text_encoder/model.fp16.safetensors \
-            "$B/text_encoder/model.fp16.safetensors"
-          curl -sSLf --retry 5 -o modeles-sd/text_encoder/config.json \
-            "$B/text_encoder/config.json"
-          stat -c%s modeles-sd/text_encoder/model.fp16.safetensors
+          for f in unet/config.json vae/config.json text_encoder/config.json \
+                   tokenizer/tokenizer.json tokenizer/tokenizer_config.json \
+                   tokenizer/vocab.json tokenizer/merges.txt \
+                   tokenizer/special_tokens_map.json scheduler/scheduler_config.json \
+                   model_index.json; do
+            curl -sSLf --retry 5 -o "modeles-sd/$f" "$B/$f" || echo "absent (non bloquant): $f"
+          done
+          # tokenizer.json absent du miroir ModelScope → miroir hf (CLIP ViT-L/14, identique)
+          [ -s modeles-sd/tokenizer/tokenizer.json ] || \
+            curl -sSLf --retry 5 -o modeles-sd/tokenizer/tokenizer.json \
+              "https://hf-mirror.com/openai/clip-vit-large-patch14/resolve/main/tokenizer.json"
+          for f in vae/diffusion_pytorch_model.fp16.safetensors \
+                   text_encoder/model.fp16.safetensors \
+                   unet/diffusion_pytorch_model.fp16.safetensors; do
+            curl -sSLf --retry 5 -C - -o "modeles-sd/$f" "$B/$f"
+            stat -c%s "modeles-sd/$f"
+          done
 
-      - name: Exporter le CLIP en ONNX fp16
+      - name: Exporter CLIP fp16 + VAE décodeur + UNet fp16
         env:
           GEN3_MODELES_DIR: ${{ github.workspace }}/modeles-sd
         run: |
           python scripts/ml/convertir-sd-turbo-onnx.py clip
-          ls -la modeles-sd/clip_fp16.onnx*
+          python scripts/ml/convertir-sd-turbo-onnx.py vae
+          python scripts/ml/convertir-sd-turbo-onnx.py unet
+          ls -la modeles-sd/*.onnx*
 
-      - name: Publier l'artefact
+      - name: Publier l'artefact des poids
         uses: actions/upload-artifact@v4
         with:
-          name: clip-photoreal-onnx
+          name: poids-photoreal-onnx
           path: |
             modeles-sd/clip_fp16.onnx
             modeles-sd/clip_fp16.onnx.data
+            modeles-sd/unet_fp16.onnx
+            modeles-sd/unet_fp16.onnx.data
+            modeles-sd/vae_fp32.onnx
+            modeles-sd/vae_fp32.onnx.data
+            modeles-sd/tokenizer/
+            modeles-sd/scheduler/
+            modeles-sd/model_index.json
           retention-days: 30
           compression-level: 0
