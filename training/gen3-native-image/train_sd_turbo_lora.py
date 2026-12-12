@@ -69,7 +69,9 @@ def read_manifest(dataset_dir: Path, split: str) -> list[dict[str, str]]:
 def guidance_embedding(torch: Any, guidance_scale: float, dimension: int, device: Any):
     import math
     half = dimension // 2
-    values = torch.tensor([guidance_scale - 1.0], device=device, dtype=torch.float32)
+    # Même convention que Diffusers get_guidance_scale_embedding :
+    # w = (guidance_scale - 1) * 1000 avant l'encodage sinusoïdal.
+    values = torch.tensor([(guidance_scale - 1.0) * 1000.0], device=device, dtype=torch.float32)
     frequencies = torch.exp(
         torch.arange(half, device=device, dtype=torch.float32) * (-math.log(10000.0) / max(1, half - 1))
     )
