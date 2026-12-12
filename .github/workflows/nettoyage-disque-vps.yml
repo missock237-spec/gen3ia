@@ -1,0 +1,46 @@
+name: Nettoyage disque VPS
+
+# Libère de l espace sur le VPS (caches régénérables uniquement) et affiche
+# le diagnostic avant/après. Aucune donnée utilisateur supprimée.
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vps-nettoyage
+  cancel-in-progress: false
+
+jobs:
+  nettoyer:
+    name: Diagnostic + nettoyage caches
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Configurer la clé SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Diagnostic et nettoyage
+        run: |
+          ssh -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            echo "=== AVANT ==="
+            df -h / | tail -2
+            du -sh /opt/gen3ia/.next /opt/gen3ia/node_modules /var/log /root/.npm /tmp 2>/dev/null | sort -h | tail -8
+            pm2 flush 2>/dev/null || true
+            journalctl --vacuum-time=2d 2>/dev/null || true
+            apt-get clean 2>/dev/null || true
+            rm -rf /root/.npm/_cacache 2>/dev/null || true
+            rm -rf /opt/gen3ia/.next/cache 2>/dev/null || true
+            rm -rf /opt/gen3ia/node_modules/.cache 2>/dev/null || true
+            rm -rf /tmp/poids-photoreal /tmp/poids.zip 2>/dev/null || true
+            echo "=== APRES ==="
+            df -h / | tail -2
+          '
