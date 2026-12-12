@@ -24,6 +24,7 @@ afterEach(() => {
   dirsTmp.length = 0;
   delete process.env.GEN3_MODELES_PHOTOREAL;
   delete process.env.GEN3_PHOTOREAL;
+  delete process.env.GEN3_PHOTOREAL_UNET;
 });
 
 describe("traduirePromptFrEn", () => {
@@ -152,6 +153,35 @@ describe("verifierDisponibilitePhotoreal", () => {
     await expect(verifierDisponibilitePhotoreal()).resolves.toEqual({
       ok: false,
       raison: "Les poids SD-Turbo/ONNX requis sont absents ou incomplets.",
+    });
+  });
+});
+
+describe("manifest UNet exporté", () => {
+  it("accepte un hash SHA-256 correct sans charger le poids entier en mémoire", async () => {
+    const d = dirModeles();
+    remplir(d);
+    process.env.GEN3_PHOTOREAL = "1";
+    process.env.GEN3_PHOTOREAL_UNET = "unet_fp16.onnx";
+    writeFileSync(path.join(d, "model_manifest.json"), JSON.stringify({
+      file: "unet_fp16.onnx",
+      sha256: "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+    }));
+    await expect(verifierDisponibilitePhotoreal()).resolves.toEqual({ ok: true });
+  });
+
+  it("refuse un hash qui ne correspond pas au UNet", async () => {
+    const d = dirModeles();
+    remplir(d);
+    process.env.GEN3_PHOTOREAL = "1";
+    process.env.GEN3_PHOTOREAL_UNET = "unet_fp16.onnx";
+    writeFileSync(path.join(d, "model_manifest.json"), JSON.stringify({
+      file: "unet_fp16.onnx",
+      sha256: "0000000000000000000000000000000000000000000000000000000000000000",
+    }));
+    await expect(verifierDisponibilitePhotoreal()).resolves.toMatchObject({
+      ok: false,
+      raison: "L'empreinte SHA-256 du modèle UNet ne correspond pas au manifeste.",
     });
   });
 });
