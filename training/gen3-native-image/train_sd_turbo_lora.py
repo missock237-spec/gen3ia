@@ -201,6 +201,26 @@ def main() -> None:
             torch.save(optimizer.state_dict(), checkpoint / "optimizer.pt")
             print(f"[gen3ia-image] checkpoint sauvegardé : {checkpoint}", flush=True)
 
+    validation_loss = None
+    if val_rows:
+        unet.eval()
+        validation_losses = []
+        with torch.no_grad():
+            for row in val_rows[:32]:
+                val_latents, val_hidden = load_batch(row)
+                val_noise = torch.randn_like(val_latents)
+                val_timesteps = torch.randint(0, scheduler.config.num_train_timesteps, (1,), device=device, dtype=torch.long)
+                val_noisy = scheduler.add_noise(val_latents, val_noise, val_timesteps)
+                val_target = val_noise if scheduler.config.prediction_type == "epsilon" else scheduler.get_velocity(val_latents, val_noise, val_timesteps)
+                val_kwargs = {"encoder_hidden_states": val_hidden, "return_dict": False}
+                if timestep_cond is not None:
+                    val_kwargs["timestep_cond"] = timestep_cond
+                val_prediction = unet(val_noisy, val_timesteps, **val_kwargs)[0]
+                validation_losses.append(float(torch.nn.functional.mse_loss(val_prediction.float(), val_target.float()).item()))
+        if validation_losses:
+            validation_loss = sum(validation_losses) / len(validation_losses)
+            print(json.dumps({"validation_loss": validation_loss, "validation_samples": len(validation_losses)}), flush=True)
+
     adapter_dir = output_dir / "adapter"
     unet.save_pretrained(adapter_dir, safe_serialization=True)
     manifest = {
@@ -217,6 +237,7 @@ def main() -> None:
         "learning_rate": args.learning_rate,
         "dataset_train_examples": len(train_rows),
         "dataset_validation_examples": len(val_rows),
+        "validation_loss_first_32": validation_loss,
         "gpu": gpu_name,
         "gpu_vram_gb": round(vram_gb, 2),
         "seed": args.seed,
