@@ -1,0 +1,284 @@
+/**
+ * FOURNISSEUR PHOTORÉALISTE LOCAL — vrai moteur de diffusion (SD-Turbo,
+ * poids ouverts, ONNX) tournant sur CPU dans ce service. AUCUNE API d'inférence
+ * tierce : les poids sont téléchargés une fois (cache disque) puis tout est local.
+ *
+ * Pipeline (sur le modèle SD-Turbo, 512×512, Euler 1 pas — turbo) :
+ *   prompt FR → lexique FR→EN → CLIP q8 → latents N(0,1)·σ_max (graine
+ *   déterministe) → UNet fp16 → x0 = xt − σ·ε → VAE fp32 → PNG.
+ *
+ * HONNÊTETÉ : sans modèles présents/téléchargeables, renvoie null → le
+ * composeur structurel typé prend le relais. Le niveau de réalisme annoncé
+ * est "photoréaliste-local" (sd-turbo) — étiquette distincte du réseau.
+ */
+import { existsSync, statSync, readFileSync } from "node:fs";
+import zlib from "node:zlib";
+import path from "node:path";
+import type { PlanScene } from "./encodeur-prompt-scene";
+import type { FournisseurImages } from "./generateur-images";
+
+/** Moteur ORT natif chargé une seule fois (createRequire hors bundler — même
+ *  technique que le fournisseur de diffusion conditionnelle). */
+type MoteurOrt = {
+  ort: typeof import("onnxruntime-node");
+  AutoTokenizer: (chemin: string, options?: Record<string, unknown>) => Promise<{
+    (texte: string, options?: Record<string, unknown>): { input_ids: unknown };
+  }>;
+};
+let moteurCharge: MoteurOrt | null = null;
+
+async function chargerMoteur(): Promise<MoteurOrt | null> {
+  if (moteurCharge) return moteurCharge;
+  try {
+    const { createRequire } = await import("node:module");
+    const require = createRequire(import.meta.url);
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const ort = require("onnxruntime-node");
+    const { AutoTokenizer } = await import("@huggingface/transformers");
+    moteurCharge = { ort, AutoTokenizer: AutoTokenizer as unknown as MoteurOrt["AutoTokenizer"] };
+    return moteurCharge;
+  } catch {
+    return null; // onnxruntime-node absent → repli composeur
+  }
+}
+
+/** Dossier des poids (UNet fp16, VAE fp32, CLIP q8, tokenizer, scheduler). */
+export function dossierModelesPhotoreal(): string {
+  return process.env.GEN3_MODELES_PHOTOREAL || path.join(process.cwd(), "cache-modeles", "sd-turbo");
+}
+
+/** Tous les poids requis sont-ils présents (taille > 0) ? */
+export function modelesPhotorealPresents(): boolean {
+  const base = dossierModelesPhotoreal();
+  for (const f of ["unet_fp16.onnx", "vae_fp32.onnx", "clip_q8.onnx", "tokenizer/tokenizer.json", "scheduler/scheduler_config.json"]) {
+    const p = path.join(base, f);
+    if (!existsSync(p)) return false;
+    try {
+      if (statSync(p).size === 0) return false;
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
+
+/** Le service est-il autorisé à lancer le moteur (coût CPU élevé) ? */
+export function photorealActive(): boolean {
+  return process.env.GEN3_PHOTOREAL === "1";
+}
+
+/** Traduction minimale FR→EN : SD-Turbo est entraîné en anglais ; les
+ *  prompts gen3 sont en français. Lexique couvrant les sujets usuels ;
+ *  les mots inconnus passent tels quels (l'anglais reste dominant). */
+const LEXIQUE_FR_EN: ReadonlyArray<readonly [RegExp, string]> = [
+  [/\b(un|une|le|la|l'|les|des|du|de la|d')\b/gi, " "],
+  [/\bhomme\b|\bmonsieur\b/gi, "man"],
+  [/\bfemme\b|\bdame\b|\bmadame\b/gi, "woman"],
+  [/\benfant\b|\bb[ée]b[ée]\b/gi, "child"],
+  [/\bgar[çc]on\b/gi, "boy"],
+  [/\bfille\b/gi, "girl"],
+  [/\bpersonnage\b|\bpersonne\b|\bvisage\b|\bportrait\b/gi, "person portrait"],
+  [/\bchat\b|\bchaton\b/gi, "cat"],
+  [/\bchien\b|\bchiot\b/gi, "dog"],
+  [/\bcheval\b/gi, "horse"],
+  [/\boiseau\b/gi, "bird"],
+  [/\blion\b/gi, "lion"],
+  [/\bours\b/gi, "bear"],
+  [/\blapin\b/gi, "rabbit"],
+  [/\barbre\b/gi, "tree"],
+  [/\bfleur\b|\brose\b/gi, "flower"],
+  [/\bfor[êe]t\b/gi, "forest"],
+  [/\bmontagne\b/gi, "mountain"],
+  [/\bmer\b|\boc[ée]an\b/gi, "ocean"],
+  [/\blac\b/gi, "lake"],
+  [/\brivi[èe]re\b/gi, "river"],
+  [/\bville\b/gi, "city"],
+  [/\brue\b/gi, "street"],
+  [/\bmaison\b/gi, "house"],
+  [/\bch[âa]teau\b/gi, "castle"],
+  [/\bvoiture\b|\bautomobile\b/gi, "car"],
+  [/\bbateau\b|\bvoilier\b|\bnavire\b/gi, "boat"],
+  [/\bavion\b/gi, "airplane"],
+  [/\btrain\b/gi, "train"],
+  [/\bvelo\b|\bv[ée]lo\b/gi, "bicycle"],
+  [/\bciel\b/gi, "sky"],
+  [/\bnuit\b/gi, "at night"],
+  [/\bjour\b|\bplein-jour\b/gi, "in daylight"],
+  [/\bsoleil\b/gi, "sun"],
+  [/\blune\b/gi, "moon"],
+  [/\bneige\b/gi, "snow"],
+  [/\bplage\b/gi, "beach"],
+  [/\bchamp\b/gi, "field"],
+  [/\bjardin\b/gi, "garden"],
+  [/\bsalon\b/gi, "living room"],
+  [/\bcuisine\b/gi, "kitchen"],
+  [/\bvolcan\b/gi, "volcano"],
+  [/\bchute\b|\bcascade\b/gi, "waterfall"],
+  [/\bdans\b/gi, "in"],
+  [/\bsur\b/gi, "on"],
+  [/\bde\b/gi, "of"],
+  [/\bavec\b/gi, "with"],
+  [/\bsous\b/gi, "under"],
+  [/\bdevant\b/gi, "in front of"],
+  [/\bprofil\b/gi, "profile view"],
+  [/\bsouriant\b/gi, "smiling"],
+  [/\bbarbe\b/gi, "with a beard"],
+  [/\blunettes\b/gi, "wearing glasses"],
+  [/\bchapeau\b/gi, "wearing a hat"],
+  [/\brobe\b/gi, "in a dress"],
+  [/\bvieux\b/gi, "elderly"],
+  [/\bjeune\b/gi, "young"],
+];
+const SUFFIXE_QUALITE = "photograph, realistic photo, natural lighting, sharp focus, high detail";
+
+export function traduirePromptFrEn(prompt: string): string {
+  let traduit = " " + prompt.toLowerCase() + " ";
+  for (const [re, en] of LEXIQUE_FR_EN) traduit = traduit.replace(re, ` ${en} `);
+  const nettoi = traduit.replace(/\s+/g, " ").trim();
+  return `${nettoi}, ${SUFFIXE_QUALITE}`.slice(0, 380);
+}
+
+// ── half ↔ float (I/O du UNet fp16) ─────────────────────────────────────
+export function halfVersFloat(u16: Uint16Array): Float32Array {
+  const f = new Float32Array(u16.length);
+  for (let i = 0; i < u16.length; i++) {
+    const h = u16[i];
+    const s = (h & 0x8000) >>> 15, e = (h & 0x7c00) >>> 10, m = h & 0x03ff;
+    let v: number;
+    if (e === 0) v = m * 2 ** -24;
+    else if (e === 31) v = m ? NaN : Infinity;
+    else v = (1 + m / 1024) * 2 ** (e - 15);
+    f[i] = s ? -v : v;
+  }
+  return f;
+}
+export function floatVersHalf(f32: Float32Array): Uint16Array {
+  const u = new Uint16Array(f32.length);
+  const buf = new DataView(new ArrayBuffer(4));
+  for (let i = 0; i < f32.length; i++) {
+    buf.setFloat32(0, f32[i]);
+    const x = buf.getUint32(0);
+    const s = (x >>> 16) & 0x8000;
+    const e = ((x >>> 23) & 0xff) - 112;
+    const m = x & 0x7fffff;
+    if (e <= 0) { u[i] = s; continue; }
+    if (e >= 31) { u[i] = s | 0x7c00; continue; }
+    u[i] = s | (e << 10) | (m >>> 13);
+  }
+  return u;
+}
+
+/** mulberry32 : gaussiennes déterministes via Box-Muller (graine = repro). */
+export function rngGaussien(graine: number): () => number {
+  let a = graine >>> 0;
+  const uni = () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  return () => Math.sqrt(-2 * Math.log(uni() + 1e-12)) * Math.cos(2 * Math.PI * uni());
+}
+
+// ── encodeur PNG (zlib natif, zéro dépendance) ──────────────────────────
+const TABLE_CRC = new Int32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c; });
+const crc32 = (buf: Buffer) => { let c = -1; for (const b of buf) c = TABLE_CRC[(c ^ b) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; };
+const bloc = (type: string, data: Buffer) => {
+  const t = Buffer.from(type, "ascii");
+  const l = Buffer.alloc(4); l.writeUInt32BE(data.length);
+  const c = Buffer.alloc(4); c.writeUInt32BE(crc32(Buffer.concat([t, data])));
+  return Buffer.concat([l, t, data, c]);
+};
+export function ecrirePngPhotoreal(largeur: number, hauteur: number, rgb: Buffer): Buffer {
+  const brut = Buffer.alloc((largeur * 3 + 1) * hauteur);
+  for (let y = 0; y < hauteur; y++) { brut[y * (largeur * 3 + 1)] = 0; rgb.copy(brut, y * (largeur * 3 + 1) + 1, y * largeur * 3, (y + 1) * largeur * 3); }
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(largeur, 0); ihdr.writeUInt32BE(hauteur, 4); ihdr[8] = 8; ihdr[9] = 2;
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), bloc("IHDR", ihdr), bloc("IDAT", zlib.deflateSync(brut, { level: 6 })), bloc("IEND", Buffer.alloc(0))]);
+}
+
+// ── sessions ORT (chargées une fois, réutilisées) ────────────────────────
+let sessions: { clip: import("onnxruntime-node").InferenceSession; unet: import("onnxruntime-node").InferenceSession; vae: import("onnxruntime-node").InferenceSession } | null = null;
+async function obtenirSessions() {
+  if (sessions) return sessions;
+  const moteur = await chargerMoteur();
+  if (!moteur) return null;
+  const base = dossierModelesPhotoreal();
+  const opts: import("onnxruntime-node").InferenceSession.SessionOptions = { graphOptimizationLevel: "all", intraOpNumThreads: 2, executionMode: "sequential" };
+  sessions = {
+    clip: await moteur.ort.InferenceSession.create(path.join(base, "clip_q8.onnx"), opts),
+    unet: await moteur.ort.InferenceSession.create(path.join(base, "unet_fp16.onnx"), opts),
+    vae: await moteur.ort.InferenceSession.create(path.join(base, "vae_fp32.onnx"), opts),
+  };
+  return sessions;
+}
+
+/** Fournisseur photoréaliste : implémente le contrat FournisseurImages.
+ *  Lève une exception si le moteur est indisponible — la façade retombe
+ *  alors sur le composeur structurel (étiquette honnête conservée). */
+export class FournisseurPhotorealLocal implements FournisseurImages {
+  readonly nom = "gen3-photoreal-local (sd-turbo)";
+
+  async generer(plan: PlanScene): Promise<Buffer> {
+    const sessions = await obtenirSessions();
+    if (!sessions) throw new Error("moteur photoréaliste indisponible");
+    const moteur = await chargerMoteur();
+    if (!moteur) throw new Error("moteur absent");
+    const base = dossierModelesPhotoreal();
+    const graine = lireGraine(plan);
+    const T = process.env.GEN3_PHOTOREAL_PAS ? parseInt(process.env.GEN3_PHOTOREAL_PAS, 10) : 1;
+
+    // 1) prompt FR → EN → jetons CLIP (77, pad=eos)
+    const tokenizer = await moteur.AutoTokenizer(path.join(base, "tokenizer"), { localFilesOnly: true });
+    const enc = tokenizer(traduirePromptFrEn(plan.prompt), { padding: "max_length", max_length: 77 });
+    const brut = (Array.isArray(enc.input_ids) && Array.isArray(enc.input_ids[0]) ? enc.input_ids[0] : enc.input_ids) as number[];
+    const liste = brut.map((v) => (Array.isArray(v) ? v[0] : v));
+    const inputIds = new BigInt64Array(77);
+    for (let i = 0; i < 77; i++) inputIds[i] = BigInt(liste[i] ?? 0);
+    const outCLIP = await sessions.clip.run({ input_ids: new moteur.ort.Tensor("int64", inputIds, [1, 77]) });
+    const cachee = outCLIP.last_hidden_state;
+    const cacheeHalf = floatVersHalf(Float32Array.from(cachee.data as Float32Array));
+
+    // 2) latents déterministes (graine) × σ_max, Euler 1..N pas
+    const sched = JSON.parse(readFileSync(path.join(base, "scheduler/scheduler_config.json"), "utf8")) as { sigma_max?: number };
+    const sigmaMax = sched.sigma_max ?? 14.6146;
+    const CH = 4, D = 64;
+    const gauss = rngGaussien(graine);
+    const latents = new Float32Array(CH * D * D);
+    for (let i = 0; i < latents.length; i++) latents[i] = gauss() * sigmaMax;
+    let timestep = 999;
+    for (let pas = 0; pas < T; pas++) {
+      const sigma = sigmaMax * (1 - pas / T);
+      const sigmaNext = sigmaMax * (1 - (pas + 1) / T);
+      const lt = new Float32Array(latents.length);
+      for (let i = 0; i < latents.length; i++) lt[i] = latents[i] * (sigma / sigmaMax);
+        const Tenseur = moteur.ort.Tensor as unknown as new (type: string, data: unknown, dims: number[]) => import("onnxruntime-node").Tensor;
+      const outUNet = await sessions.unet.run({
+        sample: new Tenseur("float16", floatVersHalf(lt), [1, CH, D, D]),
+        timestep: new Tenseur("int64", BigInt64Array.from([BigInt(timestep)]), [1]),
+        encoder_hidden_states: new Tenseur("float16", cacheeHalf, [1, 77, 1024]),
+      });
+      const eps = halfVersFloat(Object.values(outUNet)[0].data as Uint16Array);
+      for (let i = 0; i < latents.length; i++) latents[i] = latents[i] * (sigma / sigmaMax) - (sigma - sigmaNext) * eps[i];
+      timestep = Math.max(1, Math.round(timestep * (1 - 1 / T)));
+    }
+
+    // 3) VAE fp32 → RGB 512×512 → PNG
+    const x0 = new Float32Array(latents.length);
+    for (let i = 0; i < x0.length; i++) x0[i] = latents[i] / 0.18215;
+    const outVAE = await sessions.vae.run({ latent_sample: new moteur.ort.Tensor("float32", x0, [1, CH, D, D]) });
+    const v = Object.values(outVAE)[0].data as Float32Array;
+    const L = 512;
+    const rgb = Buffer.alloc(L * L * 3);
+    for (let c = 0; c < 3; c++) for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) {
+      const val = Math.max(0, Math.min(1, v[(c * L + y) * L + x] / 2 + 0.5));
+      rgb[(y * L + x) * 3 + c] = Math.round(val * 255);
+    }
+    return ecrirePngPhotoreal(L, L, rgb);
+  }
+}
+
+/** Graine du plan (déterministe si fournie, sinon dérivée du prompt →
+ *  reproductible par prompt mais variée entre prompts). */
+function lireGraine(plan: PlanScene): number {
+  const env = process.env.GEN3_PHOTOREAL_GRAINE;
+  if (env) return parseInt(env, 10) >>> 0;
+  let h = 2166136261;
+  for (const c of plan.prompt) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}

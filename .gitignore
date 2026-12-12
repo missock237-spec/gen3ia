@@ -104,3 +104,4 @@ scripts/.smoke_adaptateur/
 datasets/*/train_complet.jsonl
 data_externes/
 training/gen3-domain-datasets/data/complet/
+cache-modeles/

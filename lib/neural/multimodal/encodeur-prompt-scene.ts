@@ -12,6 +12,7 @@
 /** Niveau de réalisme HONNÊTE d'une livraison multimodale. */
 export type NiveauRealisme =
   | "structurel-local" // rendu local déterministe : composition, lumière, formes — PAS photoréaliste
+  | "photoréaliste-local" // moteur de diffusion local (poids ouverts SD-Turbo, CPU) — photoréalisme réel
   | "photoréaliste-réseau"; // fournisseur distant branché (diffusion / vidéo frontière)
 
 /** TYPE DE SUJET — détermine la silhouette réellement dessinée par le

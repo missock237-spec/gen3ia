@@ -437,9 +437,25 @@ export async function professeurImage(params: {
     const taille = TAILLES_IMAGE[params.ratio ?? "1:1"] ?? "1024x1024";
     const [largeur, hauteur] = taille.split("x").map((n) => Math.max(64, Math.min(1024, parseInt(n, 10) || 512)));
     const plan = planifierScene(durcirPromptImage(params.prompt), "structurel-local");
-    // Diffusion locale CONDITIONNELLE (entraînée CIFAR-10/CelebA, classe
-    // déduite du prompt) si GEN3_DIFFUSION=1 et classe reconnue — sinon le
-    // composeur structurel typé ; étiquette honnête dans les deux cas.
+    // 2a) MOTEUR PHOTORÉALISTE LOCAL (SD-Turbo, poids ouverts, CPU) — activé
+    //     par GEN3_PHOTOREAL=1 ; échec → composeur structurel (étiquette honnête).
+    if ((await import("@/lib/neural/multimodal/fournisseur-photoreal")).photorealActive()) {
+      try {
+        const { FournisseurPhotorealLocal, modelesPhotorealPresents } = await import("@/lib/neural/multimodal/fournisseur-photoreal");
+        if (modelesPhotorealPresents()) {
+          const png = await new FournisseurPhotorealLocal().generer(plan);
+          return {
+            buffer: png,
+            mime: "image/png",
+            meta: { moteur: "gen3-photoreal-local (sd-turbo)", realisme: "photoréaliste-local", prompt: params.prompt.slice(0, 200) },
+          };
+        }
+      } catch (erreur) {
+        erreurs.push(`photoréaliste-local : ${erreur instanceof Error ? erreur.message.slice(0, 120) : "échec"}`);
+      }
+    }
+    // 2b) Diffusion conditionnelle légère (classe déduite du prompt) si
+    //     GEN3_DIFFUSION=1 et classe reconnue — sinon composeur structurel.
     const { tenterDiffusionLocale } = await import("@/lib/neural/multimodal/fournisseur-diffusion");
     const diffusion = await tenterDiffusionLocale(plan).catch(() => null);
     if (diffusion) {

@@ -212,6 +212,7 @@ const nextConfig: NextConfig = {
     "@aws-sdk/s3-request-presigner",
     "@qdrant/js-client-rest",
     "pino",
+    "onnxruntime-node",
     "exceljs",
     "docx",
     "pptxgenjs",
