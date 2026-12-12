@@ -417,6 +417,11 @@ export async function professeurImage(params: {
   // Mode strict transversal : chemin CPU local seulement. Il doit court-circuiter
   // toute passerelle, configuration professeur, diffusion légère ou composition.
   if (process.env.GEN3_IMAGE_REQUIRE_PHOTOREAL === "1") {
+    // Le runtime SD-Turbo livré ici décode uniquement du 512×512.
+    // Refuser les autres ratios plutôt que déclarer une taille non réelle.
+    if (params.ratio && params.ratio !== "1:1") {
+      throw new Error("GEN3_PHOTOREAL_UNSUPPORTED_RATIO: le moteur CPU actuel ne prend en charge que le ratio 1:1 (512×512).");
+    }
     const {
       FournisseurPhotorealLocal,
       verifierDisponibilitePhotoreal,
@@ -435,8 +440,10 @@ export async function professeurImage(params: {
         moteur: "gen3-photoreal-local (sd-turbo)",
         realisme: "photoréaliste-local",
         prompt: params.prompt.slice(0, 200),
-        ratio: params.ratio ?? "1:1",
+        ratio: "1:1",
+        dimensions: "512x512",
         executionProvider: "CPUExecutionProvider",
+        validationQualite: "non-evaluee",
       },
     };
   }
