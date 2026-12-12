@@ -138,14 +138,14 @@ describe("modelesPhotorealPresents", () => {
 
  
 describe("verifierDisponibilitePhotoreal", () => {
-  it("refuse le mode strict si le moteur n'est pas activé", () => {
+  it("refuse le mode strict si le moteur n'est pas activé", async () => {
     delete process.env.GEN3_PHOTOREAL;
     await expect(verifierDisponibilitePhotoreal()).resolves.toEqual({
       ok: false,
       raison: "GEN3_PHOTOREAL=1 est requis pour activer le moteur photoréaliste local.",
     });
   });
-  it("refuse le mode strict si les poids ne sont pas présents", () => {
+  it("refuse le mode strict si les poids ne sont pas présents", async () => {
     process.env.GEN3_PHOTOREAL = "1";
     process.env.GEN3_MODELES_PHOTOREAL = mkdtempSync(path.join(tmpdir(), "photoreal-empty-"));
     dirsTmp.push(process.env.GEN3_MODELES_PHOTOREAL);
