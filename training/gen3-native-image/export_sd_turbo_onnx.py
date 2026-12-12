@@ -11,7 +11,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import shutil
 from pathlib import Path
 
 import torch
@@ -31,6 +30,7 @@ def main() -> None:
     parser.add_argument("--adapter", required=True, help="Dossier PEFT produit par train_sd_turbo_lora.py.")
     parser.add_argument("--output", required=True, help="Dossier de livraison contenant unet_fp16.onnx.")
     parser.add_argument("--opset", type=int, default=17)
+    parser.add_argument("--cpu-smoke", action="store_true", help="Exécute une inférence ONNX de contrôle sur CPU après export.")
     args = parser.parse_args()
 
     try:
@@ -91,6 +91,31 @@ def main() -> None:
     )
     graph = onnx.load(str(onnx_path))
     onnx.checker.check_model(graph)
+    cpu_smoke_passed = False
+    if args.cpu_smoke:
+        import numpy as np
+        import onnxruntime as ort
+        session = ort.InferenceSession(str(onnx_path), providers=["CPUExecutionProvider"])
+        inputs = {item.name: item for item in session.get_inputs()}
+        expected = {
+            "sample": ("tensor(float16)", [1, 4, 64, 64]),
+            "timestep": ("tensor(int64)", [1]),
+            "encoder_hidden_states": ("tensor(float16)", [1, 77, 1024]),
+        }
+        for name, (dtype, shape) in expected.items():
+            if name not in inputs or inputs[name].type != dtype or list(inputs[name].shape) != shape:
+                raise SystemExit(f"Contrat ONNX incompatible pour {name}: {inputs.get(name)}")
+        sample_cpu = np.zeros((1, 4, 64, 64), dtype=np.float16)
+        timestep_cpu = np.array([999], dtype=np.int64)
+        hidden_cpu = np.zeros((1, 77, 1024), dtype=np.float16)
+        outputs = session.run(None, {
+            "sample": sample_cpu,
+            "timestep": timestep_cpu,
+            "encoder_hidden_states": hidden_cpu,
+        })
+        if not outputs or list(outputs[0].shape) != [1, 4, 64, 64]:
+            raise SystemExit("L'inférence CPU ONNX a renvoyé une forme de sortie invalide.")
+        cpu_smoke_passed = True
     manifest = {
         "format": "gen3ia-photoreal-cpu-unet-v1",
         "base_model": args.base_model,
@@ -98,6 +123,8 @@ def main() -> None:
         "file": "unet_fp16.onnx",
         "sha256": sha256(onnx_path),
         "size_bytes": onnx_path.stat().st_size,
+        "cpu_smoke_passed": cpu_smoke_passed,
+        "execution_provider": "CPUExecutionProvider",
         "runtime_contract": {
             "provider": "CPUExecutionProvider",
             "inputs": {
