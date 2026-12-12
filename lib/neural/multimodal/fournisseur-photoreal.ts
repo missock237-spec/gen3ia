@@ -75,6 +75,13 @@ function statNonVide(p: string): boolean {
   }
 }
 
+/** Contrôle préalable du mode photo strict : aucune substitution silencieuse. */
+export function verifierDisponibilitePhotoreal(): { ok: boolean; raison?: string } {
+  if (!photorealActive()) return { ok: false, raison: "GEN3_PHOTOREAL=1 est requis pour activer le moteur photoréaliste local." };
+  if (!modelesPhotorealPresents()) return { ok: false, raison: "Les poids SD-Turbo/ONNX requis sont absents ou incomplets." };
+  return { ok: true };
+}
+
 /** Le service est-il autorisé à lancer le moteur (coût CPU élevé) ? */
 export function photorealActive(): boolean {
   return process.env.GEN3_PHOTOREAL === "1";
@@ -219,7 +226,13 @@ function fichierUnet(base: string): string {
   if (existsSync(path.join(base, "unet_q8.onnx"))) return "unet_q8.onnx";
   return "unet_fp16.onnx";
 }
-const SESSION_OPTS: import("onnxruntime-node").InferenceSession.SessionOptions = {\n  graphOptimizationLevel: "all",\n  intraOpNumThreads: Math.max(1, Number.parseInt(process.env.GEN3_PHOTOREAL_CPU_THREADS ?? "2", 10) || 2),\n  executionMode: "sequential",\n  // Contrat matériel : aucune session d’inférence ne peut utiliser CUDA.\n  executionProviders: ["CPUExecutionProvider"],\n};
+const SESSION_OPTS: import("onnxruntime-node").InferenceSession.SessionOptions = {
+  graphOptimizationLevel: "all",
+  intraOpNumThreads: Math.max(1, Number.parseInt(process.env.GEN3_PHOTOREAL_CPU_THREADS ?? "2", 10) || 2),
+  executionMode: "sequential",
+  // Contrat matériel : aucune session d’inférence ne peut utiliser CUDA.
+  executionProviders: ["CPUExecutionProvider"],
+};
 async function sessionEphemere(base: string, fichier: string): Promise<import("onnxruntime-node").InferenceSession | null> {
   const moteur = await chargerMoteur();
   if (!moteur) return null;
