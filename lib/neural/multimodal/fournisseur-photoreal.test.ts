@@ -140,7 +140,7 @@ describe("modelesPhotorealPresents", () => {
 describe("verifierDisponibilitePhotoreal", () => {
   it("refuse le mode strict si le moteur n'est pas activé", () => {
     delete process.env.GEN3_PHOTOREAL;
-    expect(verifierDisponibilitePhotoreal()).toEqual({
+    await expect(verifierDisponibilitePhotoreal()).resolves.toEqual({
       ok: false,
       raison: "GEN3_PHOTOREAL=1 est requis pour activer le moteur photoréaliste local.",
     });
@@ -149,7 +149,7 @@ describe("verifierDisponibilitePhotoreal", () => {
     process.env.GEN3_PHOTOREAL = "1";
     process.env.GEN3_MODELES_PHOTOREAL = mkdtempSync(path.join(tmpdir(), "photoreal-empty-"));
     dirsTmp.push(process.env.GEN3_MODELES_PHOTOREAL);
-    expect(verifierDisponibilitePhotoreal()).toEqual({
+    await expect(verifierDisponibilitePhotoreal()).resolves.toEqual({
       ok: false,
       raison: "Les poids SD-Turbo/ONNX requis sont absents ou incomplets.",
     });
