@@ -54,8 +54,15 @@ jobs:
               -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
               "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
             rm -rf /tmp/poids-photoreal && mkdir -p /tmp/poids-photoreal
-            echo "=== disque avant envoi ==="
-            df -h / | tail -1
+            # les déploiements CD concurrents remplissent le disque : purge du
+            # staging (reconstruit à chaque déploiement) JUSTE avant le scp
+            rm -rf /opt/gen3ia-staging/* /opt/gen3ia/.next.old /tmp/*.log 2>/dev/null || true
+            LIBRE=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
+            echo "libre: ${LIBRE}G"
+            if [ "$LIBRE" -lt 4 ]; then
+              echo "ECHEC: moins de 4 Go libres sur le VPS"
+              exit 1
+            fi
           '
           scp -o StrictHostKeyChecking=accept-new -P "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
             -r poids/. "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}":/tmp/poids-photoreal/
