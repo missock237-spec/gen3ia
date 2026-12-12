@@ -1,0 +1,85 @@
+name: Installation des poids photoréalistes sur le VPS
+
+# Télécharge l'artefact poids-photoreal-onnx (workflow conversion-photoreal),
+# le dépose sur le VPS dans cache-modeles/sd-turbo, redémarre le daemon gen3ia
+# (ecosystem : GEN3_PHOTOREAL=1) et lance la vérification réelle
+# (scripts/test-photoreal-local.mts → PHOTOREAL_OK).
+# Entrée : run_id du workflow conversion-photoreal.
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Run id du workflow conversion-photoreal (artefact poids-photoreal-onnx)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: poids-photoreal-vps
+  cancel-in-progress: false
+
+jobs:
+  installer:
+    name: Poids → VPS → restart → vérification
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Télécharger l'artefact des poids
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}/actions/runs/${{ inputs.run_id }}/artifacts" \
+            --jq '.artifacts[] | select(.name=="poids-photoreal-onnx") | .archive_download_url' > url.txt
+          curl -sL -H "Authorization: Bearer $GH_TOKEN" -o poids.zip "$(cat url.txt)"
+          unzip -q poids.zip -d poids
+          ls -la poids/
+
+      - name: Configurer la clé SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Déposer les poids sur le VPS
+        run: |
+          scp -o StrictHostKeyChecking=accept-new -P "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+            -r poids/ "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}":/tmp/poids-photoreal/
+
+      - name: Installer dans cache-modeles, redémarrer gen3ia
+        run: |
+          ssh -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            set -e
+            CIBLE=/opt/gen3ia/cache-modeles/sd-turbo
+            mkdir -p "$CIBLE"
+            cp -f /tmp/poids-photoreal/*.onnx "$CIBLE/"
+            cp -f /tmp/poids-photoreal/*.onnx.data "$CIBLE/" 2>/dev/null || true
+            mkdir -p "$CIBLE/tokenizer" "$CIBLE/scheduler"
+            cp -f /tmp/poids-photoreal/tokenizer/* "$CIBLE/tokenizer/"
+            cp -f /tmp/poids-photoreal/scheduler/* "$CIBLE/scheduler/"
+            rm -rf /tmp/poids-photoreal /tmp/poids.zip
+            echo "=== poids installés ==="
+            ls -la "$CIBLE" | head -12
+            cd /opt/gen3ia
+            git pull --ff-only 2>/dev/null || true
+            pm2 startOrRestart ecosystem.config.cjs --only gen3ia --update-env || \
+              pm2 restart gen3ia --update-env
+            sleep 5
+            pm2 ls | grep -E "gen3ia|gen3-daemon" || true
+          '
+
+      - name: Vérification photoréaliste réelle (1 pas)
+        run: |
+          ssh -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            cd /opt/gen3ia
+            timeout 2400 npx tsx scripts/test-photoreal-local.mts "un homme souriant" 1
+            grep -q PHOTOREAL_OK /dev/stdin < <(pm2 logs gen3ia --lines 5 --nostream 2>/dev/null) || true
+          ' | tee verification.log
+          grep -q PHOTOREAL_OK verification.log && echo "✓ photoréalisme confirmé en production"

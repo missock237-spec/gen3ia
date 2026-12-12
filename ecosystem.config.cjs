@@ -59,9 +59,11 @@ module.exports = {
       exec_mode: "fork",
       instances: 1,
       autorestart: true,
-      // Garde de mémoire : recyclage au-delà de 900 Mo (les caps du core et
-      // du pipeline bornent l'empreinte réelle).
-      max_memory_restart: "900M",
+      // Garde de mémoire : recyclage au-delà de 2 Go. La session UNet fp16 du
+      // photoréalisme local culmine ~2 Go (sessions éphémères — un seul modèle
+      // chargé à la fois) ; l'ancienne garde 900 M tuait le daemon en pleine
+      // génération. Les données externes ONNX sont mappées (page cache).
+      max_memory_restart: "2G",
       // Laisse le tick en cours finir + persister l'état avant l'arrêt.
       kill_timeout: 10_000,
       env: {
@@ -72,6 +74,8 @@ module.exports = {
         AUTO_COLLECTE: "1", // acquisition + pipeline
         AUTO_CONTINU: "1", // apprentissage continu branché au cerveau réel
         AUTO_SKILLS: "1", // développement des compétences en sandbox
+        // Photoréalisme local (SD-Turbo ONNX CPU, poids cache-modeles/sd-turbo) :
+        GEN3_PHOTOREAL: "1", // 1 pas turbo ; GEN3_PHOTOREAL_PAS surchargé au besoin
       },
     },
   ],
