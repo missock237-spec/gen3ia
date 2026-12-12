@@ -9,14 +9,14 @@
 
 ## État honnête du moteur livré
 
-Le runtime de génération actuel consomme un UNet ONNX avec les entrées suivantes : sample FP16 [1,4,64,64], timestep INT64 [1], encoder_hidden_states FP16 [1,77,1024]. Le reste du bundle (CLIP, VAE, tokenizer et scheduler) doit correspondre au même backbone.
+Le runtime de génération actuel consomme un UNet ONNX FP32 avec les entrées suivantes : sample FP32 [1,4,64,64], timestep INT64 [1], encoder_hidden_states FP32 [1,77,1024]. ONNX Runtime CPU ne prend pas en charge les opérations FP16 ; l'export GPU convertit donc le UNet fusionné en FP32 pour l'inférence CPU. Le reste du bundle (CLIP, VAE, tokenizer et scheduler) doit correspondre au même backbone.
 
 Le runtime actuel produit uniquement du 512×512 (ratio 1:1) ; le mode strict refuse les autres ratios au lieu de les déclarer incorrectement. La génération est étiquetée comme sortie du modèle, mais la validation sémantique du photoréalisme reste à construire : aucune IA de scoring ne garantit actuellement que chaque image est parfaite ou réellement photographique.
 
 Cette branche ajoute une première chaîne d'adaptation **compatible avec le backbone SD-Turbo déjà visé par le runtime** :
 1. fine-tuning LoRA du UNet SD-Turbo sur GPU ;
 2. fusion de l'adaptateur dans le UNet de base ;
-3. export ONNX FP16 avec exactement les noms et dimensions d'entrée utilisés par le runtime ;
+3. export ONNX FP32 avec exactement les noms et dimensions d'entrée utilisés par le runtime ;
 4. manifeste SHA-256 ;
 5. validation du manifeste avant le chargement strict du modèle choisi.
 
@@ -90,7 +90,7 @@ python training/gen3-native-image/export_sd_turbo_onnx.py \
 ~~~
 
 L'export produit :
-- `unet_fp16.onnx` ;
+- `unet_fp32.onnx` ;
 - `model_manifest.json` avec dimensions attendues, taille et SHA-256.
 
 Le script vérifie le graphe ONNX. Avec --cpu-smoke, il charge le modèle avec CPUExecutionProvider, contrôle les types/formes des entrées et exécute une inférence réelle sur tenseurs de test. Il n'exporte pas CLIP/VAE/tokenizer : ceux-ci doivent provenir du bundle SD-Turbo compatible déjà utilisé par le runtime. Ne mélange jamais les composants de versions ou de backbones différents.
@@ -107,7 +107,7 @@ Les chemins non stricts conservent leur compatibilité historique. Pour activer 
 
 ## Installer le nouvel UNet sur le VPS CPU
 
-Copier `unet_fp16.onnx` et `model_manifest.json` dans le dossier de bundle SD-Turbo existant, après sauvegarde de l'ancien UNet. Ne remplacer aucun autre composant du bundle.
+Copier `unet_fp32.onnx` et `model_manifest.json` dans le dossier de bundle SD-Turbo existant, après sauvegarde de l'ancien UNet. Ne remplacer aucun autre composant du bundle.
 
 Configuration :
 
@@ -115,13 +115,13 @@ Configuration :
 GEN3_IMAGE_REQUIRE_PHOTOREAL=1
 GEN3_PHOTOREAL=1
 GEN3_MODELES_PHOTOREAL=/srv/gen3ia/models/sd-turbo
-GEN3_PHOTOREAL_UNET=unet_fp16.onnx
+GEN3_PHOTOREAL_UNET=unet_fp32.onnx
 GEN3_PHOTOREAL_CPU_THREADS=2
 ~~~
 
 Lorsque `GEN3_PHOTOREAL_UNET` est défini, Gen3ia exige le manifeste et vérifie le SHA-256 du fichier en flux (sans charger le modèle entier dans la RAM). Le fournisseur ONNX utilise explicitement CPUExecutionProvider.
 
-**Attention RAM :** le fichier FP16 peut être trop volumineux pour un VPS de 2 Go. L'export n'est pas une promesse de compatibilité mémoire. Ne l'activer sur ce VPS qu'après un test réel de chargement, de pic RAM et de latence. En cas d'OOM, utiliser un worker CPU avec davantage de RAM ou développer/valider une quantification compatible avec les types d'entrée du runtime. Ne pas supprimer l'ancien bundle avant validation.
+**Attention RAM :** le fichier FP32 peut être trop volumineux pour un VPS de 2 Go. L'export n'est pas une promesse de compatibilité mémoire. Ne l'activer sur ce VPS qu'après un test réel de chargement, de pic RAM et de latence. En cas d'OOM, utiliser un worker CPU avec davantage de RAM ou développer/valider une quantification compatible avec les types d'entrée du runtime. Ne pas supprimer l'ancien bundle avant validation.
 
 ## Tests et critères de validation
 
