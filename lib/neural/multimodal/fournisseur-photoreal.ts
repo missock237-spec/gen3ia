@@ -89,24 +89,24 @@ async function empreinteFichier(chemin: string): Promise<string> {
 
 export async function verifierDisponibilitePhotoreal(): Promise<{ ok: boolean; raison?: string }> {
   if (!photorealActive()) return { ok: false, raison: "GEN3_PHOTOREAL=1 est requis pour activer le moteur photoréaliste local." };
-  if (!modelesPhotorealPresents()) return { ok: false, raison: "Les poids SD-Turbo/ONNX requis sont absents ou incomplets." };
+  // Le chemin strict CPU accepte uniquement l'export FP32 : l'EP CPU
+  // d'ONNX Runtime ne sait pas exécuter les opérateurs FP16 du UNet.
   const selection = process.env.GEN3_PHOTOREAL_UNET;
-  if (selection) {
-    if (selection !== "unet_fp32.onnx" && selection !== "unet_fp16.onnx" && selection !== "unet_q8.onnx") {
-      return { ok: false, raison: "GEN3_PHOTOREAL_UNET doit être unet_fp32.onnx, unet_fp16.onnx ou unet_q8.onnx." };
+  if (selection !== "unet_fp32.onnx") {
+    return { ok: false, raison: "Le mode CPU strict exige GEN3_PHOTOREAL_UNET=unet_fp32.onnx." };
+  }
+  if (!modelesPhotorealPresents()) return { ok: false, raison: "Les poids SD-Turbo/ONNX requis sont absents ou incomplets." };
+  const manifestPath = path.join(dossierModelesPhotoreal(), "model_manifest.json");
+  if (!statNonVide(manifestPath)) return { ok: false, raison: "model_manifest.json est requis pour valider le modèle UNet sélectionné." };
+  try {
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as { file?: string; sha256?: string };
+    const modelPath = path.join(dossierModelesPhotoreal(), selection);
+    const digest = await empreinteFichier(modelPath);
+    if (manifest.file !== selection || manifest.sha256 !== digest) {
+      return { ok: false, raison: "L'empreinte SHA-256 du modèle UNet ne correspond pas au manifeste." };
     }
-    const manifestPath = path.join(dossierModelesPhotoreal(), "model_manifest.json");
-    if (!statNonVide(manifestPath)) return { ok: false, raison: "model_manifest.json est requis pour valider le modèle UNet sélectionné." };
-    try {
-      const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as { file?: string; sha256?: string };
-      const modelPath = path.join(dossierModelesPhotoreal(), selection);
-      const digest = await empreinteFichier(modelPath);
-      if (manifest.file !== selection || manifest.sha256 !== digest) {
-        return { ok: false, raison: "L'empreinte SHA-256 du modèle UNet ne correspond pas au manifeste." };
-      }
-    } catch {
-      return { ok: false, raison: "Le manifeste du modèle UNet est invalide ou illisible." };
-    }
+  } catch {
+    return { ok: false, raison: "Le manifeste du modèle UNet est invalide ou illisible." };
   }
   return { ok: true };
 }
