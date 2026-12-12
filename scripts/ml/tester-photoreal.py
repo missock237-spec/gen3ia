@@ -52,7 +52,7 @@ def main() -> int:
     del clip
 
     sched = json.load(open(f"{BASE}/scheduler/scheduler_config.json"))
-    sigma_max = sched.get("sigma_max", 14.6146)
+    sigma_max = sched.get("sigma_max") or 14.6146  # piége null dans le JSON HF
     g = np.random.default_rng(graine_prompt(PROMPT_EN))
     latents = ((g.random(CH * D * D) * 2 - 1) + (g.random(CH * D * D) * 2 - 1)) * 0.5 * sigma_max
     latents = latents.astype(np.float32)
@@ -61,9 +61,9 @@ def main() -> int:
     print("unet entrées:", unet.get_inputs()[0].name, unet.get_inputs()[0].type, flush=True)
     t0 = time.time()
     eps = unet.run(None, {
-        "sample": latents.reshape(1, CH, D, D),
+        "sample": latents.reshape(1, CH, D, D).astype(np.float16),  # UNet fp16
         "timestep": np.array([999], dtype=np.int64),
-        "encoder_hidden_states": cachee,
+        "encoder_hidden_states": cachee.astype(np.float16),
     })[0]
     print(f"ε: {time.time()-t0:.0f}s min/max %.2f/%.2f" % (eps.min(), eps.max()), flush=True)
     corr = float(np.corrcoef(latents, eps.flatten())[0, 1])
