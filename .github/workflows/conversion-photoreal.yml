@@ -31,15 +31,20 @@ jobs:
           pip install --quiet safetensors diffusers transformers onnx onnxruntime onnxscript pillow
 
       - name: Télécharger les poids fp16 (HF direct, replis miroirs, reprise sur taille exacte)
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
           mkdir -p modeles-sd/{unet,text_encoder,vae,tokenizer,scheduler}
+          # composants HF (token du propriétaire : quota accru, téléchargements fiables)
           for f in unet/config.json vae/config.json text_encoder/config.json \
                    tokenizer/tokenizer.json tokenizer/tokenizer_config.json \
                    tokenizer/vocab.json tokenizer/merges.txt \
                    tokenizer/special_tokens_map.json scheduler/scheduler_config.json \
                    model_index.json; do
-            curl -sSLf --retry 5 -o "modeles-sd/$f" \
+            curl -sSLf --retry 5 -H "Authorization: Bearer $HF_TOKEN" -o "modeles-sd/$f" \
               "https://huggingface.co/stabilityai/sd-turbo/resolve/main/$f" \
+            || curl -sSLf --retry 5 -H "Authorization: Bearer $HF_TOKEN" -o "modeles-sd/$f" \
+              "https://hf-mirror.com/stabilityai/sd-turbo/resolve/main/$f" \
             || curl -sSLf --retry 5 -o "modeles-sd/$f" \
               "https://modelscope.cn/models/AI-ModelScope/sd-turbo/resolve/master/$f" \
             || echo "absent (non bloquant): $f"

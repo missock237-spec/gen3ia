@@ -386,6 +386,9 @@ export interface ŒuvreProfesseur {
   buffer: Buffer;
   mime: string;
   meta: Record<string, unknown>;
+  /** Lot du moteur photoréaliste interne (mandat 2026-12-12) : images
+   *  suivantes de la requête (buffer = la première) — absent si 1 seule. */
+  variantes?: Buffer[];
 }
 
 /** Amélioration déterministe du prompt (sujet INTACT, rendu photo). Exporté
@@ -413,6 +416,9 @@ export function durcirPromptImage(prompt: string): string {
 export async function professeurImage(params: {
   prompt: string;
   ratio?: string;
+  /** Mandat 2026-12-12 : nombre d'images du lot (défaut 10 via le moteur
+   *  photoréaliste interne ; les autres chemins produisent 1 image). */
+  nombre?: number;
 }): Promise<ŒuvreProfesseur> {
   const config = await configurationProfesseurAsync();
   if (!config) throw new Error("Professeur média absent (configuration manquante).");
@@ -443,11 +449,15 @@ export async function professeurImage(params: {
       try {
         const { FournisseurPhotorealLocal, modelesPhotorealPresents } = await import("@/lib/neural/multimodal/fournisseur-photoreal");
         if (modelesPhotorealPresents()) {
-          const png = await new FournisseurPhotorealLocal().generer(plan);
+          // Mandat 2026-12-12 : Hugging Face fournit les COMPOSANTS (tokenizer,
+          // CLIP, UNet, VAE, scheduler — poids ouverts téléchargés), le moteur
+          // interne gen3 pilote la génération (plan, graines, Euler, PNG).
+          const lot = await new FournisseurPhotorealLocal().genererLot(plan, params.nombre ?? 10);
           return {
-            buffer: png,
+            buffer: lot[0],
             mime: "image/png",
-            meta: { moteur: "gen3-photoreal-local (sd-turbo)", realisme: "photoréaliste-local", prompt: params.prompt.slice(0, 200) },
+            variantes: lot.slice(1),
+            meta: { moteur: "gen3-photoreal-local (sd-turbo, composants HF)", realisme: "photoréaliste-local", lot: lot.length, prompt: params.prompt.slice(0, 200) },
           };
         }
       } catch (erreur) {

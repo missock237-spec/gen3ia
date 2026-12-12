@@ -238,89 +238,120 @@ export class FournisseurPhotorealLocal implements FournisseurImages {
   readonly nom = "gen3-photoreal-local (sd-turbo)";
 
   async generer(plan: PlanScene): Promise<Buffer> {
+    return (await this.genererLot(plan, 1))[0];
+  }
+
+  /** LOT (mandat 2026-12-12) : le moteur interne gen3 reste le pilote — il
+   *  fabrique le plan (prompt enrichi, graines, pas) et appelle les composants
+   *  Hugging Face comme des outils : tokenizer + text encoder (CLIP) une fois
+   *  par lot, UNet et VAE en sessions ORT réutilisées, N graines distinctes
+   *  (graine + index). Emballé à 24 (RAM) ; par défaut 10 par requête. */
+  async genererLot(plan: PlanScene, nombre = 10): Promise<Buffer[]> {
     const base = dossierModelesPhotoreal();
     const graine = lireGraine(plan);
     const T = process.env.GEN3_PHOTOREAL_PAS ? parseInt(process.env.GEN3_PHOTOREAL_PAS, 10) : 1;
     const moteur = await chargerMoteur();
     if (!moteur) throw new Error("moteur absent");
-
-    // 1) prompt FR → EN → jetons CLIP (77, pad=eos) → embeddings, session libérée
-    const tokenizer = await moteur.AutoTokenizer.from_pretrained(path.join(base, "tokenizer"), { localFilesOnly: true });
-    const enc = tokenizer(traduirePromptFrEn(plan.prompt), { padding: "max_length", max_length: 77 });
-    // transformers v4 : input_ids est un Tensor (data BigInt64Array) ; v3 : tableau (imbriqué)
-    const idsObj = enc.input_ids as { data?: ArrayLike<bigint | number> } | unknown[];
-    let liste: number[];
-    if (idsObj && !Array.isArray(idsObj) && "data" in idsObj && idsObj.data) {
-      liste = Array.from(idsObj.data, (v) => Number(v));
-    } else {
-      const a = idsObj as unknown[];
-      const plat = (Array.isArray(a[0]) ? a[0] : a) as unknown[];
-      liste = plat.map((v) => Number(v));
-    }
-    const inputIds = new BigInt64Array(77);
-    for (let i = 0; i < 77; i++) inputIds[i] = BigInt(Number.isFinite(liste[i]) ? liste[i] : 0);
-    const sessionClip = await sessionEphemere(base, fichierClip(base));
-    if (!sessionClip) throw new Error("session CLIP indisponible");
-    let cacheeHalf: Uint16Array;
-    try {
-      const outCLIP = await sessionClip.run({ input_ids: new moteur.ort.Tensor("int64", inputIds, [1, 77]) });
-      const donnees = outCLIP.last_hidden_state.data as Float32Array | Uint16Array;
-      // clip_q8 → fp32 ; repli clip_fp16 → déjà en half
-      cacheeHalf = donnees instanceof Uint16Array ? donnees : floatVersHalf(Float32Array.from(donnees));
-    } finally {
-      await sessionClip.release();
-    }
-
-    // 2) UNet : latents déterministes × σ_max, Euler 1..N pas — session libérée ensuite
-    const sched = JSON.parse(readFileSync(path.join(base, "scheduler/scheduler_config.json"), "utf8")) as { sigma_max?: number };
-    const sigmaMax = sched.sigma_max ?? 14.6146;
-    const CH = 4, D = 64;
-    const gauss = rngGaussien(graine);
-    const latents = new Float32Array(CH * D * D);
-    for (let i = 0; i < latents.length; i++) latents[i] = gauss() * sigmaMax;
-    const Tenseur = moteur.ort.Tensor as unknown as new (type: string, data: unknown, dims: number[]) => import("onnxruntime-node").Tensor;
+    const cacheeHalf = await embeddingsCLIP(moteur, base, plan.prompt);
     const sessionUnet = await sessionEphemere(base, fichierUnet(base));
     if (!sessionUnet) throw new Error("session UNet indisponible");
-    let timestep = 999;
+    const sessionVae = await sessionEphemere(base, "vae_fp32.onnx");
+    if (!sessionVae) { await sessionUnet.release(); throw new Error("session VAE indisponible"); }
     try {
-      for (let pas = 0; pas < T; pas++) {
-        const sigma = sigmaMax * (1 - pas / T);
-        const sigmaNext = sigmaMax * (1 - (pas + 1) / T);
-        const lt = new Float32Array(latents.length);
-        for (let i = 0; i < latents.length; i++) lt[i] = latents[i] * (sigma / sigmaMax);
-        const outUNet = await sessionUnet.run({
-          sample: new Tenseur("float16", floatVersHalf(lt), [1, CH, D, D]),
-          timestep: new Tenseur("int64", BigInt64Array.from([BigInt(timestep)]), [1]),
-          encoder_hidden_states: new Tenseur("float16", cacheeHalf, [1, 77, 1024]),
-        });
-        const eps = halfVersFloat(Object.values(outUNet)[0].data as Uint16Array);
-        for (let i = 0; i < latents.length; i++) latents[i] = latents[i] * (sigma / sigmaMax) - (sigma - sigmaNext) * eps[i];
-        timestep = Math.max(1, Math.round(timestep * (1 - 1 / T)));
+      const n = Math.max(1, Math.min(24, nombre));
+      const images: Buffer[] = [];
+      for (let k = 0; k < n; k++) {
+        images.push(await produireImage(moteur, base, sessionUnet, sessionVae, cacheeHalf, (graine + k * 7919) >>> 0, T));
       }
+      return images;
     } finally {
       await sessionUnet.release();
-    }
-
-    // 3) VAE fp32 → RGB 512×512 → PNG — session libérée
-    const sessionVae = await sessionEphemere(base, "vae_fp32.onnx");
-    if (!sessionVae) throw new Error("session VAE indisponible");
-    let v: Float32Array;
-    try {
-      const x0 = new Float32Array(latents.length);
-      for (let i = 0; i < x0.length; i++) x0[i] = latents[i] / 0.18215;
-      const outVAE = await sessionVae.run({ latent_sample: new moteur.ort.Tensor("float32", x0, [1, CH, D, D]) });
-      v = Object.values(outVAE)[0].data as Float32Array;
-    } finally {
       await sessionVae.release();
     }
-    const L = 512;
-    const rgb = Buffer.alloc(L * L * 3);
-    for (let c = 0; c < 3; c++) for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) {
-      const val = Math.max(0, Math.min(1, v[(c * L + y) * L + x] / 2 + 0.5));
-      rgb[(y * L + x) * 3 + c] = Math.round(val * 255);
-    }
-    return ecrirePngPhotoreal(L, L, rgb);
   }
+}
+
+/** Étage 1 (composant HF : tokenizer + text encoder CLIP) — une fois par lot.
+ *  transformers v4 remplit le padding avec des 0 : après le premier EOS (49407)
+ *  tout jeton doit être EOS (sinon embeddings hors vocabulaire → rendu cassé). */
+async function embeddingsCLIP(moteur: MoteurOrt, base: string, prompt: string): Promise<Uint16Array> {
+  const tokenizer = await moteur.AutoTokenizer.from_pretrained(path.join(base, "tokenizer"), { localFilesOnly: true });
+  const enc = tokenizer(traduirePromptFrEn(prompt), { padding: "max_length", max_length: 77 });
+  // transformers v4 : input_ids est un Tensor (data BigInt64Array) ; v3 : tableau (imbriqué)
+  const idsObj = enc.input_ids as { data?: ArrayLike<bigint | number> } | unknown[];
+  let liste: number[];
+  if (idsObj && !Array.isArray(idsObj) && "data" in idsObj && idsObj.data) {
+    liste = Array.from(idsObj.data, (v) => Number(v));
+  } else {
+    const a = idsObj as unknown[];
+    const plat = (Array.isArray(a[0]) ? a[0] : a) as unknown[];
+    liste = plat.map((v) => Number(v));
+  }
+  const iEos = liste.indexOf(49407);
+  liste = liste.map((v, i) => (iEos >= 0 && i > iEos) || v === 0 ? 49407 : v);
+  const inputIds = new BigInt64Array(77);
+  for (let i = 0; i < 77; i++) inputIds[i] = BigInt(Number.isFinite(liste[i]) ? liste[i] : 49407);
+  const sessionClip = await sessionEphemere(base, fichierClip(base));
+  if (!sessionClip) throw new Error("session CLIP indisponible");
+  try {
+    const outCLIP = await sessionClip.run({ input_ids: new moteur.ort.Tensor("int64", inputIds, [1, 77]) });
+    const donnees = outCLIP.last_hidden_state.data as Float32Array | Uint16Array;
+    // clip_q8 → fp32 ; repli clip_fp16 → déjà en half
+    return donnees instanceof Uint16Array ? donnees : floatVersHalf(Float32Array.from(donnees));
+  } finally {
+    await sessionClip.release();
+  }
+}
+
+/** Étages 2-3 pour UNE image : latents déterministes (graine) × σ_max → Euler
+ *  1..N pas (composant HF UNet) → VAE fp32 (composant HF) → RGB → PNG.
+ *  Sessions passées en argument (réutilisées sur tout le lot) — jamais
+ *  libérées ici : le lot gère leur cycle de vie. */
+async function produireImage(
+  moteur: MoteurOrt,
+  base: string,
+  sessionUnet: import("onnxruntime-node").InferenceSession,
+  sessionVae: import("onnxruntime-node").InferenceSession,
+  cacheeHalf: Uint16Array,
+  graine: number,
+  T: number,
+): Promise<Buffer> {
+  // 2) UNet : latents déterministes × σ_max, Euler 1..N pas
+  const sched = JSON.parse(readFileSync(path.join(base, "scheduler/scheduler_config.json"), "utf8")) as { sigma_max?: number };
+  const sigmaMax = sched.sigma_max ?? 14.6146;
+  const CH = 4, D = 64;
+  const gauss = rngGaussien(graine);
+  const latents = new Float32Array(CH * D * D);
+  for (let i = 0; i < latents.length; i++) latents[i] = gauss() * sigmaMax;
+  const Tenseur = moteur.ort.Tensor as unknown as new (type: string, data: unknown, dims: number[]) => import("onnxruntime-node").Tensor;
+  let timestep = 999;
+  for (let pas = 0; pas < T; pas++) {
+    const sigma = sigmaMax * (1 - pas / T);
+    const sigmaNext = sigmaMax * (1 - (pas + 1) / T);
+    const lt = new Float32Array(latents.length);
+    for (let i = 0; i < latents.length; i++) lt[i] = latents[i] * (sigma / sigmaMax);
+    const outUNet = await sessionUnet.run({
+      sample: new Tenseur("float16", floatVersHalf(lt), [1, CH, D, D]),
+      timestep: new Tenseur("int64", BigInt64Array.from([BigInt(timestep)]), [1]),
+      encoder_hidden_states: new Tenseur("float16", cacheeHalf, [1, 77, 1024]),
+    });
+    const eps = halfVersFloat(Object.values(outUNet)[0].data as Uint16Array);
+    for (let i = 0; i < latents.length; i++) latents[i] = latents[i] * (sigma / sigmaMax) - (sigma - sigmaNext) * eps[i];
+    timestep = Math.max(1, Math.round(timestep * (1 - 1 / T)));
+  }
+
+  // 3) VAE fp32 → RGB 512×512 → PNG
+  const x0 = new Float32Array(latents.length);
+  for (let i = 0; i < x0.length; i++) x0[i] = latents[i] / 0.18215;
+  const outVAE = await sessionVae.run({ latent_sample: new moteur.ort.Tensor("float32", x0, [1, CH, D, D]) });
+  const v = Object.values(outVAE)[0].data as Float32Array;
+  const L = 512;
+  const rgb = Buffer.alloc(L * L * 3);
+  for (let c = 0; c < 3; c++) for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) {
+    const val = Math.max(0, Math.min(1, v[(c * L + y) * L + x] / 2 + 0.5));
+    rgb[(y * L + x) * 3 + c] = Math.round(val * 255);
+  }
+  return ecrirePngPhotoreal(L, L, rgb);
 }
 
 /** Graine du plan (déterministe si fournie, sinon dérivée du prompt →
