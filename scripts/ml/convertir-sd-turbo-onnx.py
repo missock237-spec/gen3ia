@@ -34,23 +34,25 @@ def convertir_unet():
     print("unet poids chargés", rss(), "Ko — manquant:", len(manquant), "inattendu:", len(inattendu), flush=True)
     # poids EN RAM : le safetensors peut être supprimé AVANT l'export (disque 1,73 Go pour l'ONNX)
     os.remove(f"{MODELES}/unet/diffusion_pytorch_model.fp16.safetensors")
-    echantillon = torch.randn(1, 4, 64, 64, dtype=torch.float16)
+    echantillon = torch.randn(1, 4, 64, 64, dtype=torch.float32)
     pas = torch.tensor([999], dtype=torch.int64)
-    cachee = torch.randn(1, 77, 1024, dtype=torch.float16)
-    # exporteur dynamo + données externes : le proto disque est minuscule, les
-    # poids 1,73 Go écrits une fois (l'inline legacy mettrait 2×1,73 Go en RAM → OOM)
+    cachee = torch.randn(1, 77, 1024, dtype=torch.float32)
+    # export fp32 DIRECT (runner ~7 Go RAM : modèle 3,4 Go + traceur) — l'upcast
+    # post-hoc d'un graphe fp16 laisse des types mixtes (ValueInfo/Cast) qui
+    # cassent l'inférence de formes de la quantification.
+    modele = modele.float()
     torch.onnx.export(
-        modele, (echantillon, pas, cachee), f"{SORTIES}/unet_fp16.onnx",
+        modele, (echantillon, pas, cachee), f"{SORTIES}/unet_fp32.onnx",
         input_names=["sample", "timestep", "encoder_hidden_states"],
         output_names=["bruit"], opset_version=17, do_constant_folding=False,
         external_data=True,
     )
     del modele, echantillon, pas, cachee; gc.collect()
 
-    # 1) réparer l'export dynamo : l'attribut num_outputs de Split est refusé
-    #    par ORT en opset 17 → on le retire (ORT déduit du nombre de sorties)
+    # réparer l'export dynamo : l'attribut num_outputs de Split est refusé
+    # par ORT en opset 17 → on le retire (ORT déduit du nombre de sorties)
     import onnx
-    graphe = onnx.load(f"{SORTIES}/unet_fp16.onnx", load_external_data=False)
+    graphe = onnx.load(f"{SORTIES}/unet_fp32.onnx", load_external_data=False)
     repares = 0
     for node in graphe.graph.node:
         if node.op_type == "Split":
@@ -60,33 +62,18 @@ def convertir_unet():
                 del node.attribute[:]
                 node.attribute.extend(attrs)
                 repares += 1
-    onnx.save(graphe, f"{SORTIES}/unet_fp16.onnx")
+    onnx.save(graphe, f"{SORTIES}/unet_fp32.onnx")
     del graphe; gc.collect()
-    print(f"unet_fp16.onnx réparé ({repares} Split) {time.time()-t0:.0f}s", flush=True)
+    print(f"unet_fp32.onnx réparé ({repares} Split) {time.time()-t0:.0f}s", flush=True)
 
-    # 2) quantification int8 : session ~0,5 Go (contre ~2 Go fp16) — la RAM du
-    #    VPS de production (2 Go + swap) et du bac à sable l'exige. ORT exige
-    #    du fp32 pour quantifier → upcast en mémoire puis fichier temporaire.
-    import onnxruntime  # noqa: F401 (vérifie la présence)
+    # quantification int8 : session ~0,5 Go (contre ~2 Go fp16) — la RAM du
+    # VPS de production (2 Go + swap) et du bac à sable l'exige. Le graphe
+    # fp32 est quantifiable directement (échelles fp32 valides pour ORT).
     from onnxruntime.quantization import quantize_dynamic, QuantType
-    import numpy as np
-    from onnx import numpy_helper
-    graphe = onnx.load(f"{SORTIES}/unet_fp16.onnx", load_external_data=True)
-    for init in graphe.graph.initializer:
-        if init.data_type == onnx.TensorProto.FLOAT16:
-            init.CopyFrom(numpy_helper.from_array(numpy_helper.to_array(init).astype(np.float32), init.name))
-    tmp = f"{SORTIES}/unet_fp32_tmp.onnx"
-    # proto fp32 = 3,4 Go > limite protobuf 2 Go → données externes obligatoires
-    onnx.save(graphe, tmp, save_as_external_data=True,
-              location="unet_fp32_tmp.onnx.data", size_threshold=4096)
-    del graphe; gc.collect()
-    quantize_dynamic(tmp, f"{SORTIES}/unet_q8.onnx", weight_type=QuantType.QInt8)
-    os.remove(tmp)
-    if os.path.exists(tmp + ".data"):
-        os.remove(tmp + ".data")
-    os.remove(f"{SORTIES}/unet_fp16.onnx")
-    if os.path.exists(f"{SORTIES}/unet_fp16.onnx.data"):
-        os.remove(f"{SORTIES}/unet_fp16.onnx.data")
+    quantize_dynamic(f"{SORTIES}/unet_fp32.onnx", f"{SORTIES}/unet_q8.onnx", weight_type=QuantType.QInt8)
+    os.remove(f"{SORTIES}/unet_fp32.onnx")
+    if os.path.exists(f"{SORTIES}/unet_fp32.onnx.data"):
+        os.remove(f"{SORTIES}/unet_fp32.onnx.data")
     print(f"unet_q8.onnx ✓ {time.time()-t0:.0f}s (safetensors déjà supprimé)")
 
 def convertir_vae():
