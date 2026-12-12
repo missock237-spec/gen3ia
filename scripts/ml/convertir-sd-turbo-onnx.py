@@ -135,26 +135,23 @@ def convertir_vae():
 
 def convertir_clip():
     t0 = time.time()
-    from transformers import CLIPTextModel, CLIPTextConfig
-    cfg = json.load(open(f"{MODELES}/text_encoder/config.json"))
-    cfg_clip = {k: v for k, v in cfg.items() if not k.startswith("_")}
-    modele = CLIPTextModel(CLIPTextConfig(**cfg_clip)).half().eval()
-    modele.load_state_dict(charger_state_dict(f"{MODELES}/text_encoder/model.fp16.safetensors"), strict=False)
-    print("clip poids chargés", rss(), "Ko")
+    # chargement PAR DIFFUSERS (source de vérité) : l'ancien chemin
+    # CLIPTextModel+load_state_dict(strict=False) a chargé silencieusement
+    # un modèle à poids aléatoires (clés non vérifiées) → sujet perdu
+    from diffusers import StableDiffusionPipeline
+    pipe = StableDiffusionPipeline.from_pretrained(
+        "stabilityai/sd-turbo", torch_dtype=torch.float16,
+        safety_checker=None, requires_safety_checker=False)
+    modele = pipe.text_encoder.eval()
     ids = torch.randint(0, 49408, (1, 77), dtype=torch.int64)
-    # export fp16 (681 Mo) : moitié moins de disque que fp32 — q8 ensuite
-    torch.onnx.export(
-        modele, (ids,), f"{SORTIES}/clip_fp16.onnx",
-        input_names=["input_ids"], output_names=["last_hidden_state", "pooler"], opset_version=17,
-    )
-    del modele, ids; gc.collect()
-    os.remove(f"{MODELES}/text_encoder/model.fp16.safetensors")  # export réussi → poids re-téléchargeables si besoin
-    # PAS de quantification q8 : quantize_dynamic exige du fp32 (depuis du fp16,
-    # les échelles restent tensor(float16) → modèle invalide pour ORT) et
-    # l'upcast fp32 dépasse la RAM/le disque du bac à sable. Le CLIP fp16 est
-    # le modèle runtime (repli éprouvé, une seule session à la fois).
-    print(f"clip_fp16.onnx ✓ {time.time()-t0:.0f}s")
-
+    with torch.no_grad():
+        torch.onnx.export(
+            modele, (ids,), f"{SORTIES}/clip_fp16.onnx",
+            input_names=["input_ids"], output_names=["last_hidden_state", "pooler"], opset_version=17,
+        )
+    del modele, ids, pipe; gc.collect()
+    print(f"clip_fp16.onnx ✓ (poids diffusers vérifiés) {time.time()-t0:.0f}s")
+    return
 ETAPE = sys.argv[1] if len(sys.argv) > 1 else "tout"
 if ETAPE in ("tout", "unet"): convertir_unet(); gc.collect()
 if ETAPE in ("tout", "vae"): convertir_vae(); gc.collect()

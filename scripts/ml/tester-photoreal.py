@@ -63,6 +63,10 @@ def main() -> int:
         img_pipe = pipe.vae.decode(torch.from_numpy(x0_pipe / 0.18215).float()).sample.numpy()[0]
     stats("img_pipe (x0_pipe → VAE)", img_pipe.flatten())
     sauver(img_pipe, "work/rendu-pipe-x0.png")
+    ti = pipe.tokenizer(PROMPT_EN, padding="max_length", max_length=77, return_tensors="pt")
+    with torch.no_grad():
+        emb_ref = pipe.text_encoder(ti.input_ids)[0].numpy()
+    stats("emb_ref (diffusers)", emb_ref)
     del pipe.unet, pipe.text_encoder, pipe.vae
 
     # ── 2) chemin ONNX du moteur gen3 (latents propres du moteur) ───────
@@ -80,6 +84,7 @@ def main() -> int:
     clip = ort.InferenceSession(f"{BASE}/clip_fp16.onnx", sess_options=so)
     emb_onnx = clip.run(None, {"input_ids": np.array([ids], dtype=np.int64)})[0].astype(np.float32)
     del clip
+    print("corr(emb_onnx, emb_ref) =", float(np.corrcoef(emb_onnx.flatten(), emb_ref.flatten())[0, 1]), "(≥0,99 = export CLIP sain)", flush=True)
     # FIX scale_model_input : entrée UNet = latents/√(σ²+1) (bruit ~unitaire)
     # — sur les MÊMES latentes que la vérité terrain (reconstruites du hook)
     facteur = (SIGMA_MAX**2 + 1) ** 0.5
@@ -99,6 +104,8 @@ def main() -> int:
     vae = ort.InferenceSession(f"{BASE}/vae_fp32.onnx", sess_options=so)
     x0_onnx = latents_full.reshape(1, CH, D, D) - SIGMA_MAX * eps_onnx.reshape(1, CH, D, D)
     img_onnx = vae.run(None, {"latent_sample": x0_onnx / 0.18215})[0][0]
+    img_vae_check = vae.run(None, {"latent_sample": (x0_pipe / 0.18215).astype(np.float32)})[0][0]
+    print("corr(img_vae_onnx, img_pipe) =", float(np.corrcoef(img_vae_check.flatten(), img_pipe.flatten())[0, 1]), "(≥0,99 = export VAE sain)", flush=True)
     del vae
     stats("img_onnx", img_onnx.flatten())
     sauver(img_onnx, "work/rendu-onnx.png")
