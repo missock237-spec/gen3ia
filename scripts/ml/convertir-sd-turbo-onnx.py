@@ -74,7 +74,22 @@ def convertir_unet():
     os.remove(f"{SORTIES}/unet_fp32.onnx")
     if os.path.exists(f"{SORTIES}/unet_fp32.onnx.data"):
         os.remove(f"{SORTIES}/unet_fp32.onnx.data")
-    print(f"unet_q8.onnx ✓ {time.time()-t0:.0f}s (safetensors déjà supprimé)")
+    print(f"unet_q8.onnx ✓ (référence) {time.time()-t0:.0f}s", flush=True)
+
+    # export fp16 (qualité de référence — l'int8 dynamique dégrade la diffusion :
+    # corr 0,9888 vs 0,9977 attendu → x0 hors distribution → bruit). Session
+    # ~2,2 Go : VPS 2 Go + swap 2 Go, lenteur assumée (pas de q8 installé).
+    modele = modele.half()
+    echantillon16 = torch.randn(1, 4, 64, 64, dtype=torch.float16)
+    cachee16 = torch.randn(1, 77, 1024, dtype=torch.float16)
+    torch.onnx.export(
+        modele, (echantillon16, pas, cachee16), f"{SORTIES}/unet_fp16.onnx",
+        input_names=["sample", "timestep", "encoder_hidden_states"],
+        output_names=["bruit"], opset_version=17, do_constant_folding=False,
+        external_data=True,
+    )
+    del modele, echantillon16, cachee16; gc.collect()
+    print(f"unet_fp16.onnx ✓ {time.time()-t0:.0f}s")
 
 def convertir_vae():
     t0 = time.time()

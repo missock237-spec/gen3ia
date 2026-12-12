@@ -28,7 +28,7 @@ jobs:
       - name: Installer torch CPU + ONNX
         run: |
           pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
-          pip install --quiet safetensors diffusers transformers onnx onnxruntime onnxscript
+          pip install --quiet safetensors diffusers transformers onnx onnxruntime onnxscript pillow
 
       - name: Télécharger les poids fp16 (HF direct, replis miroirs, reprise sur taille exacte)
         run: |
@@ -70,6 +70,21 @@ jobs:
           python scripts/ml/convertir-sd-turbo-onnx.py unet
           ls -la modeles-sd/*.onnx*
 
+      - name: Test photoréaliste réel (UNet fp16, 1 pas)
+        env:
+          GEN3_MODELES_DIR: ${{ github.workspace }}/modeles-sd
+        run: |
+          python scripts/ml/tester-photoreal.py
+          ls -la work/
+
+      - name: Publier le rendu de test
+        uses: actions/upload-artifact@v4
+        with:
+          name: rendu-photoreal-png
+          path: work/rendu-photoreal-test.png
+          retention-days: 30
+          compression-level: 0
+
       - name: Publier l'artefact des poids
         uses: actions/upload-artifact@v4
         with:
@@ -78,6 +93,8 @@ jobs:
             modeles-sd/clip_fp16.onnx
             modeles-sd/clip_fp16.onnx.data
             modeles-sd/unet_q8.onnx
+            modeles-sd/unet_fp16.onnx
+            modeles-sd/unet_fp16.onnx.data
             modeles-sd/vae_fp32.onnx
             modeles-sd/vae_fp32.onnx.data
             modeles-sd/tokenizer/

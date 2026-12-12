@@ -60,8 +60,14 @@ jobs:
             set -e
             CIBLE=/opt/gen3ia/cache-modeles/sd-turbo
             mkdir -p "$CIBLE"
-            cp -f /tmp/poids-photoreal/*.onnx "$CIBLE/"
-            cp -f /tmp/poids-photoreal/*.onnx.data "$CIBLE/" 2>/dev/null || true
+            # UNet fp16 SEULEMENT en prod (l'int8 dégrade la diffusion) ; session
+            # ~2,2 Go : ecosystem max_memory_restart 3G, lenteur assumée (swap)
+            cp -f /tmp/poids-photoreal/unet_fp16.onnx "$CIBLE/"
+            cp -f /tmp/poids-photoreal/unet_fp16.onnx.data "$CIBLE/"
+            cp -f /tmp/poids-photoreal/clip_fp16.onnx "$CIBLE/"
+            cp -f /tmp/poids-photoreal/clip_fp16.onnx.data "$CIBLE/"
+            cp -f /tmp/poids-photoreal/vae_fp32.onnx "$CIBLE/"
+            cp -f /tmp/poids-photoreal/vae_fp32.onnx.data "$CIBLE/" 2>/dev/null || true
             mkdir -p "$CIBLE/tokenizer" "$CIBLE/scheduler"
             cp -f /tmp/poids-photoreal/tokenizer/* "$CIBLE/tokenizer/"
             cp -f /tmp/poids-photoreal/scheduler/* "$CIBLE/scheduler/"

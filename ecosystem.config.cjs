@@ -63,7 +63,7 @@ module.exports = {
       // photoréalisme local culmine ~2 Go (sessions éphémères — un seul modèle
       // chargé à la fois) ; l'ancienne garde 900 M tuait le daemon en pleine
       // génération. Les données externes ONNX sont mappées (page cache).
-      max_memory_restart: "2G",
+      max_memory_restart: "3G",
       // Laisse le tick en cours finir + persister l'état avant l'arrêt.
       kill_timeout: 10_000,
       env: {
