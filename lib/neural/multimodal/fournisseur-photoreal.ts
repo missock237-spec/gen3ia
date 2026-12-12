@@ -282,6 +282,9 @@ async function sessionEphemere(base: string, fichier: string): Promise<import("o
  *  alors sur le composeur structurel (étiquette honnête conservée). */
 export class FournisseurPhotorealLocal implements FournisseurImages {
   readonly nom = "gen3-photoreal-local (sd-turbo)";
+  readonly largeur = 512;
+  readonly hauteur = 512;
+  readonly niveauRealisme = "photoréaliste-local" as const;
 
   async generer(plan: PlanScene): Promise<Buffer> {
     const base = dossierModelesPhotoreal();
