@@ -427,6 +427,25 @@ function echapper(s: string): string {
 function inline(s: string): string {
   return s
     .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+    // Liens markdown [texte](url) — AVANT les URLs nues (demande 2026-12-12 :
+    // « quand gen3 envoie un lien, l'utilisateur doit pouvoir cliquer »)
+    .replace(/\[([^\]]+)\]\(((?:https?:\/\/|\/)[^\s)]+)\)/g,
+      (_m, texte: string, url: string) =>
+        `<a href="${url}" target="_blank" rel="noopener noreferrer">${texte}</a>`)
+    // URLs nues → lien cliquable ; on exclut ce qui vient d'être converti
+    // (href="…" ou texte de lien "…) et on détache la ponctuation finale
+    .replace(/(?<!href=")(?<!">)(https?:\/\/[^\s<]+)/g, (m) => {
+      let lien = m;
+      let suite = "";
+      while (/[.,;:!?)»”]$/.test(lien) && lien.length > 8) {
+        suite = lien.slice(-1) + suite;
+        lien = lien.slice(0, -1);
+      }
+      return `<a href="${lien}" target="_blank" rel="noopener noreferrer">${lien}</a>${suite}`;
+    })
+    // Chemins internes nus (/api/…, liens médias durables…) → cliquables
+    .replace(/(?<!href=")(?<!">)((?:\/api\/)[^\s<)"']+)/g, (_m, chemin: string) =>
+      `<a href="${chemin}" target="_blank" rel="noopener noreferrer">${chemin}</a>`)
     .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
     .replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
 }

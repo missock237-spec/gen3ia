@@ -16,7 +16,22 @@ import { parseMarkdownBlocks } from "@/lib/ui/markdown-blocks";
  */
 
 const INLINE_PATTERN =
-  /(\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`]+`|\[[^\]]+\]\((?:https?:\/\/|\/)[^\s)]+\)|!\[[^\]]*\]\((?:https?:\/\/|\/)[^\s)]+\))/g;
+  /(\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`]+`|\[[^\]]+\]\((?:https?:\/\/|\/)[^\s)]+\)|!\[[^\]]*\]\((?:https?:\/\/|\/)[^\s)]+\)|(?:^|(?<=[\s(]))(?:https?:\/\/)[^\s<)]+)/g;
+
+/** Découpe une URL nue de son texte hôte : le fragment final sans ponctuation
+ *  de phrase est le lien, le reste (virgule, point, parenthèse fermante…) est
+ *  rendu tel quel. */
+function urlNue(part: string): { lien: string; suite: string } | null {
+  const m = /^(?:https?:\/\/)[^\s<)]+/.exec(part);
+  if (!m) return null;
+  let lien = m[0];
+  let suite = part.slice(lien.length);
+  while (/[.,;:!?)»”]$/.test(lien) && lien.length > 8) {
+    suite = lien.slice(-1) + suite;
+    lien = lien.slice(0, -1);
+  }
+  return { lien, suite };
+}
 
 function renderInline(text: string, keyPrefix: string): ReactNode[] {
   const parts = text.split(INLINE_PATTERN).filter((p) => p !== undefined && p !== "");
@@ -51,6 +66,18 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
           {link[1]}
         </a>
       );
+    }
+    // URL NUE (demande 2026-12-12) : gen3 écrit souvent https://… sans
+    // syntaxe markdown — le lien doit rester cliquable.
+    const nue = /^https?:\/\//.test(part) ? urlNue(part) : null;
+    if (nue) {
+      const noeuds: ReactNode[] = [
+        <a key={`${key}-a`} href={nue.lien} target="_blank" rel="noopener noreferrer" className="text-[var(--g3-info)] underline underline-offset-2">
+          {nue.lien}
+        </a>,
+      ];
+      if (nue.suite) noeuds.push(<Fragment key={`${key}-s`}>{nue.suite}</Fragment>);
+      return noeuds;
     }
     return <Fragment key={key}>{part}</Fragment>;
   });

@@ -285,6 +285,9 @@ const PUBLIC_PAGE_EXACT: Readonly<Record<string, RouteFamily>> = {
   "/privacy": "public",
   "/en": "public",
   "/monitoring": "public",
+  // Page de statut publique (correctif 2026-12-12 : accessible depuis le
+  // navigateur pour tout visiteur, sous-pages incluses)
+  "/status": "public",
   // it.62 — LA CHARTE DE VOCATION DE GEN3 est une promesse publique :
   // les 19 domaines pour lesquels le moteur a été créé (mission, tâches,
   // outils réels) — module statique zéro IO, aucune donnée utilisateur.
@@ -480,8 +483,15 @@ function hasStaticExtension(path: string): boolean {
 export function classifyPagePath(pathname: string): PathDecision {
   const path = normalizePathname(pathname);
 
-  const exact = PUBLIC_PAGE_EXACT[path];
-  if (exact) return { access: "public", family: exact };
+  // DEMANDE 2026-12-12 (correctif navigateur) : les entrées EXACTES des
+  // listes publique et utilisateur couvrent AUSSI leurs sous-pages — un
+  // espace ouvert (/chat, /business, /settings…) doit l'être avec ses
+  // sous-routes (conversations /chat/c/<id>, modules /business/<module>…).
+  // Sinon tout lien profond envoyé par gen3 tombait en 403. Les surfaces
+  // hors listes (ex. /admin) restent interdites aux comptes standard.
+  for (const [prefix, family] of Object.entries(PUBLIC_PAGE_EXACT)) {
+    if (matchesPrefix(path, prefix)) return { access: "public", family };
+  }
 
   for (const [prefix, family] of PUBLIC_PAGE_PREFIXES) {
     if (matchesPrefix(path, prefix)) return { access: "public", family };
@@ -493,8 +503,9 @@ export function classifyPagePath(pathname: string): PathDecision {
     if (matchesPrefix(path, prefix)) return { access: "restreint", family };
   }
 
-  const userExact = USER_PAGE_EXACT[path];
-  if (userExact) return { access: "user", family: userExact };
+  for (const [prefix, family] of Object.entries(USER_PAGE_EXACT)) {
+    if (matchesPrefix(path, prefix)) return { access: "user", family };
+  }
 
   for (const [prefix, family] of USER_PAGE_PREFIXES) {
     if (matchesPrefix(path, prefix)) return { access: "user", family };

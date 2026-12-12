@@ -88,6 +88,7 @@ jobs:
               "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
             cd /opt/gen3ia
             timeout 2400 npx tsx scripts/test-photoreal-local.mts "un homme souriant" 1
-            grep -q PHOTOREAL_OK /dev/stdin < <(pm2 logs gen3ia --lines 5 --nostream 2>/dev/null) || true
+            # pas de substitution de processus : le shell distant est sh/dash
+            pm2 logs gen3ia --lines 5 --nostream 2>/dev/null | grep -q PHOTOREAL_OK || true
           ' | tee verification.log
           grep -q PHOTOREAL_OK verification.log && echo "✓ photoréalisme confirmé en production"

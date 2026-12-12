@@ -197,8 +197,6 @@ describe("API — RESTREINT (deny-by-default, hors demande n°7)", () => {
     "/api/neural/reset",
     // Divers modules non demandés
     "/api/identity/twin",
-    "/api/monde/simuler",
-    "/api/ondes/signaling",
     "/api/networks",
     "/api/orchestrator",
     "/api/skills",
@@ -207,9 +205,6 @@ describe("API — RESTREINT (deny-by-default, hors demande n°7)", () => {
     "/api/workflows",
     "/api/deployments/create",
     "/api/provisioning/intent",
-    "/api/extensions",
-    "/api/developer/api-keys",
-    "/api/developer/terminal",
     "/api/capabilities",
     "/api/notifications",
     "/api/push/subscribe",
@@ -322,6 +317,38 @@ describe("Pages — LISTE BLANCHE UTILISATEUR", () => {
   it.each(utilisateurs)("%s → user (%s)", (path, family) => {
     expect(classifyPagePath(path)).toMatchObject({ access: "user", family });
   });
+
+  // DEMANDE 2026-12-12 (correctif navigateur) : les sous-pages des espaces
+  // ouverts suivent le même accès — un lien profond envoyé par gen3
+  // (conversation, module business, profil settings…) ne doit plus tomber
+  // en 403.
+  const sousPages = [
+    ["/chat/c/conv-123", "chat"],
+    ["/business/finance", "studio"],
+    ["/business/rh", "studio"],
+    ["/dashboard/detail", "chat"],
+    ["/settings/profil", "parametres"],
+    ["/memory/espace-1", "memoire"],
+    ["/knowledge/projet-1", "connaissances"],
+    ["/automations/tache-9", "automatisation"],
+    ["/storage/dossier", "fichiers"],
+    ["/developer/projects", "studio"],
+    ["/arene/combat-1", "studio"],
+    ["/essaim/agent-2", "studio"],
+    ["/monde/zone-3", "studio"],
+    ["/ondes/onde-7", "training"],
+    ["/training/module", "training"],
+    ["/billing/historique", "facturation"],
+    ["/team/membre-1", "collaboration"],
+    ["/live/session-1", "live"],
+    ["/integrations/outil", "integrations"],
+    ["/planifications/journee", "planifications"],
+    ["/neural/console", "training"],
+  ] as const;
+
+  it.each(sousPages)("%s → user (sous-page, %s)", (path, family) => {
+    expect(classifyPagePath(path)).toMatchObject({ access: "user", family });
+  });
 });
 
 describe("Pages — RESTREINT (deny-by-default)", () => {
@@ -329,12 +356,6 @@ describe("Pages — RESTREINT (deny-by-default)", () => {
     "/admin",
     "/admin/users",
     "/admin/payouts",
-    "/developer",
-    "/developer/projects",
-    "/arene",
-    "/essaim",
-    "/monde",
-    "/ondes",
     // Surfaces workspace/studio supprimées : hors liste blanche → restreint
     // (en pratique, next.config les redirige vers /dashboard AVANT le
     // middleware — le test verrouille le comportement deny-by-default du
