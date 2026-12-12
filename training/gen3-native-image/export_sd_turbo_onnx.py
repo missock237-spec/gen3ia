@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""Merge a Gen3ia SD-Turbo LoRA and export the runtime-compatible CPU ONNX UNet.
+
+The exported graph has exactly the three inputs consumed by
+lib/neural/multimodal/fournisseur-photoreal.ts:
+sample [1,4,64,64] fp16, timestep [1] int64,
+encoder_hidden_states [1,77,1024] fp16 -> sample [1,4,64,64] fp16.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import shutil
+from pathlib import Path
+
+import torch
+
+
+def sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Export ONNX CPU du UNet SD-Turbo adapté par Gen3ia.")
+    parser.add_argument("--base-model", default="stabilityai/sd-turbo")
+    parser.add_argument("--adapter", required=True, help="Dossier PEFT produit par train_sd_turbo_lora.py.")
+    parser.add_argument("--output", required=True, help="Dossier de livraison contenant unet_fp16.onnx.")
+    parser.add_argument("--opset", type=int, default=17)
+    args = parser.parse_args()
+
+    try:
+        import onnx
+        from diffusers import UNet2DConditionModel
+        from peft import PeftModel
+    except ImportError as exc:
+        raise SystemExit(f"Dépendance absente : {exc}. Installez requirements-gpu.txt.") from exc
+
+    base = UNet2DConditionModel.from_pretrained(args.base_model, subfolder="unet", torch_dtype=torch.float16)
+    adapter = PeftModel.from_pretrained(base, args.adapter)
+    merged = adapter.merge_and_unload().eval().cuda().half()
+    if int(merged.config.in_channels) != 4 or int(merged.config.cross_attention_dim) != 1024:
+        raise SystemExit("Le modèle fusionné ne respecte pas le contrat ONNX Gen3ia (4 canaux, cross_attention_dim=1024).")
+
+    time_dim = int(merged.config.time_cond_proj_dim or 0)
+    class RuntimeUNet(torch.nn.Module):
+        def __init__(self, unet, guidance_dim: int):
+            super().__init__()
+            self.unet = unet
+            if guidance_dim:
+                half = guidance_dim // 2
+                frequencies = torch.exp(
+                    torch.arange(half, dtype=torch.float32, device="cuda") *
+                    (-torch.log(torch.tensor(10000.0, device="cuda")) / max(1, half - 1))
+                )
+                # SD-Turbo runtime uses guidance_scale=0, hence embedding(0 - 1).
+                args = -1.0 * frequencies
+                embedding = torch.cat([torch.sin(args), torch.cos(args)], dim=0)
+                if guidance_dim % 2:
+                    embedding = torch.nn.functional.pad(embedding, (0, 1))
+                self.register_buffer("timestep_cond_fixed", embedding[None].half())
+            else:
+                self.timestep_cond_fixed = None
+
+        def forward(self, sample, timestep, encoder_hidden_states):
+            kwargs = {"encoder_hidden_states": encoder_hidden_states, "return_dict": False}
+            if self.timestep_cond_fixed is not None:
+                kwargs["timestep_cond"] = self.timestep_cond_fixed.expand(sample.shape[0], -1)
+            return self.unet(sample, timestep, **kwargs)[0]
+
+    model = RuntimeUNet(merged, time_dim).eval().cuda().half()
+    sample = torch.randn(1, 4, 64, 64, device="cuda", dtype=torch.float16)
+    timestep = torch.tensor([999], device="cuda", dtype=torch.int64)
+    hidden = torch.randn(1, 77, 1024, device="cuda", dtype=torch.float16)
+    output_dir = Path(args.output).resolve()
+    output_dir.mkdir(parents=True, exist_ok=True)
+    onnx_path = output_dir / "unet_fp16.onnx"
+    torch.onnx.export(
+        model,
+        (sample, timestep, hidden),
+        str(onnx_path),
+        input_names=["sample", "timestep", "encoder_hidden_states"],
+        output_names=["out_sample"],
+        opset_version=args.opset,
+        do_constant_folding=True,
+        dynamo=False,
+    )
+    graph = onnx.load(str(onnx_path))
+    onnx.checker.check_model(graph)
+    manifest = {
+        "format": "gen3ia-photoreal-cpu-unet-v1",
+        "base_model": args.base_model,
+        "adapter_dir": str(Path(args.adapter).resolve()),
+        "file": "unet_fp16.onnx",
+        "sha256": sha256(onnx_path),
+        "size_bytes": onnx_path.stat().st_size,
+        "runtime_contract": {
+            "provider": "CPUExecutionProvider",
+            "inputs": {
+                "sample": {"dtype": "float16", "shape": [1, 4, 64, 64]},
+                "timestep": {"dtype": "int64", "shape": [1]},
+                "encoder_hidden_states": {"dtype": "float16", "shape": [1, 77, 1024]},
+            },
+            "output": {"name": "out_sample", "dtype": "float16", "shape": [1, 4, 64, 64]},
+            "guidance_scale": 0.0,
+        },
+        "note": "Adapter fusionné dans le UNet SD-Turbo préentraîné ; non entraîné de zéro.",
+    }
+    (output_dir / "model_manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    print(json.dumps({"onnx": str(onnx_path), "sha256": manifest["sha256"], "size_bytes": manifest["size_bytes"]}, indent=2))
+
+
+if __name__ == "__main__":
+    main()
