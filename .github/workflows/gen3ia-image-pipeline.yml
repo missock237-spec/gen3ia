@@ -1,0 +1,39 @@
+name: Gen3ia image training pipeline checks
+
+on:
+  pull_request:
+    paths:
+      - "training/gen3-native-image/**"
+      - "lib/neural/multimodal/fournisseur-photoreal.ts"
+      - "lib/neural/multimodal/facade-multimodale.ts"
+  push:
+    branches:
+      - feature/gen3ia-native-photorealistic-engine
+    paths:
+      - "training/gen3-native-image/**"
+      - "lib/neural/multimodal/fournisseur-photoreal.ts"
+      - "lib/neural/multimodal/facade-multimodale.ts"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gen3ia-image-pipeline-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static-and-unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+      - name: Install lightweight test dependency
+        run: python -m pip install --upgrade pip pytest
+      - name: Compile training and export scripts
+        run: python -m py_compile training/gen3-native-image/train_sd_turbo_lora.py training/gen3-native-image/export_sd_turbo_onnx.py
+      - name: Test CPU refusal, VRAM checks and dataset safety
+        run: python -m pytest -q training/gen3-native-image/tests
