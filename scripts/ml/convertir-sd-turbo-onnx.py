@@ -139,8 +139,10 @@ def convertir_clip():
     # CLIPTextModel+load_state_dict(strict=False) a chargé silencieusement
     # un modèle à poids aléatoires (clés non vérifiées) → sujet perdu
     from diffusers import StableDiffusionPipeline
+    # fp32 : le tracé legacy d'un graphe fp16 mélange fp32/fp16 (LayerNorm)
+    # → ORT refuse ; un graphe fp32 uniforme est valide et plus rapide sur CPU
     pipe = StableDiffusionPipeline.from_pretrained(
-        "stabilityai/sd-turbo", torch_dtype=torch.float16,
+        "stabilityai/sd-turbo", torch_dtype=torch.float32,
         safety_checker=None, requires_safety_checker=False)
     modele = pipe.text_encoder.eval()
     ids = torch.randint(0, 49408, (1, 77), dtype=torch.int64)
@@ -148,12 +150,12 @@ def convertir_clip():
         # dynamo=False : le tracé legacy gère correctement le masque causal
         # construit en python (le tracé dynamo le déforme → corr(emb) 0,39)
         torch.onnx.export(
-            modele, (ids,), f"{SORTIES}/clip_fp16.onnx",
+            modele, (ids,), f"{SORTIES}/clip_fp32.onnx",
             input_names=["input_ids"], output_names=["last_hidden_state", "pooler"], opset_version=17,
             dynamo=False,
         )
     del modele, ids, pipe; gc.collect()
-    print(f"clip_fp16.onnx ✓ (poids diffusers vérifiés) {time.time()-t0:.0f}s")
+    print(f"clip_fp32.onnx ✓ (poids diffusers vérifiés) {time.time()-t0:.0f}s")
     return
 ETAPE = sys.argv[1] if len(sys.argv) > 1 else "tout"
 if ETAPE in ("tout", "unet"): convertir_unet(); gc.collect()

@@ -95,8 +95,7 @@ jobs:
         with:
           name: poids-photoreal-onnx
           path: |
-            modeles-sd/clip_fp16.onnx
-            modeles-sd/clip_fp16.onnx.data
+            modeles-sd/clip_fp32.onnx
             modeles-sd/unet_q8.onnx
             modeles-sd/unet_fp16.onnx
             modeles-sd/unet_fp16.onnx.data

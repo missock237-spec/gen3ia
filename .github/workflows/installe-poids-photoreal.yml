@@ -64,8 +64,7 @@ jobs:
             # ~2,2 Go : ecosystem max_memory_restart 3G, lenteur assumée (swap)
             cp -f /tmp/poids-photoreal/unet_fp16.onnx "$CIBLE/"
             cp -f /tmp/poids-photoreal/unet_fp16.onnx.data "$CIBLE/"
-            cp -f /tmp/poids-photoreal/clip_fp16.onnx "$CIBLE/"
-            cp -f /tmp/poids-photoreal/clip_fp16.onnx.data "$CIBLE/"
+            cp -f /tmp/poids-photoreal/clip_fp32.onnx "$CIBLE/"
             cp -f /tmp/poids-photoreal/vae_fp32.onnx "$CIBLE/"
             cp -f /tmp/poids-photoreal/vae_fp32.onnx.data "$CIBLE/" 2>/dev/null || true
             mkdir -p "$CIBLE/tokenizer" "$CIBLE/scheduler"
