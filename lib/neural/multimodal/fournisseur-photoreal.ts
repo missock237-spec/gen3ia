@@ -11,9 +11,8 @@
  * composeur structurel typé prend le relais. Le niveau de réalisme annoncé
  * est "photoréaliste-local" (sd-turbo) — étiquette distincte du réseau.
  */
-import { existsSync, statSync, readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { createReadStream } from "node:fs";
+import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import zlib from "node:zlib";
 import path from "node:path";
 import type { PlanScene } from "./encodeur-prompt-scene";
