@@ -15,18 +15,19 @@ import argparse
 import hashlib
 import json
 import random
-import sys
 from pathlib import Path
 from typing import Any
 
 BASE_MODEL = "stabilityai/sd-turbo"
 
 
-def require_cuda(min_vram_gb: float) -> tuple[Any, str, float]:
-    try:
-        import torch
-    except ImportError as exc:
-        raise SystemExit("PyTorch absent : installez requirements-gpu.txt sur le worker GPU.") from exc
+def require_cuda(min_vram_gb: float, torch_module: Any | None = None) -> tuple[Any, str, float]:
+    if torch_module is None:
+        try:
+            import torch as torch_module
+        except ImportError as exc:
+            raise SystemExit("PyTorch absent : installez requirements-gpu.txt sur le worker GPU.") from exc
+    torch = torch_module
     if not torch.cuda.is_available():
         raise SystemExit("GPU CUDA obligatoire : l'entraînement image sur CPU est volontairement interdit.")
     props = torch.cuda.get_device_properties(0)
@@ -93,8 +94,15 @@ def main() -> None:
     parser.add_argument("--save-every", type=int, default=250)
     args = parser.parse_args()
 
-    if args.steps < 1 or args.rank < 1 or args.resolution != 512:
-        raise SystemExit("Paramètres invalides : steps/rank doivent être positifs et la résolution runtime est fixée à 512.")
+    if (
+        args.steps < 1
+        or args.rank < 1
+        or args.resolution != 512
+        or args.save_every < 1
+        or args.learning_rate <= 0
+        or args.min_vram_gb <= 0
+    ):
+        raise SystemExit("Paramètres invalides : steps/rank/save-every/learning-rate/min-vram doivent être positifs et la résolution runtime est fixée à 512.")
     torch, gpu_name, vram_gb = require_cuda(args.min_vram_gb)
 
     try:
