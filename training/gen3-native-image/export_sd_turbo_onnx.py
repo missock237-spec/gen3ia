@@ -3,8 +3,8 @@
 
 The exported graph has exactly the three inputs consumed by
 lib/neural/multimodal/fournisseur-photoreal.ts:
-sample [1,4,64,64] fp16, timestep [1] int64,
-encoder_hidden_states [1,77,1024] fp16 -> sample [1,4,64,64] fp16.
+sample [1,4,64,64] fp32, timestep [1] int64,
+encoder_hidden_states [1,77,1024] fp32 -> sample [1,4,64,64] fp32.
 """
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Export ONNX CPU du UNet SD-Turbo adapté par Gen3ia.")
     parser.add_argument("--base-model", default="stabilityai/sd-turbo")
     parser.add_argument("--adapter", required=True, help="Dossier PEFT produit par train_sd_turbo_lora.py.")
-    parser.add_argument("--output", required=True, help="Dossier de livraison contenant unet_fp16.onnx.")
+    parser.add_argument("--output", required=True, help="Dossier de livraison contenant unet_fp32.onnx.")
     parser.add_argument("--opset", type=int, default=17)
     parser.add_argument("--cpu-smoke", action="store_true", help="Exécute une inférence ONNX de contrôle sur CPU après export.")
     args = parser.parse_args()
@@ -44,7 +44,7 @@ def main() -> None:
 
     base = UNet2DConditionModel.from_pretrained(args.base_model, subfolder="unet", torch_dtype=torch.float16)
     adapter = PeftModel.from_pretrained(base, args.adapter)
-    merged = adapter.merge_and_unload().eval().cuda().half()
+    merged = adapter.merge_and_unload().eval().cuda().float()
     if int(merged.config.in_channels) != 4 or int(merged.config.cross_attention_dim) != 1024:
         raise SystemExit("Le modèle fusionné ne respecte pas le contrat ONNX Gen3ia (4 canaux, cross_attention_dim=1024).")
 
@@ -65,7 +65,7 @@ def main() -> None:
                 embedding = torch.cat([torch.sin(args), torch.cos(args)], dim=0)
                 if guidance_dim % 2:
                     embedding = torch.nn.functional.pad(embedding, (0, 1))
-                self.register_buffer("timestep_cond_fixed", embedding[None].half())
+                self.register_buffer("timestep_cond_fixed", embedding[None].float())
             else:
                 self.timestep_cond_fixed = None
 
@@ -75,13 +75,13 @@ def main() -> None:
                 kwargs["timestep_cond"] = self.timestep_cond_fixed.expand(sample.shape[0], -1)
             return self.unet(sample, timestep, **kwargs)[0]
 
-    model = RuntimeUNet(merged, time_dim).eval().cuda().half()
-    sample = torch.randn(1, 4, 64, 64, device="cuda", dtype=torch.float16)
+    model = RuntimeUNet(merged, time_dim).eval().cuda().float()
+    sample = torch.randn(1, 4, 64, 64, device="cuda", dtype=torch.float32)
     timestep = torch.tensor([999], device="cuda", dtype=torch.int64)
-    hidden = torch.randn(1, 77, 1024, device="cuda", dtype=torch.float16)
+    hidden = torch.randn(1, 77, 1024, device="cuda", dtype=torch.float32)
     output_dir = Path(args.output).resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
-    onnx_path = output_dir / "unet_fp16.onnx"
+    onnx_path = output_dir / "unet_fp32.onnx"
     torch.onnx.export(
         model,
         (sample, timestep, hidden),
@@ -101,16 +101,16 @@ def main() -> None:
         session = ort.InferenceSession(str(onnx_path), providers=["CPUExecutionProvider"])
         inputs = {item.name: item for item in session.get_inputs()}
         expected = {
-            "sample": ("tensor(float16)", [1, 4, 64, 64]),
+            "sample": ("tensor(float)", [1, 4, 64, 64]),
             "timestep": ("tensor(int64)", [1]),
-            "encoder_hidden_states": ("tensor(float16)", [1, 77, 1024]),
+            "encoder_hidden_states": ("tensor(float)", [1, 77, 1024]),
         }
         for name, (dtype, shape) in expected.items():
             if name not in inputs or inputs[name].type != dtype or list(inputs[name].shape) != shape:
                 raise SystemExit(f"Contrat ONNX incompatible pour {name}: {inputs.get(name)}")
-        sample_cpu = np.zeros((1, 4, 64, 64), dtype=np.float16)
+        sample_cpu = np.zeros((1, 4, 64, 64), dtype=np.float32)
         timestep_cpu = np.array([999], dtype=np.int64)
-        hidden_cpu = np.zeros((1, 77, 1024), dtype=np.float16)
+        hidden_cpu = np.zeros((1, 77, 1024), dtype=np.float32)
         outputs = session.run(None, {
             "sample": sample_cpu,
             "timestep": timestep_cpu,
@@ -120,10 +120,10 @@ def main() -> None:
             raise SystemExit("L'inférence CPU ONNX a renvoyé une forme de sortie invalide.")
         cpu_smoke_passed = True
     manifest = {
-        "format": "gen3ia-photoreal-cpu-unet-v1",
+        "format": "gen3ia-photoreal-cpu-unet-v2", 
         "base_model": args.base_model,
         "adapter_dir": str(Path(args.adapter).resolve()),
-        "file": "unet_fp16.onnx",
+        "file": "unet_fp32.onnx",
         "sha256": sha256(onnx_path),
         "size_bytes": onnx_path.stat().st_size,
         "cpu_smoke_passed": cpu_smoke_passed,
@@ -131,14 +131,14 @@ def main() -> None:
         "runtime_contract": {
             "provider": "CPUExecutionProvider",
             "inputs": {
-                "sample": {"dtype": "float16", "shape": [1, 4, 64, 64]},
+                "sample": {"dtype": "float32", "shape": [1, 4, 64, 64]}, 
                 "timestep": {"dtype": "int64", "shape": [1]},
-                "encoder_hidden_states": {"dtype": "float16", "shape": [1, 77, 1024]},
+                "encoder_hidden_states": {"dtype": "float32", "shape": [1, 77, 1024]}, 
             },
-            "output": {"name": "out_sample", "dtype": "float16", "shape": [1, 4, 64, 64]},
+            "output": {"name": "out_sample", "dtype": "float32", "shape": [1, 4, 64, 64]}, 
             "guidance_scale": 0.0,
         },
-        "note": "Adapter fusionné dans le UNet SD-Turbo préentraîné ; non entraîné de zéro.",
+        "note": "UNet FP32 pour CPUExecutionProvider. Adaptateur fusionné dans le UNet SD-Turbo préentraîné ; non entraîné de zéro.",
     }
     (output_dir / "model_manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     print(json.dumps({"onnx": str(onnx_path), "sha256": manifest["sha256"], "size_bytes": manifest["size_bytes"]}, indent=2))
