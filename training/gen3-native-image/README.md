@@ -24,7 +24,7 @@ Cette branche ajoute une première chaîne d'adaptation **compatible avec le bac
 
 SD-Turbo est un modèle tiers de Stability AI, et non un modèle propriétaire Gen3ia. Sa fiche renvoie à la Stability AI Community License pour les usages commerciaux. Pour un service hébergé ou une API commerciale, vérifier la version applicable et effectuer l'enregistrement exigé par Stability AI. La licence prévoit aussi une attribution « Powered by Stability AI » dans l'interface ou la documentation lorsque ses matériaux ou dérivés sont distribués/utilisés, ainsi qu'un fichier Notice et une copie de la licence dans les cas de distribution concernés.
 
-**Restriction essentielle pour la feuille de route Gen3ia :** la licence interdit d'utiliser les matériaux SD-Turbo, ses dérivés ou ses sorties afin de créer ou d'améliorer un autre modèle génératif fondamental (hors modèles/œuvres dérivées autorisés par la licence). En conséquence :
+**Restriction essentielle pour la feuille de route Gen3ia :** la licence interdit d'utiliser les matériaux SD-Turbo, ses dérivés ou leurs sorties afin de créer ou d'améliorer un autre modèle génératif fondamental (avec l'exception prévue pour les modèles et dérivés Stability AI). En conséquence :
 - ce pipeline sert uniquement à adapter et exécuter le backbone SD-Turbo lui-même ;
 - ne pas réutiliser les images générées par SD-Turbo comme données d'entraînement, ni comme signal professeur/distillation pour entraîner un futur modèle fondamental Gen3ia ;
 - le futur modèle Gen3ia réellement propriétaire devra suivre un pipeline indépendant, avec un corpus photographique dont les droits autorisent explicitement cet entraînement et sans dépendance aux sorties SD-Turbo.
