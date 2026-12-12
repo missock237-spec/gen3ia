@@ -89,7 +89,22 @@ def convertir_unet():
         external_data=True,
     )
     del modele, echantillon16, cachee16, pas; gc.collect()
-    print(f"unet_fp16.onnx ✓ {time.time()-t0:.0f}s")
+    # même réparation Split/num_outputs sur le fp16 (l'export dynamo refait la
+    # même erreur) — sinon ORT refuse le graphe ("Unrecognized attribute")
+    import onnx as onnx2
+    graphe16 = onnx2.load(f"{SORTIES}/unet_fp16.onnx", load_external_data=False)
+    repares16 = 0
+    for node in graphe16.graph.node:
+        if node.op_type == "Split":
+            avant = len(node.attribute)
+            attrs = [a for a in node.attribute if a.name != "num_outputs"]
+            if len(attrs) != avant:
+                del node.attribute[:]
+                node.attribute.extend(attrs)
+                repares16 += 1
+    onnx2.save(graphe16, f"{SORTIES}/unet_fp16.onnx")
+    del graphe16; gc.collect()
+    print(f"unet_fp16.onnx réparé ({repares16} Split) ✓ {time.time()-t0:.0f}s")
 
 def convertir_vae():
     t0 = time.time()
