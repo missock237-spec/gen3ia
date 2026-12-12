@@ -149,6 +149,7 @@ describe("verifierDisponibilitePhotoreal", () => {
   });
   it("refuse le mode strict si les poids ne sont pas présents", async () => {
     process.env.GEN3_PHOTOREAL = "1";
+    process.env.GEN3_PHOTOREAL_UNET = "unet_fp32.onnx";
     process.env.GEN3_MODELES_PHOTOREAL = mkdtempSync(path.join(tmpdir(), "photoreal-empty-"));
     dirsTmp.push(process.env.GEN3_MODELES_PHOTOREAL);
     await expect(verifierDisponibilitePhotoreal()).resolves.toEqual({
@@ -159,30 +160,52 @@ describe("verifierDisponibilitePhotoreal", () => {
 });
 
 describe("manifest UNet exporté", () => {
-  it("accepte un hash SHA-256 correct sans charger le poids entier en mémoire", async () => {
+  function remplirBundleFp32(base: string): void {
+    for (const fichier of [
+      "clip_q8.onnx",
+      "unet_fp32.onnx",
+      "vae_fp32.onnx",
+      "tokenizer/tokenizer.json",
+      "scheduler/scheduler_config.json",
+    ]) {
+      mkdirSync(path.dirname(path.join(base, fichier)), { recursive: true });
+      writeFileSync(path.join(base, fichier), "x");
+    }
+  }
+
+  it("accepte un hash SHA-256 correct pour le UNet FP32 CPU", async () => {
     const d = dirModeles();
-    remplir(d);
+    remplirBundleFp32(d);
     process.env.GEN3_PHOTOREAL = "1";
-    process.env.GEN3_PHOTOREAL_UNET = "unet_fp16.onnx";
+    process.env.GEN3_PHOTOREAL_UNET = "unet_fp32.onnx";
     writeFileSync(path.join(d, "model_manifest.json"), JSON.stringify({
-      file: "unet_fp16.onnx",
+      file: "unet_fp32.onnx",
       sha256: "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
     }));
     await expect(verifierDisponibilitePhotoreal()).resolves.toEqual({ ok: true });
   });
 
-  it("refuse un hash qui ne correspond pas au UNet", async () => {
+  it("refuse un hash qui ne correspond pas au UNet FP32", async () => {
     const d = dirModeles();
-    remplir(d);
+    remplirBundleFp32(d);
     process.env.GEN3_PHOTOREAL = "1";
-    process.env.GEN3_PHOTOREAL_UNET = "unet_fp16.onnx";
+    process.env.GEN3_PHOTOREAL_UNET = "unet_fp32.onnx";
     writeFileSync(path.join(d, "model_manifest.json"), JSON.stringify({
-      file: "unet_fp16.onnx",
+      file: "unet_fp32.onnx",
       sha256: "0000000000000000000000000000000000000000000000000000000000000000",
     }));
     await expect(verifierDisponibilitePhotoreal()).resolves.toMatchObject({
       ok: false,
       raison: "L'empreinte SHA-256 du modèle UNet ne correspond pas au manifeste.",
+    });
+  });
+
+  it("refuse les anciens UNet FP16 dans le mode strict CPU", async () => {
+    process.env.GEN3_PHOTOREAL = "1";
+    process.env.GEN3_PHOTOREAL_UNET = "unet_fp16.onnx";
+    await expect(verifierDisponibilitePhotoreal()).resolves.toMatchObject({
+      ok: false,
+      raison: "Le mode CPU strict exige GEN3_PHOTOREAL_UNET=unet_fp32.onnx.",
     });
   });
 });
