@@ -145,9 +145,12 @@ def convertir_clip():
     modele = pipe.text_encoder.eval()
     ids = torch.randint(0, 49408, (1, 77), dtype=torch.int64)
     with torch.no_grad():
+        # dynamo=False : le tracé legacy gère correctement le masque causal
+        # construit en python (le tracé dynamo le déforme → corr(emb) 0,39)
         torch.onnx.export(
             modele, (ids,), f"{SORTIES}/clip_fp16.onnx",
             input_names=["input_ids"], output_names=["last_hidden_state", "pooler"], opset_version=17,
+            dynamo=False,
         )
     del modele, ids, pipe; gc.collect()
     print(f"clip_fp16.onnx ✓ (poids diffusers vérifiés) {time.time()-t0:.0f}s")
