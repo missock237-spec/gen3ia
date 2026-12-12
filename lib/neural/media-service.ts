@@ -278,34 +278,41 @@ export async function genererVisuelNeuralEtPersister(params: {
   prompt: string;
   ratio?: string;
 }): Promise<MediaNeuralGenere> {
-  // PROFESSEUR TEMPORAIRE (loi CONTRAINTE-ONDES) : médias photoréalistes
-  // RÉELS tant que le signal d'onde gen3 n'a pas été distillé. Échec =
-  // repli silencieux sur la composition neuronale abstraite (honnête).
+  // En mode strict, le chemin chat NE DOIT PAS revenir à une composition
+  // structurelle : toute indisponibilité du moteur CPU remonte à l'appelant.
+  // En mode compatibilité, l'ancien repli reste disponible et explicitement tracé.
+  const photoStrict = process.env.GEN3_IMAGE_REQUIRE_PHOTOREAL === "1";
   let erreurProfesseur: string | null = null;
-  if (await professeurDisponibleAsync()) {
+  let œuvre: Awaited<ReturnType<typeof professeurImage>> | null = null;
+  if (photoStrict) {
+    œuvre = await professeurImage({ prompt: params.prompt, ratio: params.ratio });
+  } else if (await professeurDisponibleAsync()) {
     try {
-      const œuvre = await professeurImage({ prompt: params.prompt, ratio: params.ratio });
-      const cle = cleCacheMedia(params.userId, "visuel", `prof|${œuvre.meta.moteur}|${params.prompt}|${params.ratio ?? "1:1"}`, œuvre.mime === "image/png" ? "png" : "jpg");
-      const persiste = await persistGeneratedBuffer({
-        userId: params.userId,
-        buffer: œuvre.buffer,
-        contentType: œuvre.mime,
-        prefix: "professeur-media",
-        fixedKey: cle,
-        fallbackUrl: `data:${œuvre.mime};base64,${œuvre.buffer.toString("base64")}`,
-      });
-      return {
-        url: persiste.url,
-        storage: persiste.storage === "r2" ? "r2" : "inline",
-        mime: œuvre.mime as MediaNeuralGenere["mime"],
-        meta: { ...œuvre.meta, prompt: params.prompt, ratio: params.ratio ?? "1:1", cache: "professeur" },
-        generationId: `visuel-${randomUUID()}`,
-        ...(persiste.storagePath ? { cleStockage: persiste.storagePath } : {}),
-      };
+      œuvre = await professeurImage({ prompt: params.prompt, ratio: params.ratio });
     } catch (erreur) {
       erreurProfesseur = erreur instanceof Error ? erreur.message : String(erreur);
       console.warn("[m[m[m[media-neural] professeur image indisponible — composition neuronale :", erreur instanceof Error ? erreur.message : String(erreur));
     }
+  }
+
+  if (œuvre) {
+    const cle = cleCacheMedia(params.userId, "visuel", `prof|${œuvre.meta.moteur}|${params.prompt}|${params.ratio ?? "1:1"}`, œuvre.mime === "image/png" ? "png" : "jpg");
+    const persiste = await persistGeneratedBuffer({
+      userId: params.userId,
+      buffer: œuvre.buffer,
+      contentType: œuvre.mime,
+      prefix: "professeur-media",
+      fixedKey: cle,
+      fallbackUrl: `data:${œuvre.mime};base64,${œuvre.buffer.toString("base64")}`,
+    });
+    return {
+      url: persiste.url,
+      storage: persiste.storage === "r2" ? "r2" : "inline",
+      mime: œuvre.mime as MediaNeuralGenere["mime"],
+      meta: { ...œuvre.meta, prompt: params.prompt, ratio: params.ratio ?? "1:1", cache: "professeur" },
+      generationId: `visuel-${randomUUID()}`,
+      ...(persiste.storagePath ? { cleStockage: persiste.storagePath } : {}),
+    };
   }
   const { reseau } = getNeuralRuntime();
   const prompt = params.prompt.trim().slice(0, 2000) || "Fractale neuronale abstraite";
