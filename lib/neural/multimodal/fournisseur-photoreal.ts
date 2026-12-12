@@ -266,6 +266,25 @@ const SESSION_OPTS: import("onnxruntime-node").InferenceSession.SessionOptions =
   // Contrat matériel : aucune session d’inférence ne peut utiliser CUDA.
   executionProviders: ["CPUExecutionProvider"],
 };
+
+// Une seule génération photoréaliste par processus : le UNet est le pic RAM
+// principal sur le VPS CPU. La file est FIFO et libère le verrou même en cas
+// d'erreur afin qu'une requête échouée ne bloque jamais les suivantes.
+let fileInference: Promise<void> = Promise.resolve();
+
+async function executerInferenceEnSerie<T>(operation: () => Promise<T>): Promise<T> {
+  const precedent = fileInference;
+  let liberer!: () => void;
+  fileInference = new Promise<void>((resolve) => {
+    liberer = resolve;
+  });
+  await precedent;
+  try {
+    return await operation();
+  } finally {
+    liberer();
+  }
+}
 async function sessionEphemere(base: string, fichier: string): Promise<import("onnxruntime-node").InferenceSession | null> {
   const moteur = await chargerMoteur();
   if (!moteur) return null;
@@ -278,8 +297,8 @@ async function sessionEphemere(base: string, fichier: string): Promise<import("o
 }
 
 /** Fournisseur photoréaliste : implémente le contrat FournisseurImages.
- *  Lève une exception si le moteur est indisponible — la façade retombe
- *  alors sur le composeur structurel (étiquette honnête conservée). */
+ *  Lève une exception si le moteur ou ses poids sont indisponibles. Le mode
+ *  strict du chat propage cette erreur sans repli structurel. */
 export class FournisseurPhotorealLocal implements FournisseurImages {
   readonly nom = "gen3-photoreal-local (sd-turbo)";
   readonly largeur = 512;
@@ -287,6 +306,10 @@ export class FournisseurPhotorealLocal implements FournisseurImages {
   readonly niveauRealisme = "photoréaliste-local" as const;
 
   async generer(plan: PlanScene): Promise<Buffer> {
+    return executerInferenceEnSerie(() => this.genererSansConcurrence(plan));
+  }
+
+  private async genererSansConcurrence(plan: PlanScene): Promise<Buffer> {
     const base = dossierModelesPhotoreal();
     const graine = lireGraine(plan);
     const T = process.env.GEN3_PHOTOREAL_PAS ? parseInt(process.env.GEN3_PHOTOREAL_PAS, 10) : 1;
