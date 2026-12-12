@@ -33,6 +33,12 @@ jobs:
               "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
             echo "=== AVANT ==="
             df -h / | tail -1
+            echo "=== RACINE (niveau 1) ==="
+            du -xh -d1 / 2>/dev/null | sort -h | tail -12
+            echo "=== OPT/GEN3IA (niveau 1) ==="
+            du -xh -d1 /opt/gen3ia 2>/dev/null | sort -h | tail -10
+            echo "=== ROOT (niveau 1) ==="
+            du -xh -d1 /root 2>/dev/null | sort -h | tail -8
             echo "=== GROS CONSOMMATEURS ==="
             du -sh /opt/gen3ia /var/lib/docker /var/log /root /home 2>/dev/null | sort -h | tail -6
             du -sh /opt/gen3ia/.next /opt/gen3ia/releases /opt/gen3ia/cache-modeles /opt/gen3ia/var 2>/dev/null | sort -h | tail -6
