@@ -30,27 +30,36 @@ jobs:
           pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
           pip install --quiet safetensors diffusers transformers onnx onnxruntime onnxscript
 
-      - name: Télécharger les poids fp16 (miroir ModelScope)
+      - name: Télécharger les poids fp16 (HF direct, replis miroirs, reprise sur taille exacte)
         run: |
           mkdir -p modeles-sd/{unet,text_encoder,vae,tokenizer,scheduler}
-          B="https://modelscope.cn/models/AI-ModelScope/sd-turbo/resolve/master"
           for f in unet/config.json vae/config.json text_encoder/config.json \
                    tokenizer/tokenizer.json tokenizer/tokenizer_config.json \
                    tokenizer/vocab.json tokenizer/merges.txt \
                    tokenizer/special_tokens_map.json scheduler/scheduler_config.json \
                    model_index.json; do
-            curl -sSLf --retry 5 -o "modeles-sd/$f" "$B/$f" || echo "absent (non bloquant): $f"
+            curl -sSLf --retry 5 -o "modeles-sd/$f" \
+              "https://huggingface.co/stabilityai/sd-turbo/resolve/main/$f" \
+            || curl -sSLf --retry 5 -o "modeles-sd/$f" \
+              "https://modelscope.cn/models/AI-ModelScope/sd-turbo/resolve/master/$f" \
+            || echo "absent (non bloquant): $f"
           done
-          # tokenizer.json absent du miroir ModelScope → miroir hf (CLIP ViT-L/14, identique)
-          [ -s modeles-sd/tokenizer/tokenizer.json ] || \
-            curl -sSLf --retry 5 -o modeles-sd/tokenizer/tokenizer.json \
-              "https://hf-mirror.com/openai/clip-vit-large-patch14/resolve/main/tokenizer.json"
-          for f in vae/diffusion_pytorch_model.fp16.safetensors \
-                   text_encoder/model.fp16.safetensors \
-                   unet/diffusion_pytorch_model.fp16.safetensors; do
-            curl -sSLf --retry 5 -C - -o "modeles-sd/$f" "$B/$f"
-            stat -c%s "modeles-sd/$f"
-          done
+          telecharger() { # chemin, taille exacte attendue
+            local F="$1" TAILLE="$2" U
+            local SORTIE="modeles-sd/$F"
+            for i in $(seq 1 12); do
+              [ -f "$SORTIE" ] && [ "$(stat -c%s "$SORTIE" 2>/dev/null || echo 0)" = "$TAILLE" ] && { echo "✓ $F"; return 0; }
+              for U in "https://huggingface.co/stabilityai/sd-turbo/resolve/main/$F" \
+                       "https://hf-mirror.com/stabilityai/sd-turbo/resolve/main/$F" \
+                       "https://modelscope.cn/models/AI-ModelScope/sd-turbo/resolve/master/$F"; do
+                curl -sSLf -C - -m 900 --speed-time 30 --speed-limit 5000 -o "$SORTIE" "$U" && break || true
+              done
+            done
+            [ "$(stat -c%s "$SORTIE" 2>/dev/null || echo 0)" = "$TAILLE" ] || { echo "ÉCHEC $F"; exit 1; }
+          }
+          telecharger "vae/diffusion_pytorch_model.fp16.safetensors" 167335342
+          telecharger "text_encoder/model.fp16.safetensors" 680820392
+          telecharger "unet/diffusion_pytorch_model.fp16.safetensors" 1731904736
 
       - name: Exporter CLIP fp16 + VAE décodeur + UNet fp16
         env:
