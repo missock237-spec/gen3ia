@@ -55,7 +55,7 @@ def main() -> int:
     latents = ((g.random(CH * D * D) * 2 - 1) + (g.random(CH * D * D) * 2 - 1)) * 0.5 * sigma_max
     latents = latents.astype(np.float32)
 
-    unet = ort.InferenceSession(f"{BASE}/unet_fp16.onnx", {"intra_op_num_threads": 4})
+    unet = ort.InferenceSession(f"{BASE}/unet_fp16.onnx", sess_options=so)
     print("unet entrées:", unet.get_inputs()[0].name, unet.get_inputs()[0].type, flush=True)
     t0 = time.time()
     eps = unet.run(None, {
@@ -70,7 +70,7 @@ def main() -> int:
 
     x0 = latents.reshape(1, CH, D, D) - sigma_max * eps.reshape(1, CH, D, D)
     print("x0 latent min/max %.2f/%.2f" % (x0.min(), x0.max()), flush=True)
-    vae = ort.InferenceSession(f"{BASE}/vae_fp32.onnx", {"intra_op_num_threads": 4})
+    vae = ort.InferenceSession(f"{BASE}/vae_fp32.onnx", sess_options=so)
     img = vae.run(None, {"latent_sample": x0 / 0.18215})[0][0]
     print("VAE out:", img.shape, "min/max %.2f/%.2f" % (img.min(), img.max()), flush=True)
 
