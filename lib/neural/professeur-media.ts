@@ -414,6 +414,33 @@ export async function professeurImage(params: {
   prompt: string;
   ratio?: string;
 }): Promise<ŒuvreProfesseur> {
+  // Mode strict transversal : chemin CPU local seulement. Il doit court-circuiter
+  // toute passerelle, configuration professeur, diffusion légère ou composition.
+  if (process.env.GEN3_IMAGE_REQUIRE_PHOTOREAL === "1") {
+    const {
+      FournisseurPhotorealLocal,
+      verifierDisponibilitePhotoreal,
+    } = await import("@/lib/neural/multimodal/fournisseur-photoreal");
+    const disponibilite = await verifierDisponibilitePhotoreal();
+    if (!disponibilite.ok) {
+      throw new Error(`GEN3_PHOTOREAL_UNAVAILABLE: ${disponibilite.raison}`);
+    }
+    const { planifierScene } = await import("@/lib/neural/multimodal/encodeur-prompt-scene");
+    const plan = planifierScene(durcirPromptImage(params.prompt), "structurel-local");
+    const buffer = await new FournisseurPhotorealLocal().generer(plan);
+    return {
+      buffer,
+      mime: "image/png",
+      meta: {
+        moteur: "gen3-photoreal-local (sd-turbo)",
+        realisme: "photoréaliste-local",
+        prompt: params.prompt.slice(0, 200),
+        ratio: params.ratio ?? "1:1",
+        executionProvider: "CPUExecutionProvider",
+      },
+    };
+  }
+
   const config = await configurationProfesseurAsync();
   if (!config) throw new Error("Professeur média absent (configuration manquante).");
   const erreurs: string[] = [];
