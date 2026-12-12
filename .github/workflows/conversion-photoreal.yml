@@ -1,0 +1,57 @@
+name: Conversion CLIP photoréaliste (ONNX)
+
+# Le bac à sable de développement est borné (4 Go RAM / 10 Go disque) :
+# l'export ONNX du CLIP y dépasse le disque. Ce workflow produit
+# clip_fp16.onnx (+ données externes) sur un runner 14 Go et le publie
+# en artefact — source unique pour le test local ET les poids de prod.
+# Les étapes unet/vae restent locales (script ml/convertir-sd-turbo-onnx.py).
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  clip:
+    name: Export CLIP fp16 → ONNX
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Installer torch CPU + ONNX
+        run: |
+          pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet safetensors transformers onnx onnxruntime onnxscript
+
+      - name: Télécharger le text encoder (miroir ModelScope)
+        run: |
+          mkdir -p modeles-sd/text_encoder
+          B="https://modelscope.cn/models/AI-ModelScope/sd-turbo/resolve/master"
+          curl -sSLf --retry 5 -C - -o modeles-sd/text_encoder/model.fp16.safetensors \
+            "$B/text_encoder/model.fp16.safetensors"
+          curl -sSLf --retry 5 -o modeles-sd/text_encoder/config.json \
+            "$B/text_encoder/config.json"
+          stat -c%s modeles-sd/text_encoder/model.fp16.safetensors
+
+      - name: Exporter le CLIP en ONNX fp16
+        env:
+          GEN3_MODELES_DIR: ${{ github.workspace }}/modeles-sd
+        run: |
+          python scripts/ml/convertir-sd-turbo-onnx.py clip
+          ls -la modeles-sd/clip_fp16.onnx*
+
+      - name: Publier l'artefact
+        uses: actions/upload-artifact@v4
+        with:
+          name: clip-photoreal-onnx
+          path: |
+            modeles-sd/clip_fp16.onnx
+            modeles-sd/clip_fp16.onnx.data
+          retention-days: 30
+          compression-level: 0

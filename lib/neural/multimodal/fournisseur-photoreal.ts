@@ -21,19 +21,21 @@ import type { FournisseurImages } from "./generateur-images";
  *  technique que le fournisseur de diffusion conditionnelle). */
 type MoteurOrt = {
   ort: typeof import("onnxruntime-node");
-  AutoTokenizer: (chemin: string, options?: Record<string, unknown>) => Promise<{
-    (texte: string, options?: Record<string, unknown>): { input_ids: unknown };
-  }>;
+  AutoTokenizer: {
+    from_pretrained: (chemin: string, options?: Record<string, unknown>) => Promise<{
+      (texte: string, options?: Record<string, unknown>): { input_ids: unknown };
+    }>;
+  };
 };
 let moteurCharge: MoteurOrt | null = null;
 
 async function chargerMoteur(): Promise<MoteurOrt | null> {
   if (moteurCharge) return moteurCharge;
   try {
+    // require hors bundler (même technique que le fournisseur de diffusion)
     const { createRequire } = await import("node:module");
     const require = createRequire(import.meta.url);
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const ort = require("onnxruntime-node");
+    const { ort } = require("onnxruntime-node");
     const { AutoTokenizer } = await import("@huggingface/transformers");
     moteurCharge = { ort, AutoTokenizer: AutoTokenizer as unknown as MoteurOrt["AutoTokenizer"] };
     return moteurCharge;
@@ -47,19 +49,25 @@ export function dossierModelesPhotoreal(): string {
   return process.env.GEN3_MODELES_PHOTOREAL || path.join(process.cwd(), "cache-modeles", "sd-turbo");
 }
 
-/** Tous les poids requis sont-ils présents (taille > 0) ? */
+/** Tous les poids requis sont-ils présents (taille > 0) ?
+ *  CLIP : clip_q8.onnx (quantifié, préféré) OU clip_fp16/clip_fp32 (+ .data). */
 export function modelesPhotorealPresents(): boolean {
   const base = dossierModelesPhotoreal();
-  for (const f of ["unet_fp16.onnx", "vae_fp32.onnx", "clip_q8.onnx", "tokenizer/tokenizer.json", "scheduler/scheduler_config.json"]) {
-    const p = path.join(base, f);
-    if (!existsSync(p)) return false;
-    try {
-      if (statSync(p).size === 0) return false;
-    } catch {
-      return false;
-    }
+  const clipOk = statNonVide(path.join(base, "clip_q8.onnx"))
+    || (statNonVide(path.join(base, "clip_fp16.onnx")) && statNonVide(path.join(base, "clip_fp16.onnx.data")))
+    || (statNonVide(path.join(base, "clip_fp32.onnx")) && statNonVide(path.join(base, "clip_fp32.onnx.data")));
+  if (!clipOk) return false;
+  for (const f of ["unet_fp16.onnx", "vae_fp32.onnx", "tokenizer/tokenizer.json", "scheduler/scheduler_config.json"]) {
+    if (!statNonVide(path.join(base, f))) return false;
   }
   return true;
+}
+function statNonVide(p: string): boolean {
+  try {
+    return statSync(p).size > 0;
+  } catch {
+    return false;
+  }
 }
 
 /** Le service est-il autorisé à lancer le moteur (coût CPU élevé) ? */
@@ -192,20 +200,24 @@ export function ecrirePngPhotoreal(largeur: number, hauteur: number, rgb: Buffer
   return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), bloc("IHDR", ihdr), bloc("IDAT", zlib.deflateSync(brut, { level: 6 })), bloc("IEND", Buffer.alloc(0))]);
 }
 
-// ── sessions ORT (chargées une fois, réutilisées) ────────────────────────
-let sessions: { clip: import("onnxruntime-node").InferenceSession; unet: import("onnxruntime-node").InferenceSession; vae: import("onnxruntime-node").InferenceSession } | null = null;
-async function obtenirSessions() {
-  if (sessions) return sessions;
+// ── sessions ORT — SÉQUENTIELLES : chargées à la demande puis LIBÉRÉES
+// (pic RAM = la plus grosse session : UNet fp16 ~2 Go ; CLIP fp32 + data
+// externes supportés — clip_q8.onnx utilisé si la quantification a abouti).
+function fichierClip(base: string): string {
+  for (const f of ["clip_q8.onnx", "clip_fp16.onnx", "clip_fp32.onnx"]) {
+    if (existsSync(path.join(base, f))) return f;
+  }
+  return path.join(base, "clip_q8.onnx");
+}
+const SESSION_OPTS: import("onnxruntime-node").InferenceSession.SessionOptions = { graphOptimizationLevel: "all", intraOpNumThreads: 2, executionMode: "sequential" };
+async function sessionEphemere(base: string, fichier: string): Promise<import("onnxruntime-node").InferenceSession | null> {
   const moteur = await chargerMoteur();
   if (!moteur) return null;
-  const base = dossierModelesPhotoreal();
-  const opts: import("onnxruntime-node").InferenceSession.SessionOptions = { graphOptimizationLevel: "all", intraOpNumThreads: 2, executionMode: "sequential" };
-  sessions = {
-    clip: await moteur.ort.InferenceSession.create(path.join(base, "clip_q8.onnx"), opts),
-    unet: await moteur.ort.InferenceSession.create(path.join(base, "unet_fp16.onnx"), opts),
-    vae: await moteur.ort.InferenceSession.create(path.join(base, "vae_fp32.onnx"), opts),
-  };
-  return sessions;
+  try {
+    return await moteur.ort.InferenceSession.create(path.join(base, fichier), SESSION_OPTS);
+  } catch {
+    return null;
+  }
 }
 
 /** Fournisseur photoréaliste : implémente le contrat FournisseurImages.
@@ -215,54 +227,81 @@ export class FournisseurPhotorealLocal implements FournisseurImages {
   readonly nom = "gen3-photoreal-local (sd-turbo)";
 
   async generer(plan: PlanScene): Promise<Buffer> {
-    const sessions = await obtenirSessions();
-    if (!sessions) throw new Error("moteur photoréaliste indisponible");
-    const moteur = await chargerMoteur();
-    if (!moteur) throw new Error("moteur absent");
     const base = dossierModelesPhotoreal();
     const graine = lireGraine(plan);
     const T = process.env.GEN3_PHOTOREAL_PAS ? parseInt(process.env.GEN3_PHOTOREAL_PAS, 10) : 1;
+    const moteur = await chargerMoteur();
+    if (!moteur) throw new Error("moteur absent");
 
-    // 1) prompt FR → EN → jetons CLIP (77, pad=eos)
-    const tokenizer = await moteur.AutoTokenizer(path.join(base, "tokenizer"), { localFilesOnly: true });
+    // 1) prompt FR → EN → jetons CLIP (77, pad=eos) → embeddings, session libérée
+    const tokenizer = await moteur.AutoTokenizer.from_pretrained(path.join(base, "tokenizer"), { localFilesOnly: true });
     const enc = tokenizer(traduirePromptFrEn(plan.prompt), { padding: "max_length", max_length: 77 });
-    const brut = (Array.isArray(enc.input_ids) && Array.isArray(enc.input_ids[0]) ? enc.input_ids[0] : enc.input_ids) as number[];
-    const liste = brut.map((v) => (Array.isArray(v) ? v[0] : v));
+    // transformers v4 : input_ids est un Tensor (data BigInt64Array) ; v3 : tableau (imbriqué)
+    const idsObj = enc.input_ids as { data?: ArrayLike<bigint | number> } | unknown[];
+    let liste: number[];
+    if (idsObj && !Array.isArray(idsObj) && "data" in idsObj && idsObj.data) {
+      liste = Array.from(idsObj.data, (v) => Number(v));
+    } else {
+      const a = idsObj as unknown[];
+      const plat = (Array.isArray(a[0]) ? a[0] : a) as unknown[];
+      liste = plat.map((v) => Number(v));
+    }
     const inputIds = new BigInt64Array(77);
-    for (let i = 0; i < 77; i++) inputIds[i] = BigInt(liste[i] ?? 0);
-    const outCLIP = await sessions.clip.run({ input_ids: new moteur.ort.Tensor("int64", inputIds, [1, 77]) });
-    const cachee = outCLIP.last_hidden_state;
-    const cacheeHalf = floatVersHalf(Float32Array.from(cachee.data as Float32Array));
+    for (let i = 0; i < 77; i++) inputIds[i] = BigInt(Number.isFinite(liste[i]) ? liste[i] : 0);
+    const sessionClip = await sessionEphemere(base, fichierClip(base));
+    if (!sessionClip) throw new Error("session CLIP indisponible");
+    let cacheeHalf: Uint16Array;
+    try {
+      const outCLIP = await sessionClip.run({ input_ids: new moteur.ort.Tensor("int64", inputIds, [1, 77]) });
+      const donnees = outCLIP.last_hidden_state.data as Float32Array | Uint16Array;
+      // clip_q8 → fp32 ; repli clip_fp16 → déjà en half
+      cacheeHalf = donnees instanceof Uint16Array ? donnees : floatVersHalf(Float32Array.from(donnees));
+    } finally {
+      await sessionClip.release();
+    }
 
-    // 2) latents déterministes (graine) × σ_max, Euler 1..N pas
+    // 2) UNet : latents déterministes × σ_max, Euler 1..N pas — session libérée ensuite
     const sched = JSON.parse(readFileSync(path.join(base, "scheduler/scheduler_config.json"), "utf8")) as { sigma_max?: number };
     const sigmaMax = sched.sigma_max ?? 14.6146;
     const CH = 4, D = 64;
     const gauss = rngGaussien(graine);
     const latents = new Float32Array(CH * D * D);
     for (let i = 0; i < latents.length; i++) latents[i] = gauss() * sigmaMax;
+    const Tenseur = moteur.ort.Tensor as unknown as new (type: string, data: unknown, dims: number[]) => import("onnxruntime-node").Tensor;
+    const sessionUnet = await sessionEphemere(base, "unet_fp16.onnx");
+    if (!sessionUnet) throw new Error("session UNet indisponible");
     let timestep = 999;
-    for (let pas = 0; pas < T; pas++) {
-      const sigma = sigmaMax * (1 - pas / T);
-      const sigmaNext = sigmaMax * (1 - (pas + 1) / T);
-      const lt = new Float32Array(latents.length);
-      for (let i = 0; i < latents.length; i++) lt[i] = latents[i] * (sigma / sigmaMax);
-        const Tenseur = moteur.ort.Tensor as unknown as new (type: string, data: unknown, dims: number[]) => import("onnxruntime-node").Tensor;
-      const outUNet = await sessions.unet.run({
-        sample: new Tenseur("float16", floatVersHalf(lt), [1, CH, D, D]),
-        timestep: new Tenseur("int64", BigInt64Array.from([BigInt(timestep)]), [1]),
-        encoder_hidden_states: new Tenseur("float16", cacheeHalf, [1, 77, 1024]),
-      });
-      const eps = halfVersFloat(Object.values(outUNet)[0].data as Uint16Array);
-      for (let i = 0; i < latents.length; i++) latents[i] = latents[i] * (sigma / sigmaMax) - (sigma - sigmaNext) * eps[i];
-      timestep = Math.max(1, Math.round(timestep * (1 - 1 / T)));
+    try {
+      for (let pas = 0; pas < T; pas++) {
+        const sigma = sigmaMax * (1 - pas / T);
+        const sigmaNext = sigmaMax * (1 - (pas + 1) / T);
+        const lt = new Float32Array(latents.length);
+        for (let i = 0; i < latents.length; i++) lt[i] = latents[i] * (sigma / sigmaMax);
+        const outUNet = await sessionUnet.run({
+          sample: new Tenseur("float16", floatVersHalf(lt), [1, CH, D, D]),
+          timestep: new Tenseur("int64", BigInt64Array.from([BigInt(timestep)]), [1]),
+          encoder_hidden_states: new Tenseur("float16", cacheeHalf, [1, 77, 1024]),
+        });
+        const eps = halfVersFloat(Object.values(outUNet)[0].data as Uint16Array);
+        for (let i = 0; i < latents.length; i++) latents[i] = latents[i] * (sigma / sigmaMax) - (sigma - sigmaNext) * eps[i];
+        timestep = Math.max(1, Math.round(timestep * (1 - 1 / T)));
+      }
+    } finally {
+      await sessionUnet.release();
     }
 
-    // 3) VAE fp32 → RGB 512×512 → PNG
-    const x0 = new Float32Array(latents.length);
-    for (let i = 0; i < x0.length; i++) x0[i] = latents[i] / 0.18215;
-    const outVAE = await sessions.vae.run({ latent_sample: new moteur.ort.Tensor("float32", x0, [1, CH, D, D]) });
-    const v = Object.values(outVAE)[0].data as Float32Array;
+    // 3) VAE fp32 → RGB 512×512 → PNG — session libérée
+    const sessionVae = await sessionEphemere(base, "vae_fp32.onnx");
+    if (!sessionVae) throw new Error("session VAE indisponible");
+    let v: Float32Array;
+    try {
+      const x0 = new Float32Array(latents.length);
+      for (let i = 0; i < x0.length; i++) x0[i] = latents[i] / 0.18215;
+      const outVAE = await sessionVae.run({ latent_sample: new moteur.ort.Tensor("float32", x0, [1, CH, D, D]) });
+      v = Object.values(outVAE)[0].data as Float32Array;
+    } finally {
+      await sessionVae.release();
+    }
     const L = 512;
     const rgb = Buffer.alloc(L * L * 3);
     for (let c = 0; c < 3; c++) for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) {
