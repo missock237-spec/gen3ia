@@ -93,6 +93,16 @@ L'export produit :
 
 Le script vérifie le graphe ONNX. Avec --cpu-smoke, il charge le modèle avec CPUExecutionProvider, contrôle les types/formes des entrées et exécute une inférence réelle sur tenseurs de test. Il n'exporte pas CLIP/VAE/tokenizer : ceux-ci doivent provenir du bundle SD-Turbo compatible déjà utilisé par le runtime. Ne mélange jamais les composants de versions ou de backbones différents.
 
+## Intégration dans le chat principal
+
+Le chemin de génération du chat passe par `produceConversationImage` → `genererVisuelNeuralEtPersister` → `professeurImage`. Le mode strict est appliqué aussi à ce chemin principal :
+- il court-circuite la configuration et les passerelles externes ;
+- il appelle uniquement le fournisseur ONNX local en `CPUExecutionProvider` ;
+- le service média ne capture pas l'échec en mode strict et ne peut donc pas retomber sur le composeur SVG ;
+- le média généré est ensuite archivé dans Gen3ia Storage selon le chemin habituel.
+
+Les chemins non stricts conservent leur compatibilité historique. Pour activer le comportement strict, les variables d'environnement doivent être définies dans le processus serveur Gen3ia (et non uniquement dans un worker de formation).
+
 ## Installer le nouvel UNet sur le VPS CPU
 
 Copier `unet_fp16.onnx` et `model_manifest.json` dans le dossier de bundle SD-Turbo existant, après sauvegarde de l'ancien UNet. Ne remplacer aucun autre composant du bundle.
