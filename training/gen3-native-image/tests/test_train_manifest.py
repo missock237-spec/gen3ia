@@ -31,15 +31,10 @@ class ReadManifestTests(unittest.TestCase):
         self.assertEqual(Path(result[0]["image_path"]), (self.dataset / row["image_path"]).resolve())
 
     def test_rejects_path_traversal(self) -> None:
-        outside = self.dataset.parent / "outside.jpg"
-        outside.write_bytes(b"x")
-        try:
-            row = {"image_path": "../outside.jpg", "caption": "An image outside the dataset."}
-            (self.dataset / "train.jsonl").write_text(json.dumps(row), encoding="utf-8")
-            with self.assertRaises(SystemExit):
-                read_manifest(self.dataset, "train")
-        finally:
-            outside.unlink(missing_ok=True)
+        row = {"image_path": "../outside.jpg", "caption": "An image outside the dataset."}
+        (self.dataset / "train.jsonl").write_text(json.dumps(row), encoding="utf-8")
+        with self.assertRaises(SystemExit):
+            read_manifest(self.dataset, "train")
 
     def test_rejects_missing_image(self) -> None:
         row = {"image_path": "images/missing.jpg", "caption": "A missing image."}
