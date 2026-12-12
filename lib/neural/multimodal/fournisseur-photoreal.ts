@@ -12,6 +12,7 @@
  * est "photoréaliste-local" (sd-turbo) — étiquette distincte du réseau.
  */
 import { existsSync, statSync, readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import zlib from "node:zlib";
 import path from "node:path";
 import type { PlanScene } from "./encodeur-prompt-scene";
@@ -60,7 +61,7 @@ export function modelesPhotorealPresents(): boolean {
     || (statNonVide(path.join(base, "clip_fp16.onnx")) && statNonVide(path.join(base, "clip_fp16.onnx.data")))
     || (statNonVide(path.join(base, "clip_fp32.onnx")) && statNonVide(path.join(base, "clip_fp32.onnx.data")));
   if (!clipOk) return false;
-  const unetOk = statNonVide(path.join(base, "unet_q8.onnx")) || statNonVide(path.join(base, "unet_fp16.onnx"));
+  const unetOk = statNonVide(path.join(base, fichierUnet(base)));
   if (!unetOk) return false;
   for (const f of ["vae_fp32.onnx", "tokenizer/tokenizer.json", "scheduler/scheduler_config.json"]) {
     if (!statNonVide(path.join(base, f))) return false;
@@ -79,6 +80,24 @@ function statNonVide(p: string): boolean {
 export function verifierDisponibilitePhotoreal(): { ok: boolean; raison?: string } {
   if (!photorealActive()) return { ok: false, raison: "GEN3_PHOTOREAL=1 est requis pour activer le moteur photoréaliste local." };
   if (!modelesPhotorealPresents()) return { ok: false, raison: "Les poids SD-Turbo/ONNX requis sont absents ou incomplets." };
+  const selection = process.env.GEN3_PHOTOREAL_UNET;
+  if (selection) {
+    if (selection !== "unet_fp16.onnx" && selection !== "unet_q8.onnx") {
+      return { ok: false, raison: "GEN3_PHOTOREAL_UNET doit être unet_fp16.onnx ou unet_q8.onnx." };
+    }
+    const manifestPath = path.join(dossierModelesPhotoreal(), "model_manifest.json");
+    if (!statNonVide(manifestPath)) return { ok: false, raison: "model_manifest.json est requis pour valider le modèle UNet sélectionné." };
+    try {
+      const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as { file?: string; sha256?: string };
+      const modelPath = path.join(dossierModelesPhotoreal(), selection);
+      const digest = createHash("sha256").update(readFileSync(modelPath)).digest("hex");
+      if (manifest.file !== selection || manifest.sha256 !== digest) {
+        return { ok: false, raison: "L'empreinte SHA-256 du modèle UNet ne correspond pas au manifeste." };
+      }
+    } catch {
+      return { ok: false, raison: "Le manifeste du modèle UNet est invalide ou illisible." };
+    }
+  }
   return { ok: true };
 }
 
@@ -222,7 +241,10 @@ function fichierClip(base: string): string {
   return path.join(base, "clip_q8.onnx");
 }
 function fichierUnet(base: string): string {
-  // q8 préféré : session ~0,5 Go (RAM VPS 2 Go) — fp16 ~2 Go en repli
+  // Permet de sélectionner explicitement le UNet Gen3ia fraîchement exporté.
+  const requested = process.env.GEN3_PHOTOREAL_UNET;
+  if (requested === "unet_fp16.onnx" || requested === "unet_q8.onnx") return requested;
+  // q8 historique préféré par défaut ; fp16 si aucun bundle q8 n'est présent.
   if (existsSync(path.join(base, "unet_q8.onnx"))) return "unet_q8.onnx";
   return "unet_fp16.onnx";
 }
