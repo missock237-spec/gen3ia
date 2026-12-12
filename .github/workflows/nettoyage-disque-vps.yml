@@ -39,6 +39,12 @@ jobs:
             du -xh -d1 /opt/gen3ia 2>/dev/null | sort -h | tail -10
             echo "=== ROOT (niveau 1) ==="
             du -xh -d1 /root 2>/dev/null | sort -h | tail -8
+            echo "=== OPT (niveau 1) ==="
+            du -xh -d1 /opt 2>/dev/null | sort -h | tail -12
+            echo "=== PURGE CIBLEE ==="
+            rm -rf /opt/gen3ia/.next.old 2>/dev/null || true
+            rm -rf /opt/gen3ia-old* /opt/gen3ia-2* /opt/*backup* /opt/*.tar.gz 2>/dev/null || true
+            find /tmp -mindepth 1 -maxdepth 1 ! -name "poids-photoreal" -exec rm -rf {} + 2>/dev/null || true
             echo "=== GROS CONSOMMATEURS ==="
             du -sh /opt/gen3ia /var/lib/docker /var/log /root /home 2>/dev/null | sort -h | tail -6
             du -sh /opt/gen3ia/.next /opt/gen3ia/releases /opt/gen3ia/cache-modeles /opt/gen3ia/var 2>/dev/null | sort -h | tail -6
