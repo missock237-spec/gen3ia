@@ -121,7 +121,7 @@ async function rasteriser(
     return { buffer, mime: "image/png" };
   } catch (erreur) {
     console.warn(
-      "[m[m[m[media-neural] rastérisation sharp indisponible — livraison SVG vectorielle :",
+      "[media-neural] rastérisation sharp indisponible — livraison SVG vectorielle :",
       erreur instanceof Error ? erreur.message : String(erreur),
     );
     return { buffer: Buffer.from(svg, "utf-8"), mime: "image/svg+xml" };
@@ -291,7 +291,7 @@ export async function genererVisuelNeuralEtPersister(params: {
       œuvre = await professeurImage({ prompt: params.prompt, ratio: params.ratio });
     } catch (erreur) {
       erreurProfesseur = erreur instanceof Error ? erreur.message : String(erreur);
-      console.warn("[m[m[m[media-neural] professeur image indisponible — composition neuronale :", erreur instanceof Error ? erreur.message : String(erreur));
+      console.warn("[media-neural] professeur image indisponible — composition neuronale :", erreur instanceof Error ? erreur.message : String(erreur));
     }
   }
 
