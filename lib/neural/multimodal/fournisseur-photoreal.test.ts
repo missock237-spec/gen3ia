@@ -9,6 +9,7 @@ import {
   modelesPhotorealPresents,
   rngGaussien,
   traduirePromptFrEn,
+  verifierDisponibilitePhotoreal,
 } from "./fournisseur-photoreal";
 
 const dirsTmp: string[] = [];
@@ -131,5 +132,25 @@ describe("modelesPhotorealPresents", () => {
     expect(modelesPhotorealPresents()).toBe(false);
     rmSync(path.join(d, "unet_fp16.onnx"));
     expect(modelesPhotorealPresents()).toBe(false);
+  });
+});
+
+ 
+describe("verifierDisponibilitePhotoreal", () => {
+  it("refuse le mode strict si le moteur n'est pas activé", () => {
+    delete process.env.GEN3_PHOTOREAL;
+    expect(verifierDisponibilitePhotoreal()).toEqual({
+      ok: false,
+      raison: "GEN3_PHOTOREAL=1 est requis pour activer le moteur photoréaliste local.",
+    });
+  });
+  it("refuse le mode strict si les poids ne sont pas présents", () => {
+    process.env.GEN3_PHOTOREAL = "1";
+    process.env.GEN3_MODELES_PHOTOREAL = mkdtempSync(path.join(tmpdir(), "photoreal-empty-"));
+    dirsTmp.push(process.env.GEN3_MODELES_PHOTOREAL);
+    expect(verifierDisponibilitePhotoreal()).toEqual({
+      ok: false,
+      raison: "Les poids SD-Turbo/ONNX requis sont absents ou incomplets.",
+    });
   });
 });
