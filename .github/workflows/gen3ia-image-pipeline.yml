@@ -31,9 +31,9 @@ jobs:
         with:
           python-version: "3.11"
           cache: "pip"
-      - name: Install lightweight test dependency
-        run: python -m pip install --upgrade pip pytest
+      - name: Prepare Python test environment
+        run: python -m pip install --upgrade pip
       - name: Compile training and export scripts
         run: python -m py_compile training/gen3-native-image/train_sd_turbo_lora.py training/gen3-native-image/export_sd_turbo_onnx.py
       - name: Test CPU refusal, VRAM checks and dataset safety
-        run: python -m pytest -q training/gen3-native-image/tests
+        run: python -m unittest discover -s training/gen3-native-image/tests -v
