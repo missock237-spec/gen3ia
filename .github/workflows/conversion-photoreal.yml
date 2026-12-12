@@ -82,11 +82,11 @@ jobs:
           python scripts/ml/tester-photoreal.py
           ls -la work/
 
-      - name: Publier le rendu de test
+      - name: Publier les rendus de test (onnx, référence diffusers, pipeline)
         uses: actions/upload-artifact@v4
         with:
           name: rendu-photoreal-png
-          path: work/rendu-photoreal-test.png
+          path: work/*.png
           retention-days: 30
           compression-level: 0
 
