@@ -55,7 +55,10 @@ jobs:
               echo "service déjà sain sous pm2 (pid $(/usr/bin/pm2 pid gen3ia)) — rien à faire"
             else
               echo "service absent ou figé — récupération"
-              pkill -f "next-server" 2>/dev/null || true
+              # astuce [n]… : le motif ne correspond PAS à la ligne de commande
+              # du shell distant lui-même (sinon pkill tue sa propre session ssh
+              # — exit 255 constaté en v8)
+              pkill -f "[n]ext-server" 2>/dev/null || true
               sleep 3
               cd /opt/gen3ia
               /usr/bin/pm2 start npm --name gen3ia -- start 2>&1 | tail -4
