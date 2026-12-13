@@ -1,0 +1,39 @@
+name: Diagnostic VPS gen3ia (pm2, port, santé)
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Configurer la clé SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: État pm2, port 3000, santé, env files
+        run: |
+          ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            echo "=== pm2 ls ==="
+            /usr/bin/pm2 ls 2>&1 | head -12
+            echo "=== écoute port 3000 ==="
+            (ss -tlnp 2>/dev/null || netstat -tlnp 2>/dev/null) | grep -E ":3000|:80|:443" | head -6
+            echo "=== santé HTTP locale ==="
+            curl -sS -o /dev/null -w "http://127.0.0.1:3000/ → %{http_code}\n" -m 10 http://127.0.0.1:3000/ || true
+            curl -sS -o /dev/null -w "https://www.gen3ia.online/ (local caddy) → %{http_code}\n" -m 10 https://www.gen3ia.online/ || true
+            echo "=== fichiers env ==="
+            ls -la /opt/gen3ia/.env.production* 2>&1 | head -6
+            echo "=== dernières lignes pm2 log gen3ia (tous noms probables) ==="
+            for N in gen3ia gen3ia-app gen3ia-prod web; do
+              /usr/bin/pm2 logs "$N" --lines 4 --nostream 2>/dev/null | tail -6
+            done
+          '
