@@ -6,13 +6,18 @@ on:
       - "training/gen3-native-image/**"
       - "lib/neural/multimodal/fournisseur-photoreal.ts"
       - "lib/neural/multimodal/facade-multimodale.ts"
+      - "lib/neural/multimodal/retry-photoreal.ts"
+      - "lib/neural/multimodal/retry-photoreal.test.ts"
   push:
     branches:
       - feature/gen3ia-native-photorealistic-engine
+      - feature/gen3ia-hybrid-photoreal-retry
     paths:
       - "training/gen3-native-image/**"
       - "lib/neural/multimodal/fournisseur-photoreal.ts"
       - "lib/neural/multimodal/facade-multimodale.ts"
+      - "lib/neural/multimodal/retry-photoreal.ts"
+      - "lib/neural/multimodal/retry-photoreal.test.ts"
 
 permissions:
   contents: read
@@ -37,3 +42,17 @@ jobs:
         run: python -m py_compile training/gen3-native-image/train_sd_turbo_lora.py training/gen3-native-image/export_sd_turbo_onnx.py
       - name: Test CPU refusal, VRAM checks and dataset safety
         run: python -m unittest discover -s training/gen3-native-image/tests -v
+
+  runtime-retry-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts
+      - name: Test bounded photoreal retries
+        run: npx vitest run lib/neural/multimodal/retry-photoreal.test.ts
