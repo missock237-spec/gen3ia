@@ -49,10 +49,13 @@ jobs:
             echo "=== déploiement (origin/main, garde ajustée) ==="
             cd /opt/gen3ia
             # P1 fournisseur Hugging Face (plan 2026-12-13) : HF_TOKEN dans
-            # .env.production (chargé par next start) — idempotent, jamais
-            # affiché (GitHub masque les secrets dans les logs).
+            # .env.production (chargé par next start) — FORCE-SYNC à chaque
+            # déploiement (une mise à jour du secret GitHub doit toujours
+            # remplacer l'ancienne valeur) ; jamais affiché (GitHub masque
+            # les secrets dans les logs).
             touch .env.production
-            grep -q '^HF_TOKEN=' .env.production || printf 'HF_TOKEN=%s\n' "${{ secrets.HF_TOKEN }}" >> .env.production
+            sed -i '/^HF_TOKEN=/d' .env.production
+            printf 'HF_TOKEN=%s\n' "${{ secrets.HF_TOKEN }}" >> .env.production
             grep -c '^HF_TOKEN=' .env.production
             # tuer un deploy.sh orphelin qui tiendrait le flock — motifs ancrés
             # (constat 11:25 : un pkill -f non ancré tuait SA PROPRE session ssh)
