@@ -32,10 +32,10 @@ jobs:
             CIBLE=/opt/gen3ia/cache-modeles/sd-turbo
             mkdir -p "$CIBLE/tokenizer" "$CIBLE/scheduler"
             BASE="https://huggingface.co/stabilityai/sd-turbo/resolve/main"
-            # tokenizer.json N'existe PAS dans stabilityai/sd-turbo (vocab.json +
-            # merges.txt seulement) : le fast tokenizer du même CLIP ViT-L/14
-            # vient d openai/clip-vit-large-patch14 (merges.txt identiques
-            # octet pour octet : 524 619 — même tokenizer, vérifié 2026-12-13).
+            # tokenizer.json est ABSENT du depot stabilityai/sd-turbo (vocab.json
+            # + merges.txt seulement) : le fast tokenizer du meme CLIP ViT-L/14
+            # vient de openai/clip-vit-large-patch14 (merges.txt identiques
+            # octet pour octet : 524619 — meme tokenizer, verifie 2026-12-13).
             CLIP="https://huggingface.co/openai/clip-vit-large-patch14/resolve/main"
             for F in \
               tokenizer/tokenizer.json \
