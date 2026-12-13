@@ -28,7 +28,6 @@ jobs:
             /usr/bin/pm2 ls 2>&1 | grep -E "updater|gen3ia|gen3-daemon" || true
             echo "=== delete updater + save (ne reviendra pas au reboot) ==="
             /usr/bin/pm2 delete updater 2>/dev/null || true
-            pkill -f "auto-update.sh" 2>/dev/null || true
             /usr/bin/pm2 save 2>&1 | tail -1
             echo "=== processus pm2 restants ==="
             /usr/bin/pm2 ls 2>&1 | head -6
