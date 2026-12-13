@@ -32,13 +32,20 @@ let moteurCharge: MoteurOrt | null = null;
 async function chargerMoteur(): Promise<MoteurOrt | null> {
   if (moteurCharge) return moteurCharge;
   try {
-    // require hors bundler (même technique que le fournisseur de diffusion).
-    // ATTENTION : exports CJS d'onnxruntime-node PLATS (InferenceSession, Tensor…)
-    // — déstructurer une clé « ort » donnerait undefined.
-    const { createRequire } = await import("node:module");
-    const require = createRequire(import.meta.url);
-    const ort = require("onnxruntime-node");
+    // Import EXTERNE direct (les deux paquets sont dans
+    // serverExternalPackages — next.config.ts) : le createRequire historique
+    // était cassé dans le bundle minifié (« a is not a function », constat
+    // 2026-12-13 12:14). Exports CJS d'onnxruntime-node PLATS
+    // (InferenceSession, Tensor…) : gérer l'interro interop default/named.
+    const mod = await import("onnxruntime-node");
+    const ort = ((mod as unknown as { default?: typeof mod }).default ?? mod) as typeof mod;
+    if (typeof ort.InferenceSession?.create !== "function") {
+      throw new Error("onnxruntime-node: InferenceSession indisponible (interop CJS)");
+    }
     const { AutoTokenizer } = await import("@huggingface/transformers");
+    if (typeof AutoTokenizer?.from_pretrained !== "function") {
+      throw new Error("transformers: AutoTokenizer indisponible");
+    }
     moteurCharge = { ort, AutoTokenizer: AutoTokenizer as unknown as MoteurOrt["AutoTokenizer"] };
     return moteurCharge;
   } catch (erreur) {
