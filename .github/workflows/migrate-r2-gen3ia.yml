@@ -37,6 +37,23 @@ jobs:
           chmod 600 ~/.ssh/vps_deploy
           ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
 
+      - name: Télécharger mc sur le runner puis le pousser vers le VPS
+        # Le proxy de sortie du VPS bloque dl.min.io et les releases GitHub
+        # (HTTP 410) : le runner, lui, les atteint sans restriction — mc est
+        # téléchargé ICI puis transféré au VPS (binaire ~70 Mo, rsync direct).
+        run: |
+          curl -fsSL -m 300 https://dl.min.io/client/mc/release/linux-amd64/mc -o mc
+          chmod +x mc
+          ./mc --version | head -1
+          timeout 600 rsync -e "ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 -p ${{ secrets.VPS_PORT }} -i ~/.ssh/vps_deploy" \
+            mc "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}":/usr/local/bin/mc \
+            || { sleep 20 && timeout 600 rsync -e "ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 -p ${{ secrets.VPS_PORT }} -i ~/.ssh/vps_deploy" \
+            mc "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}":/usr/local/bin/mc; }
+          ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
+            'chmod +x /usr/local/bin/mc && /usr/local/bin/mc --version | head -1'
+
       - name: Copie SeaweedFS → R2 puis bascule de configuration
         run: |
           ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 \
@@ -59,15 +76,8 @@ jobs:
             LS=${SEAWEEFS_SECRET_ACCESS_KEY:-anonymous}
             BK=${SEAWEEFS_S3_BUCKET:-gen3db}
 
-            if [ ! -x /usr/local/bin/mc ]; then
-              curl -fsSL -m 180 https://dl.min.io/client/mc/release/linux-amd64/mc \
-                -o /usr/local/bin/mc 2>/dev/null \
-              || curl -fsSL -m 180 https://github.com/minio/mc/releases/latest/download/mc-linux-amd64 \
-                -o /usr/local/bin/mc 2>/dev/null \
-              || curl -fsSL -m 180 https://dl.min.io/client/mc/release/linux-amd64/archives/mc.RELEASE.2025-11-05T16-27-42Z \
-                -o /usr/local/bin/mc || true
-              chmod +x /usr/local/bin/mc
-            fi
+            # mc a été poussé sur le VPS par l étape précédente (le proxy de
+            # sortie du VPS bloque les téléchargements directes — HTTP 410)
             /usr/local/bin/mc --version | head -1
             mc alias set r2 "https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com" \
               "${{ secrets.R2_ACCESS_KEY_ID }}" "${{ secrets.R2_SECRET_ACCESS_KEY }}" >/dev/null
