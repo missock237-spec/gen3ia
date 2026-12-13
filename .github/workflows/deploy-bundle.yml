@@ -1,0 +1,79 @@
+name: Deploy bundle (build dans le runner 16 Go, envoi .next au VPS — plus jamais de build sur le VPS 2 Go)
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  build-et-envoi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout complet
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Dépendances
+        run: npm ci --no-audit --no-fund
+
+      - name: Build (heap 4096 Mo — le runner en a 16)
+        run: NODE_OPTIONS="--max-old-space-size=4096" NEXT_TELEMETRY_DISABLED=1 npm run build
+
+      - name: Vérifier le bundle
+        run: |
+          test -f .next/BUILD_ID || { echo "ECHEC BUILD_ID"; exit 1; }
+          echo "BUILD_ID: $(cat .next/BUILD_ID)"
+          du -sh .next
+
+      - name: Configurer la clé SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Compresser et envoyer le bundle + version.json
+        run: |
+          tar -C . -czf /tmp/bundle.tgz .next public/version.json
+          ls -lh /tmp/bundle.tgz
+          scp -P "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy /tmp/bundle.tgz \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}":/tmp/bundle.tgz
+
+      - name: Extraire sur le VPS, relancer, vérifier
+        run: |
+          ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            set -e
+            echo "=== AVANT ==="
+            df -h / | tail -1
+            free -m | grep -E "Mem|Swap"
+            echo "=== extrait le bundle dans /opt/gen3ia ==="
+            rm -rf /opt/gen3ia/.next.old
+            [ -d /opt/gen3ia/.next ] && mv /opt/gen3ia/.next /opt/gen3ia/.next.old || true
+            tar -C /opt/gen3ia -xzf /tmp/bundle.tgz
+            rm -f /tmp/bundle.tgz
+            test -f /opt/gen3ia/.next/BUILD_ID || { echo "ECHEC extraction BUILD_ID"; df -h / | tail -1; exit 1; }
+            echo "BUILD_ID extrait: $(cat /opt/gen3ia/.next/BUILD_ID)"
+            df -h / | tail -1
+            echo "=== relance ==="
+            cd /opt/gen3ia
+            /usr/bin/pm2 startOrReload ecosystem.config.cjs --update-env 2>&1 | tail -3
+            sleep 12
+            curl -fsS -m 20 -o /dev/null -w "local:3000 → %{http_code}\n" http://127.0.0.1:3000/ || { sleep 20; curl -fsS -m 20 -o /dev/null -w "local:3000 → %{http_code}\n" http://127.0.0.1:3000/; }
+            curl -fsS -m 20 http://127.0.0.1:3000/version.json | head -c 120; echo
+            grep -c "^HF_TOKEN=" /opt/gen3ia/.env.production
+            rm -rf /opt/gen3ia/.next.old 2>/dev/null || true
+            echo "=== APRÈS ==="
+            free -m | grep -E "Mem|Swap"
+            df -h / | tail -1
+            /usr/bin/pm2 ls 2>&1 | head -6
+          '
