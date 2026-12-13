@@ -27,9 +27,14 @@ jobs:
             df -h / | tail -1
             du -xsh /opt/* /var/lib/docker /var/log /root /tmp /usr 2>/dev/null | sort -rh | head -12
             echo "=== poids photoréalistes + test session 6 ==="
-            ls -la /opt/gen3ia/cache-modeles/sd-turbo 2>/dev/null | head -6
+            ls -la /opt/gen3ia/cache-modeles/sd-turbo 2>/dev/null
+            ls -la /opt/gen3ia/cache-modeles/sd-turbo/tokenizer /opt/gen3ia/cache-modeles/sd-turbo/scheduler 2>/dev/null | head -10
             ls -la /opt/gen3ia/var/PHOTOREAL_OK 2>/dev/null || echo "PHOTOREAL_OK absent de var/"
             free -m | grep -E "Mem|Swap"
+            echo "=== env photoreal du daemon (ecosystem) ==="
+            grep -nE "GEN3_PHOTOREAL|GEN3_MODELES|max_memory|NODE_ENV" /opt/gen3ia/ecosystem.config.cjs 2>/dev/null | head -8
+            echo "=== erreurs photoreal dans les logs pm2 (trace réelle du repli schématique) ==="
+            /usr/bin/pm2 logs gen3ia --lines 400 --nostream 2>/dev/null | grep -aiE "photoréaliste-local|photoreal|onnxruntime|professeur|visuel|media-neural" | tail -20
             echo "=== détail /opt/gen3ia et staging ==="
             du -xsh /opt/gen3ia/* /opt/gen3ia-staging/* 2>/dev/null | sort -rh | head -14
             echo "=== pm2 ls ==="
