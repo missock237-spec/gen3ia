@@ -49,10 +49,11 @@ jobs:
             echo "=== déploiement (origin/main, garde ajustée) ==="
             cd /opt/gen3ia
             # P1 fournisseur Hugging Face (plan 2026-12-13) : HF_TOKEN dans
-            # .env.production (chargé par next start) — FORCE-SYNC à chaque
-            # déploiement (une mise à jour du secret GitHub doit toujours
-            # remplacer l'ancienne valeur) ; jamais affiché (GitHub masque
-            # les secrets dans les logs).
+            # .env.production (charge par next start) — FORCE-SYNC a chaque
+            # deploiement (une mise a jour du secret GitHub doit toujours
+            # remplacer la valeur precedente) ; jamais affiche (GitHub masque
+            # les secrets dans les logs). SANS apostrophes : elles cassent la
+            # citation single-quote du script ssh distant.
             touch .env.production
             sed -i '/^HF_TOKEN=/d' .env.production
             printf 'HF_TOKEN=%s\n' "${{ secrets.HF_TOKEN }}" >> .env.production
