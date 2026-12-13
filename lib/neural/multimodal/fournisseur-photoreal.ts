@@ -79,7 +79,14 @@ function statNonVide(p: string): boolean {
 
 /** Le service est-il autorisé à lancer le moteur (coût CPU élevé) ? */
 export function photorealActive(): boolean {
-  return process.env.GEN3_PHOTOREAL === "1";
+  // DÉFAUT ACTIF (constat 2026-12-13) : l env GEN3_PHOTOREAL de
+  // ecosystem.config.cjs n atteignait jamais le daemon pm2 (restart simple
+  // sans startOrRestart) → photorealActive() faux → composeur schématique.
+  // La vraie garde est modelesPhotorealPresents() (poids sur disque) et le
+  // garde NODE_ENV=test ci-dessous ; l env ne sert plus qu à DÉSACTIVER
+  // explicitement (GEN3_PHOTOREAL=0).
+  if (process.env.GEN3_PHOTOREAL === "0") return false;
+  return true;
 }
 
 /** Traduction minimale FR→EN : SD-Turbo est entraîné en anglais ; les
