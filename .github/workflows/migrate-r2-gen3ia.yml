@@ -38,12 +38,22 @@ jobs:
           ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
 
       - name: Télécharger mc sur le runner puis le pousser vers le VPS
-        # Le proxy de sortie du VPS bloque dl.min.io et les releases GitHub
-        # (HTTP 410) : le runner, lui, les atteint sans restriction — mc est
-        # téléchargé ICI puis transféré au VPS (binaire ~70 Mo, rsync direct).
+        # dl.min.io a RETIRÉ le chemin « latest » (HTTP 410 universel, vérifié
+        # aussi depuis le runner et le bac à sable) : l'asset officiel vient des
+        # releases GitHub de minio/mc — URL résolue dynamiquement (le nom d
+        # asset a changé de format : mc.linux-amd64.RELEASE.<date>).
         run: |
-          curl -fsSL -m 300 https://dl.min.io/client/mc/release/linux-amd64/mc -o mc
+          URL=$(curl -fsSL -m 60 https://api.github.com/repos/minio/mc/releases/latest \
+            | python3 -c "
+import json, sys
+r = json.load(sys.stdin)
+for a in r['assets']:
+    if a['name'].startswith('mc.linux-amd64.') and not a['name'].endswith(('.minisig', '.sha256sum', '.zip', '.tar.gz')):
+        print(a['browser_download_url']); break")
+          echo "asset mc: $URL"
+          curl -fsSL -m 300 "$URL" -o mc
           chmod +x mc
+          test "$(stat -c%s mc)" -gt 20000000
           ./mc --version | head -1
           timeout 600 rsync -e "ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 -p ${{ secrets.VPS_PORT }} -i ~/.ssh/vps_deploy" \
             mc "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}":/usr/local/bin/mc \
