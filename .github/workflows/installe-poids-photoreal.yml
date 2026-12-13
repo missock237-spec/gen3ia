@@ -50,7 +50,7 @@ jobs:
           # exclus : ~1,5 Go de transfert et d espace VPS en moins)
           rm -f poids/unet_q8.onnx poids/clip_fp16.onnx poids/clip_fp16.onnx.data
           ls -la poids/
-          ssh -o StrictHostKeyChecking=accept-new \
+          ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 \
               -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
               "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
             CIBLE=/opt/gen3ia/cache-modeles/sd-turbo
@@ -74,23 +74,32 @@ jobs:
               exit 1
             fi
           '
-          scp -o StrictHostKeyChecking=accept-new -P "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+          # rsync --partial --append-verify : un transfert interrompu (sshd
+          # pénalisant le runner, lien instable) REPART où il s est arrêté ;
+          # timeout 1800 + 1 reprise — plus jamais un scp figé des heures.
+          timeout 1800 rsync -e "ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 -p ${{ secrets.VPS_PORT }} -i ~/.ssh/vps_deploy" \
+            --partial --append-verify --timeout 300 --progress \
             poids/unet_fp16.onnx poids/unet_fp16.onnx.data poids/clip_fp32.onnx poids/vae_fp32.onnx poids/vae_fp32.onnx.data \
-            "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}":/opt/gen3ia/cache-modeles/sd-turbo/
+            "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}":/opt/gen3ia/cache-modeles/sd-turbo/ \
+            || { echo "reprise du transfert après interruption…" && sleep 20 \
+              && timeout 1800 rsync -e "ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 -p ${{ secrets.VPS_PORT }} -i ~/.ssh/vps_deploy" \
+              --partial --append-verify --timeout 300 --progress \
+              poids/unet_fp16.onnx poids/unet_fp16.onnx.data poids/clip_fp32.onnx poids/vae_fp32.onnx poids/vae_fp32.onnx.data \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}":/opt/gen3ia/cache-modeles/sd-turbo/; }
 
       - name: Tokenizer et scheduler (léger, direct CIBLE)
         run: |
-          ssh -o StrictHostKeyChecking=accept-new \
+          ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 \
               -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
               "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
             'mkdir -p /opt/gen3ia/cache-modeles/sd-turbo/tokenizer /opt/gen3ia/cache-modeles/sd-turbo/scheduler'
-          scp -o StrictHostKeyChecking=accept-new -P "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+          timeout 300 rsync -e "ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 -p ${{ secrets.VPS_PORT }} -i ~/.ssh/vps_deploy" \
             -r poids/tokenizer/. poids/scheduler/. \
             "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}":/opt/gen3ia/cache-modeles/sd-turbo/
 
       - name: Vérifier les poids, redémarrer gen3ia
         run: |
-          ssh -o StrictHostKeyChecking=accept-new \
+          ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 \
               -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
               "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
             set -e
@@ -108,7 +117,7 @@ jobs:
 
       - name: Vérification photoréaliste réelle (1 pas)
         run: |
-          ssh -o StrictHostKeyChecking=accept-new \
+          ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 \
               -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
               "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
             cd /opt/gen3ia
@@ -121,7 +130,7 @@ jobs:
       - name: Réactiver le poller CD (toujours, même en échec)
         if: always()
         run: |
-          ssh -o StrictHostKeyChecking=accept-new \
+          ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 \
               -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
               "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
               'pm2 start updater 2>/dev/null || true; pm2 ls | grep updater || true'
