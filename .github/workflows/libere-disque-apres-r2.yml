@@ -1,0 +1,94 @@
+name: Libère le disque après la migration R2 (données SeaweedFS intégrées à R2)
+
+# La migration R2 est TERMINÉE et vérifiée (13 555 objets, écriture/lecture
+# réelles confirmées, R2 chargé dans le processus gen3ia). Le disque VPS est
+# à ~93 % (1,5 Go libres) : le poller CD s auto-aborte (garde < 4 Go) — plus
+# aucun déploiement ne passe. Les données SeaweedFS (~3,6 Go) sont désormais
+# REDONDANTES : R2 est la source de vérité (demande propriétaire). Le retour
+# arrière reste possible : re-miroir R2 → SeaweedFS (commande documentée dans
+# /opt/seaweedfs/RESTAURER-DEPUIS-R2.md) puis restauration du .env sauvegardé.
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  liberer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Configurer la clé SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Vérifier R2, dernier miroir de sûreté, libérer SeaweedFS
+        run: |
+          ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            set -e
+            echo "=== disque avant ==="
+            df -h / | tail -1
+            du -sh /opt/seaweedfs/data 2>/dev/null || true
+
+            N_R2=$(/usr/local/bin/mc ls --recursive "r2/gen3ia-artifacts" 2>/dev/null | wc -l)
+            echo "objets sur R2: $N_R2"
+            if [ "${N_R2:-0}" -lt 13000 ]; then
+              echo "ABORT: R2 contient moins de 13 000 objets (${N_R2}) — données SeaweedFS conservées"
+              exit 1
+            fi
+
+            echo "=== dernier miroir de sûreté local → R2 ==="
+            EP=${SEAWEEFS_S3_ENDPOINT:-http://127.0.0.1:8333}
+            BK=gen3db
+            # SeaweedFS peut être arrêté : le miroir est toléré en échec (les
+            # 13 555 objets sont déjà sur R2, delta v10 inclus)
+            /usr/local/bin/mc alias set local "$EP" "anonymous" "anonymous" >/dev/null 2>&1 || true
+            /usr/local/bin/mc mirror --overwrite --retry "local/$BK" "r2/gen3ia-artifacts" 2>&1 | tail -2 || echo "miroir final: SeaweedFS injoignable (déjà couvert par le delta v10)"
+            N_R2B=$(/usr/local/bin/mc ls --recursive "r2/gen3ia-artifacts" | wc -l)
+            echo "objets sur R2 après miroir final: $N_R2B"
+
+            echo "=== arrêt de SeaweedFS (binaries et config conservés) ==="
+            systemctl stop seaweedfs 2>/dev/null || true
+            systemctl disable seaweedfs 2>/dev/null || true
+            cd /opt/seaweedfs/docker-compose 2>/dev/null && docker compose down 2>/dev/null || docker compose -f /opt/seaweedfs/docker-compose/docker-compose.yml down 2>/dev/null || true
+
+            printf '%s\n' \
+              "# Restauration SeaweedFS depuis R2 (retour arrière de la migration)" \
+              "# 1. restaurer le .env : ls -t /opt/gen3ia/.env.production.bak-r2-* | head -1" \
+              "#    puis décommenter les lignes #(migration-r2-…) dans .env.production.local" \
+              "# 2. redémarrer SeaweedFS (systemctl start seaweedfs ou docker compose up -d)" \
+              "# 3. re-seeder les données : mc mirror --overwrite r2/gen3ia-artifacts local/gen3db" \
+              "# 4. pm2 restart gen3ia --update-env" \
+              > /opt/seaweedfs/RESTAURER-DEPUIS-R2.md
+
+            echo "=== suppression des données SeaweedFS (source de vérité = R2) ==="
+            rm -rf /opt/seaweedfs/data
+            echo "=== purges complémentaires ==="
+            npm cache clean --force 2>/dev/null || true
+            journalctl --vacuum-time=1d 2>/dev/null || true
+            pm2 flush 2>/dev/null || true
+            rm -rf /root/.cache /root/.npm/_cacache 2>/dev/null || true
+            echo "=== disque après ==="
+            df -h / | tail -1
+            echo "libre: $(df --output=avail -BG / | tail -1 | tr -dc 0-9) Go"
+          '
+
+      - name: Attendre la reprise du déploiement CD (poller) et vérifier la version
+        run: |
+          for i in $(seq 1 30); do
+            sleep 40
+            SHA=$(curl -fsS -m 15 "https://www.gen3ia.online/version.json" 2>/dev/null | python3 -c "import json,sys; print(json.load(sys.stdin).get('gitSha',''))" 2>/dev/null || echo "")
+            echo "poll $i — version servie: ${SHA:-indisponible}"
+            if [ -n "$SHA" ] && [ "$SHA" != "04ab60f3" ]; then
+              echo "✓ le poller a déployé une version récente ($SHA)"
+              exit 0
+            fi
+          done
+          echo "AVERTISSEMENT: version inchangée après 20 min — vérifier le poller manuellement"
+          exit 1
