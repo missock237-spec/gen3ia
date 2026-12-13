@@ -34,7 +34,7 @@ describe("retry-photoreal", () => {
     fake.write("IHDR", 12, "ascii");
     fake.writeUInt32BE(512, 16);
     fake.writeUInt32BE(512, 20);
-    expect(() => verifierPngPhotoreal(fake)).toThrow("chunk tronqué");
+    expect(() => verifierPngPhotoreal(fake)).toThrow("GEN3_PHOTOREAL_INVALID_PNG");
   });
 
   it("rejette un PNG dont le CRC est altéré", () => {
