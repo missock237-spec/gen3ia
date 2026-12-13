@@ -24,9 +24,20 @@ jobs:
               -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
               "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
             set -e
-            echo "=== état initial ==="
+            set -e
+            echo "=== processus de build en cours (strays ?) ==="
+            ps aux | grep -E "next build|npm run|next-router|tsx" | grep -v grep | head -8 || true
+            free -m | grep -E "Mem|Swap"
             df -h / | tail -1
-            /usr/bin/pm2 ls 2>&1 | head -6
+            echo "=== purge : tuer tout build résiduel ==="
+            pkill -9 -f "next build" 2>/dev/null || true
+            pkill -9 -f "npm run build" 2>/dev/null || true
+            pkill -9 -f "next-server" 2>/dev/null || true
+            sleep 2
+            ps aux | grep -E "next|npm" | grep -v grep | head -4 || echo "  aucun processus next/npm restant"
+            free -m | grep -E "Mem|Swap"
+            rm -rf /opt/gen3ia-staging/.next 2>/dev/null || true
+            df -h / | tail -1
             echo "=== purge du .next partiel du staging + logs + caches root ==="
             rm -rf /opt/gen3ia-staging/.next 2>/dev/null || true
             rm -rf /opt/gen3ia/.next.old 2>/dev/null || true
@@ -35,7 +46,7 @@ jobs:
             rm -rf /root/.npm/_cacache /root/.cache /tmp/*.log /tmp/deploy-lourd.log 2>/dev/null || true
             df -h / | tail -1
             echo "=== build dans le staging (node_modules déjà en place, heap 2560 Mo comme deploy.sh) ==="
-            (cd /opt/gen3ia-staging && NODE_OPTIONS="--max-old-space-size=2560" npm run build) >> /tmp/rescue-build.log 2>&1 || { echo "ECHEC BUILD — détail:"; tail -12 /tmp/rescue-build.log; df -h / | tail -1; exit 1; }
+            (cd /opt/gen3ia-staging && NODE_OPTIONS="--max-old-space-size=1536" npm run build) >> /tmp/rescue-build.log 2>&1 || { echo "ECHEC BUILD — détail:"; tail -12 /tmp/rescue-build.log; df -h / | tail -1; exit 1; }
             [ -f /opt/gen3ia-staging/.next/BUILD_ID ] || { echo "ECHEC BUILD_ID"; df -h / | tail -1; exit 1; }
             echo "BUILD OK ($(cat /opt/gen3ia-staging/.next/BUILD_ID))"
             df -h / | tail -1
