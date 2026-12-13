@@ -25,7 +25,17 @@ jobs:
               "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
             echo "=== occupation disque (top) ==="
             df -h / | tail -1
-            du -xsh /opt/* /var/lib/docker /var/log /root /tmp /usr 2>/dev/null | sort -rh | head -12
+            du -xsh /opt/* /var/lib/docker /var/log /root /tmp /usr /swapfile* 2>/dev/null | sort -rh | head -14
+            echo "=== NETTOYAGE SÛR (cache, logs, builds morts) ==="
+            npm cache clean --force 2>/dev/null || /root/.local/bin/npm cache clean --force 2>/dev/null || true
+            apt-get clean 2>/dev/null || true
+            journalctl --vacuum-size=50M 2>/dev/null | tail -1 || true
+            rm -rf /opt/gen3ia/.next.old /opt/gen3ia-staging/.next.old 2>/dev/null || true
+            rm -rf /tmp/*.log /tmp/poids-photoreal /tmp/render 2>/dev/null || true
+            rm -rf /root/.cache/ms-playwright /root/.cache/pip 2>/dev/null || true
+            docker system prune -f --volumes 2>/dev/null | tail -1 || true
+            rm -rf /var/lib/apt/lists/* 2>/dev/null || true
+            df -h / | tail -1
             echo "=== poids photoréalistes + test session 6 ==="
             ls -la /opt/gen3ia/cache-modeles/sd-turbo 2>/dev/null
             ls -la /opt/gen3ia/cache-modeles/sd-turbo/tokenizer /opt/gen3ia/cache-modeles/sd-turbo/scheduler 2>/dev/null | head -10
