@@ -32,10 +32,14 @@ jobs:
             echo "=== avant ==="
             df -h / | tail -1
             echo "=== swap : retrait de l ancien /swapfile (heritage 2,1G), /swapfile-gen3ia garde a 2G pour le build ==="
-            swapoff /swapfile 2>/dev/null || true
-            rm -f /swapfile
-            swapoff /swapfile-gen3ia 2>/dev/null || true
-            rm -f /swapfile-gen3ia
+            # arrêter l app et le poller : libérer la RAM pour que le swapoff
+            # ne soit pas tué par l OOM (constat 11:08 — swapoff Killed avec
+            # l app active). Le build se fait app arrêtée ; deploy.sh la
+            # relance (startOrRestart → env ecosystem appliquée).
+            /usr/bin/pm2 stop gen3ia updater 2>/dev/null || true
+            swapoff /swapfile || true
+            swapoff /swapfile-gen3ia || true
+            rm -f /swapfile /swapfile-gen3ia
             dd if=/dev/zero of=/swapfile-gen3ia bs=1M count=2048 status=none
             chmod 600 /swapfile-gen3ia
             mkswap /swapfile-gen3ia >/dev/null
