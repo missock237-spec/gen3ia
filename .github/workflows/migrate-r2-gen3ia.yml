@@ -37,6 +37,37 @@ jobs:
           chmod 600 ~/.ssh/vps_deploy
           ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
 
+      - name: Restaurer le service gen3ia si nécessaire (orphelin figé)
+        # Constaté 2026-12-13 08:20 : next-server orphelin (plus géré par pm2)
+        # figé sur :3000 (curl 000, CPU 100 %) — l app est en panne pour les
+        # utilisateurs. Tuer l orphelin (pm2 n a pas de gen3ia) puis démarrer
+        # canoniquement : cd /opt/gen3ia && pm2 start npm --name gen3ia -- start
+        run: |
+          ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            SAIN=0
+            for i in 1 2 3; do
+              if curl -fsS -m 10 http://127.0.0.1:3000/ >/dev/null 2>&1; then SAIN=1; break; fi
+              sleep 2
+            done
+            if [ "$SAIN" = "1" ] && /usr/bin/pm2 pid gen3ia >/dev/null 2>&1; then
+              echo "service déjà sain sous pm2 (pid $(/usr/bin/pm2 pid gen3ia)) — rien à faire"
+            else
+              echo "service absent ou figé — récupération"
+              pkill -f "next-server" 2>/dev/null || true
+              sleep 3
+              cd /opt/gen3ia
+              /usr/bin/pm2 start npm --name gen3ia -- start 2>&1 | tail -4
+              OK=0
+              for i in $(seq 1 18); do
+                if curl -fsS -m 10 http://127.0.0.1:3000/ >/dev/null 2>&1; then OK=1; break; fi
+                sleep 5
+              done
+              [ "$OK" = "1" ] && echo "service restauré ✓ (pid $(/usr/bin/pm2 pid gen3ia))" || { echo "ECHEC restauration service"; exit 1; }
+            fi
+          '
+
       - name: Télécharger mc sur le runner puis le pousser vers le VPS
         # dl.min.io a RETIRÉ le chemin « latest » (HTTP 410 universel, vérifié
         # aussi depuis le runner et le bac à sable) : l'asset officiel vient des
