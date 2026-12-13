@@ -58,7 +58,7 @@ jobs:
             systemctl disable seaweedfs 2>/dev/null || true
             cd /opt/seaweedfs/docker-compose 2>/dev/null && docker compose down 2>/dev/null || docker compose -f /opt/seaweedfs/docker-compose/docker-compose.yml down 2>/dev/null || true
 
-            printf '%s\n' \
+            printf "%s\n" \
               "# Restauration SeaweedFS depuis R2 (retour arrière de la migration)" \
               "# 1. restaurer le .env : ls -t /opt/gen3ia/.env.production.bak-r2-* | head -1" \
               "#    puis décommenter les lignes #(migration-r2-…) dans .env.production.local" \
