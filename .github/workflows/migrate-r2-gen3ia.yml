@@ -116,8 +116,17 @@ jobs:
             pose R2_BUCKET "${{ secrets.R2_BUCKET }}" "$E"
             chmod 600 "$E" 2>/dev/null || true
             echo "PHASE restart gen3ia…"
-            pm2 restart gen3ia --update-env >/dev/null 2>&1
+            which pm2 || echo "pm2 absent du PATH de ce shell"
+            # sortie VISIBLE (l échec instantané masqué par >/dev/null a tué
+            # la v6) + toléré : la santé et la vérification S3 font foi ensuite
+            pm2 restart gen3ia --update-env 2>&1 | tail -3 || true
             sleep 8
+            PIDG=$(pm2 pid gen3ia 2>/dev/null || true)
+            if [ -n "$PIDG" ] && tr '\0' '\n' < "/proc/$PIDG/environ" 2>/dev/null | grep -q "^R2_ACCOUNT_ID="; then
+              echo "processus gen3ia (pid $PIDG) : R2 chargé dans son environnement ✓"
+            else
+              echo "AVERTISSEMENT: R2 absent de l environnement du processus gen3ia — un restart via le poller CD ou manuel sera nécessaire"
+            fi
             echo "PHASE vérification santé…"
             if ! curl -fsS -m 20 http://127.0.0.1:3000/ >/dev/null 2>&1; then
               sleep 20
