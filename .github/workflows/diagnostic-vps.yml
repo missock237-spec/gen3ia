@@ -9,7 +9,7 @@ permissions:
 jobs:
   diagnostic:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - name: Configurer la clé SSH
         run: |
@@ -35,6 +35,13 @@ jobs:
             grep -nE "GEN3_PHOTOREAL|GEN3_MODELES|max_memory|NODE_ENV" /opt/gen3ia/ecosystem.config.cjs 2>/dev/null | head -8
             echo "=== erreurs photoreal dans les logs pm2 (trace réelle du repli schématique) ==="
             /usr/bin/pm2 logs gen3ia --lines 400 --nostream 2>/dev/null | grep -aiE "photoréaliste-local|photoreal|onnxruntime|professeur|visuel|media-neural" | tail -20
+            echo "=== env RÉELLE du processus gen3ia (pm2) + cwd + redémarrages ==="
+            PID=$(/usr/bin/pm2 pid gen3ia 2>/dev/null | tr -dc 0-9)
+            /usr/bin/pm2 env "$PID" 2>/dev/null | grep -aE "^GEN3_PHOTOREAL|^GEN3_MODELES|^NODE_ENV" || echo "env pm2 illisible"
+            /usr/bin/pm2 describe gen3ia 2>/dev/null | grep -aE "cwd|uptime|restarts|↺" | head -6
+            echo "=== test moteur photoréaliste STANDALONE (re-vérification réelle) ==="
+            cd /opt/gen3ia && timeout 600 npx tsx scripts/test-photoreal-local.mts "un homme souriant" 1 2>&1 | tail -6 || echo "(test >600s ou échec)"
+            ls -la /opt/gen3ia/var/PHOTOREAL_OK 2>/dev/null || echo "PHOTOREAL_OK toujours absent"
             echo "=== détail /opt/gen3ia et staging ==="
             du -xsh /opt/gen3ia/* /opt/gen3ia-staging/* 2>/dev/null | sort -rh | head -14
             echo "=== pm2 ls ==="
