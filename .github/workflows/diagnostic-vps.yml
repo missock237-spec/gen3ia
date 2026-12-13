@@ -41,9 +41,10 @@ jobs:
             /usr/bin/pm2 jlist 2>/dev/null | grep -oaE "\"pm_cwd\":\"[^\"]*\"" | head -2
             curl -sS -m 10 http://127.0.0.1:3000/version.json | head -c 200; echo
             /usr/bin/pm2 describe gen3ia 2>/dev/null | grep -aE "cwd|uptime|restarts|↺" | head -6
-            echo "=== test moteur photoréaliste STANDALONE (re-vérification réelle) ==="
-            cd /opt/gen3ia && timeout 600 npx tsx scripts/test-photoreal-local.mts "un homme souriant" 1 /opt/gen3ia/var/rendu-photoreal-diag.png 2>&1 | grep -avE "constant fold|onnxruntime:," | tail -40 || echo "(test >600s ou échec)"
-            ls -la /opt/gen3ia/var/PHOTOREAL_OK /opt/gen3ia/var/rendu-photoreal-diag.png 2>/dev/null || echo "PHOTOREAL_OK / rendu diag absents"
+            echo "=== test moteur photoréaliste STANDALONE (désactivé pour diagnostic rapide) ==="
+            ls -la /opt/gen3ia/var/rendu-photoreal-diag.png 2>/dev/null || echo "rendu diag absent (attendu)"
+            echo "=== logs pm2 : trace du dernier tour média (30 dernières lignes filtrées) ==="
+            /usr/bin/pm2 logs gen3ia --lines 120 --nostream 2>/dev/null | tail -40
             echo "=== détail /opt/gen3ia et staging ==="
             du -xsh /opt/gen3ia/* /opt/gen3ia-staging/* 2>/dev/null | sort -rh | head -14
             echo "=== pm2 ls ==="
