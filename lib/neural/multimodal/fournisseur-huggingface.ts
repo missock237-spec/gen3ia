@@ -5,20 +5,21 @@
  * le plan (prompt anglais enrichi via promptPhotorealAnglais, negative_prompt,
  * graine déterministe, pas/guidance dérivés du PlanScene) et ce fournisseur
  * n'est que l'EXÉCUTANT branché sur deux backends interchangeables :
- *  · MODE API — Inference API Hugging Face (router.huggingface.co) avec
- *    HF_TOKEN ; modèle par défaut black-forest-labs/FLUX.1-schnell (4 pas,
- *    très photoréaliste, adapté au VPS 2 Go sans GPU).
+ *  · MODE API — SDK officiel @huggingface/inference (InferenceClient,
+ *    provider « auto » : route FLUX.1-schnell vers fal-ai / wavespeed —
+ *    le provider historique hf-inference est retiré du modèle, HTTP 410).
  *  · MODE WORKER GPU — POST JSON vers un microservice diffusers privé
  *    (GEN3_IMAGE_WORKER_URL) avec clé interne ; le worker charge FLUX/SDXL.
  *
  * Garde-fous hérités des fournisseurs réseau (fournisseurs-reseau.ts) :
  * taille minimale de sortie, timeout, erreurs honnêtes (jamais de sortie
- * simulée), fetch injectable pour les tests hors ligne. Plus les gardes
- * propres à une API facturée : quota par utilisateur (fenêtre glissante)
- * et détection du quota HF (HTTP 429) pour laisser la cascade passer au
- * fournisseur suivant.
+ * simulée), client injectable pour les tests hors ligne. Plus les gardes
+ * propres à une API facturée : quota local par utilisateur (fenêtre
+ * glissante) et détection du quota HF (429) pour laisser la cascade passer
+ * au fournisseur suivant.
  */
 
+import { InferenceClient } from "@huggingface/inference";
 import type { PlanScene } from "./encodeur-prompt-scene";
 import type { FournisseurImages } from "./generateur-images";
 import {
@@ -28,8 +29,25 @@ import {
   promptPhotorealAnglais,
 } from "./enrichissement-prompt";
 
-/** Requête HTTP injectable pour les tests (même esprit que ExecCommande). */
+/** Requête HTTP injectable pour le mode worker (comme ExecCommande). */
 export type FetchImage = (url: string, init?: RequestInit) => Promise<Response>;
+
+/** Client d'inférence duck-typé (le vrai est InferenceClient du SDK). */
+export interface ClientInference {
+  textToImage(args: {
+    model: string;
+    inputs: string;
+    parameters: {
+      negative_prompt?: string;
+      width?: number;
+      height?: number;
+      num_inference_steps?: number;
+      guidance_scale?: number;
+      seed?: number;
+    };
+    provider?: string;
+  }): Promise<Blob>;
+}
 
 const TIMEOUT_MS = 120_000;
 const TAILLE_MIN = 1000; // garde reprise des fournisseurs réseau
@@ -77,11 +95,15 @@ export function fournisseurHuggingFaceDisponible(): boolean {
 
 export class FournisseurHuggingFace implements FournisseurImages {
   readonly nom: string;
+  private readonly modele: string;
 
   constructor(
     private readonly fetchImpl: FetchImage = fetch,
-    private readonly modele = process.env.GEN3_HF_MODELE || MODELE_DEFAUT,
+    private readonly clientFactory: () => ClientInference = () =>
+      new InferenceClient(process.env.HF_TOKEN ?? "") as unknown as ClientInference,
+    modele = process.env.GEN3_HF_MODELE || MODELE_DEFAUT,
   ) {
+    this.modele = modele;
     this.nom = process.env.GEN3_IMAGE_WORKER_URL
       ? "gen3-huggingface-worker (diffusers GPU)"
       : `gen3-huggingface (${this.modele.split("/").pop() ?? this.modele})`;
@@ -89,18 +111,17 @@ export class FournisseurHuggingFace implements FournisseurImages {
 
   async generer(plan: PlanScene, utilisateur = "anonyme"): Promise<Buffer> {
     const { pas, guidance, largeur, hauteur } = parametresPhotoreal(plan, this.modele.includes("schnell") ? "flux-schnell" : "sdxl");
-    const corps = {
-      prompt: promptPhotorealAnglais(plan),
-      negative_prompt: promptNegatifPhotoreal(),
-      width: largeur,
-      height: hauteur,
-      num_inference_steps: pas,
-      guidance_scale: guidance,
-      seed: graineDeterministe(plan.prompt), // même prompt → même graine
-    };
-    const urlWorker = process.env.GEN3_IMAGE_WORKER_URL;
-    const reponse = urlWorker ? await this.appelWorker(urlWorker, corps) : await this.appelApi(corps);
-    const image = Buffer.from(await reponse.arrayBuffer());
+    const image = process.env.GEN3_IMAGE_WORKER_URL
+      ? await this.appelWorker({
+          prompt: promptPhotorealAnglais(plan),
+          negative_prompt: promptNegatifPhotoreal(),
+          width: largeur,
+          height: hauteur,
+          num_inference_steps: pas,
+          guidance_scale: guidance,
+          seed: graineDeterministe(plan.prompt), // même prompt → même graine
+        })
+      : await this.appelApi(plan, { pas, guidance, largeur, hauteur });
     if (image.length < TAILLE_MIN) {
       throw new Error(`sortie Hugging Face anormalement petite (${image.length} octets — échec réel)`);
     }
@@ -109,9 +130,40 @@ export class FournisseurHuggingFace implements FournisseurImages {
     return image;
   }
 
+  /** MODE API : SDK @huggingface/inference, provider « auto » (fal-ai,
+   *  wavespeed…). 503 = modèle en chargement froid → une seule reprise. */
+  private async appelApi(plan: PlanScene, params: { pas: number; guidance: number; largeur: number; hauteur: number }): Promise<Buffer> {
+    const client = this.clientFactory();
+    const args = (etape: number): Parameters<ClientInference["textToImage"]>[0] => ({
+      model: this.modele,
+      inputs: promptPhotorealAnglais(plan),
+      parameters: {
+        negative_prompt: promptNegatifPhotoreal(),
+        width: params.largeur,
+        height: params.hauteur,
+        num_inference_steps: params.pas,
+        guidance_scale: params.guidance,
+        seed: graineDeterministe(plan.prompt) + etape, // graine déterministe par tentative
+      },
+      ...(process.env.GEN3_HF_PROVIDER ? { provider: process.env.GEN3_HF_PROVIDER } : {}),
+    });
+    let blob: Blob;
+    try {
+      blob = await this.avecTimeout(client.textToImage(args(0)));
+    } catch (erreur) {
+      if (this.statutErreur(erreur) === 503) {
+        await new Promise((r) => setTimeout(r, 8_000)); // chargement froid
+        blob = await this.avecTimeout(client.textToImage(args(1)));
+      } else {
+        throw erreur instanceof ErreurQuotaHuggingFace ? erreur : this.diagnostics(erreur);
+      }
+    }
+    return Buffer.from(await blob.arrayBuffer());
+  }
+
   /** MODE WORKER GPU : POST JSON → binaire image (clé interne si définie). */
-  private async appelWorker(url: string, corps: Record<string, unknown>): Promise<Response> {
-    return this.fetchImpl(url, {
+  private async appelWorker(corps: Record<string, unknown>): Promise<Buffer> {
+    const reponse = await this.fetchImpl(process.env.GEN3_IMAGE_WORKER_URL ?? "", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -119,53 +171,48 @@ export class FournisseurHuggingFace implements FournisseurImages {
       },
       body: JSON.stringify(corps),
       signal: AbortSignal.timeout(TIMEOUT_MS),
-    }).then((r) => this.verifierStatut(r));
-  }
-
-  /** MODE API : Inference API Hugging Face (router) avec HF_TOKEN.
-   *  503 = modèle en chargement froid → une seule reprise après pause. */
-  private async appelApi(corps: Record<string, unknown>): Promise<Response> {
-    const url = `https://router.huggingface.co/hf-inference/models/${this.modele}`;
-    const init: RequestInit = {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${process.env.HF_TOKEN ?? ""}`,
-        "x-wait-for-model": "true",
-      },
-      body: JSON.stringify({ inputs: corps.prompt, parameters: { ...corps, prompt: undefined } }),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    };
-    let reponse = await this.fetchImpl(url, init).then((r) => this.verifierStatut(r));
-    if (reponse.status === 503) {
-      await new Promise((r) => setTimeout(r, 8_000)); // chargement froid du modèle
-      reponse = await this.fetchImpl(url, init).then((r) => this.verifierStatut(r));
-    }
-    return reponse;
-  }
-
-  /** Statuts irrécupérables : 429 quota (cascade), 401 config, autres ≥ 400.
-   *  Le message est auto-porteur : jeton présent (longueur+préfixe masqué)
-   *  ou absent, et le lien exact de la permission requise. */
-  private verifierStatut(reponse: Response): Response {
+    });
     if (reponse.status === 429) throw new ErreurQuotaHuggingFace();
-    if (reponse.status === 401 || reponse.status === 403) {
+    if (reponse.status >= 400) {
+      throw new Error(`worker GPU en échec (HTTP ${reponse.status})`);
+    }
+    return Buffer.from(await reponse.arrayBuffer());
+  }
+
+  private avecTimeout(promesse: Promise<Blob>): Promise<Blob> {
+    return Promise.race([
+      promesse,
+      new Promise<Blob>((_, rejeter) => setTimeout(() => rejeter(new Error(`timeout ${TIMEOUT_MS / 1000} s (API Hugging Face)`)), TIMEOUT_MS)),
+    ]);
+  }
+
+  /** Statut HTTP d'une erreur SDK (statusCode ou message « HTTP 429 »). */
+  private statutErreur(erreur: unknown): number | null {
+    if (erreur instanceof ErreurQuotaHuggingFace) return 429;
+    const e = erreur as { statusCode?: number; message?: string };
+    if (typeof e?.statusCode === "number") return e.statusCode;
+    const m = /(?:status(?:Code)?|HTTP)\s*(\d{3})/i.exec(e?.message ?? "");
+    return m ? parseInt(m[1], 10) : null;
+  }
+
+  /** Traduction honnête des erreurs SDK en diagnostics actionnables. */
+  private diagnostics(erreur: unknown): Error {
+    const statut = this.statutErreur(erreur);
+    const message = erreur instanceof Error ? erreur.message : String(erreur);
+    if (statut === 429) return new ErreurQuotaHuggingFace();
+    if (statut === 401 || statut === 403) {
       const jeton = process.env.HF_TOKEN ?? "";
       const descriptif = jeton
         ? `jeton présent (longueur ${jeton.length}, préfixe "${jeton.slice(0, 3)}…")`
         : "jeton ABSENT ou vide dans l'environnement du daemon";
       console.error(
-        `[photoreal-hf] HTTP ${reponse.status} — ${descriptif}. ` +
-          "Créer un token sur https://huggingface.co/settings/tokens avec la " +
-          "permission « Make calls to Inference Providers », puis mettre à jour " +
-          "le secret GitHub HF_TOKEN (redéploiement automatique).",
+        `[photoreal-hf] HTTP ${statut} — ${descriptif}. Créer un token sur ` +
+          "https://huggingface.co/settings/tokens avec la permission « Make " +
+          "calls to Inference Providers » (inference.serverless.write).",
       );
-      throw new Error(`HF_TOKEN refusé par l'API Hugging Face (${reponse.status}) — ${descriptif}`);
+      return new Error(`HF_TOKEN refusé par l'API Hugging Face (${statut}) — ${descriptif}`);
     }
-    if (reponse.status >= 400 && reponse.status !== 503) {
-      throw new Error(`API Hugging Face en échec (HTTP ${reponse.status})`);
-    }
-    return reponse;
+    return new Error(`API Hugging Face en échec${statut ? ` (HTTP ${statut})` : ""} : ${message}`);
   }
 
   /** PNG ou JPEG réel uniquement (signature binaire — jamais un JSON d'erreur). */

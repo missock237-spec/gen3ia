@@ -85,6 +85,10 @@ jobs:
             else
               echo "swap conservé à 2G (disque encore tendu: ${LIBRE}G libres — regonfler plus tard)"
             fi
+            echo "=== libération du cache pages (drop_caches) : franchir la garde RAM du moteur photoréaliste local (1,4 Go requis) ==="
+            sync
+            echo 3 > /proc/sys/vm/drop_caches 2>/dev/null || echo "  drop_caches refusé (pas root)"
+            free -m | grep -E "Mem|Swap"
             free -m | grep -E "Mem|Swap"
             df -h / | tail -1
             echo "=== redémarrage du poller CD (arrêté pour le build — sinon plus aucun déploiement automatique) ==="
