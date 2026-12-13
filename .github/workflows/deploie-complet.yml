@@ -78,6 +78,9 @@ jobs:
             fi
             free -m | grep -E "Mem|Swap"
             df -h / | tail -1
+            echo "=== redémarrage du poller CD (arrêté pour le build — sinon plus aucun déploiement automatique) ==="
+            /usr/bin/pm2 start updater 2>/dev/null || true
+            /usr/bin/pm2 ls 2>/dev/null | grep -aE "gen3ia|updater" || true
             echo "=== version servie ==="
             curl -fsS -m 10 http://127.0.0.1:3000/version.json 2>/dev/null | head -c 120 || true
           '
