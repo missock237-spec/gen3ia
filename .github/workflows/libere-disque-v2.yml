@@ -26,7 +26,8 @@ jobs:
             set -e
             echo "=== AVANT ==="
             df -h / | tail -1
-            echo "=== 1) hardlink node_modules staging sur celui de gen3ia (+2,3 Go) ==="
+            echo "=== 1) purge des .next partiels du staging (builds échoués) + hardlink node_modules (+2,3 Go) ==="
+            rm -rf /opt/gen3ia-staging/.next /opt/gen3ia-staging/.next.old 2>/dev/null || true
             rm -rf /opt/gen3ia-staging/node_modules
             cp -al /opt/gen3ia/node_modules /opt/gen3ia-staging/node_modules
             echo "  liens créés: $(find /opt/gen3ia-staging/node_modules -type f | wc -l) fichiers"
