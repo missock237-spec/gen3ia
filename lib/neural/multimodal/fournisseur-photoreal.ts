@@ -28,6 +28,9 @@ type MoteurOrt = {
   };
 };
 let moteurCharge: MoteurOrt | null = null;
+/** VERROU single-flight : UN SEUL moteur photoréaliste à la fois — deux
+ *  générations concurrentes sur le VPS 2 Go = asphyxie mémoire garantie. */
+let lotPhotorealEnCours: Promise<Buffer[]> | null = null;
 
 async function chargerMoteur(): Promise<MoteurOrt | null> {
   if (moteurCharge) return moteurCharge;
@@ -292,7 +295,12 @@ export class FournisseurPhotorealLocal implements FournisseurImages {
    *  librement (RAM+swap), app légère, bundling Next hors de cause. Repli
    *  in-process si le spawn échoue (contextes sans tsx : tests locaux). */
   async genererLot(plan: PlanScene, nombre = 10): Promise<Buffer[]> {
-    const lotSpawn = await this.genererLotEnfant(plan, nombre).catch((erreur) => {
+    if (lotPhotorealEnCours) {
+      throw new Error("génération photoréaliste déjà en cours — un seul moteur à la fois (RAM 2 Go)");
+    }
+    const lancer = this.genererLotEnfant(plan, nombre).finally(() => { lotPhotorealEnCours = null; });
+    lotPhotorealEnCours = lancer;
+    const lotSpawn = await lancer.catch((erreur) => {
       console.warn(
         "[photoreal] spawn enfant indisponible — génération in-process :",
         erreur instanceof Error ? erreur.message : String(erreur),
@@ -329,6 +337,14 @@ export class FournisseurPhotorealLocal implements FournisseurImages {
     const { execFile } = await import("node:child_process");
     const { readFile, mkdtemp, rm } = await import("node:fs/promises");
     const os = await import("node:os");
+    // GARDE MÉMOIRE (constat 12:45 : spawn lancé avec ~800 Mo disponibles →
+    // asphyxie complète du VPS). Sous ~1,4 Go disponibles, ne pas lancer :
+    // échec propre → repli schématique honnête, la boîte survit.
+    const meminfo = await readFile("/proc/meminfo", "utf8").catch(() => "");
+    const memDispoKo = parseInt(meminfo.match(/MemAvailable:\s+(\d+)\s*kB/)?.[1] ?? "999999999", 10);
+    if (memDispoKo < 1_400_000) {
+      throw new Error(`mémoire insuffisante (${Math.round(memDispoKo / 1024)} Mo disponibles, 1400 requis)`);
+    }
     // Le script enfant importe le présent module : résolu depuis le RÉPERTOIRE
     // DU PROJET (cwd du daemon) — jamais depuis le bundle .next.
     const racineProjet = process.cwd();
@@ -343,7 +359,12 @@ export class FournisseurPhotorealLocal implements FournisseurImages {
     const args = [script, prompt, String(Math.max(1, Math.min(10, nombre))), String(pas), tmp, String(graine)];
     try {
       const stdout = await new Promise<string>((resoudre, rejeter) => {
-        execFile(binaire, args, {
+        // ENVELOPPE ulimit (constat 12:45 : app 1,4 Go + enfant ~2,5 Go ont
+        // asphyxié 2 Go RAM + 3 Go swap → VPS entièrement gelé, site 000).
+        // L'enfant est plafonné à ~3,2 Go d'espace virtuel : s'il déborde il
+        // MEURT LUI-MÊME (repli schématique honnête) au lieu de tuer la boîte.
+        const enveloppe = `ulimit -v 3300000; exec "$@"`;
+        execFile("/bin/bash", ["-c", enveloppe, "_", binaire, ...args], {
           cwd: racineProjet,
           timeout: 15 * 60_000,
           maxBuffer: 8 * 1024 * 1024,
