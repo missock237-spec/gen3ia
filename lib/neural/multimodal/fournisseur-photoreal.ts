@@ -52,13 +52,15 @@ export function dossierModelesPhotoreal(): string {
 }
 
 /** Tous les poids requis sont-ils présents (taille > 0) ?
- *  CLIP : clip_q8.onnx OU clip_fp16/clip_fp32 (+ .data).
+ *  CLIP : clip_q8.onnx OU clip_fp16 (+ .data) OU clip_fp32 — la conversion
+ *  exporte le fp32 en FICHIER UNIQUE à poids intégrés (1,36 Go, sans .data) :
+ *  sa présence seule suffit (sessionEphemere charge un .onnx autoportant).
  *  UNet : unet_q8.onnx (quantifié, préféré — session ~0,5 Go) OU unet_fp16.onnx. */
 export function modelesPhotorealPresents(): boolean {
   const base = dossierModelesPhotoreal();
   const clipOk = statNonVide(path.join(base, "clip_q8.onnx"))
     || (statNonVide(path.join(base, "clip_fp16.onnx")) && statNonVide(path.join(base, "clip_fp16.onnx.data")))
-    || (statNonVide(path.join(base, "clip_fp32.onnx")) && statNonVide(path.join(base, "clip_fp32.onnx.data")));
+    || statNonVide(path.join(base, "clip_fp32.onnx"));
   if (!clipOk) return false;
   const unetOk = statNonVide(path.join(base, "unet_q8.onnx")) || statNonVide(path.join(base, "unet_fp16.onnx"));
   if (!unetOk) return false;

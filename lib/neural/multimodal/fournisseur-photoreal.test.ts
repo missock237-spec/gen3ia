@@ -117,10 +117,17 @@ describe("modelesPhotorealPresents", () => {
     writeFileSync(path.join(d, "clip_fp16.onnx.data"), "poids");
     expect(modelesPhotorealPresents()).toBe(true);
   });
-  it("refuse clip_fp32.onnx sans son .data", () => {
+  it("accepte clip_fp32.onnx SEUL (conversion réelle : poids intégrés, sans .data — artefact VPS 2026-12-13)", () => {
     const d = dirModeles();
     remplir(d);
     writeFileSync(path.join(d, "clip_fp32.onnx"), "graph");
+    expect(modelesPhotorealPresents()).toBe(true);
+  });
+  it("refuse clip_fp16.onnx sans son .data (format fp16 = données externes)", () => {
+    const d = dirModeles();
+    remplir(d);
+    rmSync(path.join(d, "clip_fp32.onnx"), { force: true });
+    writeFileSync(path.join(d, "clip_fp16.onnx"), "graph");
     expect(modelesPhotorealPresents()).toBe(false);
   });
   it("refuse si un fichier requis est vide ou absent", () => {
