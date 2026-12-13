@@ -44,6 +44,10 @@ jobs:
             cd /opt/gen3ia
             git fetch origin --quiet 2>/dev/null || true
             git reset --hard origin/main 2>&1 | tail -1
+            # les purges ont supprimé le répertoire staging mais les métadonnées
+            # worktree persistent : prune puis re-création (ERREUR: worktree add)
+            git worktree prune
+            rm -rf /opt/gen3ia-staging 2>/dev/null || true
             bash scripts/vps-auto-deploy/deploy.sh 2>&1 | tail -25
             echo "=== santé ==="
             sleep 5
