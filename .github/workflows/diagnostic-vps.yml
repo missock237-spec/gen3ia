@@ -36,16 +36,9 @@ jobs:
             echo "=== erreurs photoreal dans les logs pm2 (trace réelle du repli schématique) ==="
             /usr/bin/pm2 logs gen3ia --lines 600 --nostream 2>/dev/null | grep -aiE "photoréaliste-local|photoreal|onnxruntime|professeur|visuel|media-neural" | tail -20
             echo "=== env RÉELLE du processus gen3ia (pm2 jlist) + version servie ==="
-            /usr/bin/pm2 jlist 2>/dev/null | python3 -c "
-import json, sys
-for app in json.load(sys.stdin):
-    if app.get('name') == 'gen3ia':
-        env = app.get('pm2_env', {}).get('env', {})
-        print('  GEN3_PHOTOREAL =', env.get('GEN3_PHOTOREAL'))
-        print('  GEN3_MODELES_PHOTOREAL =', env.get('GEN3_MODELES_PHOTOREAL'))
-        print('  cwd =', app.get('pm2_env', {}).get('pm_cwd'))
-        print('  restarts =', app.get('pm2_env', {}).get('restart_time'))
-" || echo "  jlist illisible"
+            /usr/bin/pm2 jlist 2>/dev/null | grep -oaE "\"GEN3_PHOTOREAL\":\"[^\"]*\"" | head -1 || echo "  GEN3_PHOTOREAL absent de l env pm2"
+            /usr/bin/pm2 jlist 2>/dev/null | grep -oaE "\"GEN3_MODELES_PHOTOREAL\":\"[^\"]*\"" | head -1
+            /usr/bin/pm2 jlist 2>/dev/null | grep -oaE "\"pm_cwd\":\"[^\"]*\"" | head -2
             curl -sS -m 10 http://127.0.0.1:3000/version.json | head -c 200; echo
             /usr/bin/pm2 describe gen3ia 2>/dev/null | grep -aE "cwd|uptime|restarts|↺" | head -6
             echo "=== test moteur photoréaliste STANDALONE (re-vérification réelle) ==="
