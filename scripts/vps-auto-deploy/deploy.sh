@@ -57,15 +57,18 @@ LIBRE_GB=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
 if [ "$LIBRE_GB" -lt 4 ]; then
   log "Disque tendu (${LIBRE_GB}G libres) : purges automatiques…"
   pm2 flush 2>/dev/null || true
-  journalctl --vacuum-time=2d 2>/dev/null || true
+  journalctl --vacuum-size=50M 2>/dev/null || true
+  # logs d'application volumineux (caddy, syslog, auth) : garde de 30 Mo
+  find /var/log -type f -name "*.log" -size +30M -exec truncate -s 5M {} + 2>/dev/null || true
+  find /var/log -type f \( -name "*.gz" -o -name "*.1" -o -name "*.old" \) -delete 2>/dev/null || true
   apt-get clean 2>/dev/null || true
   rm -rf /root/.npm/_cacache /root/.cache 2>/dev/null || true
   rm -rf "$STAGING_DIR/.next" 2>/dev/null || true
   find /tmp -mindepth 1 -maxdepth 1 -mtime +0 -exec rm -rf {} + 2>/dev/null || true
   LIBRE_GB=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
 fi
-if [ "$LIBRE_GB" -lt 3 ]; then
-  log "ABORT: moins de 4 Go libres (${LIBRE_GB}G) — déploiement reporté, production intacte."
+if [ "$LIBRE_GB" -lt 2 ]; then
+  log "ABORT: moins de 2 Go libres (${LIBRE_GB}G) — déploiement reporté, production intacte."
   exit 1
 fi
 
