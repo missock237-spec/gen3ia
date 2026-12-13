@@ -1,0 +1,50 @@
+name: Rescue disque VPS gen3ia (purge staging + swap partiel + relance app)
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  rescue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Configurer la clé SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Libérer le disque et relancer l app
+        run: |
+          ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            set -e
+            echo "=== avant ==="
+            df -h / | tail -1
+            echo "=== purge : copie staging transitoire + fichier de swap partiel (dd interrompu) ==="
+            rm -rf /opt/gen3ia-staging 2>/dev/null || true
+            swapoff /swapfile-gen3ia 2>/dev/null || true
+            rm -f /swapfile-gen3ia
+            npm cache clean --force 2>/dev/null || /root/.local/bin/npm cache clean --force 2>/dev/null || true
+            journalctl --vacuum-size=50M 2>/dev/null | tail -1 || true
+            df -h / | tail -1
+            echo "=== swap 2G (suffisant pour servir ; le deploie-complet regonflera a 3G) ==="
+            dd if=/dev/zero of=/swapfile-gen3ia bs=1M count=2048 status=none
+            chmod 600 /swapfile-gen3ia
+            mkswap /swapfile-gen3ia >/dev/null
+            swapon /swapfile-gen3ia
+            free -m | grep -E "Mem|Swap"
+            echo "=== relance sur le dernier bon build (.next de 7c4b3735) ==="
+            cd /opt/gen3ia
+            cat .next/BUILD_ID 2>/dev/null || echo "BUILD_ID absent"
+            /usr/bin/pm2 startOrReload ecosystem.config.cjs 2>&1 | tail -3
+            sleep 8
+            curl -fsS -m 20 -o /dev/null -w "local:3000 → %{http_code}\n" http://127.0.0.1:3000/ || { sleep 15; curl -fsS -m 20 -o /dev/null -w "local:3000 → %{http_code}\n" http://127.0.0.1:3000/; }
+            df -h / | tail -1
+            /usr/bin/pm2 ls 2>&1 | head -8
+          '
