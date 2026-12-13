@@ -118,6 +118,12 @@ if [ -x "$STAGING_DIR/node_modules/.bin/next" ]; then
   rsync -a --delete "$STAGING_DIR/node_modules/" "$PROD_DIR/node_modules/" >> "$DEPLOY_LOG" 2>&1 || log "AVERTISSEMENT: rsync node_modules partiel (non bloquant)"
 fi
 pm2 restart gen3ia --update-env >> "$DEPLOY_LOG" 2>&1
+# RÉAPPLIQUER L'ECOSYSTEM (constat 2026-12-13 : le restart simple garde l'env
+# initiale du process — GEN3_PHOTOREAL=1 défini dans ecosystem.config.cjs
+# n'atteignait jamais le daemon → photorealActive() faux → composeur
+# schématique au lieu du moteur photoréaliste sd-turbo).
+pm2 startOrRestart ecosystem.config.cjs --only gen3ia --update-env >> "$DEPLOY_LOG" 2>&1 \
+  || log "AVERTISSEMENT: startOrRestart ecosystem non appliqué (restart simple conservé)"
 
 # --- 6. Health check : rollback si le nouveau build ne répond pas ---
 sleep 5
