@@ -31,6 +31,8 @@ jobs:
             swapoff /swapfile-gen3ia 2>/dev/null || true
             rm -f /swapfile-gen3ia
             npm cache clean --force 2>/dev/null || /root/.local/bin/npm cache clean --force 2>/dev/null || true
+            rm -rf /root/.npm/_cacache /root/.cache /root/.local/share/Trash 2>/dev/null || true
+            apt-get clean 2>/dev/null || true
             journalctl --vacuum-size=50M 2>/dev/null | tail -1 || true
             df -h / | tail -1
             echo "=== swap 2G (suffisant pour servir ; le deploie-complet regonflera a 3G) ==="
@@ -45,6 +47,10 @@ jobs:
             /usr/bin/pm2 startOrReload ecosystem.config.cjs 2>&1 | tail -3
             sleep 8
             curl -fsS -m 20 -o /dev/null -w "local:3000 → %{http_code}\n" http://127.0.0.1:3000/ || { sleep 15; curl -fsS -m 20 -o /dev/null -w "local:3000 → %{http_code}\n" http://127.0.0.1:3000/; }
+            echo "=== drop_caches final : maximiser MemAvailable pour le moteur photoréaliste ==="
+            sync
+            echo 3 > /proc/sys/vm/drop_caches 2>/dev/null || true
+            free -m | grep -E "Mem|Swap"
             df -h / | tail -1
             /usr/bin/pm2 ls 2>&1 | head -8
           '
