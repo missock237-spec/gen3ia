@@ -70,15 +70,18 @@ jobs:
             pm2 restart gen3ia --update-env >/dev/null 2>&1 || true
             pm2 start updater 2>/dev/null || true
             sleep 5
-            echo "=== RAM et swap avant le test (le UNet fp16 exige ~2,2 Go avec le swap assumé par le design) ==="
+            echo "=== RAM et swap avant le test (le UNet fp16 exige ~2,2 Go au pic — le swap doit couvrir au-delà de la RAM) ==="
             free -m
-            if ! swapon --show 2>/dev/null | grep -q .; then
-              echo "aucun swap actif — creation d un swapfile 3G (condition du design du moteur, reversible)"
+            SWAP_TOTAL_MB=$(free -m | awk "/^Swap:/ {print \$2}")
+            echo "swap total: ${SWAP_TOTAL_MB} Mo"
+            if [ "${SWAP_TOTAL_MB:-0}" -lt 4000 ]; then
+              echo "swap insuffisant — ajout d un swapfile 3G (condition du design du moteur, reversible)"
               fallocate -l 3G /swapfile-gen3ia 2>/dev/null || dd if=/dev/zero of=/swapfile-gen3ia bs=1M count=3072 status=none
               chmod 600 /swapfile-gen3ia
               mkswap /swapfile-gen3ia >/dev/null
               swapon /swapfile-gen3ia
               grep -q swapfile-gen3ia /etc/fstab || echo "/swapfile-gen3ia none swap sw 0 0" >> /etc/fstab
+              free -m
             fi
             swapon --show
             timeout 2400 npx tsx scripts/test-photoreal-local.mts "un homme souriant" 1
