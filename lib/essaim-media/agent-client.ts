@@ -23,7 +23,7 @@
 
 import { authFetch } from "@/lib/firebase/auth-client";
 import { détecterWebGpu } from "@/lib/neural/webgpu/detect";
-import { backoffReconnexion, BORNES_ESSAIM, urlsPoidsPourPrécachage } from "./types";
+import { backoffReconnexion, BORNES_ESSAIM } from "./types";
 
 /* --------------------------------------------------------------- états --- */
 
@@ -308,7 +308,7 @@ function syntoniser(): void {
 /* ------------------------------------------------------------ précachage -- */
 
 /** Écoute la progression du précachage rapportée par le SW. */
-function écouterPrécachage(sw: ServiceWorker): void {
+function _écouterPrécachage(sw: ServiceWorker): void {
   navigator.serviceWorker.addEventListener("message", (event: MessageEvent) => {
     const data = event.data as
       | { type: "gen3-agent:précache_prog"; ok: boolean; total: number }

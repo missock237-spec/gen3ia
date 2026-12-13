@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest";
 import { existsSync } from "node:fs";
-import { join } from "node:path";
 import { planifierScene } from "./encodeur-prompt-scene";
 import { tenterDiffusionLocale, cheminOnnx } from "./fournisseur-diffusion";
 import { creerLivraisonMultimodale } from "./facade-multimodale";

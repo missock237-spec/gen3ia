@@ -221,7 +221,22 @@ function fichierUnet(base: string): string {
   if (existsSync(path.join(base, "unet_q8.onnx"))) return "unet_q8.onnx";
   return "unet_fp16.onnx";
 }
-const SESSION_OPTS: import("onnxruntime-node").InferenceSession.SessionOptions = { graphOptimizationLevel: "all", intraOpNumThreads: 2, executionMode: "sequential" };
+/** Options de session ÉCONOME EN MÉMOIRE (constat OOM 2026-12-13 : le
+ *  chargement du UNet fp16 tuait le processus sur le VPS 2 Go) :
+ *  · graphOptimizationLevel « basic » — le niveau « all » applique le
+ *    constant folding, qui alloue une SECONDE copie des poids (~1,7 Go)
+ *    au chargement → pic total ~4,5 Go > RAM 2 Go + swap libre → SIGKILL
+ *    silencieux (ni PHOTOREAL_OK ni PHOTOREAL_ECHEC dans les logs) ;
+ *  · enableCpuMemArena false — désactive l'arène d'allocation CPU (copie
+ *    supplémentaire) au profit d'allocations directes plus faciles à
+ *    paginer ;
+ *  · intraOpNumThreads 2 : conservé (le VPS a 2 vCPU). */
+const SESSION_OPTS: import("onnxruntime-node").InferenceSession.SessionOptions = {
+  graphOptimizationLevel: "basic",
+  enableCpuMemArena: false,
+  intraOpNumThreads: 2,
+  executionMode: "sequential",
+};
 async function sessionEphemere(base: string, fichier: string): Promise<import("onnxruntime-node").InferenceSession | null> {
   const moteur = await chargerMoteur();
   if (!moteur) return null;

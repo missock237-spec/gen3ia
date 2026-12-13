@@ -38,7 +38,7 @@ describe("silhouettes typées — le rendu suit le prompt", () => {
     // JAMBES : deux colonnes sombres en bas, ÉCART central clair entre elles
     const yTaille = baseY - 2 * u;
     const lJambe = Math.max(2, Math.round(largeurSujet0(largeur, plan.cadrage) * 0.14));
-    const ecart = Math.max(1, Math.round(largeurSujet0(largeur, plan.cadrage) * 0.08));
+    const _ecart = Math.max(1, Math.round(largeurSujet0(largeur, plan.cadrage) * 0.08));
     const colGauche = compteSombres(pixels, largeur, hauteur, xSujet - lJambe - 2, yTaille + 2, xSujet - 2, baseY - 2);
     const colCentre = compteSombres(pixels, largeur, hauteur, xSujet - 1, yTaille + 2, xSujet + 1, baseY - 2);
     expect(colGauche).toBeGreaterThan(0); // jambe gauche présente
