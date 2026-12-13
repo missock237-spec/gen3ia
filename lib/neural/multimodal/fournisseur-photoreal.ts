@@ -41,8 +41,15 @@ async function chargerMoteur(): Promise<MoteurOrt | null> {
     const { AutoTokenizer } = await import("@huggingface/transformers");
     moteurCharge = { ort, AutoTokenizer: AutoTokenizer as unknown as MoteurOrt["AutoTokenizer"] };
     return moteurCharge;
-  } catch {
-    return null; // onnxruntime-node absent → repli composeur
+  } catch (erreur) {
+    // Traçabilité (constat 2026-12-13 : un échec silencieux ici produisait
+    // « moteur absent » sans aucune cause — @huggingface/transformers bundlé
+    // par Next échouait au runtime alors que le test standalone réussissait).
+    console.error(
+      "[photoreal] chargerMoteur échoué:",
+      erreur instanceof Error ? erreur.message : String(erreur),
+    );
+    return null; // composants HF indisponibles → repli composeur
   }
 }
 

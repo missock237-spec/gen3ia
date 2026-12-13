@@ -213,6 +213,10 @@ const nextConfig: NextConfig = {
     "@qdrant/js-client-rest",
     "pino",
     "onnxruntime-node",
+    // Composants Hugging Face pilotés par le moteur photoréaliste local
+    // (constat 2026-12-13 : bundlé par Next, le chargement échouait au
+    // runtime → « moteur absent » → repli schématique silencieux).
+    "@huggingface/transformers",
     "exceljs",
     "docx",
     "pptxgenjs",
