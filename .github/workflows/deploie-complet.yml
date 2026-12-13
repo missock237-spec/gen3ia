@@ -31,7 +31,7 @@ jobs:
             set -e
             echo "=== avant ==="
             df -h / | tail -1
-            echo "=== swap : retirer l'ANCIEN /swapfile (héritage, 2,1G) et garder /swapfile-gen3ia à 2G pour le build ==="
+            echo "=== swap : retrait de l ancien /swapfile (heritage 2,1G), /swapfile-gen3ia garde a 2G pour le build ==="
             swapoff /swapfile 2>/dev/null || true
             rm -f /swapfile
             swapoff /swapfile-gen3ia 2>/dev/null || true
