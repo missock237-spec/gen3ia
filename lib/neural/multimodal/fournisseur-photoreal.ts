@@ -17,6 +17,7 @@ import zlib from "node:zlib";
 import path from "node:path";
 import type { PlanScene } from "./encodeur-prompt-scene";
 import type { FournisseurImages } from "./generateur-images";
+import { avecReessaisPhotoreal } from "./retry-photoreal";
 
 /** Moteur ORT natif chargé une seule fois (createRequire hors bundler — même
  *  technique que le fournisseur de diffusion conditionnelle). */
@@ -306,7 +307,13 @@ export class FournisseurPhotorealLocal implements FournisseurImages {
   readonly niveauRealisme = "photoréaliste-local" as const;
 
   async generer(plan: PlanScene): Promise<Buffer> {
-    return executerInferenceEnSerie(() => this.genererSansConcurrence(plan));
+    // Réessais bornés : uniquement pour les incidents transitoires identifiés.
+    // Une panne de poids/configuration ou une OOM ne doit pas être relancée en boucle.
+    return executerInferenceEnSerie(() =>
+      avecReessaisPhotoreal(() => this.genererSansConcurrence(plan), {
+        maxAttempts: Number.parseInt(process.env.GEN3_PHOTOREAL_MAX_ATTEMPTS ?? "2", 10) || 2,
+      }),
+    );
   }
 
   private async genererSansConcurrence(plan: PlanScene): Promise<Buffer> {
