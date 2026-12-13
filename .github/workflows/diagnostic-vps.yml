@@ -40,8 +40,8 @@ jobs:
             /usr/bin/pm2 env "$PID" 2>/dev/null | grep -aE "^GEN3_PHOTOREAL|^GEN3_MODELES|^NODE_ENV" || echo "env pm2 illisible"
             /usr/bin/pm2 describe gen3ia 2>/dev/null | grep -aE "cwd|uptime|restarts|↺" | head -6
             echo "=== test moteur photoréaliste STANDALONE (re-vérification réelle) ==="
-            cd /opt/gen3ia && timeout 600 npx tsx scripts/test-photoreal-local.mts "un homme souriant" 1 2>&1 | tail -6 || echo "(test >600s ou échec)"
-            ls -la /opt/gen3ia/var/PHOTOREAL_OK 2>/dev/null || echo "PHOTOREAL_OK toujours absent"
+            cd /opt/gen3ia && timeout 600 npx tsx scripts/test-photoreal-local.mts "un homme souriant" 1 /opt/gen3ia/var/rendu-photoreal-diag.png 2>&1 | grep -avE "constant fold|onnxruntime:," | tail -40 || echo "(test >600s ou échec)"
+            ls -la /opt/gen3ia/var/PHOTOREAL_OK /opt/gen3ia/var/rendu-photoreal-diag.png 2>/dev/null || echo "PHOTOREAL_OK / rendu diag absents"
             echo "=== détail /opt/gen3ia et staging ==="
             du -xsh /opt/gen3ia/* /opt/gen3ia-staging/* 2>/dev/null | sort -rh | head -14
             echo "=== pm2 ls ==="
