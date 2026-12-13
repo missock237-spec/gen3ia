@@ -77,10 +77,15 @@ jobs:
         # releases GitHub de minio/mc — URL résolue dynamiquement (le nom d
         # asset a changé de format : mc.linux-amd64.RELEASE.<date>).
         run: |
-          URL=$(curl -fsSL -m 60 https://api.github.com/repos/minio/mc/releases/latest \
-            | python3 -c "import json,sys; r=json.load(sys.stdin); print(next(a['browser_download_url'] for a in r['assets'] if a['name'].startswith('mc.linux-amd64.') and not a['name'].endswith(('.minisig','.sha256sum','.zip','.tar.gz'))))")
-          echo "asset mc: $URL"
-          curl -fsSL -m 300 "$URL" -o mc
+          # asset épingle (vérifié existant 2026-12-13, 30,5 Mo) : l API non
+          # authentifiée renvoie 403 (limite de débit des IP partagées du runner)
+          URL="https://github.com/minio/mc/releases/download/RELEASE.2025-08-13T08-35-41Z/mc.linux-amd64.RELEASE.2025-08-13T08-35-41Z"
+          curl -fsSL -m 300 "$URL" -o mc || {
+            URL=$(curl -fsSL -m 60 -H "Authorization: Bearer $GITHUB_TOKEN" https://api.github.com/repos/minio/mc/releases/latest \
+              | python3 -c "import json,sys; r=json.load(sys.stdin); print(next(a['browser_download_url'] for a in r['assets'] if a['name'].startswith('mc.linux-amd64.') and not a['name'].endswith(('.minisig','.sha256sum','.zip','.tar.gz'))))")
+            echo "asset mc (repli API authentifiée): $URL"
+            curl -fsSL -m 300 "$URL" -o mc
+          }
           chmod +x mc
           test "$(stat -c%s mc)" -gt 20000000
           ./mc --version | head -1
