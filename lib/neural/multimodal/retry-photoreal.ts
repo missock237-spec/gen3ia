@@ -127,20 +127,23 @@ export async function avecReessaisPhotoreal(
   let lastError: unknown;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    let image: Buffer;
     try {
-      const image = await operation();
-      try {
-        verifierPngPhotoreal(image);
-      } catch (error) {
-        lastError = error;
-        if (attempt >= maxAttempts) throw error;
-        await wait(baseDelayMs * attempt);
-        continue;
-      }
-      return image;
+      image = await operation();
     } catch (error) {
       lastError = error;
       if (attempt >= maxAttempts || !estTransitoire(error)) throw error;
+      await wait(baseDelayMs * attempt);
+      continue;
+    }
+
+    try {
+      verifierPngPhotoreal(image);
+      return image;
+    } catch (error) {
+      lastError = error;
+      if (attempt >= maxAttempts) throw error;
+      // Une sortie PNG invalide peut être régénérée, même sans erreur réseau.
       await wait(baseDelayMs * attempt);
     }
   }
