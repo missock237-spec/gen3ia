@@ -43,6 +43,14 @@ describe("retry-photoreal", () => {
     expect(() => verifierPngPhotoreal(image)).toThrow("CRC incorrect");
   });
 
+  it("relance une génération qui retourne un PNG invalide puis accepte le PNG valide", async () => {
+    const invalide = ecrirePngPhotoreal(256, 512, Buffer.alloc(256 * 512 * 3, 128));
+    const operation = vi.fn().mockResolvedValueOnce(invalide).mockResolvedValueOnce(png512());
+    const result = await avecReessaisPhotoreal(operation, { baseDelayMs: 0 });
+    expect(() => verifierPngPhotoreal(result)).not.toThrow();
+    expect(operation).toHaveBeenCalledTimes(2);
+  });
+
   it("limite les tentatives à trois même si une valeur supérieure est configurée", async () => {
     const operation = vi.fn().mockRejectedValue(new Error("timeout"));
     await expect(avecReessaisPhotoreal(operation, { maxAttempts: 20, baseDelayMs: 0 })).rejects.toThrow("timeout");
