@@ -89,7 +89,7 @@ jobs:
             mc alias set local "$EP" "$LK" "$LS" >/dev/null || \
               mc alias set local "$EP" "" "" >/dev/null
             echo "copie $BK → ${{ secrets.R2_BUCKET }} (mirror 1/2)…"
-            mc mirror --overwrite --retry 5 "local/$BK" "r2/${{ secrets.R2_BUCKET }}"
+            mc mirror --overwrite --retry "local/$BK" "r2/${{ secrets.R2_BUCKET }}"
             N1=$(mc ls --recursive "r2/${{ secrets.R2_BUCKET }}" | wc -l)
             echo "objets sur R2 après copie: $N1"
 
@@ -140,7 +140,7 @@ jobs:
             # delta 2/2 : les objets écrits sur SeaweedFS pendant la bascule
             # (EP, LK, LS et BK sont toujours en mémoire dans cette session)
             mc alias set local "$EP" "$LK" "$LS" >/dev/null 2>&1 || true
-            mc mirror --overwrite --retry 5 "local/$BK" "r2/${{ secrets.R2_BUCKET }}" || echo "AVERTISSEMENT: delta miroir partiel (les objets critiques sont déjà copiés)"
+            mc mirror --overwrite --retry "local/$BK" "r2/${{ secrets.R2_BUCKET }}" || echo "AVERTISSEMENT: delta miroir partiel (les objets critiques sont déjà copiés)"
             N2=$(mc ls --recursive "r2/${{ secrets.R2_BUCKET }}" | wc -l)
             echo "objets sur R2 après delta: $N2"
             echo "MIGRATION R2 TERMINÉE — gen3ia lit/écrit le stockage permanent Cloudflare"
