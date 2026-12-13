@@ -41,18 +41,6 @@ export function EditeurImage({
   const glisse = React.useRef<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
   const [, forcerRendu] = React.useReducer((n: number) => n + 1, 0);
 
-  React.useEffect(() => {
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => {
-      imageRef.current = img;
-      forcerRendu();
-      dessiner();
-    };
-    img.src = src;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [src]);
-
   const dessiner = React.useCallback(() => {
     const canvas = canvasRef.current;
     const img = imageRef.current;
@@ -87,6 +75,18 @@ export function EditeurImage({
       ctx.restore();
     }
   }, [reglages, recadrage]);
+
+  React.useEffect(() => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      imageRef.current = img;
+      forcerRendu();
+      dessiner();
+    };
+    img.src = src;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [src]);
 
   React.useEffect(() => {
     dessiner();

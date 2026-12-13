@@ -153,8 +153,8 @@ async function chargerMoteurOnnx(): Promise<MoteurOnnx | null> {
 }
 
 function createRequireFn(): (id: string) => unknown {
-  // séparée pour rester hors portée des bundlers
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  // séparée pour rester hors portée des bundlers (require dynamique CJS)
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
   return require("node:module").createRequire(import.meta.url);
 }
 
