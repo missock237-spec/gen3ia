@@ -1,0 +1,47 @@
+name: Déploiement manuel gen3ia (le poller est bloqué — reprise directe)
+
+# Le poller (updater) ne cycle plus alors que la garde disque a été ajustée
+# (purges fines appliquées) : déploiement direct du clone prod vers origin/main
+# — même script que le CD (scripts/vps-auto-deploy/deploy.sh), mêmes garanties
+# (staging, build, swap, santé, libération staging).
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  deployer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Configurer la clé SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: État updater + espace + déploiement direct
+        run: |
+          ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            echo "=== espace avant ==="
+            df -h / | tail -1
+            echo "=== updater (dernières lignes) ==="
+            /usr/bin/pm2 logs updater --lines 6 --nostream 2>/dev/null | tail -8
+            echo "=== déploiement direct (origin/main) ==="
+            cd /opt/gen3ia
+            git fetch origin --quiet 2>/dev/null || true
+            git reset --hard origin/main 2>&1 | tail -1
+            bash scripts/vps-auto-deploy/deploy.sh 2>&1 | tail -30
+            echo "=== santé finale ==="
+            sleep 5
+            curl -fsS -m 20 -o /dev/null -w "http://127.0.0.1:3000/ → %{http_code}\n" http://127.0.0.1:3000/ || { sleep 20; curl -fsS -m 20 -o /dev/null -w "http://127.0.0.1:3000/ → %{http_code}\n" http://127.0.0.1:3000/; }
+            echo "=== version servie ==="
+            curl -fsS -m 10 http://127.0.0.1:3000/version.json 2>/dev/null | head -c 200 || true
+            echo ""
+            df -h / | tail -1
+          '
