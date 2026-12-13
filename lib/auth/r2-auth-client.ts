@@ -39,25 +39,60 @@ interface R2AuthResponseBody {
   ok?: boolean;
 }
 
+/**
+ * DOMException levée par AbortSignal.timeout : son message brut (« signal
+ * timed out ») ne doit JAMAIS être affiché tel quel (capture d'écran
+ * utilisateur 2026-12-13) — on la traduit en message actionnable.
+ */
+function estTimeout(error: unknown): boolean {
+  return error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
+}
+
+const MESSAGE_TIMEOUT =
+  "Le serveur met plus de temps que prévu à répondre (service très sollicité). " +
+  "Vérifiez votre connexion puis réessayez dans quelques instants.";
+
 async function postJson(
   url: string,
   body: unknown,
   timeoutMs = 20_000,
+  tentatives = 2,
 ): Promise<{ ok: boolean; status: number; data: R2AuthResponseBody | null }> {
-  const response = await fetch(url, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(timeoutMs),
-    credentials: "same-origin",
-  });
-  let data: R2AuthResponseBody | null = null;
-  try {
-    data = (await response.json()) as R2AuthResponseBody;
-  } catch {
-    // corps illisible (502 HTML du proxy…) : le statut suffit au message générique
+  let derniereErreur: unknown = null;
+  for (let essai = 1; essai <= tentatives; essai++) {
+    try {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+        // La création de compte provisionne identité + wallet + stockage :
+        // sous forte charge le serveur peut dépasser 20 s (correctif
+        // « signal timed out » 2026-12-13) — fenêtre portée à 45 s.
+        signal: AbortSignal.timeout(url.endsWith("/signup") ? Math.max(timeoutMs, 45_000) : timeoutMs),
+        credentials: "same-origin",
+      });
+      let data: R2AuthResponseBody | null = null;
+      try {
+        data = (await response.json()) as R2AuthResponseBody;
+      } catch {
+        // corps illisible (502 HTML du proxy…) : le statut suffit au message générique
+      }
+      // 5xx : panne serveur transitoire → une reprise est utile.
+      if (response.status >= 500 && essai < tentatives) {
+        await new Promise((resolve) => setTimeout(resolve, 800 * essai));
+        continue;
+      }
+      return { ok: response.ok, status: response.status, data };
+    } catch (error) {
+      derniereErreur = error;
+      if (essai < tentatives) {
+        await new Promise((resolve) => setTimeout(resolve, 800 * essai));
+        continue;
+      }
+    }
   }
-  return { ok: response.ok, status: response.status, data };
+  if (estTimeout(derniereErreur)) throw new Error(MESSAGE_TIMEOUT);
+  throw new Error("Impossible de joindre le serveur. Vérifiez votre connexion puis réessayez.");
 }
 
 function messageDErreur(result: { status: number; data: R2AuthResponseBody | null }, repli: string): string {

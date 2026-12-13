@@ -49,6 +49,26 @@ if grep -qxF "$TARGET_SHA" "$FAILED_COMMITS"; then
   exit 0
 fi
 
+# --- 1bis. Garde-fou disque + purges automatiques (correctif 2026-12-13) ---
+# Le disque du VPS (24 Go) se remplit : npm ci du staging, builds .next,
+# caches npm, logs. Un build sous disque plein casse l'app (timeouts
+# « signal timed out » à l'inscription) ET le déploiement lui-même.
+LIBRE_GB=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
+if [ "$LIBRE_GB" -lt 5 ]; then
+  log "Disque tendu (${LIBRE_GB}G libres) : purges automatiques…"
+  pm2 flush 2>/dev/null || true
+  journalctl --vacuum-time=2d 2>/dev/null || true
+  apt-get clean 2>/dev/null || true
+  rm -rf /root/.npm/_cacache /root/.cache 2>/dev/null || true
+  rm -rf "$STAGING_DIR/.next" 2>/dev/null || true
+  find /tmp -mindepth 1 -maxdepth 1 -mtime +0 -exec rm -rf {} + 2>/dev/null || true
+  LIBRE_GB=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
+fi
+if [ "$LIBRE_GB" -lt 4 ]; then
+  log "ABORT: moins de 4 Go libres (${LIBRE_GB}G) — déploiement reporté, production intacte."
+  exit 1
+fi
+
 log "=== DÉPLOIEMENT $TARGET_SHA (actuel: $DEPLOYED_SHA) ==="
 
 # --- 2. Préparation du worktree staging (créé une seule fois) ---
@@ -74,6 +94,9 @@ if [ ! -x "$STAGING_DIR/node_modules/.bin/next" ] || [ "$STAGING_LOCK_HASH" != "
   fi
   echo "$STAGING_LOCK_HASH" > "$STATE_DIR/lock-hash.txt"
 fi
+# Correctif 2026-12-13 : le cache npm (~500 Mo) n'est plus utile après le ci
+# et il re-remplit le disque pendant le build — purge immédiate.
+npm cache clean --force 2>/dev/null || true
 
 # --- 4. Build dans le staging (l'app en ligne continue de servir) ---
 log "Build production (staging)…"
@@ -166,6 +189,12 @@ fi
 
 # --- 8. Succès ---
 rm -rf .next.old
+# Correctif 2026-12-13 : libère le build staging (le swap a posé des liens
+# physiques — la prod garde ses inodes), le cache npm ET le node_modules
+# staging (2,3 Go — le prochain npm ci le reconstruit seulement si le
+# lockfile change) pour ne pas ré-remplir le disque entre deux déploiements.
+rm -rf "$STAGING_DIR/.next" "$STAGING_DIR/node_modules" 2>/dev/null || true
+npm cache clean --force 2>/dev/null || true
 echo "$TARGET_SHA" > "$LAST_DEPLOYED"
 log "DÉPLOIEMENT RÉUSSI : $(git log --oneline -1 | head -c 120)"
 exit 0
