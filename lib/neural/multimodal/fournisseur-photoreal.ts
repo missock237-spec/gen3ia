@@ -99,6 +99,7 @@ export function photorealActive(): boolean {
   // La vraie garde est modelesPhotorealPresents() (poids sur disque) et le
   // garde NODE_ENV=test ci-dessous ; l env ne sert plus qu à DÉSACTIVER
   // explicitement (GEN3_PHOTOREAL=0).
+  if (process.env.NODE_ENV === "test") return false;
   if (process.env.GEN3_PHOTOREAL === "0") return false;
   return true;
 }
@@ -283,8 +284,22 @@ export class FournisseurPhotorealLocal implements FournisseurImages {
    *  fabrique le plan (prompt enrichi, graines, pas) et appelle les composants
    *  Hugging Face comme des outils : tokenizer + text encoder (CLIP) une fois
    *  par lot, UNet et VAE en sessions ORT réutilisées, N graines distinctes
-   *  (graine + index). Emballé à 24 (RAM) ; par défaut 10 par requête. */
+   *  (graine + index). Emballé à 24 (RAM) ; par défaut 10 par requête.
+   *
+   *  EXÉCUTION EN PROCESSUS ENFANT (constat 2026-12-13 : le chargement ONNX
+   *  dans le process pm2 dépassait max_memory_restart 3G → app tuée en pleine
+   *  génération, requête coupée). Le spawn tourne hors pm2 : poids chargés
+   *  librement (RAM+swap), app légère, bundling Next hors de cause. Repli
+   *  in-process si le spawn échoue (contextes sans tsx : tests locaux). */
   async genererLot(plan: PlanScene, nombre = 10): Promise<Buffer[]> {
+    const lotSpawn = await this.genererLotEnfant(plan, nombre).catch((erreur) => {
+      console.warn(
+        "[photoreal] spawn enfant indisponible — génération in-process :",
+        erreur instanceof Error ? erreur.message : String(erreur),
+      );
+      return null;
+    });
+    if (lotSpawn) return lotSpawn;
     const base = dossierModelesPhotoreal();
     const graine = lireGraine(plan);
     const T = process.env.GEN3_PHOTOREAL_PAS ? parseInt(process.env.GEN3_PHOTOREAL_PAS, 10) : 1;
@@ -305,6 +320,50 @@ export class FournisseurPhotorealLocal implements FournisseurImages {
     } finally {
       await sessionUnet.release();
       await sessionVae.release();
+    }
+  }
+
+  /** Génération via le processus enfant scripts/photoreal-lot.mts (tsx) —
+   *  null si le spawn n'aboutit pas (tsx absent, échec moteur, timeout). */
+  private async genererLotEnfant(plan: PlanScene, nombre: number): Promise<Buffer[] | null> {
+    const { execFile } = await import("node:child_process");
+    const { readFile, mkdtemp, rm } = await import("node:fs/promises");
+    const os = await import("node:os");
+    // Le script enfant importe le présent module : résolu depuis le RÉPERTOIRE
+    // DU PROJET (cwd du daemon) — jamais depuis le bundle .next.
+    const racineProjet = process.cwd();
+    const script = path.join(racineProjet, "scripts", "photoreal-lot.mts");
+    if (!existsSync(script)) return null;
+    const tsxLocal = path.join(racineProjet, "node_modules", ".bin", "tsx");
+    const binaire = existsSync(tsxLocal) ? tsxLocal : "tsx";
+    const tmp = await mkdtemp(path.join(os.tmpdir(), "photoreal-"));
+    const prompt = typeof plan.prompt === "string" ? plan.prompt.slice(0, 600) : "rendu photoréaliste";
+    const graine = lireGraine(plan);
+    const pas = process.env.GEN3_PHOTOREAL_PAS ? parseInt(process.env.GEN3_PHOTOREAL_PAS, 10) : 1;
+    const args = [script, prompt, String(Math.max(1, Math.min(10, nombre))), String(pas), tmp, String(graine)];
+    try {
+      const stdout = await new Promise<string>((resoudre, rejeter) => {
+        execFile(binaire, args, {
+          cwd: racineProjet,
+          timeout: 15 * 60_000,
+          maxBuffer: 8 * 1024 * 1024,
+          env: { ...process.env, GEN3_PHOTOREAL_PAS: String(pas) },
+        }, (erreur, stdoutBrut) => {
+          if (erreur) rejeter(erreur instanceof Error ? erreur : new Error(String(erreur)));
+          else resoudre(String(stdoutBrut));
+        });
+      });
+      const ligne = stdout.split("\n").find((l) => l.startsWith("PHOTOREAL_LOT "));
+      if (!ligne) throw new Error("sortie enfant sans PHOTOREAL_LOT");
+      const lot = JSON.parse(ligne.slice("PHOTOREAL_LOT ".length)) as { files: string[]; secondes: number };
+      const images: Buffer[] = [];
+      for (const fichier of lot.files) {
+        images.push(await readFile(fichier, { encoding: null }));
+      }
+      console.log(`[photoreal] lot enfant OK: ${images.length} image(s) en ${lot.secondes}s (processus isolé)`);
+      return images;
+    } finally {
+      await rm(tmp, { recursive: true, force: true }).catch(() => undefined);
     }
   }
 }
