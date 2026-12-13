@@ -144,11 +144,23 @@ export class FournisseurHuggingFace implements FournisseurImages {
     return reponse;
   }
 
-  /** Statuts irrécupérables : 429 quota (cascade), 401 config, autres ≥ 400. */
+  /** Statuts irrécupérables : 429 quota (cascade), 401 config, autres ≥ 400.
+   *  Le message est auto-porteur : jeton présent (longueur+préfixe masqué)
+   *  ou absent, et le lien exact de la permission requise. */
   private verifierStatut(reponse: Response): Response {
     if (reponse.status === 429) throw new ErreurQuotaHuggingFace();
     if (reponse.status === 401 || reponse.status === 403) {
-      throw new Error("HF_TOKEN refusé par l'API Hugging Face (401/403) — vérifier le jeton");
+      const jeton = process.env.HF_TOKEN ?? "";
+      const descriptif = jeton
+        ? `jeton présent (longueur ${jeton.length}, préfixe "${jeton.slice(0, 3)}…")`
+        : "jeton ABSENT ou vide dans l'environnement du daemon";
+      console.error(
+        `[photoreal-hf] HTTP ${reponse.status} — ${descriptif}. ` +
+          "Créer un token sur https://huggingface.co/settings/tokens avec la " +
+          "permission « Make calls to Inference Providers », puis mettre à jour " +
+          "le secret GitHub HF_TOKEN (redéploiement automatique).",
+      );
+      throw new Error(`HF_TOKEN refusé par l'API Hugging Face (${reponse.status}) — ${descriptif}`);
     }
     if (reponse.status >= 400 && reponse.status !== 503) {
       throw new Error(`API Hugging Face en échec (HTTP ${reponse.status})`);
