@@ -23,6 +23,11 @@ jobs:
           ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 \
               -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
               "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            echo "=== occupation disque (top) ==="
+            df -h / | tail -1
+            du -xsh /opt/* /var/lib/docker /var/log /root /tmp /usr 2>/dev/null | sort -rh | head -12
+            echo "=== détail /opt/gen3ia et staging ==="
+            du -xsh /opt/gen3ia/* /opt/gen3ia-staging/* 2>/dev/null | sort -rh | head -14
             echo "=== pm2 ls ==="
             /usr/bin/pm2 ls 2>&1 | head -12
             echo "=== écoute port 3000 ==="
