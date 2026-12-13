@@ -55,6 +55,11 @@ jobs:
             journalctl --vacuum-size=30M 2>/dev/null >/dev/null || true
             apt-get clean 2>/dev/null || true
             rm -rf /root/.npm/_cacache /root/.cache 2>/dev/null || true
+            echo "=== libérer la RAM : pm2 kill (l app est down sans .next ; relancée après le build) + drop_caches ==="
+            /usr/bin/pm2 kill 2>/dev/null || true
+            sleep 3
+            sync; echo 3 > /proc/sys/vm/drop_caches 2>/dev/null || true
+            free -m | grep -E "Mem|Swap"
             echo "=== swap : si le boot a déjà remonté un swap, on le garde (NE PAS écraser un swap actif) ; sinon 512M ==="
             if [ -z "$(swapon --show 2>/dev/null)" ]; then
               dd if=/dev/zero of=/swapfile-gen3ia bs=1M count=512 status=none
