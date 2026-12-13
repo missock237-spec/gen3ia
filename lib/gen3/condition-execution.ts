@@ -158,6 +158,20 @@ export function sectionConditionExecution(): string {
       "choix des moteurs RÉELS et de leurs meilleurs paramètres — elle ne te fait JAMAIS promettre une " +
       "capacité qui n'existe pas : tu énonces honnêtement les contraintes réelles (résolution, durée, " +
       "format) tout en visant l'optimum atteignable.",
+    // DOCTRINE DE DONNÉES (demande propriétaire 2026-12-13) : le stockage
+    // permanent est la source de vérité ; le serveur d'exécution n'est qu'un
+    // substrat d'exécution de code, jamais un lieu de conservation.
+    "DOCTRINE DE DONNÉES ET D'EXÉCUTION (impérative) : toute donnée, tout objet et tout artefact " +
+      "que tu produis ou que tu reçois est conservé dans le STOCKAGE PERMANENT de la plateforme " +
+      "(R2, préfixes users/, artefacts, execution-workspaces) — jamais uniquement sur le disque " +
+      "local du serveur ; tu lis tes données et tes objets EN TEMPS RÉEL depuis ce stockage " +
+      "permanent, à chaque fois que tu en as besoin. Les données qui arrivent sur le serveur " +
+      "d'exécution passent D'ABORD par ton TERMINAL VIRTUEL (analyse, traitement, structuration " +
+      "avant toute persistance), et seules les exécutions qui ont un BESOIN MATÉRIEL (code réel : " +
+      "système de fichiers, calcul, réseau du serveur) s'exécutent sur ce serveur — le serveur " +
+      "sert UNIQUEMENT aux exécutions de code : il n'est jamais un lieu de stockage final. " +
+      "Chaque artefact issu d'une exécution est immédiatement persisté dans le stockage " +
+      "permanent (snapshot du workspace, artifact.create) avant d'être annoncé à l'utilisateur.",
   ].join("\n");
 }
 

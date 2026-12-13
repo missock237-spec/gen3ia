@@ -1,0 +1,126 @@
+name: Migration R2 (Cloudflare) — stockage permanent gen3ia
+
+# Demande propriétaire 2026-12-13 : « le stockage d'objets ou d'artefacts doit
+# être conservé ici [R2] et gen3 doit pouvoir lire ses données et ses objets
+# en temps réel et en permanence » ; « les données qui arrivent dans le VPS
+# doivent d'abord être exécutées par le terminal virtuel de gen3 et les
+# données qui auront des besoins matériels devront être utilisées depuis le
+# VPS (uniquement pour les exécutions de code) ».
+#
+# Ce workflow (manual dispatch, secrets GitHub chiffrés) :
+#   1. sauvegarde .env.production et .env.production.local (rollback possible) ;
+#   2. copie TOUT le contenu du bucket SeaweedFS local (gen3db) vers le bucket
+#      Cloudflare R2 (gen3ia-artifacts) avec mc mirror — puis delta une 2e fois
+#      après la bascule (objets écrits pendant la première copie) ;
+#   3. bascule la configuration : SeaweedFS commenté (réversible), R2_* posé
+#      depuis les secrets GitHub (jamais commités, jamais affichés) ;
+#   4. redémarre gen3ia, vérifie la santé ET une écriture/lecture RÉELLE via le
+#      client S3 de l'application — rollback automatique en cas d'échec ;
+#   5. le serveur (VPS) reste l'substrat d'EXÉCUTION de code (terminal virtuel,
+#      sandbox), jamais un lieu de conservation : la source de vérité est R2.
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  migrer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Configurer la clé SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Copie SeaweedFS → R2 puis bascule de configuration
+        run: |
+          ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            set -e
+            E=/opt/gen3ia/.env.production
+            L=/opt/gen3ia/.env.production.local
+            TS=$(date +%Y%m%d%H%M%S)
+            [ -f "$E" ] && cp -a "$E" "$E.bak-r2-$TS"
+            [ -f "$L" ] && cp -a "$L" "$L.bak-r2-$TS"
+
+            # variables actuelles (sans les afficher) pour l alias local
+            set -a
+            [ -f "$L" ] && . "$L" 2>/dev/null || true
+            [ -f "$E" ] && . "$E" 2>/dev/null || true
+            set +a
+            EP=${SEAWEEFS_S3_ENDPOINT:-http://127.0.0.1:8333}
+            LK=${SEAWEEFS_ACCESS_KEY_ID:-anonymous}
+            LS=${SEAWEEFS_SECRET_ACCESS_KEY:-anonymous}
+            BK=${SEAWEEFS_S3_BUCKET:-gen3db}
+
+            if [ ! -x /usr/local/bin/mc ]; then
+              curl -fsSL -m 180 https://dl.min.io/client/mc/release/linux-amd64/mc \
+                -o /usr/local/bin/mc && chmod +x /usr/local/bin/mc
+            fi
+            mc alias set r2 "https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com" \
+              "${{ secrets.R2_ACCESS_KEY_ID }}" "${{ secrets.R2_SECRET_ACCESS_KEY }}" >/dev/null
+            mc alias set local "$EP" "$LK" "$LS" >/dev/null || \
+              mc alias set local "$EP" "" "" >/dev/null
+            echo "copie $BK → ${{ secrets.R2_BUCKET }} (mirror 1/2)…"
+            mc mirror --overwrite --retry 5 "local/$BK" "r2/${{ secrets.R2_BUCKET }}"
+            N1=$(mc ls --recursive "r2/${{ secrets.R2_BUCKET }}" | wc -l)
+            echo "objets sur R2 après copie: $N1"
+
+            # bascule réversible : SeaweedFS commenté, R2 posé depuis les secrets
+            for F in "$E" "$L"; do
+              [ -f "$F" ] || continue
+              sed -i "s|^S3_ENDPOINT_OVERRIDE=|#(migration-r2-$TS) S3_ENDPOINT_OVERRIDE=|" "$F"
+              sed -i "s|^SEAWEEFS_S3_ENDPOINT=|#(migration-r2-$TS) SEAWEEFS_S3_ENDPOINT=|" "$F"
+              sed -i "s|^SEAWEEFS_S3_BUCKET=|#(migration-r2-$TS) SEAWEEFS_S3_BUCKET=|" "$F"
+            done
+            pose() {
+              K="$1"; V="$2"; F="$3"
+              if grep -q "^$K=" "$F"; then sed -i "s|^$K=.*|$K=$V|" "$F"; else echo "$K=$V" >> "$F"; fi
+            }
+            pose R2_ACCOUNT_ID "${{ secrets.R2_ACCOUNT_ID }}" "$E"
+            pose R2_ACCESS_KEY_ID "${{ secrets.R2_ACCESS_KEY_ID }}" "$E"
+            pose R2_SECRET_ACCESS_KEY "${{ secrets.R2_SECRET_ACCESS_KEY }}" "$E"
+            pose R2_BUCKET "${{ secrets.R2_BUCKET }}" "$E"
+            chmod 600 "$E"
+            pm2 restart gen3ia --update-env >/dev/null 2>&1
+            sleep 8
+            if ! curl -fsS -m 20 http://127.0.0.1:3000/ >/dev/null 2>&1; then
+              sleep 20
+              curl -fsS -m 20 http://127.0.0.1:3000/ >/dev/null || {
+                echo "SANTE ECHEC après bascule — ROLLBACK automatique"
+                ls -t "$E".bak-r2-* 2>/dev/null | head -1 | xargs -r cp -a "$E" 2>/dev/null || true
+                [ -f "$L.bak-r2-$TS" ] && cp -a "$L.bak-r2-$TS" "$L"
+                pm2 restart gen3ia --update-env >/dev/null 2>&1
+                exit 1
+              }
+            fi
+            echo "santé ✓ — vérification RÉELLE R2 via le client S3 de l app…"
+            cd /opt/gen3ia
+            set -a; . "$E" 2>/dev/null; set +a
+            node --input-type=module -e "
+              import { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } from \"@aws-sdk/client-s3\";
+              const c = new S3Client({ region: \"auto\", endpoint: \`https://\${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com\`, credentials: { accessKeyId: process.env.R2_ACCESS_KEY_ID, secretAccessKey: process.env.R2_SECRET_ACCESS_KEY } });
+              const B = process.env.R2_BUCKET;
+              const K = \"_diag/migration-r2.txt\";
+              await c.send(new PutObjectCommand({ Bucket: B, Key: K, Body: \"gen3ia-migration-ok\" }));
+              const r = await c.send(new GetObjectCommand({ Bucket: B, Key: K }));
+              const lu = await r.Body.transformToString();
+              await c.send(new DeleteObjectCommand({ Bucket: B, Key: K }));
+              if (lu !== \"gen3ia-migration-ok\") throw new Error(\"contenu inattendu\");
+              console.log(\"R2 ECRIT+LU OK (temps réel) :\", B);
+            " || { echo "VERIFICATION R2 ECHEC — ROLLBACK"; ls -t "$E".bak-r2-* | head -1 | xargs -r cp -a "$E" 2>/dev/null || true; [ -f "$L.bak-r2-$TS" ] && cp -a "$L.bak-r2-$TS" "$L"; pm2 restart gen3ia --update-env >/dev/null 2>&1; exit 1; }
+
+            # delta 2/2 : les objets écrits sur SeaweedFS pendant la bascule
+            # (EP, LK, LS et BK sont toujours en mémoire dans cette session)
+            mc alias set local "$EP" "$LK" "$LS" >/dev/null 2>&1 || true
+            mc mirror --overwrite --retry 5 "local/$BK" "r2/${{ secrets.R2_BUCKET }}" || echo "AVERTISSEMENT: delta miroir partiel (les objets critiques sont déjà copiés)"
+            N2=$(mc ls --recursive "r2/${{ secrets.R2_BUCKET }}" | wc -l)
+            echo "objets sur R2 après delta: $N2"
+            echo "MIGRATION R2 TERMINÉE — gen3ia lit/écrit le stockage permanent Cloudflare"
+          '

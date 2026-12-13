@@ -14,6 +14,7 @@ import { languageDirective } from "@/lib/ai/prompt-enhancer";
 // Réflexion profonde (demande produit 2026-11-22) : raisonnement humain en
 // 4 phases pour toute tâche + recherche web systématique (module pur).
 import { directifReflexionProfonde, evalueDifficulte, estTacheRecherchable } from "@/lib/ai/raisonnement-profond";
+import { sectionRestitutionStructuree } from "@/lib/ai/restitution-structuree";
 import { RESPONSE_FORMAT_RULES, EXCELLENCE_PAR_DOMAINE, preferFreeForVisibleAnswers } from "@/lib/ai/response-quality";
 // it.59 — LA VOCATION DE GEN3 : gen3 sait, à chaque tour, qu'il a été créé
 // pour exécuter des tâches dans les 19 domaines (charte, module pur).
@@ -222,6 +223,16 @@ export async function runChatTurn(ctx: TurnContext): Promise<ConversationTurnRes
     ...(estTacheRecherchable(ctx.message)
       ? [directifReflexionProfonde(evalueDifficulte(ctx.message).niveau)]
       : []),
+    // RESTITUTION STRUCTURÉE (demande produit 2026-12-13 : « gen3 manque de
+    // raisonnement profond et de structuration de réponse ») : bloc
+    // <raisonnement_profond> AFFICHÉ en ouverture des réponses substantielles
+    // (3 niveaux : déconstruction & intention, exploration critique &
+    // arbitrage, synthèse & levier d'action) + structure de restitution en
+    // 4 niveaux (ancrage, architecture visuelle, profondeur, actionnabilité)
+    // — graduée par la difficulté, aucune cérémonie pour une demande simple.
+    sectionRestitutionStructuree(estTacheRecherchable(ctx.message)
+      ? evalueDifficulte(ctx.message).niveau
+      : "simple"),
     "La génération d'IMAGES, la production de VIDÉOS, la synthèse d'AUDIOS (moteur audio neural local — composition sonore, pas de parole naturelle) et l'analyse de médias (mesures réelles : format, dimensions, durée, codecs, palette) sont effectuées par la plateforme Gen3ia, jamais par toi dans cette réponse : ne prétends JAMAIS avoir généré un média comme s'il était affiché, et n'invente jamais d'URL.",
     "POLITIQUE UNIVERSELLE (impérative) : la plateforme prend en charge TOUS les types de génération — ne dis JAMAIS qu'elle « ne prend en charge que les images », « ne fait pas d'audio » ou qu'une capacité manque. Si la production n'a pas été déclenchée automatiquement, demande les éléments manquants (ex : le TEXTE à faire entendre pour un audio) ou oriente vers la relance — ne propose JAMAIS un service externe ni un tutoriel à la place d'une capacité de la plateforme.",
     ctx.project?.instructions ? `Instructions du projet « ${ctx.project.name} » :\n${ctx.project.instructions}` : "",
