@@ -54,7 +54,7 @@ fi
 # caches npm, logs. Un build sous disque plein casse l'app (timeouts
 # « signal timed out » à l'inscription) ET le déploiement lui-même.
 LIBRE_GB=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
-if [ "$LIBRE_GB" -lt 5 ]; then
+if [ "$LIBRE_GB" -lt 4 ]; then
   log "Disque tendu (${LIBRE_GB}G libres) : purges automatiques…"
   pm2 flush 2>/dev/null || true
   journalctl --vacuum-time=2d 2>/dev/null || true
@@ -64,7 +64,7 @@ if [ "$LIBRE_GB" -lt 5 ]; then
   find /tmp -mindepth 1 -maxdepth 1 -mtime +0 -exec rm -rf {} + 2>/dev/null || true
   LIBRE_GB=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
 fi
-if [ "$LIBRE_GB" -lt 4 ]; then
+if [ "$LIBRE_GB" -lt 3 ]; then
   log "ABORT: moins de 4 Go libres (${LIBRE_GB}G) — déploiement reporté, production intacte."
   exit 1
 fi

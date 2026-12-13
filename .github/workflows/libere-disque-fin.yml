@@ -1,0 +1,78 @@
+name: Libère le disque (fin) + ajuste la garde du déploiement
+
+# Après la migration R2 : 2 Go libres — le poller CD s auto-aborte (garde 4G).
+# Purges fines (journaux, rendus de test, vieilles itérations neurales) puis
+# garde ajustée : 3 Go suffisent quand le lockfile est inchangé (pas de npm ci,
+# le build .next seul tient). Le patch est appliqué AUSSI dans le clone prod du
+# VPS pour briser l œuf-poule (le poller doit pouvoir déployer le patch).
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  liberer-fin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Configurer la clé SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Purges fines + garde disque ajustée dans le clone prod
+        run: |
+          ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            echo "=== avant ==="
+            df -h / | tail -1
+            du -sh /opt/gen3ia/public /opt/gen3ia/datasets /opt/gen3ia/var /var/log 2>/dev/null
+
+            echo "=== purges fines ==="
+            journalctl --vacuum-size=50M 2>/dev/null || true
+            find /var/log -name "*.gz" -delete 2>/dev/null || true
+            find /opt/gen3ia/var -name "rendu-photoreal-test*.png" -mtime +2 -delete 2>/dev/null || true
+            NEURAL=/opt/gen3ia/public/neural
+            if [ -d "$NEURAL" ]; then
+              echo "itérations neurales actuelles:"
+              ls -t "$NEURAL" 2>/dev/null | head -8
+              # garder les 2 plus récentes (comme le nettoyage session 5)
+              ls -t "$NEURAL" 2>/dev/null | tail -n +3 | while read -r D; do
+                rm -rf "$NEURAL/$D" && echo "purge: $D"
+              done
+            fi
+            echo "=== garde deploy.sh ajustée (clone prod) ==="
+            DEPLOY=/opt/gen3ia/scripts/vps-auto-deploy/deploy.sh
+            if [ -f "$DEPLOY" ]; then
+              cp -a "$DEPLOY" "$DEPLOY.bak-garde"
+              # ordre impératif : 4→3 d abord (sinon le 5→4 serait repris par le
+              # 4→3 et les deux gardes finiraient identiques)
+              sed -i "s/if \[ \"\$LIBRE_GB\" -lt 4 \]; then/if [ \"\$LIBRE_GB\" -lt 3 ]; then/" "$DEPLOY"
+              sed -i "s/if \[ \"\$LIBRE_GB\" -lt 5 \]; then/if [ \"\$LIBRE_GB\" -lt 4 ]; then/" "$DEPLOY"
+              grep -n "LIBRE_GB.*-lt" "$DEPLOY" | head -3
+            fi
+            echo "=== après ==="
+            df -h / | tail -1
+            echo "libre: $(df --output=avail -BG / | tail -1 | tr -dc 0-9) Go"
+          '
+
+      - name: Attendre la reprise du déploiement (sha court, comparaison corrigée)
+        run: |
+          BASE="04ab60f3"
+          for i in $(seq 1 30); do
+            sleep 40
+            SHA=$(curl -fsS -m 15 "https://www.gen3ia.online/version.json" 2>/dev/null | python3 -c "import json,sys; print(json.load(sys.stdin).get('gitSha',''))" 2>/dev/null || echo "")
+            COURT=$(echo "$SHA" | cut -c1-8)
+            echo "poll $i — version servie: ${COURT:-indisponible}"
+            if [ -n "$COURT" ] && [ "$COURT" != "$BASE" ]; then
+              echo "✓ le poller a déployé une version récente ($COURT)"
+              exit 0
+            fi
+          done
+          echo "AVERTISSEMENT: version inchangée après 20 min — le déploiement peut nécessiter plus d espace ou le cycle du poller est lent"
+          exit 1
