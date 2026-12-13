@@ -44,12 +44,7 @@ jobs:
         # asset a changé de format : mc.linux-amd64.RELEASE.<date>).
         run: |
           URL=$(curl -fsSL -m 60 https://api.github.com/repos/minio/mc/releases/latest \
-            | python3 -c "
-import json, sys
-r = json.load(sys.stdin)
-for a in r['assets']:
-    if a['name'].startswith('mc.linux-amd64.') and not a['name'].endswith(('.minisig', '.sha256sum', '.zip', '.tar.gz')):
-        print(a['browser_download_url']); break")
+            | python3 -c "import json,sys; r=json.load(sys.stdin); print(next(a['browser_download_url'] for a in r['assets'] if a['name'].startswith('mc.linux-amd64.') and not a['name'].endswith(('.minisig','.sha256sum','.zip','.tar.gz'))))")
           echo "asset mc: $URL"
           curl -fsSL -m 300 "$URL" -o mc
           chmod +x mc
