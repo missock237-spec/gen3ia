@@ -34,6 +34,11 @@ jobs:
             # exécuter la logique de présence/chargement la plus récente
             cd /opt/gen3ia && git fetch origin --quiet 2>/dev/null || true
             git pull --ff-only 2>/dev/null || true
+            echo "=== diagnostic présence (révision + évaluation directe) ==="
+            git rev-parse HEAD
+            grep -n "clip_fp32.onnx" lib/neural/multimodal/fournisseur-photoreal.ts | head -4
+            npx tsx -e "import {modelesPhotorealPresents, dossierModelesPhotoreal} from './lib/neural/multimodal/fournisseur-photoreal.ts'; console.log('present:', modelesPhotorealPresents(), 'dossier:', dossierModelesPhotoreal());" 2>&1 | tail -3
+            ls -la cache-modeles/sd-turbo/ | head -12
             mkdir -p "$CIBLE/tokenizer" "$CIBLE/scheduler"
             BASE="https://huggingface.co/stabilityai/sd-turbo/resolve/main"
             # tokenizer.json est ABSENT du depot stabilityai/sd-turbo (vocab.json
