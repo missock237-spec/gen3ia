@@ -26,6 +26,9 @@ jobs:
             echo "=== occupation disque (top) ==="
             df -h / | tail -1
             du -xsh /opt/* /var/lib/docker /var/log /root /tmp /usr /swapfile* 2>/dev/null | sort -rh | head -14
+            echo "=== accès réseau huggingface.co depuis le VPS (étape 1 du plan) ==="
+            curl -sS -o /dev/null -m 12 -w "https://huggingface.co → HTTP %{http_code} en %{time_total}s\n" https://huggingface.co || echo "  huggingface.co INJOIGNABLE depuis le VPS"
+            curl -sS -o /dev/null -m 12 -w "https://api-inference.huggingface.co → HTTP %{http_code} en %{time_total}s\n" https://api-inference.huggingface.co || echo "  api-inference.huggingface.co INJOIGNABLE"
             echo "=== NETTOYAGE SÛR (cache, logs, builds morts) ==="
             npm cache clean --force 2>/dev/null || /root/.local/bin/npm cache clean --force 2>/dev/null || true
             apt-get clean 2>/dev/null || true
