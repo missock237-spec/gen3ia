@@ -277,14 +277,83 @@ export async function genererVisuelNeuralEtPersister(params: {
   userId: string;
   prompt: string;
   ratio?: string;
+  /** Nombre d'images du lot photoréaliste (défaut 1 : la conversation
+   *  demande UNE image — le lot de 10 par défaut prenait plusieurs minutes
+   *  de CPU sur le VPS et poussait au repli schématique ; les appelants en
+   *  lot passent explicitement leur nombre). */
+  nombreImages?: number;
 }): Promise<MediaNeuralGenere> {
+  // MOTEUR PHOTORÉALISTE LOCAL (sd-turbo, poids ouverts sur le serveur) :
+  // tenté EN PREMIER et indépendamment de la configuration professeur
+  // (passerelle ZAI). Constat production 2026-12-13 : le moteur local
+  // vivait UNIQUEMENT dans professeurImage (gated par la config passerelle)
+  // — sur le VPS public la passerelle est injoignable et le composeur
+  // schématique produisait des dessins plats à la place de photos, alors
+  // que les poids et GEN3_PHOTOREAL=1 sont en place. Le moteur local n'a
+  // besoin d'aucune config : cache-modeles/sd-turbo + GEN3_PHOTOREAL=1.
+  if ((await import("@/lib/neural/multimodal/fournisseur-photoreal")).photorealActive()) {
+    const photoreal = await import("@/lib/neural/multimodal/fournisseur-photoreal");
+    if (photoreal.modelesPhotorealPresents()) {
+      try {
+        const { planifierScene } = await import("@/lib/neural/multimodal/encodeur-prompt-scene");
+        const { durcirPromptImage } = await import("./professeur-media");
+        const plan = planifierScene(durcirPromptImage(params.prompt.trim().slice(0, 400)), "structurel-local");
+        const lot = await new photoreal.FournisseurPhotorealLocal()
+          .genererLot(plan, Math.max(1, Math.min(10, params.nombreImages ?? 1)));
+        const cle = cleCacheMedia(
+          params.userId, "visuel",
+          `photoreal|${plan.prompt}|${params.ratio ?? "1:1"}|${lot.length}`,
+          "png",
+        );
+        const persiste = await persistGeneratedBuffer({
+          userId: params.userId,
+          buffer: lot[0],
+          contentType: "image/png",
+          prefix: "photoreal-local",
+          fixedKey: cle,
+          fallbackUrl: `data:image/png;base64,${lot[0].toString("base64")}`,
+        });
+        return {
+          url: persiste.url,
+          storage: persiste.storage === "r2" ? "r2" : "inline",
+          mime: "image/png",
+          meta: {
+            moteur: "gen3-photoreal-local (sd-turbo, composants HF)",
+            realisme: "photoréaliste-local",
+            lot: lot.length,
+            prompt: params.prompt.slice(0, 200),
+            ratio: params.ratio ?? "1:1",
+            cache: "photoreal-local",
+          },
+          generationId: `visuel-${randomUUID()}`,
+          ...(persiste.storagePath ? { cleStockage: persiste.storagePath } : {}),
+        };
+      } catch (erreur) {
+        // Traçabilité : le repli silencieux masquait la cause réelle.
+        console.warn(
+          "[media-neural] moteur photoréaliste local en échec — repli :",
+          erreur instanceof Error ? erreur.message : String(erreur),
+        );
+      }
+    } else {
+      console.warn(
+        "[media-neural] GEN3_PHOTOREAL actif mais poids incomplets dans",
+        photoreal.dossierModelesPhotoreal(),
+        "— repli composition neuronale",
+      );
+    }
+  }
   // PROFESSEUR TEMPORAIRE (loi CONTRAINTE-ONDES) : médias photoréalistes
   // RÉELS tant que le signal d'onde gen3 n'a pas été distillé. Échec =
   // repli silencieux sur la composition neuronale abstraite (honnête).
   let erreurProfesseur: string | null = null;
   if (await professeurDisponibleAsync()) {
     try {
-      const œuvre = await professeurImage({ prompt: params.prompt, ratio: params.ratio });
+      const œuvre = await professeurImage({
+        prompt: params.prompt,
+        ratio: params.ratio,
+        ...(params.nombreImages !== undefined ? { nombre: params.nombreImages } : {}),
+      });
       const cle = cleCacheMedia(params.userId, "visuel", `prof|${œuvre.meta.moteur}|${params.prompt}|${params.ratio ?? "1:1"}`, œuvre.mime === "image/png" ? "png" : "jpg");
       const persiste = await persistGeneratedBuffer({
         userId: params.userId,
@@ -304,7 +373,7 @@ export async function genererVisuelNeuralEtPersister(params: {
       };
     } catch (erreur) {
       erreurProfesseur = erreur instanceof Error ? erreur.message : String(erreur);
-      console.warn("[m[m[m[media-neural] professeur image indisponible — composition neuronale :", erreur instanceof Error ? erreur.message : String(erreur));
+      console.warn("[media-neural] professeur image indisponible — composition neuronale :", erreur instanceof Error ? erreur.message : String(erreur));
     }
   }
   const { reseau } = getNeuralRuntime();

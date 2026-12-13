@@ -52,17 +52,27 @@ export const generateImageNeuralTool: ToolDefinition<
       userId: context.userId,
       prompt,
       ratio: input.ratio ?? detectImageRatio(input.prompt),
+      // La conversation demande UNE image : lot réduit (le défaut 10 du
+      // moteur prenait plusieurs minutes de CPU sur le VPS et faisait
+      // déborder le tour de chat → repli schématique constaté).
+      nombreImages: 1,
     });
 
     // HONNÊTETÉ par moteur : le label doit nommer le moteur RÉEL utilisé.
     const moteur = String(result.meta.moteur ?? "gen3-snn-visuel-v1");
-    const details = moteur.startsWith("professeur")
-      ? `Image photoréaliste RÉELLE via le professeur média temporaire (${moteur}, ` +
-        `taille ${String(result.meta.taille ?? "?")}, ${Number(result.meta.octets ?? 0).toLocaleString("fr-FR")} octets) — ` +
-        `échafaudage loi CONTRAINTE-ONDES : le signal d'onde gen3 prendra le relais après distillation.`
-      : `Composition neuronale générée localement (${moteur}) — ` +
-        `${String(result.meta.nbNoeuds ?? "?")} nœuds / ${String(result.meta.nbAretes ?? "?")} arêtes issues des synapses réelles ` +
-        `(professeur média indisponible : rendu abstrait, PAS photoréaliste).`;
+    const photorealLocal = moteur.includes("photoreal")
+      || String(result.meta.realisme ?? "").includes("photoréaliste");
+    const details = photorealLocal
+      ? `Image photoréaliste RÉELLE générée sur la plateforme (${moteur}, ` +
+        `${Number(result.meta.octets ?? 0) > 0 ? Number(result.meta.octets).toLocaleString("fr-FR") + " octets, " : ""}graine déterministe, diffusion 1 pas) — ` +
+        `moteur interne gen3 pilotant les composants ouverts sd-turbo.`
+      : moteur.startsWith("professeur")
+        ? `Image photoréaliste RÉELLE via le professeur média temporaire (${moteur}, ` +
+          `taille ${String(result.meta.taille ?? "?")}, ${Number(result.meta.octets ?? 0).toLocaleString("fr-FR")} octets) — ` +
+          `échafaudage loi CONTRAINTE-ONDES : le signal d'onde gen3 prendra le relais après distillation.`
+        : `Composition neuronale générée localement (${moteur}) — ` +
+          `${String(result.meta.nbNoeuds ?? "?")} nœuds / ${String(result.meta.nbAretes ?? "?")} arêtes issues des synapses réelles ` +
+          `(moteur photoréaliste indisponible : rendu abstrait, PAS photoréaliste).`;
 
     return {
       url: result.url,
