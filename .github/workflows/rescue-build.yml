@@ -34,8 +34,8 @@ jobs:
             apt-get clean 2>/dev/null || true
             rm -rf /root/.npm/_cacache /root/.cache /tmp/*.log /tmp/deploy-lourd.log 2>/dev/null || true
             df -h / | tail -1
-            echo "=== build dans le staging (node_modules déjà en place) ==="
-            (cd /opt/gen3ia-staging && npm run build) >> /tmp/rescue-build.log 2>&1 || { echo "ECHEC BUILD — détail:"; tail -12 /tmp/rescue-build.log; df -h / | tail -1; exit 1; }
+            echo "=== build dans le staging (node_modules déjà en place, heap 2560 Mo comme deploy.sh) ==="
+            (cd /opt/gen3ia-staging && NODE_OPTIONS="--max-old-space-size=2560" npm run build) >> /tmp/rescue-build.log 2>&1 || { echo "ECHEC BUILD — détail:"; tail -12 /tmp/rescue-build.log; df -h / | tail -1; exit 1; }
             [ -f /opt/gen3ia-staging/.next/BUILD_ID ] || { echo "ECHEC BUILD_ID"; df -h / | tail -1; exit 1; }
             echo "BUILD OK ($(cat /opt/gen3ia-staging/.next/BUILD_ID))"
             df -h / | tail -1
