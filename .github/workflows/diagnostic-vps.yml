@@ -26,6 +26,10 @@ jobs:
             echo "=== occupation disque (top) ==="
             df -h / | tail -1
             du -xsh /opt/* /var/lib/docker /var/log /root /tmp /usr 2>/dev/null | sort -rh | head -12
+            echo "=== poids photoréalistes + test session 6 ==="
+            ls -la /opt/gen3ia/cache-modeles/sd-turbo 2>/dev/null | head -6
+            ls -la /opt/gen3ia/var/PHOTOREAL_OK 2>/dev/null || echo "PHOTOREAL_OK absent de var/"
+            free -m | grep -E "Mem|Swap"
             echo "=== détail /opt/gen3ia et staging ==="
             du -xsh /opt/gen3ia/* /opt/gen3ia-staging/* 2>/dev/null | sort -rh | head -14
             echo "=== pm2 ls ==="
