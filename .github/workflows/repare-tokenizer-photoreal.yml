@@ -70,7 +70,21 @@ jobs:
             pm2 restart gen3ia --update-env >/dev/null 2>&1 || true
             pm2 start updater 2>/dev/null || true
             sleep 5
+            echo "=== RAM et swap avant le test (le UNet fp16 exige ~2,2 Go avec le swap assumé par le design) ==="
+            free -m
+            if ! swapon --show 2>/dev/null | grep -q .; then
+              echo "aucun swap actif — creation d un swapfile 3G (condition du design du moteur, reversible)"
+              fallocate -l 3G /swapfile-gen3ia 2>/dev/null || dd if=/dev/zero of=/swapfile-gen3ia bs=1M count=3072 status=none
+              chmod 600 /swapfile-gen3ia
+              mkswap /swapfile-gen3ia >/dev/null
+              swapon /swapfile-gen3ia
+              grep -q swapfile-gen3ia /etc/fstab || echo "/swapfile-gen3ia none swap sw 0 0" >> /etc/fstab
+            fi
+            swapon --show
             timeout 2400 npx tsx scripts/test-photoreal-local.mts "un homme souriant" 1
+            code=$?
+            dmesg 2>/dev/null | grep -iE "oom|killed process" | tail -3 || true
+            exit $code
             pm2 logs gen3ia --lines 8 --nostream 2>/dev/null | grep -q PHOTOREAL_OK || true
           ' | tee verification-rapide.log
           grep -q PHOTOREAL_OK verification-rapide.log && echo "✓ PHOTOREAL_OK confirmé en production" || {
