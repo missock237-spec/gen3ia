@@ -44,7 +44,7 @@ jobs:
           chmod 600 ~/.ssh/vps_deploy
           ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
 
-      - name: Déposer les poids sur le VPS
+      - name: Déposer les poids sur le VPS (direct cache-modeles)
         run: |
           # ne transmettre QUE les composants utiles (q8 et clip_fp16 cassé
           # exclus : ~1,5 Go de transfert et d espace VPS en moins)
@@ -53,12 +53,19 @@ jobs:
           ssh -o StrictHostKeyChecking=accept-new \
               -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
               "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
-            rm -rf /tmp/poids-photoreal && mkdir -p /tmp/poids-photoreal
+            CIBLE=/opt/gen3ia/cache-modeles/sd-turbo
+            mkdir -p "$CIBLE"
             # SUSPENDRE le poller pendant le transfert : son extraction CD
             # concurrente consommait l espace libéré DURANT le scp (échecs
             # répétés « write remote Failure » avec 6 Go libres au départ)
             pm2 stop updater 2>/dev/null || true
-            rm -rf /opt/gen3ia-staging/* /opt/gen3ia/.next.old /tmp/*.log 2>/dev/null || true
+            rm -rf /opt/gen3ia-staging/* /opt/gen3ia/.next.old /tmp/*.log /tmp/poids-photoreal 2>/dev/null || true
+            # PAS de copie via /tmp (elle doublait l empreinte : 3,7 Go en
+            # /tmp + 3,7 Go en CIBLE = disque saturé au cp) — le scp vise
+            # la CIBLE ; on libère d abord les anciens poids qu il remplace
+            rm -f "$CIBLE/unet_fp16.onnx" "$CIBLE/unet_fp16.onnx.data" \
+                  "$CIBLE/unet_q8.onnx" "$CIBLE/clip_fp32.onnx" \
+                  "$CIBLE/vae_fp32.onnx" "$CIBLE/vae_fp32.onnx.data" 2>/dev/null || true
             LIBRE=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
             echo "libre: ${LIBRE}G"
             if [ "$LIBRE" -lt 4 ]; then
@@ -68,36 +75,35 @@ jobs:
             fi
           '
           scp -o StrictHostKeyChecking=accept-new -P "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
-            -r poids/. "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}":/tmp/poids-photoreal/
+            poids/unet_fp16.onnx poids/unet_fp16.onnx.data poids/clip_fp32.onnx poids/vae_fp32.onnx poids/vae_fp32.onnx.data \
+            "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}":/opt/gen3ia/cache-modeles/sd-turbo/
 
-      - name: Installer dans cache-modeles, redémarrer gen3ia
+      - name: Tokenizer et scheduler (léger, direct CIBLE)
+        run: |
+          ssh -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
+            'mkdir -p /opt/gen3ia/cache-modeles/sd-turbo/tokenizer /opt/gen3ia/cache-modeles/sd-turbo/scheduler'
+          scp -o StrictHostKeyChecking=accept-new -P "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+            -r poids/tokenizer/. poids/scheduler/. \
+            "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}":/opt/gen3ia/cache-modeles/sd-turbo/
+
+      - name: Vérifier les poids, redémarrer gen3ia
         run: |
           ssh -o StrictHostKeyChecking=accept-new \
               -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
               "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
             set -e
             CIBLE=/opt/gen3ia/cache-modeles/sd-turbo
-            mkdir -p "$CIBLE"
-            # UNet fp16 SEULEMENT en prod (int8 degrade la diffusion) ; session
-            # ~2,2 Go : ecosystem max_memory_restart 3G, lenteur assumee (swap)
-            # (PAS d apostrophes dans ce bloc : la chaine est single-quotee)
-            cp -f /tmp/poids-photoreal/unet_fp16.onnx "$CIBLE/"
-            cp -f /tmp/poids-photoreal/unet_fp16.onnx.data "$CIBLE/"
-            cp -f /tmp/poids-photoreal/clip_fp32.onnx "$CIBLE/"
-            cp -f /tmp/poids-photoreal/vae_fp32.onnx "$CIBLE/"
-            cp -f /tmp/poids-photoreal/vae_fp32.onnx.data "$CIBLE/" 2>/dev/null || true
-            mkdir -p "$CIBLE/tokenizer" "$CIBLE/scheduler"
-            cp -f /tmp/poids-photoreal/tokenizer/* "$CIBLE/tokenizer/"
-            cp -f /tmp/poids-photoreal/scheduler/* "$CIBLE/scheduler/"
-            rm -rf /tmp/poids-photoreal /tmp/poids.zip
             echo "=== poids installés ==="
             ls -la "$CIBLE" | head -12
             cd /opt/gen3ia
             git pull --ff-only 2>/dev/null || true
             pm2 startOrRestart ecosystem.config.cjs --only gen3ia --update-env || \
               pm2 restart gen3ia --update-env
+            pm2 start updater 2>/dev/null || true
             sleep 5
-            pm2 ls | grep -E "gen3ia|gen3-daemon" || true
+            pm2 ls | grep -E "gen3ia|updater" || true
           '
 
       - name: Vérification photoréaliste réelle (1 pas)
