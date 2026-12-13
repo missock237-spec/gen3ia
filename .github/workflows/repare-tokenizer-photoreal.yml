@@ -32,6 +32,11 @@ jobs:
             CIBLE=/opt/gen3ia/cache-modeles/sd-turbo
             mkdir -p "$CIBLE/tokenizer" "$CIBLE/scheduler"
             BASE="https://huggingface.co/stabilityai/sd-turbo/resolve/main"
+            # tokenizer.json N'existe PAS dans stabilityai/sd-turbo (vocab.json +
+            # merges.txt seulement) : le fast tokenizer du même CLIP ViT-L/14
+            # vient d openai/clip-vit-large-patch14 (merges.txt identiques
+            # octet pour octet : 524 619 — même tokenizer, vérifié 2026-12-13).
+            CLIP="https://huggingface.co/openai/clip-vit-large-patch14/resolve/main"
             for F in \
               tokenizer/tokenizer.json \
               tokenizer/tokenizer_config.json \
@@ -40,8 +45,9 @@ jobs:
               tokenizer/special_tokens_map.json \
               scheduler/scheduler_config.json ; do
               if [ ! -s "$CIBLE/$F" ]; then
-                echo "manquant: $F — téléchargement HuggingFace…"
-                curl -fsSL -m 300 --retry 3 "$BASE/$F?download=true" -o "$CIBLE/$F" \
+                if [ "$F" = "tokenizer/tokenizer.json" ]; then SRC="$CLIP/tokenizer.json"; else SRC="$BASE/$F"; fi
+                echo "manquant: $F — téléchargement depuis ${SRC}…"
+                curl -fsSL -m 300 --retry 3 "${SRC}?download=true" -o "$CIBLE/$F" \
                   || echo "AVERTISSEMENT: $F indisponible (non bloquant si optionnel)"
               fi
             done
