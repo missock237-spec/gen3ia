@@ -283,7 +283,64 @@ export async function genererVisuelNeuralEtPersister(params: {
    *  lot passent explicitement leur nombre). */
   nombreImages?: number;
 }): Promise<MediaNeuralGenere> {
-  // MOTEUR PHOTORÉALISTE LOCAL (sd-turbo, poids ouverts sur le serveur) :
+  // P1 — FOURNISSEUR HUGGING FACE (plan d'action 2026-12-13) : le moteur
+  // interne gen3 fabrique le plan (prompt anglais enrichi, negative_prompt,
+  // graine déterministe, pas/guidance dérivés du PlanScene) et le
+  // fournisseur HF exécute — API FLUX.1-schnell (HF_TOKEN) ou worker GPU
+  // privé (GEN3_IMAGE_WORKER_URL). Photoréalisme fiable sans GPU local ;
+  // échec ou quota (429) → cascade honnête vers le moteur local.
+  {
+    const hf = await import("@/lib/neural/multimodal/fournisseur-huggingface");
+    if (hf.fournisseurHuggingFaceDisponible()) {
+      if (!hf.quotaHuggingFaceDisponible(params.userId)) {
+        console.warn(
+          "[media-neural] quota Hugging Face épuisé pour",
+          params.userId,
+          "— cascade vers le moteur local (GEN3_HF_QUOTA_PAR_HEURE pour ajuster)",
+        );
+      } else {
+        try {
+          const { planifierScene } = await import("@/lib/neural/multimodal/encodeur-prompt-scene");
+          const { durcirPromptImage } = await import("./professeur-media");
+          const plan = planifierScene(durcirPromptImage(params.prompt.trim().slice(0, 400)), "photoréaliste-réseau");
+          const fournisseur = new hf.FournisseurHuggingFace();
+          const png = await fournisseur.generer(plan, params.userId);
+          const cle = cleCacheMedia(params.userId, "visuel", `hf|${plan.prompt}|${params.ratio ?? "1:1"}`, "png");
+          const persiste = await persistGeneratedBuffer({
+            userId: params.userId,
+            buffer: png,
+            contentType: "image/png",
+            prefix: "photoreal-hf",
+            fixedKey: cle,
+            fallbackUrl: `data:image/png;base64,${png.toString("base64")}`,
+          });
+          console.log(`[media-neural] image Hugging Face OK (${png.length} octets, moteur gen3-piloté)`);
+          return {
+            url: persiste.url,
+            storage: persiste.storage === "r2" ? "r2" : "inline",
+            mime: "image/png",
+            meta: {
+              moteur: fournisseur.nom,
+              realisme: "photoréaliste-réseau",
+              lot: 1,
+              prompt: params.prompt.slice(0, 200),
+              ratio: params.ratio ?? "1:1",
+              cache: "photoreal-hf",
+            },
+            generationId: `visuel-${randomUUID()}`,
+            ...(persiste.storagePath ? { cleStockage: persiste.storagePath } : {}),
+          };
+        } catch (erreur) {
+          // Cascade honnête : la cause est tracée, le fournisseur suivant prend le relais.
+          console.warn(
+            "[media-neural] fournisseur Hugging Face en échec — cascade :",
+            erreur instanceof Error ? erreur.message : String(erreur),
+          );
+        }
+      }
+    }
+  }
+  // P2 — MOTEUR PHOTORÉALISTE LOCAL (sd-turbo, poids ouverts sur le serveur) :
   // tenté EN PREMIER et indépendamment de la configuration professeur
   // (passerelle ZAI). Constat production 2026-12-13 : le moteur local
   // vivait UNIQUEMENT dans professeurImage (gated par la config passerelle)

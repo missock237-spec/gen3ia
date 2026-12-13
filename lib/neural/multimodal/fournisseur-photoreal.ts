@@ -107,76 +107,12 @@ export function photorealActive(): boolean {
   return true;
 }
 
-/** Traduction minimale FR→EN : SD-Turbo est entraîné en anglais ; les
- *  prompts gen3 sont en français. Lexique couvrant les sujets usuels ;
- *  les mots inconnus passent tels quels (l'anglais reste dominant). */
-const LEXIQUE_FR_EN: ReadonlyArray<readonly [RegExp, string]> = [
-  [/\b(un|une|le|la|l'|les|des|du|de la|d')\b/gi, " "],
-  [/\bhomme\b|\bmonsieur\b/gi, "man"],
-  [/\bfemme\b|\bdame\b|\bmadame\b/gi, "woman"],
-  [/\benfant\b|\bb[ée]b[ée]\b/gi, "child"],
-  [/\bgar[çc]on\b/gi, "boy"],
-  [/\bfille\b/gi, "girl"],
-  [/\bpersonnage\b|\bpersonne\b|\bvisage\b|\bportrait\b/gi, "person portrait"],
-  [/\bchat\b|\bchaton\b/gi, "cat"],
-  [/\bchien\b|\bchiot\b/gi, "dog"],
-  [/\bcheval\b/gi, "horse"],
-  [/\boiseau\b/gi, "bird"],
-  [/\blion\b/gi, "lion"],
-  [/\bours\b/gi, "bear"],
-  [/\blapin\b/gi, "rabbit"],
-  [/\barbre\b/gi, "tree"],
-  [/\bfleur\b|\brose\b/gi, "flower"],
-  [/\bfor[êe]t\b/gi, "forest"],
-  [/\bmontagne\b/gi, "mountain"],
-  [/\bmer\b|\boc[ée]an\b/gi, "ocean"],
-  [/\blac\b/gi, "lake"],
-  [/\brivi[èe]re\b/gi, "river"],
-  [/\bville\b/gi, "city"],
-  [/\brue\b/gi, "street"],
-  [/\bmaison\b/gi, "house"],
-  [/\bch[âa]teau\b/gi, "castle"],
-  [/\bvoiture\b|\bautomobile\b/gi, "car"],
-  [/\bbateau\b|\bvoilier\b|\bnavire\b/gi, "boat"],
-  [/\bavion\b/gi, "airplane"],
-  [/\btrain\b/gi, "train"],
-  [/\bvelo\b|\bv[ée]lo\b/gi, "bicycle"],
-  [/\bciel\b/gi, "sky"],
-  [/\bnuit\b/gi, "at night"],
-  [/\bjour\b|\bplein-jour\b/gi, "in daylight"],
-  [/\bsoleil\b/gi, "sun"],
-  [/\blune\b/gi, "moon"],
-  [/\bneige\b/gi, "snow"],
-  [/\bplage\b/gi, "beach"],
-  [/\bchamp\b/gi, "field"],
-  [/\bjardin\b/gi, "garden"],
-  [/\bsalon\b/gi, "living room"],
-  [/\bcuisine\b/gi, "kitchen"],
-  [/\bvolcan\b/gi, "volcano"],
-  [/\bchute\b|\bcascade\b/gi, "waterfall"],
-  [/\bdans\b/gi, "in"],
-  [/\bsur\b/gi, "on"],
-  [/\bde\b/gi, "of"],
-  [/\bavec\b/gi, "with"],
-  [/\bsous\b/gi, "under"],
-  [/\bdevant\b/gi, "in front of"],
-  [/\bprofil\b/gi, "profile view"],
-  [/\bsouriant\b/gi, "smiling"],
-  [/\bbarbe\b/gi, "with a beard"],
-  [/\blunettes\b/gi, "wearing glasses"],
-  [/\bchapeau\b/gi, "wearing a hat"],
-  [/\brobe\b/gi, "in a dress"],
-  [/\bvieux\b/gi, "elderly"],
-  [/\bjeune\b/gi, "young"],
-];
-const SUFFIXE_QUALITE = "photograph, realistic photo, natural lighting, sharp focus, high detail";
-
-export function traduirePromptFrEn(prompt: string): string {
-  let traduit = " " + prompt.toLowerCase() + " ";
-  for (const [re, en] of LEXIQUE_FR_EN) traduit = traduit.replace(re, ` ${en} `);
-  const nettoi = traduit.replace(/\s+/g, " ").trim();
-  return `${nettoi}, ${SUFFIXE_QUALITE}`.slice(0, 380);
-}
+// ── Traduction FR→EN — DÉPLACÉE dans enrichissement-prompt.ts (plan
+//    d'action 2026-12-13 étape 2 : lexique partagé par TOUS les
+//    fournisseurs — HF, worker GPU et SD-Turbo local) ; ré-exporté ici pour
+//    compatibilité (tests et tokenizer du UNet local). ────────────────────
+import { traduirePromptFrEn } from "./enrichissement-prompt";
+export { traduirePromptFrEn };
 
 // ── half ↔ float (I/O du UNet fp16) ─────────────────────────────────────
 export function halfVersFloat(u16: Uint16Array): Float32Array {
