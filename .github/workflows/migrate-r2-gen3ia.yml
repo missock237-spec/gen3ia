@@ -93,7 +93,13 @@ jobs:
             N1=$(mc ls --recursive "r2/${{ secrets.R2_BUCKET }}" | wc -l)
             echo "objets sur R2 après copie: $N1"
 
-            # bascule réversible : SeaweedFS commenté, R2 posé depuis les secrets
+            # liens symboliques cassés (hazard connu sur ce VPS après purges de
+            # disque) : un .env.production pointant vers un fichier disparu
+            # fait échouer tout grep/echo silencieusement — les remplacer
+            [ -L "$E" ] && [ ! -e "$E" ] && { rm -f "$E"; echo "lien symbolique cassé $E remplacé par un fichier réel"; }
+            [ -L "$L" ] && [ ! -e "$L" ] && { rm -f "$L"; echo "lien symbolique cassé $L remplacé par un fichier réel"; }
+            [ -f "$E" ] || touch "$E"
+            echo "PHASE bascule configuration…"
             for F in "$E" "$L"; do
               [ -f "$F" ] || continue
               sed -i "s|^S3_ENDPOINT_OVERRIDE=|#(migration-r2-$TS) S3_ENDPOINT_OVERRIDE=|" "$F"
@@ -102,15 +108,17 @@ jobs:
             done
             pose() {
               K="$1"; V="$2"; F="$3"
-              if grep -q "^$K=" "$F"; then sed -i "s|^$K=.*|$K=$V|" "$F"; else echo "$K=$V" >> "$F"; fi
+              if grep -q "^$K=" "$F" 2>/dev/null; then sed -i "s|^$K=.*|$K=$V|" "$F"; else echo "$K=$V" >> "$F"; fi
             }
             pose R2_ACCOUNT_ID "${{ secrets.R2_ACCOUNT_ID }}" "$E"
             pose R2_ACCESS_KEY_ID "${{ secrets.R2_ACCESS_KEY_ID }}" "$E"
             pose R2_SECRET_ACCESS_KEY "${{ secrets.R2_SECRET_ACCESS_KEY }}" "$E"
             pose R2_BUCKET "${{ secrets.R2_BUCKET }}" "$E"
-            chmod 600 "$E"
+            chmod 600 "$E" 2>/dev/null || true
+            echo "PHASE restart gen3ia…"
             pm2 restart gen3ia --update-env >/dev/null 2>&1
             sleep 8
+            echo "PHASE vérification santé…"
             if ! curl -fsS -m 20 http://127.0.0.1:3000/ >/dev/null 2>&1; then
               sleep 20
               curl -fsS -m 20 http://127.0.0.1:3000/ >/dev/null || {
