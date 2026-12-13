@@ -54,12 +54,15 @@ jobs:
               -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
               "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
             rm -rf /tmp/poids-photoreal && mkdir -p /tmp/poids-photoreal
-            # les déploiements CD concurrents remplissent le disque : purge du
-            # staging (reconstruit à chaque déploiement) JUSTE avant le scp
+            # SUSPENDRE le poller pendant le transfert : son extraction CD
+            # concurrente consommait l espace libéré DURANT le scp (échecs
+            # répétés « write remote Failure » avec 6 Go libres au départ)
+            pm2 stop updater 2>/dev/null || true
             rm -rf /opt/gen3ia-staging/* /opt/gen3ia/.next.old /tmp/*.log 2>/dev/null || true
             LIBRE=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
             echo "libre: ${LIBRE}G"
             if [ "$LIBRE" -lt 4 ]; then
+              pm2 start updater 2>/dev/null || true
               echo "ECHEC: moins de 4 Go libres sur le VPS"
               exit 1
             fi
@@ -108,3 +111,11 @@ jobs:
             pm2 logs gen3ia --lines 5 --nostream 2>/dev/null | grep -q PHOTOREAL_OK || true
           ' | tee verification.log
           grep -q PHOTOREAL_OK verification.log && echo "✓ photoréalisme confirmé en production"
+
+      - name: Réactiver le poller CD (toujours, même en échec)
+        if: always()
+        run: |
+          ssh -o StrictHostKeyChecking=accept-new \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
+              'pm2 start updater 2>/dev/null || true; pm2 ls | grep updater || true'
