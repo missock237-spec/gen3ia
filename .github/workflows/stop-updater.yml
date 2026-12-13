@@ -1,0 +1,39 @@
+name: Stop updater (le poller de build local qui OOM — les deploiements passent desormais par deploy-bundle)
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  stop-updater:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Configurer la clé SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Supprimer updater de pm2 + sauvegarder l état + vérifier la prod
+        run: |
+          ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            set -e
+            echo "=== updater avant ==="
+            /usr/bin/pm2 ls 2>&1 | grep -E "updater|gen3ia|gen3-daemon" || true
+            echo "=== delete updater + save (ne reviendra pas au reboot) ==="
+            /usr/bin/pm2 delete updater 2>/dev/null || true
+            pkill -f "auto-update.sh" 2>/dev/null || true
+            /usr/bin/pm2 save 2>&1 | tail -1
+            echo "=== processus pm2 restants ==="
+            /usr/bin/pm2 ls 2>&1 | head -6
+            echo "=== prod intacte ? ==="
+            curl -fsS -m 20 -o /dev/null -w "local:3000 → %{http_code}\n" http://127.0.0.1:3000/
+            curl -fsS -m 20 http://127.0.0.1:3000/version.json | head -c 120; echo
+            df -h / | tail -1
+          '
