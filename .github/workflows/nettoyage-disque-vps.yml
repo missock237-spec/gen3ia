@@ -50,6 +50,14 @@ jobs:
             echo "=== GIT GC prod ==="
             cd /opt/gen3ia && git gc --prune=now 2>/dev/null || true
             du -sh /opt/gen3ia/.git 2>/dev/null
+            echo "=== ROOT/GEN3IA DETAIL ==="
+            du -xh -d1 /root/gen3ia 2>/dev/null | sort -h | tail -8
+            ls -la /root/gen3ia 2>/dev/null | head -10
+            echo "=== NEURAL DETAIL ==="
+            ls -lt /opt/gen3ia/public/neural 2>/dev/null | head -8
+            du -sh /opt/gen3ia/public/neural/* 2>/dev/null | sort -h | tail -8
+            echo "=== DOCKER ==="
+            docker ps -a --format "{{.Names}} {{.Image}} {{.Status}}" 2>/dev/null | head -6 || true
             echo "=== PURGE CIBLEE ==="
             rm -rf /opt/gen3ia/.next.old 2>/dev/null || true
             # staging du déploiement blue-green : reconstruit à chaque déploiement
@@ -70,6 +78,11 @@ jobs:
             docker system prune -af 2>/dev/null | tail -1 || true
             apt-get autoremove -y 2>/dev/null | tail -1 || true
             rm -rf /tmp/next-build.tar.gz /tmp/next-build.tar.gz.sha256 /tmp/cd-finisher.sh /tmp/cd-channel 2>/dev/null || true
+            # vieilles itérations d entraînement (garde les 3 plus récentes)
+            ls -t /opt/gen3ia/public/neural 2>/dev/null | tail -n +4 | while read -r it; do
+              rm -rf "/opt/gen3ia/public/neural/$it" 2>/dev/null || true
+            done
+            du -sh /opt/gen3ia/public/neural 2>/dev/null
             find /var/log -name "*.gz" -mtime +2 -delete 2>/dev/null || true
             echo "=== APRES ==="
             df -h / | tail -1
