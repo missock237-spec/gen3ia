@@ -48,6 +48,10 @@ jobs:
             df -h / | tail -1
             echo "=== déploiement (origin/main, garde ajustée) ==="
             cd /opt/gen3ia
+            # tuer un deploy.sh orphelin qui tiendrait le flock (constat 11:16 :
+            # verrou périmé → abandon immédiat → app restée arrêtée)
+            pkill -f "vps-auto-deploy/deploy.sh" 2>/dev/null || true
+            sleep 2
             git fetch origin --quiet 2>/dev/null || true
             git reset --hard origin/main 2>&1 | tail -1
             # les purges ont supprimé le répertoire staging mais les métadonnées
