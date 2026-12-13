@@ -78,6 +78,8 @@ jobs:
             docker system prune -af 2>/dev/null | tail -1 || true
             apt-get autoremove -y 2>/dev/null | tail -1 || true
             rm -rf /tmp/next-build.tar.gz /tmp/next-build.tar.gz.sha256 /tmp/cd-finisher.sh /tmp/cd-channel 2>/dev/null || true
+            # vieux clone manuel du 10 déc (doublon complet du dépôt, 1,7 Go)
+            rm -rf /root/gen3ia 2>/dev/null || true
             # vieilles itérations d entraînement (garde les 3 plus récentes)
             ls -t /opt/gen3ia/public/neural 2>/dev/null | tail -n +4 | while read -r it; do
               rm -rf "/opt/gen3ia/public/neural/$it" 2>/dev/null || true
