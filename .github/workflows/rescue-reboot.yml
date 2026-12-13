@@ -1,0 +1,81 @@
+name: Rescue reboot (vider le swap saturé, reconstruire à froid comme un boot sain)
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  reboot-et-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Configurer la clé SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Reboot propre du VPS (vide le swap saturé des builds tués)
+        run: |
+          ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            free -m | grep -E "Mem|Swap"
+            echo "reboot dans 2 s"
+            (sleep 2; /sbin/reboot || systemctl reboot) >/dev/null 2>&1 &
+            exit 0
+          ' || true
+
+      - name: Attendre le retour du VPS
+        run: |
+          for i in $(seq 1 36); do
+            sleep 5
+            if ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10 \
+                   -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+                   "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" 'echo up' 2>/dev/null; then
+              echo "VPS de retour après ~$((i*5)) s"
+              break
+            fi
+          done
+
+      - name: Purger, swap léger, build à froid, relancer
+        run: |
+          ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            set -e
+            echo "=== état après boot (RAM saine, pas de swap pourri) ==="
+            free -m | grep -E "Mem|Swap"
+            df -h / | tail -1
+            echo "=== purges rapides ==="
+            rm -rf /opt/gen3ia-staging/.next /opt/gen3ia/.next.old 2>/dev/null || true
+            pkill -9 -f "next build" 2>/dev/null || true
+            journalctl --vacuum-size=30M 2>/dev/null >/dev/null || true
+            apt-get clean 2>/dev/null || true
+            rm -rf /root/.npm/_cacache /root/.cache 2>/dev/null || true
+            echo "=== swap 512M (le build à froid tient dans la RAM propre ; pas plus, le disque est compté) ==="
+            dd if=/dev/zero of=/swapfile-gen3ia bs=1M count=512 status=none
+            chmod 600 /swapfile-gen3ia
+            mkswap /swapfile-gen3ia >/dev/null
+            swapon /swapfile-gen3ia
+            free -m | grep -E "Mem|Swap"
+            df -h / | tail -1
+            echo "=== build staging à froid (heap 1536, conditions du 16:37 qui passait en 5 min) ==="
+            (cd /opt/gen3ia-staging && NODE_OPTIONS="--max-old-space-size=1536" NEXT_TELEMETRY_DISABLED=1 npm run build) >> /tmp/rescue-reboot.log 2>&1 || { echo "ECHEC BUILD — détail:"; tail -12 /tmp/rescue-reboot.log; df -h / | tail -1; free -m | grep Mem; exit 1; }
+            [ -f /opt/gen3ia-staging/.next/BUILD_ID ] || { echo "ECHEC BUILD_ID"; exit 1; }
+            echo "BUILD OK ($(cat /opt/gen3ia-staging/.next/BUILD_ID))"
+            df -h / | tail -1
+            echo "=== swap du bundle + relance ==="
+            mv /opt/gen3ia-staging/.next /opt/gen3ia/.next
+            /usr/bin/pm2 startOrReload ecosystem.config.cjs --update-env 2>&1 | tail -3
+            sleep 10
+            curl -fsS -m 20 -o /dev/null -w "local:3000 → %{http_code}\n" http://127.0.0.1:3000/ || { sleep 20; curl -fsS -m 20 -o /dev/null -w "local:3000 → %{http_code}\n" http://127.0.0.1:3000/; }
+            curl -fsS -m 20 http://127.0.0.1:3000/version.json | head -c 120; echo
+            grep -c "^HF_TOKEN=" /opt/gen3ia/.env.production
+            free -m | grep -E "Mem|Swap"
+            df -h / | tail -1
+            /usr/bin/pm2 ls 2>&1 | head -6
+          '
