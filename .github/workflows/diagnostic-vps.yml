@@ -34,10 +34,19 @@ jobs:
             echo "=== env photoreal du daemon (ecosystem) ==="
             grep -nE "GEN3_PHOTOREAL|GEN3_MODELES|max_memory|NODE_ENV" /opt/gen3ia/ecosystem.config.cjs 2>/dev/null | head -8
             echo "=== erreurs photoreal dans les logs pm2 (trace réelle du repli schématique) ==="
-            /usr/bin/pm2 logs gen3ia --lines 400 --nostream 2>/dev/null | grep -aiE "photoréaliste-local|photoreal|onnxruntime|professeur|visuel|media-neural" | tail -20
-            echo "=== env RÉELLE du processus gen3ia (pm2) + cwd + redémarrages ==="
-            PID=$(/usr/bin/pm2 pid gen3ia 2>/dev/null | tr -dc 0-9)
-            /usr/bin/pm2 env "$PID" 2>/dev/null | grep -aE "^GEN3_PHOTOREAL|^GEN3_MODELES|^NODE_ENV" || echo "env pm2 illisible"
+            /usr/bin/pm2 logs gen3ia --lines 600 --nostream 2>/dev/null | grep -aiE "photoréaliste-local|photoreal|onnxruntime|professeur|visuel|media-neural" | tail -20
+            echo "=== env RÉELLE du processus gen3ia (pm2 jlist) + version servie ==="
+            /usr/bin/pm2 jlist 2>/dev/null | python3 -c "
+import json, sys
+for app in json.load(sys.stdin):
+    if app.get('name') == 'gen3ia':
+        env = app.get('pm2_env', {}).get('env', {})
+        print('  GEN3_PHOTOREAL =', env.get('GEN3_PHOTOREAL'))
+        print('  GEN3_MODELES_PHOTOREAL =', env.get('GEN3_MODELES_PHOTOREAL'))
+        print('  cwd =', app.get('pm2_env', {}).get('pm_cwd'))
+        print('  restarts =', app.get('pm2_env', {}).get('restart_time'))
+" || echo "  jlist illisible"
+            curl -sS -m 10 http://127.0.0.1:3000/version.json | head -c 200; echo
             /usr/bin/pm2 describe gen3ia 2>/dev/null | grep -aE "cwd|uptime|restarts|↺" | head -6
             echo "=== test moteur photoréaliste STANDALONE (re-vérification réelle) ==="
             cd /opt/gen3ia && timeout 600 npx tsx scripts/test-photoreal-local.mts "un homme souriant" 1 /opt/gen3ia/var/rendu-photoreal-diag.png 2>&1 | grep -avE "constant fold|onnxruntime:," | tail -40 || echo "(test >600s ou échec)"
