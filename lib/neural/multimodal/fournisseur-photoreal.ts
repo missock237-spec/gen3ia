@@ -302,12 +302,21 @@ export class FournisseurPhotorealLocal implements FournisseurImages {
     lotPhotorealEnCours = lancer;
     const lotSpawn = await lancer.catch((erreur) => {
       console.warn(
-        "[photoreal] spawn enfant indisponible — génération in-process :",
+        "[photoreal] spawn enfant indisponible :",
         erreur instanceof Error ? erreur.message : String(erreur),
       );
       return null;
     });
     if (lotSpawn) return lotSpawn;
+    // Repli in-process UNIQUEMENT hors production (constat 13:18 : le
+    // chargement ONNX dans le process pm2 dépassait max_memory_restart 3G →
+    // app tuée → requête coupée à 180 s). En production : échec honnête →
+    // composeur schématique, la boîte survit toujours.
+    if (process.env.NODE_ENV === "production") {
+      throw new Error(
+        "moteur photoréaliste enfant indisponible (mémoire du VPS) — repli composition neuronale",
+      );
+    }
     const base = dossierModelesPhotoreal();
     const graine = lireGraine(plan);
     const T = process.env.GEN3_PHOTOREAL_PAS ? parseInt(process.env.GEN3_PHOTOREAL_PAS, 10) : 1;
@@ -361,9 +370,10 @@ export class FournisseurPhotorealLocal implements FournisseurImages {
       const stdout = await new Promise<string>((resoudre, rejeter) => {
         // ENVELOPPE ulimit (constat 12:45 : app 1,4 Go + enfant ~2,5 Go ont
         // asphyxié 2 Go RAM + 3 Go swap → VPS entièrement gelé, site 000).
-        // L'enfant est plafonné à ~3,2 Go d'espace virtuel : s'il déborde il
-        // MEURT LUI-MÊME (repli schématique honnête) au lieu de tuer la boîte.
-        const enveloppe = `ulimit -v 3300000; exec "$@"`;
+        // Plafond 4,2 Go VIRTUEL : assez pour mmap 1,73 G (UNet) + CLIP
+        // 1,36 G + runtime tsx/node — s'il déborde il MEURT LUI-MÊME (repli
+        // schématique honnête) au lieu de tuer la boîte.
+        const enveloppe = `ulimit -v 4200000; exec "$@"`;
         execFile("/bin/bash", ["-c", enveloppe, "_", binaire, ...args], {
           cwd: racineProjet,
           timeout: 15 * 60_000,
