@@ -32,8 +32,11 @@ jobs:
             CIBLE=/opt/gen3ia/cache-modeles/sd-turbo
             # le test tourne sur le SOURCE du dépôt : synchroniser d abord pour
             # exécuter la logique de présence/chargement la plus récente
+            # pull --ff-only échoue sur un HEAD détaché (le finisher vérifie en
+            # HEAD détaché) : reset --hard sur origin/main — les fichiers non
+            # suivis (.env.production, heartbeat) ne sont JAMAIS touchés
             cd /opt/gen3ia && git fetch origin --quiet 2>/dev/null || true
-            git pull --ff-only 2>/dev/null || true
+            git reset --hard origin/main 2>&1 | tail -1
             echo "=== diagnostic présence (révision + évaluation directe) ==="
             git rev-parse HEAD
             grep -n "clip_fp32.onnx" lib/neural/multimodal/fournisseur-photoreal.ts | head -4
