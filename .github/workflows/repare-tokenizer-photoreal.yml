@@ -70,6 +70,12 @@ jobs:
             pm2 restart gen3ia --update-env >/dev/null 2>&1 || true
             pm2 start updater 2>/dev/null || true
             sleep 5
+            echo "=== purge disque avant la création du swap (le CD re-remplit en continu) ==="
+            rm -f /swapfile-gen3ia
+            rm -rf /opt/gen3ia-staging/node_modules /opt/gen3ia-staging/.next /opt/gen3ia/.next.old 2>/dev/null || true
+            npm cache clean --force 2>/dev/null || true
+            rm -f /tmp/next-build.tar.gz /tmp/next-build.tar.gz.sha256 2>/dev/null || true
+            echo "libre après purge: $(df --output=avail -BG / | tail -1 | tr -dc 0-9)G"
             echo "=== RAM et swap avant le test (le UNet fp16 exige ~2,2 Go au pic — le swap doit couvrir au-delà de la RAM) ==="
             free -m
             SWAP_TOTAL_MB=$(free -m | awk "/^Swap:/ {print \$2}")
