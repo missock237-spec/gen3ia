@@ -61,8 +61,14 @@ jobs:
 
             if [ ! -x /usr/local/bin/mc ]; then
               curl -fsSL -m 180 https://dl.min.io/client/mc/release/linux-amd64/mc \
-                -o /usr/local/bin/mc && chmod +x /usr/local/bin/mc
+                -o /usr/local/bin/mc 2>/dev/null \
+              || curl -fsSL -m 180 https://github.com/minio/mc/releases/latest/download/mc-linux-amd64 \
+                -o /usr/local/bin/mc 2>/dev/null \
+              || curl -fsSL -m 180 https://dl.min.io/client/mc/release/linux-amd64/archives/mc.RELEASE.2025-11-05T16-27-42Z \
+                -o /usr/local/bin/mc || true
+              chmod +x /usr/local/bin/mc
             fi
+            /usr/local/bin/mc --version | head -1
             mc alias set r2 "https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com" \
               "${{ secrets.R2_ACCESS_KEY_ID }}" "${{ secrets.R2_SECRET_ACCESS_KEY }}" >/dev/null
             mc alias set local "$EP" "$LK" "$LS" >/dev/null || \
