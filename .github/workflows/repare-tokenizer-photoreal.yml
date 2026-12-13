@@ -1,0 +1,62 @@
+name: Répare tokenizer sd-turbo depuis HuggingFace et vérifie le photoréalisme
+
+# Le paquet de poids (artefact de conversion-photoreal) n'a pas emporté
+# tokenizer.json — les fichiers du tokenizer/scheduler sont PUBLICS sur
+# stabilityai/sd-turbo (mêmes fichiers que la conversion) : téléchargement
+# direct sur le VPS puis vérification photoréaliste réelle (PHOTOREAL_OK).
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  reparer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - name: Configurer la clé SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Télécharger les fichiers manquants puis vérifier PHOTOREAL_OK
+        run: |
+          ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            set -e
+            CIBLE=/opt/gen3ia/cache-modeles/sd-turbo
+            mkdir -p "$CIBLE/tokenizer" "$CIBLE/scheduler"
+            BASE="https://huggingface.co/stabilityai/sd-turbo/resolve/main"
+            for F in \
+              tokenizer/tokenizer.json \
+              tokenizer/tokenizer_config.json \
+              tokenizer/vocab.json \
+              tokenizer/merges.txt \
+              tokenizer/special_tokens_map.json \
+              scheduler/scheduler_config.json ; do
+              if [ ! -s "$CIBLE/$F" ]; then
+                echo "manquant: $F — téléchargement HuggingFace…"
+                curl -fsSL -m 300 --retry 3 "$BASE/$F?download=true" -o "$CIBLE/$F" \
+                  || echo "AVERTISSEMENT: $F indisponible (non bloquant si optionnel)"
+              fi
+            done
+            echo "=== contenu CIBLE ==="
+            ls -la "$CIBLE" | head -14
+            ls -la "$CIBLE/tokenizer" | head -10
+            cd /opt/gen3ia
+            pm2 restart gen3ia --update-env >/dev/null 2>&1 || true
+            pm2 start updater 2>/dev/null || true
+            sleep 5
+            timeout 2400 npx tsx scripts/test-photoreal-local.mts "un homme souriant" 1
+            pm2 logs gen3ia --lines 8 --nostream 2>/dev/null | grep -q PHOTOREAL_OK || true
+          ' | tee verification-rapide.log
+          grep -q PHOTOREAL_OK verification-rapide.log && echo "✓ PHOTOREAL_OK confirmé en production" || {
+            echo "PHOTOREAL_OK absent — diagnostic: extraits du test"
+            tail -30 verification-rapide.log
+            exit 1
+          }
