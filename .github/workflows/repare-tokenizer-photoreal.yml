@@ -30,6 +30,10 @@ jobs:
               "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
             set -e
             CIBLE=/opt/gen3ia/cache-modeles/sd-turbo
+            # le test tourne sur le SOURCE du dépôt : synchroniser d abord pour
+            # exécuter la logique de présence/chargement la plus récente
+            cd /opt/gen3ia && git fetch origin --quiet 2>/dev/null || true
+            git pull --ff-only 2>/dev/null || true
             mkdir -p "$CIBLE/tokenizer" "$CIBLE/scheduler"
             BASE="https://huggingface.co/stabilityai/sd-turbo/resolve/main"
             # tokenizer.json est ABSENT du depot stabilityai/sd-turbo (vocab.json
