@@ -76,6 +76,11 @@ module.exports = {
         AUTO_SKILLS: "1", // développement des compétences en sandbox
         // Photoréalisme local (SD-Turbo ONNX CPU, poids cache-modeles/sd-turbo) :
         GEN3_PHOTOREAL: "1", // 1 pas turbo ; GEN3_PHOTOREAL_PAS surchargé au besoin
+        // Seuil de la garde RAM du moteur local (défaut 1400) : 1000 Mo —
+        // constat 16:49 : drop_caches laisse ~1055 Mo disponibles sur le VPS
+        // 2 Go (l'app occupe ~910 Mo) ; le plafond ulimit enfant, le
+        // single-flight et le swap 3G amortissent l'exécution prouvée à 10:46.
+        GEN3_PHOTOREAL_MEM_MIN: "1000",
       },
     },
   ],

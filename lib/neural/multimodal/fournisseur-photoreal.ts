@@ -283,12 +283,18 @@ export class FournisseurPhotorealLocal implements FournisseurImages {
     const { readFile, mkdtemp, rm } = await import("node:fs/promises");
     const os = await import("node:os");
     // GARDE MÉMOIRE (constat 12:45 : spawn lancé avec ~800 Mo disponibles →
-    // asphyxie complète du VPS). Sous ~1,4 Go disponibles, ne pas lancer :
-    // échec propre → repli schématique honnête, la boîte survit.
+    // asphyxie complète du VPS). Sous le seuil, ne pas lancer : échec propre
+    // → repli schématique honnête, la boîte survit. Le seuil est réglable
+    // via GEN3_PHOTOREAL_MEM_MIN (défaut 1400 Mo ; 1000 en production avec
+    // le plafond ulimit enfant + single-flight + swap 3G comme amortisseurs
+    // — constat 16:49 : drop_caches laisse ~1055 Mo disponibles, l'app
+    // occupant ~910 Mo, et le moteur complet a prouvé son exécution dans
+    // ces limites en standalone à 10:46).
     const meminfo = await readFile("/proc/meminfo", "utf8").catch(() => "");
     const memDispoKo = parseInt(meminfo.match(/MemAvailable:\s+(\d+)\s*kB/)?.[1] ?? "999999999", 10);
-    if (memDispoKo < 1_400_000) {
-      throw new Error(`mémoire insuffisante (${Math.round(memDispoKo / 1024)} Mo disponibles, 1400 requis)`);
+    const seuilMo = Math.max(600, parseInt(process.env.GEN3_PHOTOREAL_MEM_MIN ?? "1400", 10) || 1400);
+    if (memDispoKo < seuilMo * 1024) {
+      throw new Error(`mémoire insuffisante (${Math.round(memDispoKo / 1024)} Mo disponibles, ${seuilMo} requis)`);
     }
     // Le script enfant importe le présent module : résolu depuis le RÉPERTOIRE
     // DU PROJET (cwd du daemon) — jamais depuis le bundle .next.
