@@ -1,0 +1,52 @@
+name: Libere disque (hardlink node_modules staging + caches + journaux + apt)
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  libere-disque:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Configurer la clé SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Libérer le disque sans toucher à la production
+        run: |
+          ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            set -e
+            echo "=== AVANT ==="
+            df -h / | tail -1
+            echo "=== 1) hardlink node_modules staging sur celui de gen3ia (+2,3 Go) ==="
+            rm -rf /opt/gen3ia-staging/node_modules
+            cp -al /opt/gen3ia/node_modules /opt/gen3ia-staging/node_modules
+            echo "  liens créés: $(find /opt/gen3ia-staging/node_modules -type f | wc -l) fichiers"
+            echo "=== 2) caches npm/root + pip ==="
+            rm -rf /root/.npm/_cacache /root/.cache /root/.cache/pip 2>/dev/null || true
+            echo "=== 3) journaux (limite 30 Mo) + logs pivotés ==="
+            journalctl --vacuum-size=30M 2>/dev/null | tail -1 || true
+            find /var/log -name "*.gz" -mtime +7 -delete 2>/dev/null || true
+            echo "=== 4) apt clean + autoremove des orphelins ==="
+            apt-get clean 2>/dev/null || true
+            apt-get autoremove --purge -y 2>/dev/null | tail -2 || true
+            echo "=== 5) nettoyage tmp ==="
+            find /tmp -mindepth 1 -mtime +2 -delete 2>/dev/null || true
+            sync
+            echo "=== APRÈS ==="
+            df -h / | tail -1
+            echo "=== vérif production intacte ==="
+            /usr/bin/pm2 ls 2>&1 | head -6
+            curl -fsS -m 20 -o /dev/null -w "local:3000 → %{http_code}\n" http://127.0.0.1:3000/
+            curl -fsS -m 20 http://127.0.0.1:3000/version.json | head -c 120; echo
+            echo "=== gros consommateurs restants (inventaire) ==="
+            du -sh /opt/gen3ia/cache-modeles /opt/gen3ia/public /opt/gen3ia-staging 2>/dev/null || true
+          '
