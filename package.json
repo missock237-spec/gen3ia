@@ -57,7 +57,7 @@
     "hyparquet": "^1.31.5",
     "hyparquet-compressors": "^1.1.2",
     "next": "15.5.28",
-    "onnxruntime-node": "^1.31.1",
+    "onnxruntime-node": "1.30.0",
     "onnxruntime-web": "^1.31.1",
     "pdf-lib": "^1.17.1",
     "pino": "^9.0.0",
@@ -108,10 +108,7 @@
     "@grpc/grpc-js": "^1.14.5",
     "sharp": "^0.35.5",
     "tar": "^8.1.5",
-    "unzipper": "^0.12.5",
-    "@huggingface/transformers": {
-      "onnxruntime-node": "1.31.1"
-    }
+    "unzipper": "^0.12.5"
   },
   "allowScripts": {
     "@sentry/cli@2.58.6": true,

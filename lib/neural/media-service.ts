@@ -283,6 +283,64 @@ export async function genererVisuelNeuralEtPersister(params: {
    *  lot passent explicitement leur nombre). */
   nombreImages?: number;
 }): Promise<MediaNeuralGenere> {
+  // P0 — MOTEUR-VISION GEN3 (mandat 2026-12-14) : moteur PRINCIPAL installé
+  // sur le VPS — poids sd-turbo (base diffusion enfant tsx), Real-ESRGAN x4plus
+  // (restauration des détails + upscale), Depth-Anything V2 (validation
+  // structurelle) et SAM ViT-B (vision avancée). Gen3 pilote de bout en bout :
+  // prompt anglais enrichi → boucle d'ajustement continue du service (générer
+  // → améliorer → scorer → ré-essayer si sous le seuil) → rendu traçable.
+  // Toute la cascade ci-dessous (HF API → HF Spaces → sd-turbo local →
+  // structurel) devient le MOTEUR DE REPLI en cas d'échec ou d'occupation.
+  {
+    const vision = await import("@/lib/neural/multimodal/fournisseur-moteur-vision");
+    // Garde NODE_ENV=test (même précédent que P1b) : la cascade vitest reste
+    // hors ligne ; GEN3_VISION_ACTIF=0 désactive le maillon en production.
+    if (
+      process.env.GEN3_VISION_ACTIF !== "0" &&
+      process.env.NODE_ENV !== "test" &&
+      (await vision.moteurVisionDisponible())
+    ) {
+      try {
+        const { planifierScene } = await import("@/lib/neural/multimodal/encodeur-prompt-scene");
+        const { durcirPromptImage } = await import("./professeur-media");
+        const plan = planifierScene(durcirPromptImage(params.prompt.trim().slice(0, 400)), "photoréaliste-local");
+        const fournisseur = new vision.FournisseurMoteurVision();
+        const png = await fournisseur.generer(plan);
+        const cle = cleCacheMedia(params.userId, "visuel", `vision|${plan.prompt}|${params.ratio ?? "1:1"}`, "png");
+        const persiste = await persistGeneratedBuffer({
+          userId: params.userId,
+          buffer: png,
+          contentType: "image/png",
+          prefix: "moteur-vision",
+          fixedKey: cle,
+          fallbackUrl: `data:image/png;base64,${png.toString("base64")}`,
+        });
+        return {
+          url: persiste.url,
+          storage: persiste.storage === "r2" ? "r2" : "inline",
+          mime: "image/png",
+          meta: {
+            moteur: fournisseur.nom,
+            realisme: "photoréaliste-local",
+            lot: 1,
+            prompt: params.prompt.slice(0, 200),
+            ratio: params.ratio ?? "1:1",
+            cache: "moteur-vision",
+            ...(fournisseur.derniereMeta.score_final !== null ? { score_photorealisme: fournisseur.derniereMeta.score_final } : {}),
+            ...(fournisseur.derniereMeta.seuil_atteint !== null ? { seuil_photorealisme: fournisseur.derniereMeta.seuil_atteint } : {}),
+          },
+          generationId: `visuel-${randomUUID()}`,
+          ...(persiste.storagePath ? { cleStockage: persiste.storagePath } : {}),
+        };
+      } catch (erreur) {
+        // Cascade honnête : la cause est tracée, le moteur de repli prend le relais.
+        console.warn(
+          "[media-neural] moteur-vision PRINCIPAL en échec — cascade repli :",
+          erreur instanceof Error ? erreur.message : String(erreur),
+        );
+      }
+    }
+  }
   // P1 — FOURNISSEUR HUGGING FACE (plan d'action 2026-12-13) : le moteur
   // interne gen3 fabrique le plan (prompt anglais enrichi, negative_prompt,
   // graine déterministe, pas/guidance dérivés du PlanScene) et le
