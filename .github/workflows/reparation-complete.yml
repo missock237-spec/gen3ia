@@ -1,0 +1,85 @@
+name: Réparation complète (node_modules corrompu + updater neutralisé + relance)
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  reparer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node 20 + dépendances (runner propre, connu bon)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci --no-audit --no-fund
+
+      - name: Configurer la clé SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Empaqueter node_modules (arch linux x64 identique)
+        run: |
+          tar -C . -czf /tmp/node_modules.tgz node_modules
+          ls -lh /tmp/node_modules.tgz
+          scp -P "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy /tmp/node_modules.tgz \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}":/tmp/node_modules.tgz
+
+      - name: Réparer le VPS (updater neutralisé + node_modules propre + relance)
+        run: |
+          ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            set -e
+            echo "=== AVANT ==="
+            df -h / | tail -1
+            free -m | grep -E "Mem|Swap"
+            echo "=== 1) updater : suppression pm2 + save ==="
+            /usr/bin/pm2 stop gen3ia 2>/dev/null || true
+            /usr/bin/pm2 delete updater 2>/dev/null || true
+            /usr/bin/pm2 save 2>&1 | tail -1
+            echo "=== 2) deploy.sh neutralisé (les déploiements passent par deploy-bundle.yml) ==="
+            if [ -f /opt/gen3ia/scripts/vps-auto-deploy/deploy.sh ] && [ ! -f /opt/gen3ia/scripts/vps-auto-deploy/deploy.sh.desactive-$(date +%Y%m%d) ]; then
+              cp /opt/gen3ia/scripts/vps-auto-deploy/deploy.sh /opt/gen3ia/scripts/vps-auto-deploy/deploy.sh.desactive-$(date +%Y%m%d)
+            fi
+            cat > /opt/gen3ia/scripts/vps-auto-deploy/deploy.sh <<'"'"'NEUTRE'"'"'
+#!/usr/bin/env bash
+# DÉSACTIVÉ le 2026-12-14 (réparation : npm ci de ce script a corrompu
+# /opt/gen3ia/node_modules → crash loop gen3ia 1216 restarts).
+# Les déploiements passent UNIQUEMENT par le workflow deploy-bundle.yml
+# (build dans le runner GitHub 16 Go, scp du bundle). Ne rien faire ici.
+echo "[deploy.sh neutralisé] déploiement via deploy-bundle.yml uniquement" >> /tmp/deploy.sh.neutre.log
+exit 0
+NEUTRE
+            chmod +x /opt/gen3ia/scripts/vps-auto-deploy/deploy.sh
+            echo "=== 3) node_modules propre depuis le runner ==="
+            rm -rf /opt/gen3ia/node_modules
+            tar -C /opt/gen3ia -xzf /tmp/node_modules.tgz
+            rm -f /tmp/node_modules.tgz
+            test -d /opt/gen3ia/node_modules/@swc/helpers && echo "@swc/helpers restauré ✓"
+            df -h / | tail -1
+            echo "=== 4) relance ==="
+            cd /opt/gen3ia
+            /usr/bin/pm2 startOrReload ecosystem.config.cjs --update-env 2>&1 | tail -3
+            sleep 15
+            curl -fsS -m 20 -o /dev/null -w "local:3000 → %{http_code}\n" http://127.0.0.1:3000/ || { sleep 25; curl -fsS -m 20 -o /dev/null -w "local:3000 → %{http_code}\n" http://127.0.0.1:3000/; }
+            curl -fsS -m 20 http://127.0.0.1:3000/version.json | head -c 120; echo
+            echo "=== APRÈS ==="
+            /usr/bin/pm2 ls 2>&1 | head -6
+            df -h / | tail -1
+          '
+
+      - name: Vérification externe
+        run: |
+          sleep 10
+          curl -s -o /dev/null -w "site public: %{http_code}\n" -m 25 https://www.gen3ia.online/
+          curl -s -m 20 https://www.gen3ia.online/version.json | head -c 160; echo
