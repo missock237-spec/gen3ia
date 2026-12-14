@@ -1,0 +1,45 @@
+name: "diag-signup : diagnostic création de compte (Firestore/stockage) + santé générale"
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: "Clé SSH"
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: "Diagnostic signup : logs auth.r2.signup, Firestore, disque, mémoire"
+        run: |
+          ssh -o StrictHostKeyChecking=accept-new -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            echo "=== DISQUE + RAM ==="
+            df -h / | tail -1
+            free -m | head -2
+            echo "=== logs signup (err, 3000 lignes) ==="
+            /usr/bin/pm2 logs gen3ia --err --lines 3000 --nostream 2>/dev/null | grep -aiE "signup|account_creation|firestore|ECONNRESET|ETIMEDOUT|quota|Deadline|UNAVAILABLE|credential|PRIVATE KEY" | tail -20
+            echo "=== logs signup (out, 3000 lignes) ==="
+            /usr/bin/pm2 logs gen3ia --out --lines 3000 --nostream 2>/dev/null | grep -aiE "signup|account_creation" | tail -10
+            echo "=== test POST signup local (valide schema, doit répondre 400 ou créer) ==="
+            curl -sS -m 20 -X POST http://127.0.0.1:3000/api/auth/r2/signup -H "Content-Type: application/json" \
+              -d "{\"firstName\":\"Diag\",\"lastName\":\"Test\",\"username\":\"diagtest$RANDOM\",\"email\":\"diagtest$RANDOM@gen3ia.online\",\"password\":\"TestDiag1234!\"}" | head -c 300; echo
+            echo "=== santé app + seaweed ==="
+            curl -sS -o /dev/null -m 10 -w "GET / → %{http_code}\n" http://127.0.0.1:3000/
+            systemctl is-active seaweedfs 2>/dev/null || /usr/bin/pm2 list | grep -aiE "seaweed|weed" | head -2
+          '
+
+      - name: "Santé publique"
+        run: |
+          curl -sS -o /dev/null -m 15 -w "site → %{http_code}\n" -H "User-Agent: Mozilla/5.0 Chrome/131.0.0.0 Safari/537.36" https://gen3ia.online -L
