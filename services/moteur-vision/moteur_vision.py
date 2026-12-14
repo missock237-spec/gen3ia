@@ -36,6 +36,8 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from PIL import Image  # Pillow est léger ; `Image.open/new/...` au niveau module.
+
 # ─── Configuration (mémoire ajustée via variables d'environnement) ───────────
 
 PORT = int(os.environ.get("GEN3_VISION_PORT", "8100"))
@@ -325,7 +327,6 @@ def charger_real_esrgan():
     if not os.path.exists(POIDS_REAL_ESRGAN):
         raise RuntimeError(f"poids Real-ESRGAN absents : {POIDS_REAL_ESRGAN}")
     torch = _torch()
-    import PIL.Image as Image
     import numpy as np
 
     modele = _construire_rrdbnet()
@@ -350,7 +351,6 @@ def ameliorer_real_esrgan(png_bytes, outscale=None):
     """Restauration Real-ESRGAN avec tuilage (RAM bornée) puis redimension
     finale à `outscale`× l'entrée (défaut GEN3_VISION_OUTSCALE)."""
     torch = _torch()
-    Image = __import__("PIL.Image", fromlist=["Image"]).Image
     import numpy as np
 
     facteur = float(outscale or OUTSCALE)
@@ -414,7 +414,6 @@ def decharger_real_esrgan():
 def analyser_profondeur(png_bytes):
     """Carte de profondeur Depth-Anything V2-Small (chargé puis déchargé)."""
     from transformers import pipeline
-    Image = __import__("PIL.Image", fromlist=["Image"]).Image
 
     img = Image.open(io.BytesIO(png_bytes)).convert("RGB")
     if max(img.size) > 512:
@@ -439,7 +438,6 @@ def analyser_segments(png_bytes):
     """Segmentation SAM ViT-B (facebook/sam-vit-base) — grille de points,
     un seul passage du codeur d'image, déchargé après usage."""
     from transformers import SamModel, SamProcessor
-    Image = __import__("PIL.Image", fromlist=["Image"]).Image
     import numpy as np
 
     img = Image.open(io.BytesIO(png_bytes)).convert("RGB")
@@ -510,7 +508,7 @@ def generer_photorealiste(prompt, max_essais=None):
         # Vision de validation : profondeur sur la base (scène 3D cohérente ?)
         try:
             prof = analyser_profondeur(base_png)
-            carte_prof = __import__("PIL.Image", fromlist=["Image"]).Image.open(
+            carte_prof = Image.open(
                 io.BytesIO(base64.b64decode(prof["carte_base64"]))
             )
             meta_prof = {"modele": prof["modele"], "duree_s": prof["duree_s"]}
@@ -521,7 +519,7 @@ def generer_photorealiste(prompt, max_essais=None):
 
         amelioree, duree_res = ameliorer_real_esrgan(base_png)
         score, details = scorer_photorealisme(
-            __import__("PIL.Image", fromlist=["Image"]).Image.open(io.BytesIO(amelioree)),
+            Image.open(io.BytesIO(amelioree)),
             carte_profondeur=carte_prof,
         )
         essai = {
