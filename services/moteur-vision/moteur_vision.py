@@ -518,7 +518,7 @@ def veto_clip_anatomie(png_bytes):
     del modele, processeur
     gc.collect()
     journal("INFO", f"veto CLIP : naturel={probabilites[0]:.3f} déformé={probabilites[1]:.3f} en {duree}s")
-    return {"naturel": round(probabilites[0], 3), "deforne": round(probabilites[1], 3), "duree_s": duree}
+    return {"naturel": round(probabilites[0], 3), "deforme": round(probabilites[1], 3), "duree_s": duree}
 
 
 def generer_photorealiste(prompt, max_essais=None):
