@@ -50,7 +50,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           DATE=$(date +%Y-%m-%d)
-          gh release create "assets-vps-${DATE}" \
+          gh release create "assets-vps-${DATE}" --repo missock237-spec/gen3ia \
             --title "Assets VPS (${DATE}) : cache-modeles + public" \
             --notes "Consolidation hors-VPS des fichiers volumineux de /opt/gen3ia.
           - cache-modeles.tgz : poids SD-Turbo ONNX (UNet q8 ~0,5 Go session, VAE fp32, CLIP, tokenizer, scheduler) — moteur photoréaliste local.
@@ -64,7 +64,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view "assets-vps-$(date +%Y-%m-%d)" --json assets --jq '.assets[] | "\(.name)  \(.size)"'
+          gh release view "assets-vps-$(date +%Y-%m-%d)" --repo missock237-spec/gen3ia --json assets --jq '.assets[] | "\(.name)  \(.size)"'
           echo "--- reprise test : cat + sha ---"
           cat /tmp/cache-modeles.tgz.part-* > /tmp/verif.tgz
           sha256sum /tmp/verif.tgz
