@@ -21,7 +21,7 @@ jobs:
           chmod 600 ~/.ssh/vps_deploy
           ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
 
-      - name: "Déployer le service corrigé (scp) + restart pm2"
+      - name: "Déployer le service corrigé (scp) + purge disque + restart pm2"
         run: |
           scp -P "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
               services/moteur-vision/moteur_vision.py \
@@ -30,6 +30,12 @@ jobs:
               "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/opt/gen3ia/services/moteur-vision/"
           ssh -o StrictHostKeyChecking=accept-new -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
               "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            echo "=== purge disque (tarball CD, .next.old, staging, caches) ==="
+            df -h / | tail -1
+            rm -rf /tmp/cd-channel /opt/gen3ia-staging /opt/gen3ia/.next.old /opt/gen3ia/.next/cache 2>/dev/null || true
+            rm -rf /root/.npm/_cacache /root/.cache 2>/dev/null || true
+            journalctl --vacuum-size=40M 2>/dev/null | tail -1 || true
+            df -h / | tail -1
             /usr/bin/pm2 delete gen3-vision 2>/dev/null || true; /usr/bin/pm2 start /opt/gen3ia/services/moteur-vision/ecosystem.config.cjs
             sleep 3
             echo "=== santé ==="

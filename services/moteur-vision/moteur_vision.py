@@ -50,7 +50,7 @@ OUTSCALE = float(os.environ.get("GEN3_VISION_OUTSCALE", "2"))
 TUILE = int(os.environ.get("GEN3_VISION_TUILE", "256"))
 PAS_BASE = int(os.environ.get("GEN3_VISION_PAS_BASE", "2"))
 TIMEOUT_BASE = int(os.environ.get("GEN3_VISION_TIMEOUT_BASE", "1500"))
-MEM_MIN_ENFANT = os.environ.get("GEN3_VISION_MEM_MIN_ENFANT", "700")
+MEM_MIN_ENFANT = os.environ.get("GEN3_VISION_MEM_MIN_ENFANT", "650")
 HF_MODELE_DEPTH = os.environ.get("GEN3_VISION_DEPTH_MODELE", "depth-anything/Depth-Anything-V2-Small-hf")
 HF_MODELE_CLIP = os.environ.get("GEN3_VISION_CLIP_MODELE", "openai/clip-vit-base-patch32")
 HF_MODELE_SAM = os.environ.get("GEN3_VISION_SAM_MODELE", "facebook/sam-vit-base")
@@ -213,15 +213,17 @@ def liberer_caches_systeme():
 def generer_base(prompt, pas=None):
     """Spawn du moteur enfant gen3 (poids sd-turbo sur le VPS). Retourne le PNG."""
     pas_effectif = pas or PAS_BASE
-    # Garde mémoire AVEC récupération : drop_caches d'abord, re-mesure ensuite —
-    # on ne refuse le spawn que si la RAM réellement disponible reste insuffisante.
+    # drop_caches SYSTÉMATIQUE avant spawn : le buff/cache (~800 Mo) masque la
+    # RAM réellement disponible et fait échouer l'allocation WASM d'esbuild
+    # (fallback « Cannot allocate Wasm memory », exit 137 — constat 13:31).
+    # Garde après récupération : on refuse le spawn si la RAM réelle reste
+    # insuffisante (dégradation honnête → cascade repli).
+    liberer_caches_systeme()
     if ram_disponible_mo() < int(MEM_MIN_ENFANT):
-        liberer_caches_systeme()
-        if ram_disponible_mo() < int(MEM_MIN_ENFANT):
-            raise RuntimeError(
-                f"mémoire insuffisante pour la base ({ram_disponible_mo()} Mo disponibles, "
-                f"{MEM_MIN_ENFANT} requis même après drop_caches) — cascade repli"
-            )
+        raise RuntimeError(
+            f"mémoire insuffisante pour la base ({ram_disponible_mo()} Mo disponibles "
+            f"après drop_caches, {MEM_MIN_ENFANT} requis) — cascade repli"
+        )
     dossier = os.path.join(RACINE, "var", f"moteur-vision-base-{int(time.time()*1000)}")
     script = os.path.join(RACINE, "scripts", "photoreal-lot.mts")
     tsx = os.path.join(RACINE, "node_modules", ".bin", "tsx")

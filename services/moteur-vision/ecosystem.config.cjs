@@ -21,7 +21,7 @@ module.exports = {
         GEN3_VISION_OUTSCALE: "2",
         GEN3_VISION_TUILE: "256",
         GEN3_VISION_PAS_BASE: "2",
-        GEN3_VISION_MEM_MIN_ENFANT: "750",
+        GEN3_VISION_MEM_MIN_ENFANT: "650",
         HF_HOME: "/opt/gen3ia/modeles-vision/hf-cache",
       },
     },
