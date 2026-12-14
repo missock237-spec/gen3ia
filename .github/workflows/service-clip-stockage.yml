@@ -1,0 +1,113 @@
+name: "service-clip-stockage : deploy veto CLIF corrigé + diagnostic/nettoyage stockage + test boucle 2 essais"
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  service-stockage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: "Clé SSH"
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: "Diagnostic stockage (cause inscription/connexion KO) + nettoyage disque"
+        run: |
+          ssh -o StrictHostKeyChecking=accept-new -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            echo "=== DISQUE avant nettoyage ==="
+            df -h / | tail -1
+            du -xsh /opt/* /var/log /root /tmp 2>/dev/null | sort -rh | head -12
+            echo "=== erreurs stockage / inscription dans pm2 gen3ia (500 dernières lignes) ==="
+            /usr/bin/pm2 logs gen3ia --err --lines 500 --nostream 2>/dev/null | grep -aiE "ENOSPC|EACCES|no space|storage|stockage|disk|sqlite|readonly|write failed|signup|inscription|login|connexion" | tail -12
+            echo "=== bases de données locales (taille + écriture test) ==="
+            find /opt/gen3ia -maxdepth 3 -name "*.db" -o -maxdepth 3 -name "*.sqlite*" 2>/dev/null | head -5
+            touch /opt/gen3ia/var/.test-ecriture 2>&1 && echo "écriture var/ OK" && rm -f /opt/gen3ia/var/.test-ecriture || echo "ÉCRITURE var/ EN ÉCHEC"
+            echo "=== NETTOYAGE SÛR ==="
+            rm -rf /opt/gen3ia-staging 2>/dev/null || true
+            rm -rf /opt/gen3ia/.next.old /opt/gen3ia/.next/cache 2>/dev/null || true
+            rm -rf /root/.npm/_cacache /root/.cache 2>/dev/null || true
+            rm -rf /opt/gen3ia/var/moteur-vision-base-* /tmp/*.log 2>/dev/null || true
+            apt-get clean 2>/dev/null || true
+            journalctl --vacuum-size=40M 2>/dev/null | tail -1 || true
+            echo "=== swapfile-moteur-vision réduit à 1G si disque < 2.5G libre (capacité échange conservée ≥ 3G) ==="
+            LIBRE=$(df --output=avail -B1M / | tail -1 | tr -dc "0-9")
+            if [ "$LIBRE" -lt 2500 ] && swapon --show | grep -q moteur-vision; then
+              swapoff /swapfile-moteur-vision
+              rm -f /swapfile-moteur-vision
+              fallocate -l 1G /swapfile-moteur-vision
+              chmod 600 /swapfile-moteur-vision
+              mkswap /swapfile-moteur-vision >/dev/null
+              swapon /swapfile-moteur-vision
+              echo "swapfile réduit à 1G"
+            fi
+            echo "=== après nettoyage ==="
+            df -h / | tail -1
+            swapon --show
+            free -m | head -2
+          '
+
+      - name: "Déployer le service CLIP corrigé + redémarrage PROPRE (env ecosystem rechargée : PAS_BASE=2)"
+        run: |
+          scp -P "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              services/moteur-vision/moteur_vision.py \
+              services/moteur-vision/ecosystem.config.cjs \
+              services/moteur-vision/verifie_e2e.py \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/opt/gen3ia/services/moteur-vision/"
+          ssh -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            /usr/bin/pm2 delete gen3-vision 2>/dev/null || true
+            /usr/bin/pm2 start /opt/gen3ia/services/moteur-vision/ecosystem.config.cjs
+            /usr/bin/pm2 save 2>/dev/null | tail -1 || true
+            sleep 3
+            curl -sS -m 8 http://127.0.0.1:8100/sante | head -c 320; echo
+          '
+
+      - name: "Test /generer boucle complète (2 essais, PAS 2→3, veto CLIP actif)"
+        run: |
+          ssh -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            set -e
+            curl -sS -m 3400 -X POST http://127.0.0.1:8100/generer \
+              -H "Content-Type: application/json" \
+              -d "{\"prompt\": \"a red fox sitting in an autumn forest at golden hour, ultra realistic photograph\", \"max_essais\": 2}" \
+              -o /tmp/moteur-vision-e2e.json
+            ls -la /tmp/moteur-vision-e2e.json
+            /opt/gen3ia/venv-vision/bin/python /opt/gen3ia/services/moteur-vision/verifie_e2e.py /tmp/moteur-vision-e2e.json /tmp/moteur-vision-e2e.png
+            cp /tmp/moteur-vision-e2e.json /opt/gen3ia/var/moteur-vision-e2e.json
+            free -m | head -2
+          ' > test-generer.txt 2>&1 || true
+          cat test-generer.txt
+          grep -q "PNG octets" test-generer.txt || { echo "::error::génération moteur-vision en échec"; exit 1; }
+
+      - name: "Santé finale : site public + service + pm2"
+        run: |
+          curl -sS -o /dev/null -m 15 -w "gen3ia.online → HTTP %{http_code}\n" -H "User-Agent: Mozilla/5.0 Chrome/131.0.0.0 Safari/537.36" https://gen3ia.online -L
+          ssh -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
+            'curl -sS -m 8 http://127.0.0.1:8100/sante | head -c 300; echo; /usr/bin/pm2 status gen3ia | grep gen3ia | head -2'
+
+      - name: "Récupérer le rendu en artefact"
+        if: always()
+        run: |
+          scp -P "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/tmp/moteur-vision-e2e.png" rendu-clip.png 2>/dev/null || echo "PNG non récupéré"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: clip-stockage-test
+          path: |
+            rendu-clip.png
+            test-generer.txt
+          if-no-files-found: ignore
