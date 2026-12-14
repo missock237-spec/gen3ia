@@ -1,4 +1,4 @@
-name: "repare-bucket : recrée le bucket gen3db (SeaweedFS) perdu + vérifie signup"
+name: "repare-bucket-v2 : recrée gen3db via docker exec (weed shell dans le conteneur)"
 
 on:
   workflow_dispatch: {}
@@ -21,38 +21,26 @@ jobs:
           chmod 600 ~/.ssh/vps_deploy
           ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
 
-      - name: "Localiser SeaweedFS, lister buckets, recréer gen3db"
+      - name: "Recréer gen3db dans le conteneur SeaweedFS"
         run: |
           ssh -o StrictHostKeyChecking=accept-new -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
               "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
-            echo "=== processus weed ==="
-            ps aux | grep -a "[w]eed" | head -5
-            echo "=== ports S3 (8333) / master (9333) ==="
-            ss -tlnp 2>/dev/null | grep -aE ":8333|:9333|:8888" | head -5
-            echo "=== buckets actuels (S3 API) ==="
-            curl -sS -m 10 http://127.0.0.1:8333/ | head -c 600; echo
-            echo "=== config s3 (fichier) ==="
-            ls /opt/seaweedfs/ 2>/dev/null | head -10
-            grep -rE "gen3db|bucket" /opt/seaweedfs/*.json /opt/seaweedfs/config* 2>/dev/null | head -5
-            echo "=== weed shell : s3.bucket.list ==="
-            echo "s3.bucket.list" | timeout 15 /opt/seaweedfs/weed shell -master=localhost:9333 2>/dev/null | head -10
-            echo "=== création gen3db si absent ==="
-            EXISTS=$(curl -sS -m 10 -o /dev/null -w "%{http_code}" -I http://127.0.0.1:8333/gen3db)
-            echo "HEAD gen3db → $EXISTS"
-            if [ "$EXISTS" != "200" ]; then
-              echo "s3.bucket.create -name gen3db" | timeout 15 /opt/seaweedfs/weed shell -master=localhost:9333 2>/dev/null | head -5
+            echo "=== conteneurs docker ==="
+            docker ps --format "{{.Names}} {{.Image}} {{.Status}}" | head -8
+            C=$(docker ps --format "{{.Names}}" | grep -aiE "weed|seaweed|master|filer|volume" | head -1)
+            echo "conteneur ciblé: $C"
+            echo "=== s3.bucket.list (dans le conteneur) ==="
+            docker exec "$C" sh -c "echo \"s3.bucket.list\" | weed shell -master=localhost:9333 2>/dev/null || echo \"s3.bucket.list\" | weed shell -master=master:9333" | head -12
+            echo "=== s3.bucket.create gen3db (si absent) ==="
+            CODE=$(curl -sS -m 10 -o /dev/null -w "%{http_code}" -I http://127.0.0.1:8333/gen3db)
+            echo "HEAD gen3db → $CODE"
+            if [ "$CODE" != "200" ]; then
+              docker exec "$C" sh -c "echo \"s3.bucket.create -name gen3db\" | weed shell -master=localhost:9333 2>/dev/null || echo \"s3.bucket.create -name gen3db\" | weed shell -master=master:9333" | head -6
               sleep 2
               curl -sS -m 10 -o /dev/null -w "après création HEAD gen3db → %{http_code}\n" -I http://127.0.0.1:8333/gen3db
             fi
-            echo "=== vérifier écriture/lecture S3 dans gen3db ==="
-            curl -sS -m 10 -X PUT http://127.0.0.1:8333/gen3db/healthcheck.txt -d "ok $(date)" | head -c 100; echo
-            curl -sS -m 10 http://127.0.0.1:8333/gen3db/healthcheck.txt | head -c 100; echo
             echo "=== re-test signup local ==="
-            U="diagrep$(date +%s)"
+            U="diagrep2$(date +%s)"
             curl -sS -m 30 -X POST http://127.0.0.1:3000/api/auth/r2/signup -H "Content-Type: application/json" \
-              -d "{\"firstName\":\"Diag\",\"lastName\":\"Rep\",\"username\":\"$U\",\"email\":\"$U@gen3ia.online\",\"password\":\"TestDiag1234!\"}" | head -c 300; echo
-            echo "=== restart gen3ia (purge connexions S3 en échec) ==="
-            /usr/bin/pm2 restart gen3ia --update-env >/dev/null 2>&1 && echo "pm2 restart OK"
-            sleep 6
-            curl -sS -o /dev/null -m 15 -w "GET / → %{http_code}\n" http://127.0.0.1:3000/
+              -d "{\"firstName\":\"Diag\",\"lastName\":\"Rep2\",\"username\":\"$U\",\"email\":\"$U@gen3ia.online\",\"password\":\"TestDiag1234!\"}" | head -c 400; echo
           '

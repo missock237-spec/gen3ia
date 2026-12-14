@@ -1,0 +1,43 @@
+name: "sante-gen3db : surveillance du bucket S3 des comptes (création automatique si disparu)"
+
+on:
+  schedule:
+    - cron: "*/20 * * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: "Clé SSH"
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: "Vérifier gen3db + créer si absent + alerter"
+        run: |
+          ssh -o StrictHostKeyChecking=accept-new -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            CODE=$(curl -sS -m 10 -o /dev/null -w "%{http_code}" -I http://127.0.0.1:8333/gen3db 2>/dev/null || echo "000")
+            echo "HEAD gen3db → $CODE"
+            if [ "$CODE" != "200" ]; then
+              echo "::warning::bucket gen3db absent (code $CODE) — recréation automatique"
+              C=$(docker ps --format "{{.Names}}" | grep -aiE "weed|seaweed|master|filer|volume" | head -1)
+              docker exec "$C" sh -c "echo \"s3.bucket.create -name gen3db\" | weed shell -master=localhost:9333 2>/dev/null || echo \"s3.bucket.create -name gen3db\" | weed shell -master=master:9333" | head -4
+              sleep 2
+              NOW=$(curl -sS -m 10 -o /dev/null -w "%{http_code}" -I http://127.0.0.1:8333/gen3db)
+              echo "après recréation → $NOW"
+              [ "$NOW" != "200" ] && { echo "::error::gen3db toujours absent après recréation — inspection manuelle requise"; exit 1; }
+              /usr/bin/pm2 restart gen3ia >/dev/null 2>&1 || true
+            fi
+            echo "gen3db OK"
+          '
