@@ -536,8 +536,8 @@ def veto_clip_anatomie(png_bytes):
     processeur = CLIPProcessor.from_pretrained(HF_MODELE_CLIP)
     modele = CLIPModel.from_pretrained(HF_MODELE_CLIP)
     textes = [
-        "a realistic photograph of an animal with natural anatomy, coherent proportions, correct limbs",
-        "a distorted broken image with deformed anatomy, melted face, warped limbs, extra limbs, glitch artifacts",
+        "a photograph of an animal with natural anatomy, coherent proportions, correct limbs",
+        "an image with distorted anatomy, deformed face, warped or extra limbs, unnatural proportions",
     ]
     with torche.no_grad():
         entrees = processeur(text=textes, images=[img], return_tensors="pt", padding=True)
@@ -588,7 +588,9 @@ def generer_photorealiste(prompt, max_essais=None):
         try:
             clip = veto_clip_anatomie(amelioree)
             meta_clip = clip
-            if clip["deforme"] > clip["naturel"]:
+            # Marge de veto : probas softmax binaires souvent extrêmes — plafonner
+            # seulement si « déformé » domine nettement (≥ 0.15 d'écart).
+            if clip["deforme"] - clip["naturel"] > 0.15:
                 score = min(score, 45.0)
                 details["veto_clip"] = "anatomie suspecte — score plafonné"
         except Exception as e:

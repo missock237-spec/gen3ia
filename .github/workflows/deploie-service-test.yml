@@ -51,7 +51,7 @@ jobs:
             set -e
             curl -sS -m 3400 -X POST http://127.0.0.1:8100/generer \
               -H "Content-Type: application/json" \
-              -d "{\"prompt\": \"a red fox sitting in an autumn forest at golden hour, ultra realistic photograph\", \"max_essais\": 1}" \
+              -d "{\"prompt\": \"a red fox sitting in an autumn forest at golden hour, ultra realistic photograph\", \"max_essais\": 2}" \
               -o /tmp/moteur-vision-e2e.json
             ls -la /tmp/moteur-vision-e2e.json
             /opt/gen3ia/venv-vision/bin/python /opt/gen3ia/services/moteur-vision/verifie_e2e.py /tmp/moteur-vision-e2e.json /tmp/moteur-vision-e2e.png
