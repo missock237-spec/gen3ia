@@ -30,7 +30,7 @@ jobs:
               "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/opt/gen3ia/services/moteur-vision/"
           ssh -o StrictHostKeyChecking=accept-new -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
               "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
-            /usr/bin/pm2 restart gen3-vision --update-env 2>/dev/null || /usr/bin/pm2 restart gen3-vision
+            /usr/bin/pm2 delete gen3-vision 2>/dev/null || true; /usr/bin/pm2 start /opt/gen3ia/services/moteur-vision/ecosystem.config.cjs
             sleep 3
             echo "=== santé ==="
             curl -sS -m 8 http://127.0.0.1:8100/sante | head -c 350; echo
