@@ -1,0 +1,49 @@
+name: "diag-conversations + live-agent : logs Conversation introuvable, disque, SeaweedFS, santé live"
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: "Clé SSH"
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: "Diagnostic : disque, SeaweedFS, logs Conversation introuvable / R2"
+        run: |
+          ssh -o StrictHostKeyChecking=accept-new -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            echo "=== DISQUE ==="
+            df -h / | tail -1
+            echo "=== SeaweedFS (pm2) ==="
+            /usr/bin/pm2 list | grep -aiE "seaweed|weed" | head -3
+            echo "=== erreurs Conversation introuvable / R2 (2000 dernières lignes err) ==="
+            /usr/bin/pm2 logs gen3ia --err --lines 2000 --nostream 2>/dev/null | grep -aiE "Conversation introuvable|NoSuchKey|EACCES|ENOSPC|SeaweedFS|storage|R2.*(fail|erreur|unavailable)|put.*(fail|erreur)" | tail -15
+            echo "=== occurrences horodatées Conversation introuvable (out) ==="
+            /usr/bin/pm2 logs gen3ia --out --lines 2000 --nostream 2>/dev/null | grep -aiE "Conversation introuvable" | tail -6
+            echo "=== santé app ==="
+            curl -sS -o /dev/null -m 10 -w "GET / → %{http_code}\n" http://127.0.0.1:3000/ -H "User-Agent: Mozilla/5.0"
+            curl -sS -m 10 -X POST http://127.0.0.1:3000/api/workspace/conversations -H "Content-Type: application/json" -d "{}" | head -c 200; echo
+            echo "=== live agent : endpoints ==="
+            curl -sS -m 10 -X POST http://127.0.0.1:3000/api/live/sessions -H "Content-Type: application/json" -d "{}" | head -c 200; echo
+            curl -sS -m 10 -o /dev/null -w "GET /api/live/sessions → %{http_code}\n" http://127.0.0.1:3000/api/live/sessions
+            echo "=== RAM ==="
+            free -m | head -2
+          '
+
+      - name: "Santé publique gen3ia.online"
+        run: |
+          curl -sS -o /dev/null -m 15 -w "site → %{http_code}\n" -H "User-Agent: Mozilla/5.0 Chrome/131.0.0.0 Safari/537.36" https://gen3ia.online -L
+          curl -sS -m 15 -X POST -H "User-Agent: Mozilla/5.0 Chrome/131.0.0.0 Safari/537.36" -H "Content-Type: application/json" -d '{"title":"diag"}' https://gen3ia.online/api/live/sessions -w "\nPOST live/sessions → %{http_code}\n" | head -2
