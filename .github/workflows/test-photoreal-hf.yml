@@ -1,0 +1,61 @@
+name: Test photoréalisme HF (crédits gratuits) + cascade gen3 E2E
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  tester:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurer la clé SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Déposer les scripts de test sur le VPS
+        run: |
+          scp -P "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              scripts/vps-test-photoreal-direct.mjs scripts/vps-test-photoreal-e2e.ts \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}":/opt/gen3ia/scripts/
+
+      - name: A — Test direct Hugging Face (FLUX.1-schnell, crédits gratuits)
+        run: |
+          ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 \
+              -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            cd /opt/gen3ia
+            set -a; . ./.env.production; set +a
+            echo "vars présentes (noms uniquement) :"
+            grep -oE "^(HF_TOKEN|GEN3_[A-Z_]+)=" .env.production | sed "s/=//" | sort
+            node scripts/vps-test-photoreal-direct.mjs
+            echo "=== statut A : $? ==="
+          '
+
+      - name: B — Cascade E2E pilotée par gen3 (P1 HF → P2 local → P3 structurel)
+        run: |
+          ssh -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            cd /opt/gen3ia
+            set -a; . ./.env.production; set +a
+            ./node_modules/.bin/tsx scripts/vps-test-photoreal-e2e.ts
+            echo "=== statut B : $? ==="
+            free -m | grep -E "Mem|Swap"
+            /usr/bin/pm2 ls 2>&1 | grep -E "gen3ia|gen3-daemon|errored" | head -4
+          '
+
+      - name: C — Vérifier l image servie publiquement
+        run: |
+          ssh -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            FIC=$(ls -t /opt/gen3ia/public/tests/photoreal-hf-*.png /opt/gen3ia/public/tests/photoreal-hf-*.jpg 2>/dev/null | head -1)
+            [ -n "$FIC" ] && echo "dernière image: $FIC ($(stat -c%s "$FIC") octets) — https://www.gen3ia.online/tests/$(basename "$FIC")"
+          '
