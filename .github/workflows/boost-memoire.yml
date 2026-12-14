@@ -1,0 +1,103 @@
+name: "boost-memoire : état swap/disque, swapfile supplémentaire si possible, test /generer"
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  memoire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: "Clé SSH"
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: "État swap + disque + poids sd-turbo"
+        run: |
+          ssh -o StrictHostKeyChecking=accept-new -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            echo "=== swap actuel ==="
+            swapon --show
+            free -m
+            echo "=== disque ==="
+            df -h / | tail -1
+            echo "=== poids sd-turbo ==="
+            ls -la /opt/gen3ia/cache-modeles/sd-turbo/*.onnx 2>/dev/null || ls -la /opt/gen3ia/cache-modeles/sd-turbo/ | head -10
+          '
+
+      - name: "Swapfile supplémentaire (capacité UNet ~2,2 Go) si disque suffisant"
+        run: |
+          ssh -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            set -e
+            LIBRE=$(df --output=avail -B1M / | tail -1 | tr -dc "0-9")
+            echo "libre: ${LIBRE} Mo"
+            if [ ! -s /swapfile-moteur-vision ] && [ "$LIBRE" -gt 2400 ]; then
+              fallocate -l 2G /swapfile-moteur-vision
+              chmod 600 /swapfile-moteur-vision
+              mkswap /swapfile-moteur-vision
+              swapon /swapfile-moteur-vision
+              grep -q "/swapfile-moteur-vision" /etc/fstab || echo "/swapfile-moteur-vision none swap sw 0 0" >> /etc/fstab
+              echo "swapfile-moteur-vision 2G activé + fstab"
+            elif [ -s /swapfile-moteur-vision ] && ! swapon --show | grep -q moteur-vision; then
+              swapon /swapfile-moteur-vision && echo "swapfile existant re-activé"
+            else
+              echo "pas de swapfile ajouté (libre=${LIBRE} Mo ou déjà actif)"
+            fi
+            swapon --show
+            free -m
+          '
+
+      - name: "Ajuster la garde enfant (900 Mo) et redémarrer gen3-vision"
+        run: |
+          ssh -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            set -e
+            FIC=/opt/gen3ia/services/moteur-vision/ecosystem.config.cjs
+            grep -q "GEN3_VISION_MEM_MIN_ENFANT" "$FIC" || sed -i "s/GEN3_VISION_PAS_BASE/GEN3_VISION_MEM_MIN_ENFANT: \"900\",\n        GEN3_VISION_PAS_BASE/" "$FIC"
+            grep -E "MEM_MIN_ENFANT|PAS_BASE" "$FIC"
+            /usr/bin/pm2 restart gen3-vision --update-env 2>/dev/null | tail -1 || /usr/bin/pm2 restart gen3-vision
+            sleep 3
+            curl -sS -m 8 http://127.0.0.1:8100/sante | head -c 350; echo
+          '
+
+      - name: "Test /generer complet (boucle 1 essai — UNet + Real-ESRGAN + profondeur)"
+        run: |
+          ssh -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            set -e
+            curl -sS -m 3400 -X POST http://127.0.0.1:8100/generer \
+              -H "Content-Type: application/json" \
+              -d "{\"prompt\": \"a red fox sitting in an autumn forest at golden hour, ultra realistic photograph\", \"max_essais\": 1}" \
+              -o /tmp/moteur-vision-e2e.json
+            ls -la /tmp/moteur-vision-e2e.json
+            /opt/gen3ia/venv-vision/bin/python /opt/gen3ia/services/moteur-vision/verifie_e2e.py /tmp/moteur-vision-e2e.json /tmp/moteur-vision-e2e.png
+            cp /tmp/moteur-vision-e2e.json /opt/gen3ia/var/moteur-vision-e2e.json
+            echo "=== RAM après génération ==="
+            free -m | head -3
+          ' 2>&1 | tee test-generer.txt
+
+      - name: "Récupérer le rendu en artefact"
+        if: always()
+        run: |
+          scp -P "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/tmp/moteur-vision-e2e.png" rendu-test.png 2>/dev/null || echo "PNG non récupéré"
+          ls -la rendu-test.png 2>/dev/null || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: moteur-vision-boost-memoire
+          path: |
+            rendu-test.png
+            test-generer.txt
+          if-no-files-found: ignore
