@@ -151,6 +151,35 @@ def coloration(img):
     return math.sqrt(srg**2 + syb**2) + 0.3 * math.sqrt(mrg**2 + myb**2)
 
 
+def nettete_relative(img):
+    """p99 / mediane des gradients — discriminant structurel.
+
+    Mesure du 2026-12-14 sur les rendus SD-Turbo reels : photo correcte
+    8,0-11,5 ; bruit colore 3,0-3,4 ; image delavee 3,4. Une scene
+    photographiee a des bords francs ET des zones lisses (distribution a
+    queue lourde). Les quatre sous-scores historiques (nettete, entropie,
+    dynamique, coloration) recompensent l'energie haute frequence, donc le
+    BRUIT les maximise : un rendu de diffusion casse obtenait 100/100 et
+    passait le seuil de 55. Ce ratio le rejette.
+    """
+    pix, (l, h) = _gris(img)
+    if l < 3 or h < 3:
+        return 0.0
+    grads = []
+    for y in range(1, h - 1):
+        base = y * l
+        for x in range(1, l - 1):
+            i = base + x
+            gx = pix[i + 1] - pix[i - 1]
+            gy = pix[i + l] - pix[i - l]
+            grads.append(math.hypot(gx, gy))
+    if len(grads) < 4:
+        return 0.0
+    grads.sort()
+    mediane = grads[len(grads) // 2] or 1e-6
+    return grads[min(len(grads) - 1, int(len(grads) * 0.99))] / mediane
+
+
 def scorer_photorealisme(img, carte_profondeur=None):
     """Score 0-100. Sous-scores renvoyés pour la traçabilité honnête."""
     petite = img.resize((min(320, img.width), min(320, img.height)))
@@ -159,12 +188,19 @@ def scorer_photorealisme(img, carte_profondeur=None):
     (dynamique, contraste_std) = dynamique_tonale(petite)
     col = coloration(petite)
 
+    ratio = nettete_relative(petite)
+
     s_net = max(0.0, min(1.0, net / 500.0)) * 25
     s_ent = max(0.0, min(1.0, ent / 7.0)) * 25
     s_dyn = max(0.0, min(1.0, dynamique / 0.85)) * 20
     s_col = max(0.0, min(1.0, col / 60.0)) * 10
     total = s_net + s_ent + s_dyn + s_col
     sur_100 = 80.0
+
+    # FACTEUR DE PLAUSIBILITE STRUCTURELLE (2026-12-14) : sans lui, du bruit
+    # colore atteignait 100/100 et franchissait le seuil de regeneration.
+    plausibilite = max(0.02, min(1.0, (ratio - 3.0) / 5.0))
+    total *= plausibilite
 
     s_prof = None
     if carte_profondeur is not None:
@@ -181,6 +217,8 @@ def scorer_photorealisme(img, carte_profondeur=None):
         "dynamique_tonale": round(dynamique, 3),
         "contraste_std": round(contraste_std, 3),
         "coloration": round(col, 1),
+        "nettete_relative": round(ratio, 2),
+        "plausibilite": round(plausibilite, 3),
         "score_profondeur": None if s_prof is None else round(s_prof, 1),
     }
 

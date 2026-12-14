@@ -19,6 +19,11 @@ import type { PlanScene } from "./encodeur-prompt-scene";
 import type { FournisseurImages } from "./generateur-images";
 import { avecReessaisPhotoreal, verifierPngPhotoreal } from "./retry-photoreal";
 import {
+  agrandirDeterministe,
+  evaluerPhotorealisme,
+  type RapportQualite,
+} from "./qualite-photoreal";
+import {
   construirePlanificateurEuler,
   normaliserEntreeUnet,
   pasEuler,
@@ -482,7 +487,7 @@ async function produireImage(
   const plan = construirePlanificateurEuler(configSched, T);
   const CH = 4, D = 64;
   const gauss = rngGaussien(graine);
-  let latents = new Float32Array(CH * D * D);
+  let latents: Float32Array = new Float32Array(CH * D * D);
   for (let i = 0; i < latents.length; i++) latents[i] = gauss() * plan.sigmas[0];
   const Tenseur = moteur.ort.Tensor as unknown as new (type: string, data: unknown, dims: number[]) => import("onnxruntime-node").Tensor;
   for (let pas = 0; pas < plan.pas; pas++) {
@@ -510,7 +515,42 @@ async function produireImage(
     const val = Math.max(0, Math.min(1, v[(c * L + y) * L + x] / 2 + 0.5));
     rgb[(y * L + x) * 3 + c] = Math.round(val * 255);
   }
+  // 4) MESURE (constat 2026-12-14 : la cascade renvoyait « non-evaluee ») —
+  //    score calculé sur les pixels NATIFS, avant agrandissement, pour rester
+  //    comparable au barème du service Python.
+  rapportQualiteCourant = evaluerPhotorealisme(rgb, L, L);
+
+  // 5) AGRANDISSEMENT déterministe : le service Python fait du Real-ESRGAN,
+  //    ici aucun détail n'est inventé (cf. `methode` dans qualite-photoreal).
+  const facteur = lireFacteurUpscale();
+  if (facteur > 1) {
+    const agrandi = agrandirDeterministe(rgb, L, L, facteur);
+    return ecrirePngPhotoreal(agrandi.largeur, agrandi.hauteur, Buffer.from(agrandi.pixels));
+  }
   return ecrirePngPhotoreal(L, L, rgb);
+}
+
+/** Dernier rapport de qualité produit par ce module (chemin Node). Permet
+ *  aux appelants de renseigner `validationQualite` sans re-décoder le PNG :
+ *  le score est calculé sur les pixels natifs, AVANT agrandissement. */
+let rapportQualiteCourant: RapportQualite | null = null;
+
+export function dernierRapportQualite(): RapportQualite | null {
+  return rapportQualiteCourant;
+}
+
+/** Facteur d'agrandissement déterministe du chemin Node (défaut ×2, 1 pour
+ *  désactiver). Ce n'est PAS de la restauration neuronale : voir
+ *  qualite-photoreal.ts — Real-ESRGAN reste le rôle du service Python. */
+export function lireFacteurUpscale(): number {
+  const brut = parseInt(process.env.GEN3_PHOTOREAL_UPSCALE ?? "2", 10);
+  return Number.isFinite(brut) ? Math.max(1, Math.min(4, brut)) : 2;
+}
+
+/** Dimensions réellement produites par le chemin Node (après agrandissement). */
+export function dimensionsPhotoreal(): string {
+  const cote = 512 * lireFacteurUpscale();
+  return `${cote}x${cote}`;
 }
 
 /** Facteur d'échelle latent→pixels déclaré par le VAE du bundle (0.18215

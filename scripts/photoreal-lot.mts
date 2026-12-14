@@ -13,7 +13,11 @@
  */
 import { writeFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
-import { FournisseurPhotorealLocal } from "../lib/neural/multimodal/fournisseur-photoreal";
+import {
+  FournisseurPhotorealLocal,
+  dernierRapportQualite,
+  dimensionsPhotoreal,
+} from "../lib/neural/multimodal/fournisseur-photoreal";
 
 async function main() {
   const prompt = process.argv[2] ?? "rendu photoréaliste";
@@ -32,7 +36,19 @@ async function main() {
     files.push(fichier);
   }
   const octets = files.length;
-  console.log(`PHOTOREAL_LOT ${JSON.stringify({ dir: dossier, files, secondes: Math.round((Date.now() - t0) / 1000), octets })}`);
+  const rapport = dernierRapportQualite();
+  console.log(
+    `PHOTOREAL_LOT ${JSON.stringify({
+      dir: dossier,
+      files,
+      secondes: Math.round((Date.now() - t0) / 1000),
+      octets,
+      dimensions: dimensionsPhotoreal(),
+      qualite: rapport
+        ? { score: rapport.score, verdict: rapport.verdict, diagnostic: rapport.diagnostic }
+        : null,
+    })}`,
+  );
 }
 
 main().catch((e) => {
