@@ -6,7 +6,7 @@ cd /opt/gen3ia || exit 1
 set -a; source .env.production 2>/dev/null; set +a
 echo "endpoint: https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com (bucket app: $R2_BUCKET)"
 
-cat > /tmp/r2-check.mjs <<'EOF'
+cat > /opt/gen3ia/scripts/r2-check.mjs <<'EOF'
 import {
   S3Client,
   HeadBucketCommand,
@@ -43,7 +43,7 @@ if (!(await existe("gen3db"))) {
   }
 }
 EOF
-node /tmp/r2-check.mjs
+cd /opt/gen3ia && node scripts/r2-check.mjs
 echo "=== re-test signup ==="
 U="diagcf$(date +%s)"
 curl -sS -m 30 -X POST http://127.0.0.1:3000/api/auth/r2/signup -H "Content-Type: application/json" \
