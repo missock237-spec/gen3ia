@@ -340,6 +340,69 @@ export async function genererVisuelNeuralEtPersister(params: {
       }
     }
   }
+  // P1b — HF SPACES GRATUIT (2026-12-14) : même pilotage gen3 (prompt anglais
+  // enrichi, graine déterministe, taille par cadrage) mais exécuté par l'espace
+  // officiel FLUX.1-schnell ZeroGPU — SANS token, gratuit, en sortie convertie
+  // WebP→PNG. Constat 2026-12-14 : le HF_TOKEN de production est rejeté
+  // (HTTP 401 « Invalid username or password ») ; cet exécutant gratuit rend
+  // le photoréalisme disponible en attendant un jeton valide. Quota local
+  // serré (8/h défaut) pour rester sous la limite anonyme ZeroGPU ; échec
+  // honnête → cascade vers le moteur local.
+  {
+    const spaces = await import("@/lib/neural/multimodal/fournisseur-hf-spaces");
+    // Garde NODE_ENV=test (même précédent que photorealActive) : la cascade
+    // vitest reste hors ligne et déterministe ; GEN3_HF_SPACES_ACTIF=0
+    // désactive le maillon en production si besoin.
+    if (process.env.GEN3_HF_SPACES_ACTIF !== "0" && process.env.NODE_ENV !== "test") {
+      if (!spaces.quotaSpacesDisponible(params.userId)) {
+        console.warn(
+          "[media-neural] quota HF Spaces épuisé pour",
+          params.userId,
+          "— cascade vers le moteur local (GEN3_HF_SPACES_QUOTA_PAR_HEURE pour ajuster)",
+        );
+      } else {
+        try {
+          const { planifierScene } = await import("@/lib/neural/multimodal/encodeur-prompt-scene");
+          const { durcirPromptImage } = await import("./professeur-media");
+          const plan = planifierScene(durcirPromptImage(params.prompt.trim().slice(0, 400)), "photoréaliste-réseau");
+          const fournisseur = new spaces.FournisseurHfSpacesGratuit();
+          const png = await fournisseur.generer(plan);
+          spaces.noterAppelSpaces(params.userId);
+          const cle = cleCacheMedia(params.userId, "visuel", `hfspaces|${plan.prompt}|${params.ratio ?? "1:1"}`, "png");
+          const persiste = await persistGeneratedBuffer({
+            userId: params.userId,
+            buffer: png,
+            contentType: "image/png",
+            prefix: "photoreal-hfspaces",
+            fixedKey: cle,
+            fallbackUrl: `data:image/png;base64,${png.toString("base64")}`,
+          });
+          console.log(`[media-neural] image HF Spaces (gratuit, ZeroGPU) OK (${png.length} octets, moteur gen3-piloté)`);
+          return {
+            url: persiste.url,
+            storage: persiste.storage === "r2" ? "r2" : "inline",
+            mime: "image/png",
+            meta: {
+              moteur: fournisseur.nom,
+              realisme: "photoréaliste-réseau",
+              lot: 1,
+              prompt: params.prompt.slice(0, 200),
+              ratio: params.ratio ?? "1:1",
+              cache: "photoreal-hfspaces",
+            },
+            generationId: `visuel-${randomUUID()}`,
+            ...(persiste.storagePath ? { cleStockage: persiste.storagePath } : {}),
+          };
+        } catch (erreur) {
+          // Cascade honnête : la cause est tracée, le maillon suivant prend le relais.
+          console.warn(
+            "[media-neural] fournisseur HF Spaces en échec — cascade :",
+            erreur instanceof Error ? erreur.message : String(erreur),
+          );
+        }
+      }
+    }
+  }
   // P2 — MOTEUR PHOTORÉALISTE LOCAL (sd-turbo, poids ouverts sur le serveur) :
   // tenté EN PREMIER et indépendamment de la configuration professeur
   // (passerelle ZAI). Constat production 2026-12-13 : le moteur local

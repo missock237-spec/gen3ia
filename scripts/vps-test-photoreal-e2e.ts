@@ -1,32 +1,46 @@
 /**
- * Test E2E de la cascade photoréaliste pilotée par gen3 :
- * P1 Hugging Face (crédits gratuits, exécutant) → P2 sd-turbo local CPU
- * → P3 composition structurelle. Gen3 garde le pilotage complet :
- * traduction FR→EN, vocabulaire d'objectif/lumière, negative_prompt,
- * graine déterministe, pas/guidance par cadrage.
+ * Test E2E du photoréalisme gratuit piloté par gen3 (maillon P1b — HF Spaces
+ * sans token). Gen3 fabrique le plan via planifierScene (cadrage, éclairage,
+ * éléments) puis le fournisseur traduit FR→EN, ajoute le vocabulaire
+ * objectif/lumière et la graine déterministe ; l'espace FLUX.1-schnell
+ * ZeroGPU n'exécute que ce plan. (Le module professeur-media importe
+ * « server-only » et reste réservé au runtime Next — on le contourne ici.)
  *
- * À exécuter sur le VPS : .env.production sourcé, puis
+ * À exécuter sur le VPS (env .env.production sourcée) :
  *   ./node_modules/.bin/tsx scripts/vps-test-photoreal-e2e.ts
- * (aucune donnée sensible imprimée — le token reste dans l'environnement).
+ * Aucune donnée sensible imprimée. L'image est servie sous /public/tests/.
  */
-import { genererVisuelNeuralEtPersister } from "@/lib/neural/media-service";
+import { mkdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
+
+import { planifierScene } from "@/lib/neural/multimodal/encodeur-prompt-scene";
+import {
+  FournisseurHfSpacesGratuit,
+  espaceFluxDefaut,
+} from "@/lib/neural/multimodal/fournisseur-hf-spaces";
+import { graineDeterministe, promptPhotorealAnglais } from "@/lib/neural/multimodal/enrichissement-prompt";
 
 async function main(): Promise<void> {
   const t0 = Date.now();
-  const media = await genererVisuelNeuralEtPersister({
-    userId: "e2e-photoreal-test",
-    prompt:
-      "Portrait photographique réaliste d'une femme adulte dans un marché africain coloré, lumière naturelle du matin, photographie professionnelle",
-    ratio: "1:1",
-  });
+  const promptFr =
+    "Portrait photographique réaliste d'une femme adulte souriant dans un marché africain coloré, lumière naturelle du matin, photographie professionnelle";
+  const plan = planifierScene(promptFr, "photoréaliste-réseau");
+  const fournisseur = new FournisseurHfSpacesGratuit();
+  const png = await fournisseur.generer(plan);
   const ms = Date.now() - t0;
-  const meta = (media.meta ?? {}) as Record<string, unknown>;
-  console.log(`E2E OK ${ms}ms moteur=${String(meta.moteur ?? "?")} realisme=${String(meta.realisme ?? "?")} stockage=${media.storage} mime=${media.mime} taille=${media.meta && "taille" in media.meta ? String((media.meta as Record<string, unknown>).taille) : "?"}`);
-  console.log(`meta: ${JSON.stringify(meta).slice(0, 320)}`);
-  console.log(`url: ${media.url.slice(0, 140)}`);
-  const attenduPhotoreal = String(meta.realisme ?? "").includes("photoréaliste");
-  console.log(`cascade photoréaliste effective: ${attenduPhotoreal ? "OUI" : "NON (structurel)"}`);
-  if (!attenduPhotoreal) process.exit(2);
+
+  const sortie = path.join(
+    "/opt/gen3ia/public/tests",
+    `photoreal-gen3-${new Date().toISOString().slice(0, 19).replace(/[-:T]/g, "")}.png`,
+  );
+  mkdirSync(path.dirname(sortie), { recursive: true });
+  writeFileSync(sortie, png);
+
+  console.log(`E2E OK ${ms}ms moteur=${fournisseur.nom} espace=${espaceFluxDefaut()}`);
+  console.log(`prompt gen3 (FR→EN piloté): ${promptPhotorealAnglais(plan).slice(0, 220)}`);
+  console.log(`graine déterministe: ${graineDeterministe(promptFr)} cadrage=${plan.cadrage}`);
+  console.log(`image: ${png.length} octets PNG → ${sortie}`);
+  console.log(`servie sur: https://www.gen3ia.online/tests/${path.basename(sortie)}`);
 }
 
 main().catch((erreur) => {

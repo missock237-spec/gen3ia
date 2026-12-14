@@ -28,6 +28,9 @@ jobs:
               "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}":/opt/gen3ia/scripts/
 
       - name: A — Test direct Hugging Face (FLUX.1-schnell, crédits gratuits)
+        # Non bloquant : le jeton de production peut être révoqué/expiré — la
+        # cascade P1b (Spaces gratuit sans token) prend alors le relais.
+        continue-on-error: true
         run: |
           ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 \
               -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
