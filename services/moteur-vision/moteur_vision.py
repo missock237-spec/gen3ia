@@ -330,7 +330,15 @@ def charger_real_esrgan():
 
     modele = _construire_rrdbnet()
     etat = torch.load(POIDS_REAL_ESRGAN, map_location="cpu", weights_only=True)
-    etat = etat.get("params", etat)
+    # Le checkpoint officiel x4plus encapsule les poids sous « params_ema »
+    # (ou « params » selon la release) — et certains exportateurs préfixent
+    # « module. » (DataParallel). Normalisation AVANT load_state_dict strict.
+    if isinstance(etat, dict) and "params_ema" in etat:
+        etat = etat["params_ema"]
+    elif isinstance(etat, dict) and "params" in etat:
+        etat = etat["params"]
+    if isinstance(etat, dict):
+        etat = { (k[7:] if k.startswith("module.") else k): v for k, v in etat.items() }
     modele.load_state_dict(etat, strict=True)
     modele.eval()
     _MODELE_REÉS = modele
