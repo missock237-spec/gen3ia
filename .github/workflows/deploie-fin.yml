@@ -1,0 +1,86 @@
+name: "deploie-fin : bascule release cd-latest sur le VPS puis E2E moteur principal + test navigateur"
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  deploie:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: "Clé SSH"
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: "Bascule : pull-deploy.sh (télécharge cd-latest + swap atomique cd-finisher)"
+        run: |
+          ssh -o StrictHostKeyChecking=accept-new -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            SCRIPT=$(find /opt/gen3ia-updater /opt/gen3ia/scripts -name "pull-deploy.sh" 2>/dev/null | head -1)
+            if [ -z "$SCRIPT" ]; then
+              mkdir -p /opt/gen3ia/scripts/vps-auto-deploy
+              SCRIPT=/opt/gen3ia/scripts/vps-auto-deploy/pull-deploy.sh
+            fi
+            echo "pull-deploy: $SCRIPT"
+            cd "$(dirname "$SCRIPT")" && bash "$(basename "$SCRIPT")" 2>&1 | tail -30
+          ' 2>&1 | tee deploiement.txt
+          echo "=== vérification version servie ==="
+          sleep 5
+          curl -sS -m 10 https://www.gen3ia.online/version.json | head -c 300; echo
+
+      - name: "Test navigateur : site public + santé services"
+        run: |
+          curl -sS -o /dev/null -m 15 -w "gen3ia.online → HTTP %{http_code} en %{time_total}s\n" \
+            -H "User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" \
+            -H "Accept: text/html,application/xhtml+xml" \
+            https://gen3ia.online -L
+          ssh -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
+            'curl -sS -m 8 http://127.0.0.1:8100/sante | head -c 400; echo'
+
+      - name: "E2E moteur PRINCIPAL (P0) sur le VPS : génération complète"
+        run: |
+          ssh -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
+            'cd /opt/gen3ia && ./node_modules/.bin/tsx scripts/vps-test-moteur-vision-e2e.ts' 2>&1 | tee e2e-sortie.txt
+
+      - name: "Redémarrer gen3ia puis vérifier l image servie publiquement"
+        run: |
+          ssh -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            FIC=$(ls -t /opt/gen3ia/public/tests/moteur-vision-*.png 2>/dev/null | head -1)
+            if [ -z "$FIC" ]; then echo "aucun rendu moteur-vision à servir"; exit 1; fi
+            /usr/bin/pm2 restart gen3ia 2>/dev/null >/dev/null || true
+            sleep 6
+            BASE=$(basename "$FIC")
+            curl -sS -o /dev/null -m 15 -w "https://www.gen3ia.online/tests/$BASE → HTTP %{http_code} (%{size_download} octets)\n" \
+              -H "User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36" \
+              "https://www.gen3ia.online/tests/$BASE"
+            echo "URL publiquement testable: https://www.gen3ia.online/tests/$BASE"
+          ' 2>&1 | tee url-publique.txt
+
+      - name: "Récupérer le rendu E2E en artefact"
+        if: always()
+        run: |
+          scp -P "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/opt/gen3ia/public/tests/moteur-vision-*.png" e2e-moteur-vision.png 2>/dev/null || echo "PNG non récupéré"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: deploie-fin-e2e
+          path: |
+            e2e-moteur-vision.png
+            e2e-sortie.txt
+            url-publique.txt
+            deploiement.txt
+          if-no-files-found: ignore
