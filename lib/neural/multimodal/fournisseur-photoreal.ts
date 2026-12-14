@@ -18,6 +18,12 @@ import path from "node:path";
 import type { PlanScene } from "./encodeur-prompt-scene";
 import type { FournisseurImages } from "./generateur-images";
 import { avecReessaisPhotoreal, verifierPngPhotoreal } from "./retry-photoreal";
+import {
+  construirePlanificateurEuler,
+  normaliserEntreeUnet,
+  pasEuler,
+  type ConfigPlanificateur,
+} from "./planificateur-euler";
 
 /** Moteur ORT natif chargé une seule fois (createRequire hors bundler — même
  *  technique que le fournisseur de diffusion conditionnelle). */
@@ -466,38 +472,36 @@ async function produireImage(
   graine: number,
   T: number,
 ): Promise<Buffer> {
-  // 2) UNet : latents déterministes × σ_max, Euler 1..N pas
-  const sched = JSON.parse(readFileSync(path.join(base, "scheduler/scheduler_config.json"), "utf8")) as { sigma_max?: number };
-  const sigmaMax = sched.sigma_max ?? 14.6146;
+  // 2) UNet : latents déterministes × σ_max, puis pas d'Euler EXACTS du
+  //    bundle (planning `trailing` + betas `scaled_linear`, cf.
+  //    planificateur-euler.ts). Le planning linéaire maison et la double
+  //    mise à l'échelle σ/σ_max sont supprimés : ils cassaient tout pas > 1.
+  const configSched = JSON.parse(
+    readFileSync(path.join(base, "scheduler/scheduler_config.json"), "utf8"),
+  ) as ConfigPlanificateur;
+  const plan = construirePlanificateurEuler(configSched, T);
   const CH = 4, D = 64;
   const gauss = rngGaussien(graine);
-  const latents = new Float32Array(CH * D * D);
-  for (let i = 0; i < latents.length; i++) latents[i] = gauss() * sigmaMax;
+  let latents = new Float32Array(CH * D * D);
+  for (let i = 0; i < latents.length; i++) latents[i] = gauss() * plan.sigmas[0];
   const Tenseur = moteur.ort.Tensor as unknown as new (type: string, data: unknown, dims: number[]) => import("onnxruntime-node").Tensor;
-  let timestep = 999;
-  for (let pas = 0; pas < T; pas++) {
-    const sigma = sigmaMax * (1 - pas / T);
-    const sigmaNext = sigmaMax * (1 - (pas + 1) / T);
-    const lt = new Float32Array(latents.length);
-    // scale_model_input (k-diffusion) : l'UNet reçoit latents/√(σ²+1) — un
-    // bruit ~unitaire, PAS latents×σ. Sans cette normalisation l'entrée est
-    // ~14,6× hors distribution → ε dégradé → bruit pixel (bug racine du
-    // 12 déc., confirmé par confrontation au pipeline diffusers).
-    const facteur = Math.sqrt(sigma * sigma + 1);
-    for (let i = 0; i < latents.length; i++) lt[i] = latents[i] * (sigma / sigmaMax) / facteur;
+  for (let pas = 0; pas < plan.pas; pas++) {
+    const sigma = plan.sigmas[pas];
+    const sigmaSuivant = plan.sigmas[pas + 1];
+    const entree = normaliserEntreeUnet(latents, sigma);
     const outUNet = await sessionUnet.run({
-      sample: new Tenseur("float16", floatVersHalf(lt), [1, CH, D, D]),
-      timestep: new Tenseur("int64", BigInt64Array.from([BigInt(timestep)]), [1]),
+      sample: new Tenseur("float16", floatVersHalf(entree), [1, CH, D, D]),
+      timestep: new Tenseur("int64", BigInt64Array.from([BigInt(plan.timesteps[pas])]), [1]),
       encoder_hidden_states: new Tenseur("float16", cacheeHalf, [1, 77, 1024]),
     });
     const eps = halfVersFloat(Object.values(outUNet)[0].data as Uint16Array);
-    for (let i = 0; i < latents.length; i++) latents[i] = latents[i] * (sigma / sigmaMax) - (sigma - sigmaNext) * eps[i];
-    timestep = Math.max(1, Math.round(timestep * (1 - 1 / T)));
+    latents = pasEuler(latents, eps, sigma, sigmaSuivant, plan.predictionType);
   }
 
   // 3) VAE fp32 → RGB 512×512 → PNG
+  const facteurVae = lireFacteurEchelleVae(base);
   const x0 = new Float32Array(latents.length);
-  for (let i = 0; i < x0.length; i++) x0[i] = latents[i] / 0.18215;
+  for (let i = 0; i < x0.length; i++) x0[i] = latents[i] / facteurVae;
   const outVAE = await sessionVae.run({ latent_sample: new moteur.ort.Tensor("float32", x0, [1, CH, D, D]) });
   const v = Object.values(outVAE)[0].data as Float32Array;
   const L = 512;
@@ -507,6 +511,18 @@ async function produireImage(
     rgb[(y * L + x) * 3 + c] = Math.round(val * 255);
   }
   return ecrirePngPhotoreal(L, L, rgb);
+}
+
+/** Facteur d'échelle latent→pixels déclaré par le VAE du bundle (0.18215
+ *  pour SD 1.x/2.x) — lu plutôt que codé en dur : un bundle dérivé avec un
+ *  autre VAE ne doit pas produire une image délavée ou saturée. */
+export function lireFacteurEchelleVae(base: string): number {
+  try {
+    const cfg = JSON.parse(readFileSync(path.join(base, "vae/config.json"), "utf8")) as { scaling_factor?: number };
+    return typeof cfg.scaling_factor === "number" && cfg.scaling_factor > 0 ? cfg.scaling_factor : 0.18215;
+  } catch {
+    return 0.18215;
+  }
 }
 
 /** Graine du plan (déterministe si fournie, sinon dérivée du prompt →
