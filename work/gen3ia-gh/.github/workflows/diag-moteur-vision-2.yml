@@ -1,0 +1,41 @@
+name: "diag-moteur-vision-2 : erreur /generer + logs pm2 gen3-vision"
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: "Clé SSH"
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: "Diagnostic échec /generer"
+        run: |
+          ssh -o StrictHostKeyChecking=accept-new -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            echo "=== RAM ==="
+            free -m | head -2
+            echo "=== tsx + onnxruntime après CD ==="
+            ls -la /opt/gen3ia/node_modules/.bin/tsx 2>/dev/null || echo "tsx ABSENT"
+            cat /opt/gen3ia/node_modules/onnxruntime-node/package.json 2>/dev/null | grep "\"version\""
+            ls /opt/gen3ia/node_modules/@huggingface/transformers/node_modules/ 2>/dev/null || echo "  pas de node_modules imbriqué (dédupliqué, OK)"
+            echo "=== POST /generer (corps d erreur complet) ==="
+            curl -sS -m 120 -X POST http://127.0.0.1:8100/generer \
+              -H "Content-Type: application/json" \
+              -d "{\"prompt\": \"a red fox in an autumn forest, ultra realistic photograph\", \"max_essais\": 1}" | head -c 1600
+            echo
+            echo "=== logs pm2 gen3-vision (40 dernières lignes) ==="
+            /usr/bin/pm2 logs gen3-vision --lines 40 --nostream 2>/dev/null | tail -40
+            echo "=== spawn manuel du moteur enfant (erreur directe) ==="
+            cd /opt/gen3ia
+            GEN3_PHOTOREAL_PAS=1 GEN3_PHOTOREAL_MEM_MIN=700 timeout 100 ./node_modules/.bin/tsx scripts/photoreal-lot.mts "a red fox" 1 1 /tmp/diag-base 2>&1 | tail -12
+          '
