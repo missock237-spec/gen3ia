@@ -1361,8 +1361,15 @@ export default function NovaChat() {
 
   /** Exécute un tour réel : conversation serveur paresseuse, téléversement,
    *  puis consommation du flux NDJSON (écriture progressive via le tampon). */
+  // Référence d'auto-réparation : permet à lancerGeneration de se relancer
+  // lui-même (conversation serveur disparue) sans se référencer dans ses
+  // propres dépendances.
+  const lancerGenerationRef = React.useRef<
+    (conv: NovaConversation, message: string, pieces: NovaPiece[], piecesDejaTeleversees?: NovaPieceApi[], dejaReessaie?: boolean) => Promise<void>
+  >(null);
+
   const lancerGeneration = React.useCallback(
-    async (conv: NovaConversation, message: string, pieces: NovaPiece[], piecesDejaTeleversees?: NovaPieceApi[]) => {
+    async (conv: NovaConversation, message: string, pieces: NovaPiece[], piecesDejaTeleversees?: NovaPieceApi[], dejaReessaieIntrouvable?: boolean) => {
       convCouranteRef.current = conv.id;
 
       // 1) Conversation serveur (paresseuse : créée au premier message).
@@ -1661,6 +1668,27 @@ export default function NovaChat() {
               ),
             );
           }
+          // AUTO-RÉPARATION (incidence 2026-12-14 « Conversation introuvable ») :
+          // l'écriture serveur a été acceptée puis perdue (stockage saturé) —
+          // la conversation vient de disparaître ENTRE création et tour. On
+          // répare UNE fois : serverId purgé, conversation recréée au prochain
+          // appel, tour relancé sans double téléversement (piecesApi prêt).
+          const messageErreur = err instanceof Error ? err.message : "";
+          if (
+            !dejaReessaieIntrouvable &&
+            !recu &&
+            !contenu.trim() &&
+            messageErreur.includes("Conversation introuvable") &&
+            conv.serverId &&
+            lancerGenerationRef.current
+          ) {
+            console.warn("[nova-chat] conversation serveur disparue — recréation automatique");
+            conv.serverId = undefined;
+            majConvs(
+              convsRef.current.map((c) => (c.id === conv.id ? { ...c, serverId: undefined } : c)),
+            );
+            return lancerGenerationRef.current(conv, message, pieces, piecesApi.length > 0 ? piecesApi : undefined, true);
+          }
           throw echec; // remonté à envoyer() pour le repli composer + toast
         }
       } finally {
@@ -1759,6 +1787,7 @@ export default function NovaChat() {
     },
     [afficherToast, conversationActive, descendre, fichiers, lancerGeneration, majConvs, nouvelleConversation, saisie, sauvegarder, viderFichiers],
   );
+  lancerGenerationRef.current = lancerGeneration;
 
   /* ---- Chat voix (envoi sans prompt écrit) ----
    * Envoi vide + bouton d'envoi → le bouton devient un micro : le transcript

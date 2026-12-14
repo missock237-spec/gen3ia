@@ -226,15 +226,24 @@ def generer_base(prompt, pas=None):
         )
     dossier = os.path.join(RACINE, "var", f"moteur-vision-base-{int(time.time()*1000)}")
     script = os.path.join(RACINE, "scripts", "photoreal-lot.mts")
-    tsx = os.path.join(RACINE, "node_modules", ".bin", "tsx")
     if not os.path.exists(script):
         raise RuntimeError(f"script moteur enfant absent : {script}")
-    binaire = tsx if os.path.exists(tsx) else "tsx"
+    # BUNDLE PRÉCOMPILÉ (incidence 14:45) : tsx transpile via esbuild À CHAQUE
+    # spawn — le fallback WASM « Out of memory » tue l'enfant de façon
+    # intermittente sous pression mémoire, même avec overcommit=1. Le bundle
+    # esbuild est compilé UNE fois (déployé/testé en amont) : le spawn lance
+    # alors node directement — plus aucun transpillage au moment critique.
+    bundle = os.path.join(RACINE, "var", "moteur-vision-dist", "photoreal-lot.mjs")
+    if os.path.exists(bundle):
+        cmd = ["node", bundle, prompt, "1", str(pas_effectif), dossier]
+    else:
+        tsx = os.path.join(RACINE, "node_modules", ".bin", "tsx")
+        binaire = tsx if os.path.exists(tsx) else "tsx"
+        cmd = [binaire, script, prompt, "1", str(pas_effectif), dossier]
     env = dict(os.environ)
     env["GEN3_PHOTOREAL_PAS"] = str(pas_effectif)
     env["GEN3_PHOTOREAL_MEM_MIN"] = MEM_MIN_ENFANT
     env.setdefault("HOME", "/root")
-    cmd = [binaire, script, prompt, "1", str(pas_effectif), dossier]
     journal("INFO", f"base sd-turbo : pas={pas_effectif} → spawn enfant")
     t0 = time.time()
     # RE-ESSAIS DE SPAWN (constat 14:21) : l'allocation WASM d'esbuild échoue

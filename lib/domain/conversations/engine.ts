@@ -101,7 +101,10 @@ export async function runConversationTurn(input: ConversationTurnInput): Promise
   // doit jamais interrompre le tour ni la persistance serveur.
   const onEvent = safeEmitter(input.onEvent);
   const conversation: ChatConversation | null = await getConversation(input.userId, input.conversationId);
-  if (!conversation) throw new Error("Conversation introuvable.");
+  if (!conversation)
+    throw new Error(
+      "Conversation introuvable — elle a peut-être été supprimée, ou le stockage n'a pas confirmé son écriture. Réessayez : un nouveau message la recréera automatiquement.",
+    );
 
   // Task 141 — agent dédié choisi dans le composer : la charte de l'agent
   // (persona, compétences, garde-fous) est injectée au tour de chat et ses

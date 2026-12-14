@@ -7,6 +7,7 @@ import {
   readJsonIfExists,
   removeKey,
   removePrefix,
+  UserDataError,
   userDir,
   userKey,
   writeJson,
@@ -191,6 +192,19 @@ export async function createConversation(
     ...(options.projectId ? { projectId: options.projectId } : {}),
     ...(options.agentId ? { agentId: options.agentId } : {}),
   });
+  // ÉCRITURE VÉRIFIÉE (incidence 2026-12-14 « Conversation introuvable ») :
+  // un PUT accepté par le stockage peut ne PAS être relisible (volume
+  // saturé, écriture silencieusement perdue) → la conversation 404 au tour
+  // suivant. On ne renvoie un id que si la relecture confirme la présence ;
+  // sinon erreur « unavailable » (500 explicite) plutôt qu'un serverId
+  // fantôme qui affichera « Conversation introuvable » au premier message.
+  const verifie = await readJsonIfExists<ConversationDoc>(conversationKey(userId, id));
+  if (!verifie || verifie.userId !== userId) {
+    throw new UserDataError(
+      "unavailable",
+      "Écriture de la conversation non confirmée par le stockage — réessayez dans un instant.",
+    );
+  }
   return {
     id, userId, title, messageCount: 0,
     ...(options.projectId ? { projectId: options.projectId } : {}),

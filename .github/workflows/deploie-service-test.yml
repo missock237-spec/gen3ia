@@ -72,6 +72,21 @@ jobs:
             fi
           '
 
+      - name: "Précompiler le moteur enfant en bundle (fini tsx/esbuild au spawn)"
+        run: |
+          ssh -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            mkdir -p /opt/gen3ia/var/moteur-vision-dist
+            ESBUILD=/opt/gen3ia/node_modules/.bin/esbuild
+            [ -x "$ESBUILD" ] || ESBUILD=npx
+            cd /opt/gen3ia && $ESBUILD scripts/photoreal-lot.mts \
+              --bundle --platform=node --format=esm --packages=external \
+              --outfile=var/moteur-vision-dist/photoreal-lot.mjs \
+              --log-level=warning && echo "bundle OK : $(du -h var/moteur-vision-dist/photoreal-lot.mjs | cut -f1)"
+            node -e "import("/opt/gen3ia/var/moteur-vision-dist/photoreal-lot.mjs").then(()=>console.log("import bundle OK")).catch(e=>{console.error("import bundle ÉCHEC:", e.message); process.exit(1)})"
+            df -h / | tail -1
+          '
+
       - name: "Test /generer complet (UNet → Real-ESRGAN → profondeur → score)"
         run: |
           ssh -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
