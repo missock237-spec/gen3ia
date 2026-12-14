@@ -5,8 +5,11 @@ import type { LiveAction, LivePermission } from "./types";
 const ACTION_PERMISSION: Record<LiveAction["type"], LivePermission | null> = {
   "mouse.move": "input.mouse",
   "mouse.click": "input.mouse",
+  "mouse.drag": "input.mouse",
+  "mouse.scroll": "input.mouse",
   "keyboard.type": "input.keyboard",
   "keyboard.key": "input.keyboard",
+  "keyboard.combo": "input.keyboard",
   "file.read": "files.read",
   "file.write": "files.write",
   wait: null,

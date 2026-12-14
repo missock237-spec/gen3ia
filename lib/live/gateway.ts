@@ -14,6 +14,7 @@ import {
   setLiveRuntimeRecoveryRequired,
   setPendingLiveAction,
   startLiveRuntime,
+  setClientDeviceKind,
   updateLiveSessionStatus,
 } from "./repository";
 import { assertActionAllowed, assertFreshLiveTimestamp, constantTimeEqual, hashPairingToken, LiveAuthFailureLimiter, LiveRateLimiter, validateFrameBase64 } from "./security";
@@ -77,6 +78,30 @@ function guardForIp(ip: string) {
   }
   guard.lastSeen = now;
   return guard;
+}
+
+/**
+ * RELAIS « VOIR EN DIRECT » (pont HTTP interne) : pousse la dernière frame du
+ * client vers l'application Next (route /frames/latest, jeton interne partagé
+ * GEN3IA_LIVE_RELAY_TOKEN) pour que le navigateur du propriétaire puisse la
+ * relever SANS WebSocket public. Non bloquant, silencieux (un seul log).
+ */
+let relaisEchecLogue = false;
+function relayerFrame(sessionId: string, frame: { jpegBase64: string; width: number; height: number; timestamp: number; deviceId: string }) {
+  const jeton = process.env.GEN3IA_LIVE_RELAY_TOKEN;
+  const port = process.env.PORT || "3000";
+  if (!jeton) return; // relais désactivé (aucun jeton configuré)
+  const corps = JSON.stringify({ sessionId, ...frame });
+  void fetch(`http://127.0.0.1:${port}/api/live/sessions/${encodeURIComponent(sessionId)}/frames/latest`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-live-relay-token": jeton },
+    body: corps,
+  }).catch(() => {
+    if (!relaisEchecLogue) {
+      relaisEchecLogue = true;
+      console.warn("Gen3ia Live: relais frames/latest injoignable (voir-en-direct dégradé).");
+    }
+  });
 }
 
 function send(socket: WebSocket, message: LiveServerMessage) {
@@ -217,6 +242,11 @@ export function startLiveGateway(port = Number(process.env.LIVE_GATEWAY_PORT || 
 
         if (message.type === "hello") {
           const session = await authenticateHello(message);
+          // Type d'appareil déclaré par le client (desktop|android) — affiché
+          // dans le tableau de bord et utilisé pour le libellé du flux.
+          if (message.deviceKind) {
+            await setClientDeviceKind(session.id, message.deviceKind).catch(() => undefined);
+          }
           const existing = clients.get(session.id);
           if (existing && existing.socket !== socket) {
             send(existing.socket, { type: "stop", reason: "Replaced by a newer live connection" });
@@ -270,6 +300,7 @@ export function startLiveGateway(port = Number(process.env.LIVE_GATEWAY_PORT || 
           if (dimensions.width * dimensions.height > MAX_FRAME_PIXELS) {
             throw new Error("Live frame exceeds the pixel limit.");
           }
+          relayerFrame(state.sessionId, { jpegBase64: message.jpegBase64, width: dimensions.width, height: dimensions.height, timestamp: message.timestamp, deviceId: state.deviceId });
           broadcastFrame(state.sessionId, {
             type: "frame",
             sessionId: state.sessionId,

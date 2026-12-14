@@ -81,6 +81,29 @@ module.exports = {
         // 2 Go (l'app occupe ~910 Mo) ; le plafond ulimit enfant, le
         // single-flight et le swap 3G amortissent l'exécution prouvée à 10:46.
         GEN3_PHOTOREAL_MEM_MIN: "1000",
+        // Relais « voir en direct » : jeton interne partagé avec le gateway
+        // Live (pousse la dernière frame vers /api/live/sessions/:id/frames/latest).
+        GEN3IA_LIVE_RELAY_TOKEN: "mppdQirxorUgYxNYHKxdWCm26OBvUcu864DnosrkmCI",
+      },
+    },
+    {
+      // GEN3IA LIVE GATEWAY — WebSocket interne (:8787) qui relie les clients
+      // installés (PC Windows/macOS/Linux, Android via ADB) au cerveau : frames,
+      // actions souris/clavier/touch, HITL. pm2 FORK obligatoire (état WS).
+      name: "gen3ia-live-gateway",
+      script: "scripts/live-gateway.mts",
+      interpreter: "npx",
+      interpreter_args: "--yes tsx",
+      exec_mode: "fork",
+      instances: 1,
+      autorestart: true,
+      max_memory_restart: "500M",
+      kill_timeout: 5000,
+      env: {
+        NODE_ENV: "production",
+        NODE_OPTIONS: "--conditions=react-server",
+        LIVE_GATEWAY_PORT: "8787",
+        GEN3IA_LIVE_RELAY_TOKEN: "mppdQirxorUgYxNYHKxdWCm26OBvUcu864DnosrkmCI",
       },
     },
   ],

@@ -7,7 +7,7 @@ import { appendSecurityAuditEvent } from "@/lib/security/security-audit";
 import { captureServerException } from "@/lib/observability/sentry";
 import { createLiveSession, listLiveSessions } from "@/lib/live/repository";
 import { createPairingToken, hashPairingToken } from "@/lib/live/security";
-import { LivePermissionSchema, LiveSessionModeSchema } from "@/lib/live/types";
+import { LiveDeviceKindSchema, LivePermissionSchema, LiveSessionModeSchema } from "@/lib/live/types";
 import { errorStatus } from "@/lib/security/http-errors";
 
 /**
@@ -26,6 +26,8 @@ const CreateSchema = z.object({
   ttlMs: z.number().int().min(60_000).max(30 * 24 * 60 * 60 * 1000).default(24 * 60 * 60 * 1000),
   /** "browser" : l'agent est testé directement dans le navigateur (sans téléchargement). */
   mode: LiveSessionModeSchema.default("browser"),
+  /** Appareil ciblé : ordinateur (Windows/macOS/Linux) ou téléphone Android (ADB). */
+  deviceKind: LiveDeviceKindSchema.default("desktop"),
 }).refine((input) => input.permissions.includes("screen.read"), {
   path: ["permissions"],
   message: "La permission screen.read est requise pour les sessions Live.",
@@ -55,13 +57,14 @@ export async function POST(request: Request) {
       pairingTokenHash: hashPairingToken(pairingToken),
       viewerTokenHash: hashPairingToken(viewerToken),
       mode: body.mode,
+      deviceKind: body.deviceKind,
     });
     await appendSecurityAuditEvent({
       userId: token.uid,
       executionId: session.id,
       toolName: "live.session_started",
       event: "started",
-      input: { name: body.name, permissions: body.permissions, objectiveChars: body.objective.length },
+      input: { name: body.name, permissions: body.permissions, deviceKind: body.deviceKind, objectiveChars: body.objective.length },
     });
     return NextResponse.json({ session, pairingToken, viewerToken }, { status: 201 });
   } catch (error) {

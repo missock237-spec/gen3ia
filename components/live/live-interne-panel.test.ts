@@ -54,9 +54,10 @@ describe("Agent live — carte d'activation du chat (câblage it.52 + it.53)", (
     expect(panel).toContain("partageEcranPossible ? \"screen\" : \"camera\"");
     expect(panel).toContain('sourceInitiale={sourceDetectee ?? "screen"}');
     // Consentement explicite avant toute capture.
-    expect(panel).toContain("les images capturées alimentent le moteur de vision interne de ma session");
-    // Le moteur interne est nommé (transparence du périmètre).
-    expect(panel).toContain("aucune clé API, aucun service externe");
+    expect(panel).toContain("les images de la source choisie seront envoyées au traitement Live de ma session");
+    // Transparence du périmètre (formulation PR #210 : fréquence + limites annoncées).
+    expect(panel).toContain("environ toutes les 3 secondes");
+    expect(panel).toContain("l&apos;agent ne prétend pas comprendre chaque élément de l&apos;interface");
   });
 
   it("l'exécution est déléguée à l'exécuteur unique — plus AUCUNE boucle de capture en copie", () => {

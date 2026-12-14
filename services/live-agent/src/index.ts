@@ -7,6 +7,7 @@ import { z } from "zod";
 import { open, readFile, rename } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { createFileCapsule } from "./file-capsule.js";
+import { capturerEcran, executerActionMobile, listerAppareils, type EtatMobile } from "./mobile-bridge.js";
 import {
   FRAME_INTERVAL_BUCKETS_MS,
   HEARTBEAT_INTERVAL_BUCKETS_MS,
@@ -21,6 +22,8 @@ const deviceId = process.env.GEN3IA_LIVE_DEVICE_ID;
 const stateFile = process.env.GEN3IA_LIVE_STATE_FILE || ".gen3ia-live-state.json";
 const emergencyStopFile = process.env.GEN3IA_LIVE_STOP_FILE || ".gen3ia-live-stop";
 const fileRoot = process.env.GEN3IA_LIVE_FILE_ROOT;
+/** Type d'appareil piloté : desktop (nut-js) ou android (pont ADB). */
+const deviceKind = process.env.GEN3IA_LIVE_DEVICE_KIND === "android" ? "android" : "desktop";
 if (!gatewayUrl || !sessionId || !pairingToken || !deviceId) throw new Error("GEN3IA Live identity variables are required.");
 if (!fileRoot) throw new Error("GEN3IA_LIVE_FILE_ROOT is required for file capabilities.");
 
@@ -39,9 +42,12 @@ const EMERGENCY_STOP_POLL_MS = 500;
 
 const ActionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("mouse.move"), x: z.number().finite().min(0).max(100000), y: z.number().finite().min(0).max(100000) }),
-  z.object({ type: z.literal("mouse.click"), button: z.enum(["left", "middle", "right"]) }),
+  z.object({ type: z.literal("mouse.click"), button: z.enum(["left", "middle", "right"]).default("left"), x: z.number().finite().min(0).max(100000).optional(), y: z.number().finite().min(0).max(100000).optional() }),
+  z.object({ type: z.literal("mouse.drag"), fromX: z.number().finite().min(0).max(100000), fromY: z.number().finite().min(0).max(100000), toX: z.number().finite().min(0).max(100000), toY: z.number().finite().min(0).max(100000), button: z.enum(["left", "middle", "right"]).default("left"), durationMs: z.number().int().min(50).max(5000).default(400) }),
+  z.object({ type: z.literal("mouse.scroll"), direction: z.enum(["up", "down", "left", "right"]), amount: z.number().int().min(1).max(50).default(3) }),
   z.object({ type: z.literal("keyboard.type"), text: z.string().max(10000) }),
   z.object({ type: z.literal("keyboard.key"), key: z.string().min(1).max(64) }),
+  z.object({ type: z.literal("keyboard.combo"), keys: z.array(z.string().min(1).max(64)).min(2).max(4) }),
   z.object({ type: z.literal("wait"), ms: z.number().int().min(50).max(30000) }),
   z.object({ type: z.literal("file.read"), path: z.string().trim().min(1).max(2048) }),
   z.object({ type: z.literal("file.write"), path: z.string().trim().min(1).max(2048), content: z.string().max(MAX_FILE_BYTES) }),
@@ -107,14 +113,48 @@ async function executeAction(rawAction: unknown): Promise<unknown> {
     throw new Error("Live connection is paused, closed, or stopped.");
   }
   const action = ActionSchema.parse(rawAction);
+  // ANDROID : tout passe par le pont ADB (toucher, glisser, texte, touches) —
+  // le jail fichiers reste réservé au desktop.
+  if (deviceKind === "android") {
+    if (!mobileState) throw new Error("Aucun appareil Android détecté au démarrage (adb devices vide).");
+    const resultat = await executerActionMobile(mobileState, action as Parameters<typeof executerActionMobile>[1]);
+    if (action.type === "mouse.move") return resultat;
+    // État frais après geste : les dimensions peuvent avoir changé (rotation).
+    return resultat;
+  }
   switch (action.type) {
     case "mouse.move": await mouse.setPosition(new Point(action.x, action.y)); return;
-    case "mouse.click": await mouse.click(action.button === "right" ? Button.RIGHT : action.button === "middle" ? Button.MIDDLE : Button.LEFT); return;
+    case "mouse.click": {
+      if (action.x !== undefined && action.y !== undefined) await mouse.setPosition(new Point(action.x, action.y));
+      await mouse.click(action.button === "right" ? Button.RIGHT : action.button === "middle" ? Button.MIDDLE : Button.LEFT); return;
+    }
+    case "mouse.drag": {
+      await mouse.setPosition(new Point(action.fromX, action.fromY));
+      await mouse.pressButton(action.button === "right" ? Button.RIGHT : action.button === "middle" ? Button.MIDDLE : Button.LEFT);
+      await mouse.setPosition(new Point(action.toX, action.toY));
+      await mouse.releaseButton(action.button === "right" ? Button.RIGHT : action.button === "middle" ? Button.MIDDLE : Button.LEFT);
+      return { drag: [action.fromX, action.fromY, action.toX, action.toY] };
+    }
+    case "mouse.scroll": {
+      const pas = action.amount;
+      if (action.direction === "up") await mouse.scrollUp(pas);
+      else if (action.direction === "down") await mouse.scrollDown(pas);
+      else if (action.direction === "left") await mouse.scrollLeft(pas);
+      else await mouse.scrollRight(pas);
+      return { scroll: action.direction, pas };
+    }
     case "keyboard.type": await keyboard.type(action.text); return;
     case "keyboard.key": {
       const key = keyFromString(action.key);
       if (!key) throw new Error(`Unsupported keyboard key: ${action.key}`);
       await keyboard.pressKey(key); return;
+    }
+    case "keyboard.combo": {
+      const touches = action.keys.map((valeur) => (/^[a-z0-9]$/.test(valeur) ? (valeur as unknown as Key) : keyFromString(valeur)));
+      const invalide = touches.findIndex((touche) => !touche);
+      if (invalide !== -1) throw new Error(`Unsupported combo key: ${action.keys[invalide]}`);
+      await keyboard.pressKey(...(touches as Key[]));
+      return { combo: action.keys };
     }
     case "wait": await new Promise((resolve) => setTimeout(resolve, action.ms)); return;
     case "file.read": {
@@ -148,7 +188,21 @@ async function captureAndSend() {
   if (captureInFlight || stopped || paused || socket?.readyState !== WebSocket.OPEN) return;
   captureInFlight = true;
   try {
-    let jpeg = await screenshot({ format: "jpg" });
+    let jpeg: Buffer;
+    let dimensionsImage: { width: number; height: number };
+    if (deviceKind === "android") {
+      // ANDROID : screencap PNG (via ADB) → RGBA → JPEG (encode qualité 72).
+      if (!mobileState) return;
+      const capture = await capturerEcran(mobileState.serie);
+      mobileState.width = capture.width;
+      mobileState.height = capture.height;
+      const encoded = encodeJpeg(capture.rgba as unknown as Uint8Array, capture.width, capture.height, { quality: 72 });
+      jpeg = Buffer.from(encoded.data);
+      dimensionsImage = { width: capture.width, height: capture.height };
+    } else {
+      jpeg = await screenshot({ format: "jpg" });
+      dimensionsImage = imageSize(jpeg);
+    }
     // Task 45 : sur écran 4K, le JPEG natif dépasse souvent la limite — au
     // lieu de perdre la frame EN SILENCE (l'agent ne voyait plus rien), elle
     // est réduite (downscale 1/2 + qualité 70, jusqu'à 3 passes).
@@ -162,7 +216,7 @@ async function captureAndSend() {
       jpeg = reduced;
       shrunk = true;
     }
-    const dimensions = imageSize(jpeg);
+    const dimensions = dimensionsImage;
     if (!dimensions.width || !dimensions.height) return;
     if (shrunk) console.log(`Gen3ia Live: frame réduite à ${Math.round(jpeg.length / 1024)} Ko pour respecter la limite du gateway.`);
     send({ type: "frame", sessionId, deviceId, timestamp: Date.now(), width: dimensions.width, height: dimensions.height, jpegBase64: jpeg.toString("base64") });
@@ -225,7 +279,7 @@ function scheduleReconnect() {
 function connect() {
   if (stopped) return;
   socket = new WebSocket(gatewayUrl!, { maxPayload: 2_000_000 });
-  socket.on("open", () => { reconnectDelay = 1000; send({ type: "hello", sessionId, deviceId, pairingToken }); });
+  socket.on("open", () => { reconnectDelay = 1000; send({ type: "hello", sessionId, deviceId, pairingToken, deviceKind }); });
   socket.on("message", async (raw) => {
     try {
       const message = JSON.parse(raw.toString()) as Record<string, unknown>;
@@ -283,7 +337,28 @@ emergencyStopTimer = setInterval(() => { void emergencyStopRequested().then((req
 process.on("SIGINT", () => activateEmergencyStop("SIGINT"));
 process.on("SIGTERM", () => activateEmergencyStop("SIGTERM"));
 
+let mobileState: EtatMobile | null = null;
+
 void loadActionJournal().then(async () => {
   if (await emergencyStopRequested()) { activateEmergencyStop("Local stop file is present."); return; }
+  if (deviceKind === "android") {
+    // Détection au démarrage : le téléphone doit être branché et autorisé.
+    // La série est figée pour la session (un seul appareil piloté à la fois).
+    try {
+      const series = await listerAppareils();
+      if (series.length === 0) {
+        console.error("Gen3ia Live: aucun appareil Android détecté — activez le débogage USB et acceptez l'empreinte, ou branchez le téléphone.");
+        process.exitCode = 1;
+        return;
+      }
+      const serie = process.env.GEN3IA_ADB_SERIAL && series.includes(process.env.GEN3IA_ADB_SERIAL) ? process.env.GEN3IA_ADB_SERIAL : series[0];
+      mobileState = { serie, dernierX: null, dernierY: null, width: 0, height: 0 };
+      console.log(`Gen3ia Live: appareil Android sélectionné — ${serie}`);
+    } catch (error) {
+      console.error("Gen3ia Live: ADB indisponible —", error instanceof Error ? error.message : error);
+      process.exitCode = 1;
+      return;
+    }
+  }
   connect();
 }).catch((error) => { console.error("failed to initialize live action journal", error); process.exit(1); });

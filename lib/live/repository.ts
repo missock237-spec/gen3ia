@@ -1,5 +1,5 @@
 import { adminDb } from "@/lib/firebase/admin";
-import type { LiveAction, LivePermission, LivePendingAction, LiveRuntimeState, LiveSession, LiveSessionMode, LiveSessionStatus } from "./types";
+import type { LiveDeviceKind,  LiveAction, LivePermission, LivePendingAction, LiveRuntimeState, LiveSession, LiveSessionMode, LiveSessionStatus } from "./types";
 
 const COLLECTION = "liveAgentSessions";
 const PENDING_ACTION_MAX_AGE_MS = 10 * 60_000;
@@ -22,10 +22,10 @@ function ref(id: string) {
   return adminDb.collection(COLLECTION).doc(id);
 }
 
-export async function createLiveSession(input: { id: string; ownerId: string; name: string; objective: string; permissions: LivePermission[]; expiresAt?: number; pairingTokenHash: string; viewerTokenHash?: string; mode?: LiveSessionMode; }): Promise<LiveSession> {
+export async function createLiveSession(input: { id: string; ownerId: string; name: string; objective: string; permissions: LivePermission[]; expiresAt?: number; pairingTokenHash: string; viewerTokenHash?: string; mode?: LiveSessionMode; deviceKind?: LiveDeviceKind; }): Promise<LiveSession> {
   const now = Date.now();
   const runtime: LiveRuntimeState = { status: "idle", iteration: 0, maxIterations: DEFAULT_MAX_ITERATIONS };
-  const session: LiveSession = { id: input.id, ownerId: input.ownerId, name: input.name, objective: input.objective, status: "pending", permissions: input.permissions, createdAt: now, updatedAt: now, expiresAt: input.expiresAt, version: 1, runtime, ...(input.mode ? { mode: input.mode } : {}) };
+  const session: LiveSession = { id: input.id, ownerId: input.ownerId, name: input.name, objective: input.objective, status: "pending", permissions: input.permissions, createdAt: now, updatedAt: now, expiresAt: input.expiresAt, version: 1, runtime, ...(input.mode ? { mode: input.mode } : {}), ...(input.deviceKind ? { deviceKind: input.deviceKind } : {}) };
   await ref(input.id).set({ ...session, pairingTokenHash: input.pairingTokenHash, ...(input.viewerTokenHash ? { viewerTokenHash: input.viewerTokenHash } : {}) });
   return session;
 }
@@ -41,6 +41,12 @@ export async function assertLiveSessionOwner(id: string, ownerId: string) {
   const session = await getLiveSession(id);
   if (!session || session.ownerId !== ownerId) throw new Error("Live session access denied");
   return session;
+}
+
+/** Type d'appareil déclaré par le client au hello (source de vérité runtime affichée dans l'UI). */
+export async function setClientDeviceKind(id: string, deviceKind: LiveDeviceKind) {
+  const now = Date.now();
+  await ref(id).update({ clientDeviceKind: deviceKind, updatedAt: now });
 }
 
 export async function updateLiveSessionStatus(id: string, status: LiveSessionStatus, deviceId?: string) {
@@ -145,6 +151,30 @@ export async function approvePendingLiveAction(id: string, actionId: string, own
     const approvedAt = Date.now();
     tx.update(sessionRef, { "pendingAction.approvedAt": approvedAt, status: "running", "runtime.status": "running", updatedAt: approvedAt, version: approvedAt });
     return approvedAt;
+  });
+}
+
+/**
+ * MODIFICATION D'ACTION (HITL avancé) : l'utilisateur édite les arguments
+ * d'une action sensible AVANT de l'approuver (ex. corriger des coordonnées,
+ * un texte à taper). Transactionnel : refuse si l'action n'est plus en
+ * attente, si elle a expiré ou si une autre action est en vol.
+ */
+export async function modifierActionEnAttente(id: string, actionId: string, ownerId: string, action: LiveAction) {
+  const sessionRef = ref(id);
+  return adminDb.runTransaction(async (tx) => {
+    const snap = await tx.get(sessionRef);
+    if (!snap.exists) throw new Error("Live session not found");
+    const data = snap.data()! as LiveSession;
+    if (data.ownerId !== ownerId) throw new Error("Live session access denied");
+    const pending = data.pendingAction;
+    if (!pending || pending.actionId !== actionId) throw new Error("Pending live action not found");
+    if (pending.approvedAt || pending.sentAt) throw new Error("Live action is no longer pending approval");
+    if (Date.now() - pending.createdAt > PENDING_ACTION_MAX_AGE_MS) throw new Error("Live action approval expired");
+    if (data.inFlightAction) throw new Error("Another live action is still in flight");
+    const updatedAt = Date.now();
+    tx.update(sessionRef, { "pendingAction.action": action, "pendingAction.createdAt": updatedAt, updatedAt, version: updatedAt });
+    return updatedAt;
   });
 }
 

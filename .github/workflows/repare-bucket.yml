@@ -22,6 +22,7 @@ jobs:
           ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
 
       - name: "Recréer gen3db dans le conteneur SeaweedFS"
+        timeout-minutes: 8
         run: |
           ssh -o StrictHostKeyChecking=accept-new -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
               "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
@@ -30,12 +31,12 @@ jobs:
             C=$(docker ps --format "{{.Names}}" | grep -aiE "weed|seaweed|master|filer|volume" | head -1)
             echo "conteneur ciblé: $C"
             echo "=== s3.bucket.list (dans le conteneur) ==="
-            docker exec "$C" sh -c "echo \"s3.bucket.list\" | weed shell -master=localhost:9333 2>/dev/null || echo \"s3.bucket.list\" | weed shell -master=master:9333" | head -12
+            timeout 25 docker exec "$C" sh -c "echo \"s3.bucket.list\" | weed shell -master=master:9333 2>/dev/null; echo \"s3.bucket.list\" | weed shell -master=localhost:9333 2>/dev/null" | head -12 || echo "shell list timeout — on tente la création directe"
             echo "=== s3.bucket.create gen3db (si absent) ==="
             CODE=$(curl -sS -m 10 -o /dev/null -w "%{http_code}" -I http://127.0.0.1:8333/gen3db)
             echo "HEAD gen3db → $CODE"
             if [ "$CODE" != "200" ]; then
-              docker exec "$C" sh -c "echo \"s3.bucket.create -name gen3db\" | weed shell -master=localhost:9333 2>/dev/null || echo \"s3.bucket.create -name gen3db\" | weed shell -master=master:9333" | head -6
+              timeout 25 docker exec "$C" sh -c "echo \"s3.bucket.create -name gen3db\" | weed shell -master=master:9333 2>/dev/null; echo \"s3.bucket.create -name gen3db\" | weed shell -master=localhost:9333 2>/dev/null" | head -6 || echo "création: shell en timeout"
               sleep 2
               curl -sS -m 10 -o /dev/null -w "après création HEAD gen3db → %{http_code}\n" -I http://127.0.0.1:8333/gen3db
             fi

@@ -11,6 +11,7 @@ import type { Permission } from "@/lib/live/types";
 import { useVisiblePolling } from "@/components/hooks/use-visible-polling";
 
 import { LiveExecuteur } from "@/components/live/live-executeur";
+import { LiveVisionDirecte } from "@/components/live/live-vision-directe";
 
 // it.52 (demande propriétaire : « le live doit fonctionner en interne avec
 // gen3 ») : l'ancien canal externe « Gemini Live » (clé opérateur +
@@ -105,6 +106,11 @@ export function LiveDashboard() {
   // source de capture n'est plus choisie ici — l'exécuteur DÉTECTE
   // automatiquement l'appareil (écran = ordinateur, sinon caméra).
   const [sessionActive, setSessionActive] = useState<string | null>(null);
+  // APPAREIL CIBLÉ : ordinateur (nut-js) ou téléphone Android (pont ADB via le
+  // client installé) — choisi à la création, affiché dans les sessions.
+  const [deviceKind, setDeviceKind] = useState<"desktop" | "android">("desktop");
+  // SUPERVISION « VOIR EN DIRECT » : session observée en temps réel.
+  const [viewerSession, setViewerSession] = useState<string | null>(null);
 
   const sessionDisponible = useSessionAvailable();
 
@@ -153,7 +159,7 @@ export function LiveDashboard() {
       const response = await authFetch("/api/live/sessions", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name: name.trim(), objective: objective.trim(), permissions, mode: "browser" }),
+        body: JSON.stringify({ name: name.trim(), objective: objective.trim(), permissions, mode: "browser", deviceKind }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "Création impossible");
@@ -280,6 +286,38 @@ export function LiveDashboard() {
             En mode navigateur, l’agent observe l’écran et décrit les étapes ; le
             contrôle clavier/souris reste réservé à un client PC.
           </p>
+          <div className="mt-4">
+            <div className="text-xs uppercase tracking-widest text-[var(--g3-muted)]">Appareil à contrôler</div>
+            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+              <button
+                onClick={() => setDeviceKind("desktop")}
+                className={`rounded-xl border px-4 py-2.5 text-left text-sm transition ${
+                  deviceKind === "desktop"
+                    ? "border-[var(--g3-secondary-soft)] bg-[var(--g3-secondary-soft)] text-[var(--g3-info)]"
+                    : "border-[var(--g3-border)] bg-[var(--g3-elevated)] text-[var(--g3-muted)] hover:bg-[var(--g3-elevated)]"
+                }`}
+              >
+                🖥 Ordinateur — Windows, macOS, Linux
+                <span className="mt-1 block text-[11px] text-[var(--g3-faint)]">Souris, clavier, glisser, défilement, combos (Ctrl+S…)</span>
+              </button>
+              <button
+                onClick={() => setDeviceKind("android")}
+                className={`rounded-xl border px-4 py-2.5 text-left text-sm transition ${
+                  deviceKind === "android"
+                    ? "border-[var(--g3-secondary-soft)] bg-[var(--g3-secondary-soft)] text-[var(--g3-info)]"
+                    : "border-[var(--g3-border)] bg-[var(--g3-elevated)] text-[var(--g3-muted)] hover:bg-[var(--g3-elevated)]"
+                }`}
+              >
+                📱 Téléphone Android
+                <span className="mt-1 block text-[11px] text-[var(--g3-faint)]">Branché au client PC (débogage USB) — toucher, glisser, texte, touches</span>
+              </button>
+            </div>
+            <p className="mt-2 text-xs leading-5 text-[var(--g3-faint)]">
+              {deviceKind === "desktop"
+                ? "gen3 voit l'écran et manipule souris/clavier comme un humain via le client installé (nut-js natif)."
+                : "gen3 voit l'écran du téléphone (screencap) et le manipule comme un humain (input tap/swipe/text/keyevent) via ADB."}
+            </p>
+          </div>
         </div>
         <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-xl border border-[var(--g3-border)] bg-[var(--g3-surface)] px-4 py-3 text-sm leading-6 text-[var(--g3-text-secondary)]">
           <input
@@ -357,6 +395,12 @@ export function LiveDashboard() {
             </p>
           </section>
 
+          {viewerSession && (
+            <section aria-label="Supervision en direct">
+              <LiveVisionDirecte key={viewerSession} sessionId={viewerSession} onFermer={() => setViewerSession(null)} />
+            </section>
+          )}
+
           <section className="rounded-3xl border border-[var(--g3-border)] bg-[var(--g3-surface)] p-6 shadow-[0_2px_10px_rgba(15,23,42,0.05)]">
             <h2 className="font-serif text-lg font-semibold">Sessions récentes</h2>
             {sessions.length === 0 ? (
@@ -422,6 +466,16 @@ export function LiveDashboard() {
                               Tester dans le navigateur
                             </button>
                           )}
+                          <button
+                            onClick={() => setViewerSession(viewerSession === session.id ? null : session.id)}
+                            className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+                              viewerSession === session.id
+                                ? "border-red-400 bg-red-500 text-white"
+                                : "border-[var(--g3-border)] bg-[var(--g3-surface)] text-[var(--g3-text-secondary)] hover:bg-[var(--g3-elevated)]"
+                            }`}
+                          >
+                            {viewerSession === session.id ? "● Supervision active" : "👁 Voir en direct"}
+                          </button>
                           <button
                             onClick={() => stopSession(session.id)}
                             className="rounded-lg border border-[var(--g3-danger-soft)] bg-[var(--g3-danger-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--g3-danger-strong)] hover:bg-[var(--g3-danger-soft)]"
