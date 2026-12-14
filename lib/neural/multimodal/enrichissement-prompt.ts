@@ -139,8 +139,8 @@ export const LEXIQUE_FR_EN: ReadonlyArray<readonly [RegExp, string]> = [
   [/\bqualit[ée]\b/gi, "quality"],
   // Extensions 2026-12-14 (mandat moteur-vision) : vocabulaire courant pour le
   // pilotage gen3 des scènes photoréalistes (phrases multi-mots D'ABORD).
-  [/\bcoucher\s*de\s*soleil\b/gi, "sunset"],
-  [/\blever\s*de\s*soleil\b/gi, "sunrise"],
+  [/\bcoucher\s*(de|du)\s*soleil\b/gi, "sunset"],
+  [/\blever\s*(de|du)\s*soleil\b/gi, "sunrise"],
   [/\bheure\s*dor[ée]e\b/gi, "golden hour"],
   [/\bfor[êe]t\b|\bbois(ée)?\b/gi, "forest"],
   [/\bmontagne\b/gi, "mountain"],
@@ -175,7 +175,7 @@ export const LEXIQUE_FR_EN: ReadonlyArray<readonly [RegExp, string]> = [
   [/\bautomne\b/gi, "autumn"],
   [/\bhiver\b/gi, "winter"],
   [/\bprintemps\b/gi, "spring"],
-  [/\b[ée]t[ée]\b/gi, "summer"],
+  [/\b[ée]t[ée](?![a-zà-ÿ])/gi, "summer"],
   [/\brenard\b/gi, "fox"],
   [/\bloup\b/gi, "wolf"],
   [/\bchat\b/gi, "cat"],
@@ -195,22 +195,149 @@ export const LEXIQUE_FR_EN: ReadonlyArray<readonly [RegExp, string]> = [
   [/\bbateau\b/gi, "boat"],
   [/\bportrait\b/gi, "portrait"],
   [/\bpaysage\b/gi, "landscape"],
+  // Extensions 2026-12-14 (constat prod : le sujet disparaissait des prompts
+  // FR — « menuisier », « atelier », « peau », « douce » restaient français
+  // au milieu d'un prompt anglais, CLIP perdait le sujet).
+  [/\bet\s+de\s+/gi, "and "],
+  [/\bet\b/gi, "and"],
+  [/\bmenuisier\b/gi, "carpenter"],
+  [/\batelier\b/gi, "workshop"],
+  [/\bartisan\b/gi, "craftsman"],
+  [/\bdou[xc]e\b/gi, "soft"],
+  [/\bpeau\b/gi, "skin"],
+  [/\bvieil\b|\bvieille\b/gi, "elderly"],
+  [/\bchaud\b/gi, "warm"],
+  [/\bfroid\b/gi, "cold"],
+  [/\boutil\b|\boutils\b/gi, "tool"],
+  [/\b[ée]tabli\b/gi, "workbench"],
+  [/\bcopeau\b|\bcopeaux\b/gi, "wood shaving"],
+  [/\bpoussi[èe]re\b/gi, "dust"],
+  [/\byeu[x]\b/gi, "eyes"],
+  [/\bbouche\b/gi, "mouth"],
+  [/\bnez\b/gi, "nose"],
+  [/\boreille\b/gi, "ear"],
+  [/\bmoustache\b/gi, "mustache"],
+  [/\brides?\b/gi, "wrinkle"],
+  [/\bsourire\b/gi, "smile"],
+  [/\bregard\b/gi, "gaze"],
+  [/\bverre\b/gi, "glass"],
+  [/\bpierre\b/gi, "stone"],
+  [/\bmur\b/gi, "wall"],
+  [/\bsol\b/gi, "floor"],
+  [/\bporte\b/gi, "door"],
+  [/\bchaise\b/gi, "chair"],
+  [/\blampe\b/gi, "lamp"],
+  [/\bombres?\b/gi, "shadow"],
+  [/\breflets?\b/gi, "reflection"],
+  [/\bphare\b/gi, "lighthouse"],
+  [/\blever\b/gi, "rising"],
+  [/\bbrume\b/gi, "fog"],
+  [/\bphotographie\b/gi, "photograph"],
+  [/\bafricain\b|\bafricaine\b/gi, "african"],
+  [/\bbrouillard\b/gi, "fog"],
 ];
 
+/** LOCUTIONS multi-mots — appliquées AVANT le lexique mot à mot : sinon les
+ *  règles simples (« lumière » → light) détruisent l'expression figée et le
+ *  prompt perd son sens (« lumière douce de fenêtre » → « light soft of window »). */
+export const LOCUTIONS_FR_EN: ReadonlyArray<readonly [RegExp, string]> = [
+  [/\blumi[èe]re\s*(de\s*)?fen[êe]tre\b/gi, "window light"],
+  [/\blumi[èe]re\s*douce\s*(de\s*)?fen[êe]tre\b/gi, "soft window light"],
+  [/\blumi[èe]re\s*douce\b/gi, "soft light"],
+  [/\blumi[èe]re\s*naturelle\b/gi, "natural light"],
+  [/\btextures?\s*(de\s*)?peau\b/gi, "skin texture"],
+  [/\batelier\s*(de\s*)?menuisier\b/gi, "carpenter workshop"],
+  [/\bmise\s*au\s*point\s*nette\b/gi, "sharp focus"],
+  [/\bprofondeur\s*de\s*champ\b/gi, "depth of field"],
+  [/\bhaute\s*d[ée]finition\b/gi, "high definition"],
+  [/\bcoucher\s*(de|du)\s*soleil\b/gi, "sunset"],
+  [/\blever\s*(de|du)\s*soleil\b/gi, "sunrise"],
+  [/\bheure\s*dor[ée]e\b/gi, "golden hour"],
+  [/\bplein\s*air\b/gi, "outdoors"],
+  [/\bporte[- ]fen[êe]tre\b/gi, "window"],
+];
+
+/** Résidus français qu'on peut retirer sans perdre le sujet : déterminants,
+ *  pronoms, conjugaisons, adverbes. Volontairement limité aux jetons qui ne
+ *  sont JAMAIS des mots anglais — « on », « a », « son », « car », « or » et
+ *  « plus » sont EXCLUS pour ne pas casser un prompt déjà écrit en anglais. */
+const RESIDUS_FRANCAIS =
+  /\b(et|sa|ses|leur|leurs|ce|cet|cette|ces|qui|que|quoi|dont|au|aux|du|des|une|le|la|les|de|dans|avec|pour|par|sans|chez|vers|depuis|pendant|apr[èe]s|avant|derri[èe]re|devant|sous|sur|est|sont|[ée]tait|[ée]taient|[ée]tre|avoir|ont|tr[èe]s|aussi|mais|donc|ni|si|comme|quand|lorsque|tout|toute|tous|toutes|m[êe]me|bien|moins|ils|elles|nous|vous|je|tu|il|elle|ne|pas|y|en)\b/gi;
+
+/** Retire les diacritiques : `\b` de JavaScript ne reconnaît PAS « é » comme
+ *  un caractère de mot, donc `\bcanap[ée]\b` ne matchait jamais « canapé »
+ *  (constat 2026-12-14 : le canapé restait français dans le prompt). Toutes
+ *  les entrées du lexique acceptent la variante sans accent. */
+export function sansAccents(texte: string): string {
+  const table: Record<string, string> = {
+    à: "a", â: "a", ä: "a", á: "a", ã: "a", å: "a",
+    ç: "c", é: "e", è: "e", ê: "e", ë: "e", í: "i", ì: "i", î: "i", ï: "i",
+    ñ: "n", ó: "o", ò: "o", ô: "o", ö: "o", õ: "o", ú: "u", ù: "u", û: "u",
+    ü: "u", ý: "y", ÿ: "y", œ: "oe", æ: "ae",
+  };
+  return texte.replace(/[^\u0000-\u007f]/g, (c) => table[c] ?? c);
+}
+
+/** Mots dont l'accent porte le SENS : ils sont résolus AVANT la suppression
+ *  des diacritiques (« marché » ≠ « marche »). */
+export const PRE_LEXIQUE: ReadonlyArray<readonly [RegExp, string]> = [
+  [/\bmarch[ée](?![a-zà-ÿ])/gi, "market"],
+  [/\b[ée]t[ée](?![a-zà-ÿ])/gi, "summer"],
+  [/\bc[ôo]t[ée](?![a-zà-ÿ])/gi, "coast"],
+  [/\bm[èe]re(?![a-zà-ÿ])/gi, "mother"],
+  [/\bp[èe]re(?![a-zà-ÿ])/gi, "father"],
+];
+
+/** Le prompt contient-il des marqueurs français ? Sert à n'appliquer les
+ *  retraits risqués (« son », « sa », « ses ») qu'à un texte français :
+ *  « father and son » ne doit jamais devenir « father and ». */
+export function estProbablementFrancais(texte: string): boolean {
+  if (/[àâäçéèêëîïôöùûüÿœ]/.test(texte)) return true;
+  return /(^|[^a-z])(le|la|les|un|une|des|du|dans|avec|sur|et|pour|d'|l')([^a-z]|$)/i.test(texte);
+}
+
+/** Nettoie les résidus : jeton français retiré, espaces avant ponctuation
+ *  supprimés, virgules doublées fusionnées. */
+export function nettoyerResidusFrancais(texte: string, francais = true): string {
+  let sortie = texte;
+  if (francais) sortie = sortie.replace(/\b(son|sa|ses)\b/gi, " ");
+  return sortie
+    .replace(RESIDUS_FRANCAIS, " ")
+    .replace(/\s+([,.;:])/g, "$1")
+    .replace(/([,;:])(\s*\1)+/g, "$1")
+    .replace(/\band\s+of\b/gi, "and")
+    .replace(/\s{2,}/g, " ")
+    .replace(/^[\s,;:]+|[\s,;:]+$/g, "")
+    .trim();
+}
+
 const SUFFIXE_QUALITE = "photograph, realistic photo, natural lighting, sharp focus, high detail";
+const SUFFIXE_QUALITE_COURT = "natural lighting, sharp focus, high detail";
 
 /** Traduction seule (sans suffixe de qualité) — utilisée par
  *  promptPhotorealAnglais qui ajoute SON propre vocabulaire de plan. */
 function traduirePromptBrut(prompt: string): string {
   let traduit = " " + prompt.toLowerCase() + " ";
+  for (const [re, en] of LOCUTIONS_FR_EN) traduit = traduit.replace(re, ` ${en} `);
+  for (const [re, en] of PRE_LEXIQUE) traduit = traduit.replace(re, ` ${en} `);
+  traduit = sansAccents(traduit);
   for (const [re, en] of LEXIQUE_FR_EN) traduit = traduit.replace(re, ` ${en} `);
-  return traduit.replace(/\s+/g, " ").trim();
+  return nettoyerResidusFrancais(
+    traduit.replace(/\s+/g, " "),
+    estProbablementFrancais(prompt),
+  );
 }
 
 /** Traduit le prompt français en anglais exploitable par les moteurs de
  *  diffusion (SD-Turbo, FLUX…) — déterministe, plafonné à 380 caractères. */
 export function traduirePromptFrEn(prompt: string): string {
-  return `${traduirePromptBrut(prompt)}, ${SUFFIXE_QUALITE}`.slice(0, 380);
+  const brut = traduirePromptBrut(prompt);
+  // Ne pas gaspiller les 77 tokens de CLIP en répétant « photograph,
+  // realistic photo » quand le prompt le dit déjà : la fin du prompt est
+  // tronquée en premier, donc les descripteurs utiles doivent y survivre.
+  const dejaPhoto = /(photograph|photo\b|photorealistic|realistic)/i.test(brut);
+  const suffixe = dejaPhoto ? SUFFIXE_QUALITE_COURT : SUFFIXE_QUALITE;
+  return `${brut}, ${suffixe}`.slice(0, 380);
 }
 
 /** NEGATIVE PROMPT généré par Gen3 (étape 2) : évite les artefacts classiques
