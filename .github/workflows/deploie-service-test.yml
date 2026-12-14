@@ -59,6 +59,19 @@ jobs:
             df -h / | tail -1
           '
 
+      - name: "Sysctl overcommit (réservations WASM fiabilisées sur 2 Go + 4 Go swap)"
+        run: |
+          ssh -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            SYS=$(cat /proc/sys/vm/overcommit_memory)
+            echo "overcommit_memory actuel: $SYS"
+            if [ "$SYS" != "1" ]; then
+              sysctl -w vm.overcommit_memory=1
+              grep -q "vm.overcommit_memory" /etc/sysctl.d/99-prsa-vision.conf 2>/dev/null || echo "vm.overcommit_memory=1" > /etc/sysctl.d/99-prsa-vision.conf
+              echo "overcommit_memory=1 appliqué + persisté"
+            fi
+          '
+
       - name: "Test /generer complet (UNet → Real-ESRGAN → profondeur → score)"
         run: |
           ssh -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \

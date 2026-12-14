@@ -237,9 +237,24 @@ def generer_base(prompt, pas=None):
     cmd = [binaire, script, prompt, "1", str(pas_effectif), dossier]
     journal("INFO", f"base sd-turbo : pas={pas_effectif} → spawn enfant")
     t0 = time.time()
-    resultat = subprocess.run(
-        cmd, cwd=RACINE, env=env, capture_output=True, text=True, timeout=TIMEOUT_BASE,
-    )
+    # RE-ESSAIS DE SPAWN (constat 14:21) : l'allocation WASM d'esbuild échoue
+    # de façon INTERMITTENTE selon la fragmentation mémoire (exit 137,
+    # « Cannot allocate Wasm memory ») alors que le moteur a déjà tourné
+    # plusieurs fois sur ce VPS. 3 tentatives max, drop_caches + pause entre
+    # chacune — les autres erreurs (poids, config) restent immédiates.
+    resultat = None
+    for tentative in range(1, 4):
+        resultat = subprocess.run(
+            cmd, cwd=RACINE, env=env, capture_output=True, text=True, timeout=TIMEOUT_BASE,
+        )
+        if resultat.returncode == 0:
+            break
+        transitoire = ("Wasm memory" in resultat.stderr) or resultat.returncode == 137
+        journal("WARN", f"spawn enfant tentative {tentative}/3 échec ({resultat.returncode}, transitoire={transitoire})")
+        if not transitoire or tentative == 3:
+            break
+        liberer_caches_systeme()
+        time.sleep(15)
     duree = round(time.time() - t0, 1)
     if resultat.returncode != 0:
         raise RuntimeError(f"moteur enfant échec ({resultat.returncode}) : {resultat.stderr[-400:]}")
