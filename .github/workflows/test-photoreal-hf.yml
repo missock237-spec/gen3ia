@@ -55,10 +55,30 @@ jobs:
             /usr/bin/pm2 ls 2>&1 | grep -E "gen3ia|gen3-daemon|errored" | head -4
           '
 
-      - name: C — Vérifier l image servie publiquement
+      - name: C — Récupérer l image E2E et vérifier le service
         run: |
+          scp -P "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}":/opt/gen3ia/public/tests/photoreal-gen3-*.png \
+              ./photoreal-gen3-e2e.png || true
+          ls -la ./photoreal-gen3-e2e.png 2>/dev/null || echo "image non récupérée"
           ssh -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
               "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
-            FIC=$(ls -t /opt/gen3ia/public/tests/photoreal-hf-*.png /opt/gen3ia/public/tests/photoreal-hf-*.jpg 2>/dev/null | head -1)
-            [ -n "$FIC" ] && echo "dernière image: $FIC ($(stat -c%s "$FIC") octets) — https://www.gen3ia.online/tests/$(basename "$FIC")"
+            # Next 15 ne sert pas les fichiers ajoutés à public/ après démarrage :
+            # un restart rend l image de test visible sous /tests/ (les médias du
+            # chat passent par R2 et ne dépendent pas de public/).
+            /usr/bin/pm2 restart gen3ia --update-env 2>&1 | tail -1
+            sleep 12
+            FIC=$(ls -t /opt/gen3ia/public/tests/photoreal-*.png 2>/dev/null | head -1 || true)
+            if [ -n "$FIC" ]; then
+              echo "dernière image: $FIC ($(stat -c%s "$FIC") octets)"
+              curl -s -o /dev/null -w "servie localement: %{http_code}\n" -m 20 "http://127.0.0.1:3000/tests/$(basename "$FIC")"
+            fi
+            curl -s -o /dev/null -w "site: %{http_code}\n" -m 20 http://127.0.0.1:3000/
           '
+
+      - name: Publier l image E2E comme artefact
+        uses: actions/upload-artifact@v4
+        with:
+          name: photoreal-gen3-e2e
+          path: photoreal-gen3-e2e.png
+          if-no-files-found: ignore
