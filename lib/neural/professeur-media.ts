@@ -439,6 +439,10 @@ export async function professeurImage(params: {
     const { planifierScene } = await import("@/lib/neural/multimodal/encodeur-prompt-scene");
     const plan = planifierScene(durcirPromptImage(params.prompt), "structurel-local");
     const buffer = await new FournisseurPhotorealLocal().generer(plan);
+    const { dernierRapportQualite, dimensionsPhotoreal } = await import(
+      "@/lib/neural/multimodal/fournisseur-photoreal"
+    );
+    const rapport = dernierRapportQualite();
     return {
       buffer,
       mime: "image/png",
@@ -447,9 +451,16 @@ export async function professeurImage(params: {
         realisme: "photoréaliste-local",
         prompt: params.prompt.slice(0, 200),
         ratio: "1:1",
-        dimensions: "512x512",
+        dimensions: dimensionsPhotoreal(),
         executionProvider: "CPUExecutionProvider",
-        validationQualite: "non-evaluee",
+        // Constat 2026-12-14 : la cascade annonçait « non-evaluee » alors que
+        // l'image pouvait être du bruit pur. Le score heuristique tranche
+        // désormais, avec le barème du service Python (seuil 55/100).
+        validationQualite: rapport
+          ? `${rapport.verdict} (${rapport.score}/100, seuil ${rapport.seuil})${
+              rapport.diagnostic ? ` — ${rapport.diagnostic}` : ""
+            }`
+          : "non-evaluee",
       },
     };
   }
