@@ -11,11 +11,13 @@
  * composeur structurel typé prend le relais. Le niveau de réalisme annoncé
  * est "photoréaliste-local" (sd-turbo) — étiquette distincte du réseau.
  */
-import { existsSync, statSync, readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { createReadStream, existsSync, statSync, readFileSync } from "node:fs";
 import zlib from "node:zlib";
 import path from "node:path";
 import type { PlanScene } from "./encodeur-prompt-scene";
 import type { FournisseurImages } from "./generateur-images";
+import { avecReessaisPhotoreal } from "./retry-photoreal";
 
 /** Moteur ORT natif chargé une seule fois (createRequire hors bundler — même
  *  technique que le fournisseur de diffusion conditionnelle). */
@@ -209,14 +211,85 @@ async function sessionEphemere(base: string, fichier: string): Promise<import("o
   }
 }
 
+// Une seule génération photoréaliste par processus (branche hybrid-photoreal-retry) :
+// le UNet est le pic RAM principal sur le VPS CPU. La file est FIFO et libère le
+// verrou même en cas d'erreur afin qu'une requête échouée ne bloque jamais les suivantes.
+let fileInference: Promise<void> = Promise.resolve();
+
+async function executerInferenceEnSerie<T>(operation: () => Promise<T>): Promise<T> {
+  const precedent = fileInference;
+  let liberer!: () => void;
+  fileInference = new Promise<void>((resolve) => {
+    liberer = resolve;
+  });
+  await precedent;
+  try {
+    return await operation();
+  } finally {
+    liberer();
+  }
+}
+
+/** Contrôle préalable du mode photo strict (branche hybrid-photoreal-retry) :
+ *  aucune substitution silencieuse — poids fp32 requis et manifeste SHA-256. */
+async function empreinteFichier(chemin: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const hash = createHash("sha256");
+    const stream = createReadStream(chemin);
+    stream.on("data", (bloc: Buffer) => hash.update(bloc));
+    stream.on("error", reject);
+    stream.on("end", () => resolve(hash.digest("hex")));
+  });
+}
+
+export async function verifierDisponibilitePhotoreal(): Promise<{ ok: boolean; raison?: string }> {
+  if (!photorealActive()) return { ok: false, raison: "GEN3_PHOTOREAL=1 est requis pour activer le moteur photoréaliste local." };
+  // Le chemin strict CPU accepte uniquement l'export FP32 : l'EP CPU
+  // d'ONNX Runtime ne sait pas exécuter les opérateurs FP16 du UNet.
+  const selection = process.env.GEN3_PHOTOREAL_UNET;
+  if (selection !== "unet_fp32.onnx") {
+    return { ok: false, raison: "Le mode CPU strict exige GEN3_PHOTOREAL_UNET=unet_fp32.onnx." };
+  }
+  if (!modelesPhotorealPresents()) return { ok: false, raison: "Les poids SD-Turbo/ONNX requis sont absents ou incomplets." };
+  const manifestPath = path.join(dossierModelesPhotoreal(), "model_manifest.json");
+  if (!statNonVide(manifestPath)) return { ok: false, raison: "model_manifest.json est requis pour valider le modèle UNet sélectionné." };
+  try {
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as { file?: string; sha256?: string };
+    const modelPath = path.join(dossierModelesPhotoreal(), selection);
+    const digest = await empreinteFichier(modelPath);
+    if (manifest.file !== selection || manifest.sha256 !== digest) {
+      return { ok: false, raison: "L'empreinte SHA-256 du modèle UNet ne correspond pas au manifeste." };
+    }
+  } catch {
+    return { ok: false, raison: "Le manifeste du modèle UNet est invalide ou illisible." };
+  }
+  return { ok: true };
+}
+
 /** Fournisseur photoréaliste : implémente le contrat FournisseurImages.
  *  Lève une exception si le moteur est indisponible — la façade retombe
  *  alors sur le composeur structurel (étiquette honnête conservée). */
 export class FournisseurPhotorealLocal implements FournisseurImages {
   readonly nom = "gen3-photoreal-local (sd-turbo)";
+  readonly largeur = 512;
+  readonly hauteur = 512;
+  readonly niveauRealisme = "photoréaliste-local" as const;
 
   async generer(plan: PlanScene): Promise<Buffer> {
-    return (await this.genererLot(plan, 1))[0];
+    // File d'inférence en série (branche hybrid-photoreal-retry) : le UNet est
+    // le pic RAM principal sur le VPS CPU — une seule génération à la fois,
+    // verrou FIFO libéré même en cas d'erreur.
+    return executerInferenceEnSerie(() =>
+      // Réessais bornés : uniquement pour les incidents transitoires identifiés
+      // (timeout, connexion reset…) — une panne de poids/configuration ou une
+      // OOM n'est jamais relancée en boucle. Le contrôle PNG (CRC, structure,
+      // filtres) rejette une sortie malformée sans la livrer.
+      avecReessaisPhotoreal(async () => {
+        const png = (await this.genererLot(plan, 1))[0];
+        verifierPngPhotoreal(png);
+        return png;
+      }, { maxAttempts: Number.parseInt(process.env.GEN3_PHOTOREAL_MAX_ATTEMPTS ?? "2", 10) || 2 }),
+    );
   }
 
   /** LOT (mandat 2026-12-12) : le moteur interne gen3 reste le pilote — il

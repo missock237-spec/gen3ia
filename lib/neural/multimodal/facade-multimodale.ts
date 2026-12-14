@@ -12,6 +12,7 @@ import { planifierScene, type PlanScene } from "./encodeur-prompt-scene";
 import { genererImage, type FournisseurImages, type RenduImage } from "./generateur-images";
 import { genererVoix, type FournisseurVoix, type ProfilVoix } from "./generateur-voix";
 import { tenterDiffusionLocale } from "./fournisseur-diffusion";
+import { FournisseurPhotorealLocal, verifierDisponibilitePhotoreal } from "./fournisseur-photoreal";
 
 export interface LivraisonMultimodale {
   image: RenduImage;
@@ -33,11 +34,20 @@ export interface FournisseursMultimodaux {
  */
 export async function creerLivraisonMultimodale(prompt: string, profil: ProfilVoix, fournisseurs: FournisseursMultimodaux = {}, options: { largeur?: number; hauteur?: number } = {}): Promise<LivraisonMultimodale> {
   const plan = planifierScene(prompt);
-  // Diffusion locale entraînée (CIFAR-10/CelebA/COCO, ONNX CPU) si activée
-  // (GEN3_DIFFUSION=1) — sinon fournisseurs branchés, sinon composeur
-  // structurel ; l'étiquette de réalisme reste TOUJOURS honnête.
-  const diffusion = await tenterDiffusionLocale(plan).catch(() => null);
-  const image = diffusion ?? (await genererImage(plan, fournisseurs.images, options.largeur ?? 512, options.hauteur ?? 384));
+  // Mode strict : une demande photoréaliste ne doit jamais être remplacée
+  // silencieusement par une image structurelle ou une diffusion 32×32.
+  const photoStrict = process.env.GEN3_IMAGE_REQUIRE_PHOTOREAL === "1";
+  let image: RenduImage;
+  if (photoStrict) {
+    const disponibilite = await verifierDisponibilitePhotoreal();
+    if (!disponibilite.ok) throw new Error(`GEN3_PHOTOREAL_UNAVAILABLE: ${disponibilite.raison}`);
+    image = await genererImage(plan, new FournisseurPhotorealLocal());
+  } else {
+    // Mode compatibilité : diffusion locale (basse résolution), puis fournisseur
+    // configuré, puis composition structurelle explicitement étiquetée.
+    const diffusion = await tenterDiffusionLocale(plan).catch(() => null);
+    image = diffusion ?? (await genererImage(plan, fournisseurs.images, options.largeur ?? 512, options.hauteur ?? 384));
+  }
   const textePrononce = `Voici ${plan.sujet} : ${prompt}`;
   const audio = await genererVoix(textePrononce, profil, fournisseurs.voix);
   return { image, audio, plan, textePrononce };

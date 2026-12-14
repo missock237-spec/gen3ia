@@ -420,6 +420,40 @@ export async function professeurImage(params: {
    *  photoréaliste interne ; les autres chemins produisent 1 image). */
   nombre?: number;
 }): Promise<ŒuvreProfesseur> {
+  // Mode strict transversal : chemin CPU local seulement. Il doit court-circuiter
+  // toute passerelle, configuration professeur, diffusion légère ou composition.
+  if (process.env.GEN3_IMAGE_REQUIRE_PHOTOREAL === "1") {
+    // Le runtime SD-Turbo livré ici décode uniquement du 512×512.
+    // Refuser les autres ratios plutôt que déclarer une taille non réelle.
+    if (params.ratio && params.ratio !== "1:1") {
+      throw new Error("GEN3_PHOTOREAL_UNSUPPORTED_RATIO: le moteur CPU actuel ne prend en charge que le ratio 1:1 (512×512).");
+    }
+    const {
+      FournisseurPhotorealLocal,
+      verifierDisponibilitePhotoreal,
+    } = await import("@/lib/neural/multimodal/fournisseur-photoreal");
+    const disponibilite = await verifierDisponibilitePhotoreal();
+    if (!disponibilite.ok) {
+      throw new Error(`GEN3_PHOTOREAL_UNAVAILABLE: ${disponibilite.raison}`);
+    }
+    const { planifierScene } = await import("@/lib/neural/multimodal/encodeur-prompt-scene");
+    const plan = planifierScene(durcirPromptImage(params.prompt), "structurel-local");
+    const buffer = await new FournisseurPhotorealLocal().generer(plan);
+    return {
+      buffer,
+      mime: "image/png",
+      meta: {
+        moteur: "gen3-photoreal-local (sd-turbo)",
+        realisme: "photoréaliste-local",
+        prompt: params.prompt.slice(0, 200),
+        ratio: "1:1",
+        dimensions: "512x512",
+        executionProvider: "CPUExecutionProvider",
+        validationQualite: "non-evaluee",
+      },
+    };
+  }
+
   const config = await configurationProfesseurAsync();
   if (!config) throw new Error("Professeur média absent (configuration manquante).");
   const erreurs: string[] = [];

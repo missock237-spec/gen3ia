@@ -84,7 +84,7 @@ export interface RenduImage {
   largeur: number;
   hauteur: number;
   /** Étiquette honnête du niveau de réalisme effectif. */
-  niveauRealisme: "structurel-local" | "photoréaliste-réseau";
+  niveauRealisme: "structurel-local" | "photoréaliste-réseau" | "photoréaliste-local";
   fournisseur: string;
 }
 
@@ -350,6 +350,11 @@ export function rendrePixelsStructurel(plan: PlanScene, largeur = 512, hauteur =
 /** Contrat d'un moteur de diffusion RÉEL branché (photoréalisme réseau). */
 export interface FournisseurImages {
   readonly nom: string;
+  /** Dimensions effectives si le moteur les connaît. */
+  readonly largeur?: number;
+  readonly hauteur?: number;
+  /** Nature réelle de la sortie, indépendante du nom d'implémentation. */
+  readonly niveauRealisme?: "photoréaliste-local" | "photoréaliste-réseau";
   generer(plan: PlanScene): Promise<Buffer>;
 }
 
@@ -360,7 +365,13 @@ export interface FournisseurImages {
 export async function genererImage(plan: PlanScene, fournisseur?: FournisseurImages, largeur = 512, hauteur = 384): Promise<RenduImage> {
   if (fournisseur) {
     const png = await fournisseur.generer(plan);
-    return { png, largeur: 0, hauteur: 0, niveauRealisme: "photoréaliste-réseau", fournisseur: fournisseur.nom };
+    return {
+      png,
+      largeur: fournisseur.largeur ?? 0,
+      hauteur: fournisseur.hauteur ?? 0,
+      niveauRealisme: fournisseur.niveauRealisme ?? "photoréaliste-réseau",
+      fournisseur: fournisseur.nom,
+    };
   }
   return rendreStructurel(plan, largeur, hauteur);
 }

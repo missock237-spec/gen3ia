@@ -9,6 +9,8 @@ import {
   modelesPhotorealPresents,
   rngGaussien,
   traduirePromptFrEn,
+  verifierDisponibilitePhotoreal,
+  FournisseurPhotorealLocal,
 } from "./fournisseur-photoreal";
 
 const dirsTmp: string[] = [];
@@ -22,6 +24,8 @@ afterEach(() => {
   for (const d of dirsTmp) rmSync(d, { recursive: true, force: true });
   dirsTmp.length = 0;
   delete process.env.GEN3_MODELES_PHOTOREAL;
+  delete process.env.GEN3_PHOTOREAL;
+  delete process.env.GEN3_PHOTOREAL_UNET;
 });
 
 describe("traduirePromptFrEn", () => {
@@ -138,5 +142,86 @@ describe("modelesPhotorealPresents", () => {
     expect(modelesPhotorealPresents()).toBe(false);
     rmSync(path.join(d, "unet_fp16.onnx"));
     expect(modelesPhotorealPresents()).toBe(false);
+  });
+});
+
+ 
+describe("verifierDisponibilitePhotoreal", () => {
+  it("refuse le mode strict si le moteur n'est pas activé", async () => {
+    delete process.env.GEN3_PHOTOREAL;
+    await expect(verifierDisponibilitePhotoreal()).resolves.toEqual({
+      ok: false,
+      raison: "GEN3_PHOTOREAL=1 est requis pour activer le moteur photoréaliste local.",
+    });
+  });
+  it("refuse le mode strict si les poids ne sont pas présents", async () => {
+    process.env.GEN3_PHOTOREAL = "1";
+    process.env.GEN3_PHOTOREAL_UNET = "unet_fp32.onnx";
+    process.env.GEN3_MODELES_PHOTOREAL = mkdtempSync(path.join(tmpdir(), "photoreal-empty-"));
+    dirsTmp.push(process.env.GEN3_MODELES_PHOTOREAL);
+    await expect(verifierDisponibilitePhotoreal()).resolves.toEqual({
+      ok: false,
+      raison: "Les poids SD-Turbo/ONNX requis sont absents ou incomplets.",
+    });
+  });
+});
+
+describe("manifest UNet exporté", () => {
+  function remplirBundleFp32(base: string): void {
+    for (const fichier of [
+      "clip_q8.onnx",
+      "unet_fp32.onnx",
+      "vae_fp32.onnx",
+      "tokenizer/tokenizer.json",
+      "scheduler/scheduler_config.json",
+    ]) {
+      mkdirSync(path.dirname(path.join(base, fichier)), { recursive: true });
+      writeFileSync(path.join(base, fichier), "x");
+    }
+  }
+
+  it("accepte un hash SHA-256 correct pour le UNet FP32 CPU", async () => {
+    const d = dirModeles();
+    remplirBundleFp32(d);
+    process.env.GEN3_PHOTOREAL = "1";
+    process.env.GEN3_PHOTOREAL_UNET = "unet_fp32.onnx";
+    writeFileSync(path.join(d, "model_manifest.json"), JSON.stringify({
+      file: "unet_fp32.onnx",
+      sha256: "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+    }));
+    await expect(verifierDisponibilitePhotoreal()).resolves.toEqual({ ok: true });
+  });
+
+  it("refuse un hash qui ne correspond pas au UNet FP32", async () => {
+    const d = dirModeles();
+    remplirBundleFp32(d);
+    process.env.GEN3_PHOTOREAL = "1";
+    process.env.GEN3_PHOTOREAL_UNET = "unet_fp32.onnx";
+    writeFileSync(path.join(d, "model_manifest.json"), JSON.stringify({
+      file: "unet_fp32.onnx",
+      sha256: "0000000000000000000000000000000000000000000000000000000000000000",
+    }));
+    await expect(verifierDisponibilitePhotoreal()).resolves.toMatchObject({
+      ok: false,
+      raison: "L'empreinte SHA-256 du modèle UNet ne correspond pas au manifeste.",
+    });
+  });
+
+  it("refuse les anciens UNet FP16 dans le mode strict CPU", async () => {
+    process.env.GEN3_PHOTOREAL = "1";
+    process.env.GEN3_PHOTOREAL_UNET = "unet_fp16.onnx";
+    await expect(verifierDisponibilitePhotoreal()).resolves.toMatchObject({
+      ok: false,
+      raison: "Le mode CPU strict exige GEN3_PHOTOREAL_UNET=unet_fp32.onnx.",
+    });
+  });
+});
+
+describe("FournisseurPhotorealLocal metadata", () => {
+  it("exposes its native output size and local realism label", () => {
+    const fournisseur = new FournisseurPhotorealLocal();
+    expect(fournisseur.largeur).toBe(512);
+    expect(fournisseur.hauteur).toBe(512);
+    expect(fournisseur.niveauRealisme).toBe("photoréaliste-local");
   });
 });

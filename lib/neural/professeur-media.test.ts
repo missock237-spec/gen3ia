@@ -1,6 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
-import { durcirPromptVideo } from "./professeur-media";
+import { durcirPromptVideo, professeurImage } from "./professeur-media";
+
+afterEach(() => {
+  delete process.env.GEN3_IMAGE_REQUIRE_PHOTOREAL;
+  delete process.env.GEN3_PHOTOREAL;
+  delete process.env.GEN3_MODELES_PHOTOREAL;
+  delete process.env.GEN3_PHOTOREAL_UNET;
+});
 
 /**
  * PROFESSEUR MÉDIA — durcissement du prompt VIDÉO (fonction pure, aucun
@@ -88,5 +95,23 @@ describe("durcirPromptVideo — réalisme automatique", () => {
     expect(durci.startsWith(sujet)).toBe(true);
     // Déjà réaliste : aucun noyau ajouté, même après troncature.
     expect(durci).not.toContain("vidéo réaliste, rendu photoréaliste");
+  });
+});
+
+
+describe("professeurImage — mode strict CPU", () => {
+  it("contourne toute configuration externe et refuse sans poids CPU prêts", async () => {
+    process.env.GEN3_IMAGE_REQUIRE_PHOTOREAL = "1";
+    delete process.env.GEN3_PHOTOREAL;
+    await expect(
+      professeurImage({ prompt: "Un paysage photographique au lever du soleil" }),
+    ).rejects.toThrow(/GEN3_PHOTOREAL_UNAVAILABLE: GEN3_PHOTOREAL=1 est requis/);
+  });
+
+  it("refuse un ratio non pris en charge au lieu de déclarer une mauvaise dimension", async () => {
+    process.env.GEN3_IMAGE_REQUIRE_PHOTOREAL = "1";
+    await expect(
+      professeurImage({ prompt: "Un paysage photographique", ratio: "16:9" }),
+    ).rejects.toThrow(/GEN3_PHOTOREAL_UNSUPPORTED_RATIO/);
   });
 });
