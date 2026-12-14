@@ -27,12 +27,27 @@ jobs:
           chmod 600 ~/.ssh/vps_deploy
           ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
 
-      - name: Empaqueter node_modules (arch linux x64 identique)
+      - name: Préparer deploy.sh neutre (updater rendu inoffensif)
+        run: |
+          cat > /tmp/deploy.sh.neutre <<'NEUTRE'
+          #!/usr/bin/env bash
+          # DÉSACTIVÉ le 2026-12-14 (réparation : le npm ci de ce script a corrompu
+          # /opt/gen3ia/node_modules → crash loop gen3ia 1216 restarts).
+          # Les déploiements passent UNIQUEMENT par le workflow deploy-bundle.yml
+          # (build dans le runner GitHub 16 Go, scp du bundle). Ne rien faire ici.
+          echo "[deploy.sh neutralisé] déploiement via deploy-bundle.yml uniquement" >> /tmp/deploy.sh.neutre.log
+          exit 0
+          NEUTRE
+          sed -i 's/^  //' /tmp/deploy.sh.neutre
+          chmod +x /tmp/deploy.sh.neutre
+          head -3 /tmp/deploy.sh.neutre
+
+      - name: Empaqueter node_modules (arch linux x64 identique) + deploy.sh neutre
         run: |
           tar -C . -czf /tmp/node_modules.tgz node_modules
           ls -lh /tmp/node_modules.tgz
-          scp -P "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy /tmp/node_modules.tgz \
-              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}":/tmp/node_modules.tgz
+          scp -P "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy /tmp/node_modules.tgz /tmp/deploy.sh.neutre \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}":/tmp/
 
       - name: Réparer le VPS (updater neutralisé + node_modules propre + relance)
         run: |
@@ -47,25 +62,16 @@ jobs:
             /usr/bin/pm2 stop gen3ia 2>/dev/null || true
             /usr/bin/pm2 delete updater 2>/dev/null || true
             /usr/bin/pm2 save 2>&1 | tail -1
-            echo "=== 2) deploy.sh neutralisé (les déploiements passent par deploy-bundle.yml) ==="
-            if [ -f /opt/gen3ia/scripts/vps-auto-deploy/deploy.sh ] && [ ! -f /opt/gen3ia/scripts/vps-auto-deploy/deploy.sh.desactive-$(date +%Y%m%d) ]; then
-              cp /opt/gen3ia/scripts/vps-auto-deploy/deploy.sh /opt/gen3ia/scripts/vps-auto-deploy/deploy.sh.desactive-$(date +%Y%m%d)
+            echo "=== 2) deploy.sh neutralisé (backup conservé) ==="
+            if [ -f /opt/gen3ia/scripts/vps-auto-deploy/deploy.sh ] && [ ! -f /opt/gen3ia/scripts/vps-auto-deploy/deploy.sh.desactive-20261214 ]; then
+              cp /opt/gen3ia/scripts/vps-auto-deploy/deploy.sh /opt/gen3ia/scripts/vps-auto-deploy/deploy.sh.desactive-20261214
             fi
-            cat > /opt/gen3ia/scripts/vps-auto-deploy/deploy.sh <<'"'"'NEUTRE'"'"'
-#!/usr/bin/env bash
-# DÉSACTIVÉ le 2026-12-14 (réparation : npm ci de ce script a corrompu
-# /opt/gen3ia/node_modules → crash loop gen3ia 1216 restarts).
-# Les déploiements passent UNIQUEMENT par le workflow deploy-bundle.yml
-# (build dans le runner GitHub 16 Go, scp du bundle). Ne rien faire ici.
-echo "[deploy.sh neutralisé] déploiement via deploy-bundle.yml uniquement" >> /tmp/deploy.sh.neutre.log
-exit 0
-NEUTRE
-            chmod +x /opt/gen3ia/scripts/vps-auto-deploy/deploy.sh
+            install -m 755 /tmp/deploy.sh.neutre /opt/gen3ia/scripts/vps-auto-deploy/deploy.sh
             echo "=== 3) node_modules propre depuis le runner ==="
             rm -rf /opt/gen3ia/node_modules
             tar -C /opt/gen3ia -xzf /tmp/node_modules.tgz
             rm -f /tmp/node_modules.tgz
-            test -d /opt/gen3ia/node_modules/@swc/helpers && echo "@swc/helpers restauré ✓"
+            test -d /opt/gen3ia/node_modules/@swc/helpers && echo "@swc/helpers restauré OK"
             df -h / | tail -1
             echo "=== 4) relance ==="
             cd /opt/gen3ia

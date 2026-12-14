@@ -31,7 +31,7 @@ jobs:
         run: |
           ssh -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
               "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
-              "tar -C /opt/gen3ia -czf - cache-modeles" > /tmp/cache-modeles.tgz
+              "tar --warning=no-file-changed -C /opt/gen3ia -czf - cache-modeles" > /tmp/cache-modeles.tgz
           ls -lh /tmp/cache-modeles.tgz
           sha256sum /tmp/cache-modeles.tgz | tee /tmp/cache-modeles.tgz.sha256
           split -b 1900m -d /tmp/cache-modeles.tgz /tmp/cache-modeles.tgz.part-
@@ -40,7 +40,7 @@ jobs:
         run: |
           ssh -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
               "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
-              "tar -C /opt/gen3ia -czf - public" > /tmp/public.tgz
+              "pm2 stop gen3-daemon 2>/dev/null; tar --warning=no-file-changed -C /opt/gen3ia -czf - public; pm2 start gen3-daemon 2>/dev/null" > /tmp/public.tgz
           ls -lh /tmp/public.tgz
           sha256sum /tmp/public.tgz | tee /tmp/public.tgz.sha256
           split -b 1900m -d /tmp/public.tgz /tmp/public.tgz.part-
