@@ -44,6 +44,21 @@ jobs:
             free -m | head -2
           '
 
+      - name: "Diagnostic esbuild natif + réparation (le fallback WASM échoue sur 2 Go)"
+        run: |
+          ssh -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            if [ -d /opt/gen3ia/node_modules/@esbuild/linux-x64 ]; then
+              echo "esbuild natif présent"
+            else
+              echo "esbuild natif ABSENT → installation ciblée"
+              cd /opt/gen3ia && npm install @esbuild/linux-x64@0.28.2 --no-save --no-audit --no-fund 2>&1 | tail -2
+              npm cache clean --force 2>/dev/null || true
+              ls /opt/gen3ia/node_modules/@esbuild/linux-x64/bin/ 2>/dev/null || echo "TOUJOURS ABSENT"
+            fi
+            df -h / | tail -1
+          '
+
       - name: "Test /generer complet (UNet → Real-ESRGAN → profondeur → score)"
         run: |
           ssh -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \

@@ -577,6 +577,10 @@ def generer_photorealiste(prompt, max_essais=None):
             journal("WARN", f"profondeur indisponible (validation dégradée) : {e}")
 
         amelioree, duree_res = ameliorer_real_esrgan(base_png)
+        # Libérer IMMÉDIATEMENT le modèle Real-ESRGAN (~900 Mo) : le spawn de
+        # l'essai suivant (tsx/esbuild + UNet) réclame cette RAM — constat
+        # 14:08 : essai 2 en WASM OOM parce que le modèle restait en cache.
+        decharger_real_esrgan()
         score, details = scorer_photorealisme(
             Image.open(io.BytesIO(amelioree)),
             carte_profondeur=carte_prof,
