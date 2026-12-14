@@ -1,0 +1,73 @@
+name: "test-moteur-vision : E2E moteur principal + test navigateur gen3ia.online"
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: "Clé SSH"
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: "Test navigateur : site public + version déployée"
+        run: |
+          echo "=== gen3ia.online (en-têtes navigateur réels) ==="
+          curl -sS -o /dev/null -m 15 -w "gen3ia.online → HTTP %{http_code} en %{time_total}s\n" \
+            -H "User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" \
+            -H "Accept: text/html,application/xhtml+xml" \
+            https://gen3ia.online -L
+          curl -sS -m 10 https://www.gen3ia.online/version.json | head -c 300; echo
+          echo "=== santé moteur-vision sur le VPS ==="
+          ssh -o StrictHostKeyChecking=accept-new -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
+            'curl -sS -m 8 http://127.0.0.1:8100/sante | head -c 500; echo; /usr/bin/pm2 status gen3ia gen3-vision | grep -E "gen3ia|gen3-vision" | head -4'
+
+      - name: "E2E moteur PRINCIPAL (P0) sur le VPS : génération complète"
+        run: |
+          ssh -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
+            'cd /opt/gen3ia && ./node_modules/.bin/tsx scripts/vps-test-moteur-vision-e2e.ts' 2>&1 | tee e2e-sortie.txt
+
+      - name: "Redémarrer gen3ia (Next 15 ne sert pas public/ ajouté après build) puis vérifier l image servie"
+        run: |
+          ssh -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            FIC=$(ls -t /opt/gen3ia/public/tests/moteur-vision-*.png 2>/dev/null | head -1)
+            if [ -z "$FIC" ]; then echo "aucun rendu moteur-vision à servir"; exit 1; fi
+            /usr/bin/pm2 restart gen3ia 2>/dev/null >/dev/null || true
+            sleep 6
+            BASE=$(basename "$FIC")
+            curl -sS -o /dev/null -m 15 -w "https://www.gen3ia.online/tests/$BASE → HTTP %{http_code} (%{size_download} octets)\n" \
+              -H "User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36" \
+              "https://www.gen3ia.online/tests/$BASE"
+            echo "URL publiquement testable: https://www.gen3ia.online/tests/$BASE"
+          ' 2>&1 | tee url-publique.txt
+
+      - name: "Récupérer le rendu E2E en artefact"
+        if: always()
+        run: |
+          scp -P "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/opt/gen3ia/public/tests/moteur-vision-*.png" e2e-moteur-vision.png 2>/dev/null || echo "PNG non récupéré"
+          ls -la e2e-moteur-vision.png 2>/dev/null || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: moteur-vision-e2e-production
+          path: |
+            e2e-moteur-vision.png
+            e2e-sortie.txt
+            url-publique.txt
+          if-no-files-found: ignore
