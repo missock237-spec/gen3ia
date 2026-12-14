@@ -108,7 +108,7 @@ export function verifierPngPhotoreal(buffer: Buffer): void {
   try {
     pixels = inflateSync(Buffer.concat(idat));
   } catch {
-    invalide("flux image zlib illisible.");
+    return invalide("flux image zlib illisible.");
   }
   const tailleAttendue = hauteur * (largeur * 3 + 1);
   if (pixels.length !== tailleAttendue) invalide(`flux décodé de ${pixels.length} octets, ${tailleAttendue} attendus.`);

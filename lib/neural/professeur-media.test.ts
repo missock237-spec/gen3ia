@@ -105,7 +105,7 @@ describe("professeurImage — mode strict CPU", () => {
     delete process.env.GEN3_PHOTOREAL;
     await expect(
       professeurImage({ prompt: "Un paysage photographique au lever du soleil" }),
-    ).rejects.toThrow(/GEN3_PHOTOREAL_UNAVAILABLE: GEN3_PHOTOREAL=1 est requis/);
+    ).rejects.toThrow(/GEN3_PHOTOREAL_UNAVAILABLE: Le mode CPU strict exige GEN3_PHOTOREAL_UNET=unet_fp32\.onnx/);
   });
 
   it("refuse un ratio non pris en charge au lieu de déclarer une mauvaise dimension", async () => {

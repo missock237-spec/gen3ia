@@ -147,11 +147,11 @@ describe("modelesPhotorealPresents", () => {
 
  
 describe("verifierDisponibilitePhotoreal", () => {
-  it("refuse le mode strict si le moteur n'est pas activé", async () => {
+  it("exige l'export fp32 (sémantique main : défaut actif, garde par poids sur disque)", async () => {
     delete process.env.GEN3_PHOTOREAL;
     await expect(verifierDisponibilitePhotoreal()).resolves.toEqual({
       ok: false,
-      raison: "GEN3_PHOTOREAL=1 est requis pour activer le moteur photoréaliste local.",
+      raison: "Le mode CPU strict exige GEN3_PHOTOREAL_UNET=unet_fp32.onnx.",
     });
   });
   it("refuse le mode strict si les poids ne sont pas présents", async () => {

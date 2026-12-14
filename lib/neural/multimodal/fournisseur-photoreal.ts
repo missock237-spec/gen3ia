@@ -17,7 +17,7 @@ import zlib from "node:zlib";
 import path from "node:path";
 import type { PlanScene } from "./encodeur-prompt-scene";
 import type { FournisseurImages } from "./generateur-images";
-import { avecReessaisPhotoreal } from "./retry-photoreal";
+import { avecReessaisPhotoreal, verifierPngPhotoreal } from "./retry-photoreal";
 
 /** Moteur ORT natif chargé une seule fois (createRequire hors bundler — même
  *  technique que le fournisseur de diffusion conditionnelle). */
@@ -32,7 +32,7 @@ type MoteurOrt = {
 let moteurCharge: MoteurOrt | null = null;
 /** VERROU single-flight : UN SEUL moteur photoréaliste à la fois — deux
  *  générations concurrentes sur le VPS 2 Go = asphyxie mémoire garantie. */
-let lotPhotorealEnCours: Promise<Buffer[]> | null = null;
+let lotPhotorealEnCours: Promise<Buffer[] | null> | null = null;
 
 async function chargerMoteur(): Promise<MoteurOrt | null> {
   if (moteurCharge) return moteurCharge;
@@ -81,7 +81,7 @@ export function modelesPhotorealPresents(): boolean {
     || (statNonVide(path.join(base, "clip_fp16.onnx")) && statNonVide(path.join(base, "clip_fp16.onnx.data")))
     || statNonVide(path.join(base, "clip_fp32.onnx"));
   if (!clipOk) return false;
-  const unetOk = statNonVide(path.join(base, "unet_q8.onnx")) || statNonVide(path.join(base, "unet_fp16.onnx"));
+  const unetOk = statNonVide(path.join(base, fichierUnet(base)));
   if (!unetOk) return false;
   for (const f of ["vae_fp32.onnx", "tokenizer/tokenizer.json", "scheduler/scheduler_config.json"]) {
     if (!statNonVide(path.join(base, f))) return false;
@@ -180,7 +180,12 @@ function fichierClip(base: string): string {
   return path.join(base, "clip_q8.onnx");
 }
 function fichierUnet(base: string): string {
-  // q8 préféré : session ~0,5 Go (RAM VPS 2 Go) — fp16 ~2 Go en repli
+  // q8 préféré : session ~0,5 Go (RAM VPS 2 Go) — fp16 ~2 Go en repli.
+  // unet_fp32 (export LoRA 2026-12, branche hybrid-photoreal-retry) : sélection
+  // EXPLICITE via GEN3_PHOTOREAL_UNET uniquement — jamais préféré automatiquement :
+  // session ~1,7 Go, interdit au repli par défaut du VPS (constat OOM 2026-12-13).
+  const requested = process.env.GEN3_PHOTOREAL_UNET;
+  if (requested === "unet_fp32.onnx" || requested === "unet_fp16.onnx" || requested === "unet_q8.onnx") return requested;
   if (existsSync(path.join(base, "unet_q8.onnx"))) return "unet_q8.onnx";
   return "unet_fp16.onnx";
 }
@@ -231,7 +236,10 @@ async function executerInferenceEnSerie<T>(operation: () => Promise<T>): Promise
 }
 
 /** Contrôle préalable du mode photo strict (branche hybrid-photoreal-retry) :
- *  aucune substitution silencieuse — poids fp32 requis et manifeste SHA-256. */
+ *  aucune substitution silencieuse — poids fp32 requis et manifeste SHA-256.
+ *  La garde d'activation (photorealActive) reste aux points d'entrée : ce
+ *  préflight ne juge que la COHÉRENCE des poids (défaut actif depuis le
+ *  constat 2026-12-13 : la vraie garde est le contenu du disque). */
 async function empreinteFichier(chemin: string): Promise<string> {
   return new Promise((resolve, reject) => {
     const hash = createHash("sha256");
@@ -243,7 +251,6 @@ async function empreinteFichier(chemin: string): Promise<string> {
 }
 
 export async function verifierDisponibilitePhotoreal(): Promise<{ ok: boolean; raison?: string }> {
-  if (!photorealActive()) return { ok: false, raison: "GEN3_PHOTOREAL=1 est requis pour activer le moteur photoréaliste local." };
   // Le chemin strict CPU accepte uniquement l'export FP32 : l'EP CPU
   // d'ONNX Runtime ne sait pas exécuter les opérateurs FP16 du UNet.
   const selection = process.env.GEN3_PHOTOREAL_UNET;
