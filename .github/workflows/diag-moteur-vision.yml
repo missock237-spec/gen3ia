@@ -1,4 +1,4 @@
-name: Diagnostic VPS gen3ia (moteur-vision : disque, RAM, CPU, Python, poids)
+name: "Diagnostic VPS gen3ia (moteur-vision : disque, RAM, CPU, Python, poids)"
 
 on:
   workflow_dispatch: {}
