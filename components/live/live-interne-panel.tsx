@@ -132,8 +132,7 @@ export function LiveInternePanel() {
       <section className="rounded-2xl border border-[var(--g3-border)] bg-[var(--g3-surface)] p-4">
         <h3 className="text-sm font-semibold">Activer l&apos;agent live (moteur interne gen3)</h3>
         <p className="mt-1 text-xs leading-5 text-[var(--g3-muted)]">
-          L&apos;agent observe votre écran (PC) ou votre caméra (mobile) depuis le navigateur et vous guide
-          étape par étape — décision par le moteur IA INTERNE de gen3, aucune clé API, aucun service externe.
+          Après votre clic sur « Partager mon écran », le navigateur affiche son sélecteur de source et transmet des images à Gen3 environ toutes les 3 secondes. Les résultats dépendent des mesures locales et de la disponibilité de l&apos;OCR ; l&apos;agent ne prétend pas comprendre chaque élément de l&apos;interface.
         </p>
         <p className="mt-2 rounded-lg border border-[var(--g3-border)] bg-[var(--g3-elevated)] px-3 py-2 text-[11px] leading-4 text-[var(--g3-muted)]">
           Source détectée automatiquement par le système : écran (ordinateur) ou caméra (téléphone) —
@@ -183,7 +182,7 @@ export function LiveInternePanel() {
             onChange={(event) => setConsentement(event.target.checked)}
             className="mt-0.5"
           />
-          <span>J&apos;ai compris : les images capturées alimentent le moteur de vision interne de ma session, et je peux arrêter à tout moment.</span>
+          <span>J&apos;ai compris : les images de la source choisie seront envoyées au traitement Live de ma session jusqu&apos;à l&apos;arrêt du partage, et je peux arrêter à tout moment.</span>
         </label>
         {activationError ? (
           <p role="alert" className="mt-2 rounded-lg bg-[var(--g3-danger-soft)] px-3 py-2 text-xs text-[var(--g3-danger-strong)]">{activationError}</p>
@@ -191,7 +190,7 @@ export function LiveInternePanel() {
         <button
           type="button"
           onClick={() => void activerLive()}
-          disabled={busy || !nom.trim() || objectif.trim().length < 10 || permissions.length === 0 || !consentement}
+          disabled={busy || !nom.trim() || objectif.trim().length < 10 || permissions.length === 0 || !permissions.includes("screen.read") || !consentement}
           className="g3-btn g3-btn-primary mt-3 w-full text-sm disabled:opacity-50"
         >
           {busy ? "Activation…" : "Activer l'agent live"}

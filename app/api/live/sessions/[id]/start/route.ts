@@ -51,6 +51,9 @@ export async function POST(request: Request, { params }: Params) {
     const token = await verifyFirebaseAuth(request);
     const { id } = await params;
     const session = await assertLiveSessionOwner(id, token.uid);
+    if (!session.permissions.includes("screen.read")) {
+      return NextResponse.json({ error: "La permission screen.read est requise pour démarrer la capture.", code: "LIVE_PERMISSION_DENIED" }, { status: 403 });
+    }
     if (session.expiresAt && session.expiresAt <= Date.now()) {
       return NextResponse.json({ error: "Live session expired" }, { status: 410 });
     }

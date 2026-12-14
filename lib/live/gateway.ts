@@ -17,7 +17,7 @@ import {
   updateLiveSessionStatus,
 } from "./repository";
 import { assertActionAllowed, assertFreshLiveTimestamp, constantTimeEqual, hashPairingToken, LiveAuthFailureLimiter, LiveRateLimiter, validateFrameBase64 } from "./security";
-import { actionRequiresConfirmation, decideLiveAction } from "./vision-decider";
+import { actionRequiresConfirmation, analyzeFrameStructure, decideLiveAction } from "./vision-decider";
 import { LiveActionSchema, LiveClientMessageSchema, type LiveClientMessage, type LiveServerMessage } from "./types";
 
 const MAX_FRAME_INTERVAL_MS = 900;
@@ -58,6 +58,26 @@ interface ConnectionState {
 
 const clients = new Map<string, ConnectionState>();
 const viewers = new Map<string, Set<WebSocket>>();
+const MAX_CONNECTIONS_PER_IP = 8;
+const MAX_TOTAL_CONNECTIONS = 256;
+const MAX_FRAME_PIXELS = 16_777_216;
+const MAX_VIEWER_BUFFERED_BYTES = 1_500_000;
+let totalConnections = 0;
+const ipGuards = new Map<string, { rateLimiter: LiveRateLimiter; authFailures: LiveAuthFailureLimiter; connections: number; lastSeen: number }>();
+
+function guardForIp(ip: string) {
+  const now = Date.now();
+  for (const [key, value] of ipGuards) {
+    if (value.connections === 0 && now - value.lastSeen > 10 * 60_000) ipGuards.delete(key);
+  }
+  let guard = ipGuards.get(ip);
+  if (!guard) {
+    guard = { rateLimiter: new LiveRateLimiter(), authFailures: new LiveAuthFailureLimiter(), connections: 0, lastSeen: now };
+    ipGuards.set(ip, guard);
+  }
+  guard.lastSeen = now;
+  return guard;
+}
 
 function send(socket: WebSocket, message: LiveServerMessage) {
   if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
@@ -87,7 +107,11 @@ async function authenticateViewer(message: Extract<LiveClientMessage, { type: "v
 function broadcastFrame(sessionId: string, frame: Extract<LiveServerMessage, { type: "frame" }>) {
   const sockets = viewers.get(sessionId);
   if (!sockets) return;
-  for (const socket of sockets) send(socket, frame);
+  for (const socket of sockets) {
+    if (socket.readyState !== WebSocket.OPEN) continue;
+    if (socket.bufferedAmount > MAX_VIEWER_BUFFERED_BYTES) continue;
+    send(socket, frame);
+  }
 }
 
 async function dispatchApprovedAction(state: ConnectionState): Promise<void> {
@@ -147,10 +171,23 @@ async function synchronizeConnection(state: ConnectionState): Promise<boolean> {
 export function startLiveGateway(port = Number(process.env.LIVE_GATEWAY_PORT || 8787)) {
   const server = new WebSocketServer({ port, maxPayload: 2_000_000, perMessageDeflate: false });
 
-  server.on("connection", (socket) => {
+  server.on("connection", (socket, request) => {
     let state: ConnectionState | null = null;
-    const rateLimiter = new LiveRateLimiter();
-    const authFailures = new LiveAuthFailureLimiter();
+    const ip = request.socket.remoteAddress ?? "unknown";
+    const ipGuard = guardForIp(ip);
+    if (totalConnections >= MAX_TOTAL_CONNECTIONS || ipGuard.connections >= MAX_CONNECTIONS_PER_IP) {
+      socket.close(4029, "Live connection limit reached");
+      return;
+    }
+    ipGuard.connections += 1;
+    totalConnections += 1;
+    socket.once("close", () => {
+      ipGuard.connections = Math.max(0, ipGuard.connections - 1);
+      totalConnections = Math.max(0, totalConnections - 1);
+      ipGuard.lastSeen = Date.now();
+    });
+    const rateLimiter = ipGuard.rateLimiter;
+    const authFailures = ipGuard.authFailures;
 
     socket.on("message", async (raw) => {
       try {
@@ -225,6 +262,14 @@ export function startLiveGateway(port = Number(process.env.LIVE_GATEWAY_PORT || 
           const now = Date.now();
           if (now - state.lastFrameAt < MAX_FRAME_INTERVAL_MS) return;
           const jpeg = validateFrameBase64(message.jpegBase64);
+          if (jpeg[0] !== 0xff || jpeg[1] !== 0xd8) throw new Error("Live frames must be valid JPEG images.");
+          const dimensions = analyzeFrameStructure(jpeg).dimensions;
+          if (!dimensions || dimensions.width !== message.width || dimensions.height !== message.height) {
+            throw new Error("Live frame dimensions do not match the decoded JPEG.");
+          }
+          if (dimensions.width * dimensions.height > MAX_FRAME_PIXELS) {
+            throw new Error("Live frame exceeds the pixel limit.");
+          }
           broadcastFrame(state.sessionId, {
             type: "frame",
             sessionId: state.sessionId,

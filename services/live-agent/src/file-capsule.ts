@@ -2,17 +2,15 @@
  * Capsule fichiers du live-agent — accès en lecture/écriture jailé au root
  * autorisé, à base de DESCRIPTEURS vérifiés (zéro fenêtre TOCTOU).
  *
- * Historique : l'ancien chemin `stat(chemin)` puis `readFile(chemin)` laissait
- * une course — le fichier pouvait être remplacé (symlink) ENTRE la vérification
- * et la lecture. Ici le chemin est résolu par la jail, OUVERT avec O_NOFOLLOW
- * (un symlink posé sur le composant final est refusé ELOOP), puis TOUTES les
- * vérifications (type, taille) portent sur le descripteur ouvert (fstat) et la
- * lecture/écriture s'opère sur CE descripteur : les données proviennent
- * toujours de l'inode vérifié.
+ * Sous Linux, le chemin est parcouru composant par composant depuis des
+ * descripteurs ancrés (/proc/self/fd), avec O_NOFOLLOW|O_DIRECTORY sur chaque
+ * parent et O_NOFOLLOW sur le fichier final. Sur les autres OS, les liens
+ * symboliques observés sont refusés avant ouverture. Les contrôles de type et
+ * taille portent sur le descripteur final, pas sur un chemin ré-ouvert.
  */
 
 import { constants as fsConstants } from "node:fs";
-import { open } from "node:fs/promises";
+import { lstat, open } from "node:fs/promises";
 import path from "node:path";
 
 export function createFileCapsule(root: string, maxBytes: number) {
@@ -36,20 +34,76 @@ export function createFileCapsule(root: string, maxBytes: number) {
     return resolved;
   }
 
+  async function openTarget(
+    requestedPath: string,
+    flags: number,
+    mode?: number,
+  ): Promise<{ handle: Awaited<ReturnType<typeof open>>; closeParents: () => Promise<void> }> {
+    const target = resolveInside(requestedPath);
+    const relative = path.relative(resolvedRoot, target);
+    const segments = relative.split(path.sep).filter(Boolean);
+    if (segments.length === 0) throw new Error("A regular file path is required.");
+
+    const parents: Awaited<ReturnType<typeof open>>[] = [];
+    try {
+      if (process.platform !== "linux") {
+        const rootMetadata = await lstat(resolvedRoot);
+        if (rootMetadata.isSymbolicLink() || !rootMetadata.isDirectory()) {
+          throw new Error("Live file root must be a real directory, not a symbolic link.");
+        }
+      }
+      let current = await open(resolvedRoot, fsConstants.O_RDONLY | fsConstants.O_DIRECTORY | fsConstants.O_NOFOLLOW);
+      parents.push(current);
+      let currentPath = resolvedRoot;
+      for (const segment of segments.slice(0, -1)) {
+        currentPath = path.join(currentPath, segment);
+        const anchoredPath = process.platform === "linux"
+          ? `/proc/self/fd/${current.fd}/${segment}`
+          : currentPath;
+        if (process.platform !== "linux") {
+          const metadata = await lstat(currentPath);
+          if (metadata.isSymbolicLink() || !metadata.isDirectory()) {
+            throw new Error("Live file path contains a symbolic link or non-directory parent.");
+          }
+        }
+        current = await open(anchoredPath, fsConstants.O_RDONLY | fsConstants.O_DIRECTORY | fsConstants.O_NOFOLLOW);
+        parents.push(current);
+      }
+      const finalPath = process.platform === "linux"
+        ? `/proc/self/fd/${current.fd}/${segments.at(-1)}`
+        : target;
+      if (process.platform !== "linux") {
+        const fileMetadata = await lstat(finalPath);
+        if (fileMetadata.isSymbolicLink()) {
+          throw new Error("Live file path cannot be a symbolic link.");
+        }
+      }
+      const handle = await open(finalPath, flags | fsConstants.O_NOFOLLOW, mode);
+      return {
+        handle,
+        closeParents: async () => {
+          await Promise.all(parents.reverse().map((parent) => parent.close()));
+        },
+      };
+    } catch (error) {
+      await Promise.all(parents.reverse().map((parent) => parent.close().catch(() => undefined)));
+      throw error;
+    }
+  }
+
   return {
     /** Lit un fichier du root autorisé (descripteur vérifié, UTF-8). */
     async read(requestedPath: string): Promise<string> {
-      const target = resolveInside(requestedPath);
-      let handle: Awaited<ReturnType<typeof open>> | undefined;
+      const opened = await openTarget(requestedPath, fsConstants.O_RDONLY);
       try {
-        handle = await open(target, fsConstants.O_RDONLY | fsConstants.O_NOFOLLOW);
-        const metadata = await handle.stat();
+        const metadata = await opened.handle.stat();
         if (!metadata.isFile() || metadata.size > maxBytes) {
           throw new Error("Live file is missing, not regular, or exceeds the size limit.");
         }
-        return await handle.readFile({ encoding: "utf8" });
+        return await opened.handle.readFile({ encoding: "utf8" });
       } finally {
-        await handle?.close();
+        await opened.handle.close();
+        await opened.closeParents();
       }
     },
 
@@ -63,28 +117,29 @@ export function createFileCapsule(root: string, maxBytes: number) {
      * Sémantique « w » de l'ancien writeFile conservée, mode 0600.
      */
     async write(requestedPath: string, content: string): Promise<number> {
-      const target = resolveInside(requestedPath);
+      resolveInside(requestedPath);
       const buffer = Buffer.from(content, "utf8");
       if (buffer.byteLength > maxBytes) {
         throw new Error("Live file exceeds the size limit.");
       }
-      let handle: Awaited<ReturnType<typeof open>> | undefined;
+      let opened: Awaited<ReturnType<typeof openTarget>> | undefined;
       try {
         try {
-          handle = await open(
-            target,
-            fsConstants.O_WRONLY | fsConstants.O_CREAT | fsConstants.O_EXCL | fsConstants.O_NOFOLLOW,
+          opened = await openTarget(
+            requestedPath,
+            fsConstants.O_WRONLY | fsConstants.O_CREAT | fsConstants.O_EXCL,
             0o600,
           );
         } catch (error) {
           const code = (error as NodeJS.ErrnoException)?.code;
           if (code !== "EEXIST") throw error;
-          handle = await open(target, fsConstants.O_WRONLY | fsConstants.O_TRUNC | fsConstants.O_NOFOLLOW, 0o600);
+          opened = await openTarget(requestedPath, fsConstants.O_WRONLY | fsConstants.O_TRUNC, 0o600);
         }
-        await handle.writeFile(buffer);
+        await opened.handle.writeFile(buffer);
         return buffer.byteLength;
       } finally {
-        await handle?.close();
+        await opened?.handle.close();
+        await opened?.closeParents();
       }
     },
   };

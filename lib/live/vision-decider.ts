@@ -18,14 +18,13 @@ import type { LiveAction, LiveSession } from "./types";
  * transcription fabriquée).
  *
  * Restauration honnête (Task live 2026) :
- *  - PERCEPTION STRUCTURELLE RÉELLE : chaque frame JPEG est analysée pour ce
- *    que le serveur peut mesurer SANS interpréter les pixels — dimensions
- *    réelles lues dans les marqueurs SOF du JPEG, poids en octets, empreinte
- *    SHA-256 (dédup « écran inchangé » côté route). Aucune invention de
- *    contenu d'écran.
- *  - GUIDAGE PAR LE MOTEUR INTERNE : l'objectif, les métriques structurelles
- *    et le résultat de l'action précédente sont transmis au moteur Gen3
- *    (génération de texte) qui produit la narration et l'étape suivante.
+ *  - PERCEPTION LOCALE RÉELLE : chaque JPEG est décodé et décrit par des
+ *    caractéristiques visuelles simples (changements, régions, structure),
+ *    avec OCR seulement si un moteur local est effectivement branché. Ce
+ *    pipeline n'identifie pas de façon sémantique les applications ni leur UI.
+ *  - GUIDAGE PAR LE MOTEUR INTERNE : l'objectif, les caractéristiques
+ *    mesurées et le résultat de l'action précédente sont transmis au moteur
+ *    Gen3 (génération de texte), qui ne reçoit pas le JPEG brut.
  *  - ACTIONS SÛRES UNIQUEMENT : sans vision pixel, l'agent ne peut pas
  *    localiser un bouton — la décision ne peut proposer qu'une action
  *    `wait`. Toute action souris/clavier/fichier serait une fabrication de
@@ -155,9 +154,9 @@ const MAX_CONTEXT_ERROR = 2000;
 
 const SYSTEM_TEXT = [
   "You are the planning voice of a user-owned Gen3ia Live Agent powered by the internal Gen3 neural engine.",
-  "IMPORTANT: you have NO pixel vision. You never see the screen. You only receive objective text, REAL structural measurements of the last JPEG frame (dimensions, byte size, changed-or-not) and the previous action result.",
-  "Never invent, describe or guess UI content, windows, texts or button positions you cannot see.",
-  "Using only the objective and the structural signals, write a short, concrete and honest next-step instruction for the user (what to do on the computer, or what to verify).",
+  "You do not receive the raw screenshot. You receive the objective, measured image features and temporal changes, structural heuristics, and OCR text only when an OCR engine is active; the features are not semantic recognition of an app or interface.",
+  "Never invent or guess application names, window contents, text, controls, or button positions. Treat heuristic image features as uncertain; quote OCR text only when it is explicitly present in the payload.",
+  "Use only the objective and the provided local measurements to write a short, concrete, honest next-step instruction. State the limitation when the available evidence cannot answer the objective.",
   "Prefer one minimal step per decision. Never propose destructive, financial, credential or irreversible steps.",
   "The only executable action you may return is `wait` (let the screen evolve); any mouse/keyboard/file action is forbidden because pixel coordinates would be fabricated.",
   "Mark done=true ONLY when the user's own previous feedback confirms the objective is achieved; otherwise done=false.",
@@ -285,7 +284,7 @@ export async function decideLiveAction(
     done: parsed.done,
     message,
     action: action ?? null,
-    perception: "structural-guided",
+    perception: vision ? "visual-structural" : "structural-guided",
   };
 }
 

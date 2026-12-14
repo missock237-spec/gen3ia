@@ -60,7 +60,10 @@ describe("Agent live — exécuteur navigateur unique (câblage it.53)", () => {
     // Le picker d'arrêt reste disponible en override manuel (aria-pressed).
     expect(executeur).toContain('aria-pressed={sourceActuelle === "screen"}');
     expect(executeur).toContain('aria-pressed={sourceActuelle === "camera"}');
-    expect(executeur).toContain("Relancer la capture");
+    expect(executeur).toContain("Partager mon écran avec Gen3");
+    // L'ouverture du picker est réservée à un clic explicite, pas au montage.
+    expect(executeur).toContain("le clic « Partager mon écran »");
+    expect(executeur).not.toContain("void demarrer();\n    return () =>");
     expect(executeur).toContain('cameraFacing === "environment" ? "arrière" : "avant"');
     // Le fallback caméra est annoncé (pas de message d'erreur brut).
     expect(executeur).toContain("Caméra indisponible dans ce navigateur.");
@@ -73,6 +76,7 @@ describe("Agent live — exécuteur navigateur unique (câblage it.53)", () => {
     // Une seule frame en vol à la fois ; onglet masqué = pas de capture.
     expect(executeur).toContain("sendingRef.current");
     expect(executeur).toContain('document.visibilityState !== "visible"');
+    expect(executeur).toContain("frameAbortRef.current?.abort()");
     // Codes terminaux de la porte : la boucle s'arrête au lieu de boucler.
     expect(executeur).toContain("LIVE_STOPPED");
     expect(executeur).toContain("LIVE_EXPIRED");
@@ -89,7 +93,7 @@ describe("Agent live — exécuteur navigateur unique (câblage it.53)", () => {
     // Nettoyage : les tracks sont arrêtés au démontage.
     expect(executeur).toContain("getTracks().forEach((track) => track.stop())");
     // Le moteur interne est nommé (transparence du périmètre).
-    expect(executeur).toContain("Moteur de vision INTERNE gen3");
+    expect(executeur).toContain("Moteur de vision interne Gen3");
   });
 
   it("zéro canal externe : aucune clé, aucun service tiers, aucune trace du client Gemini retiré", () => {

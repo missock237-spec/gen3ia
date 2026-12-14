@@ -68,9 +68,15 @@ describe("createFileCapsule — lecture (descripteur vérifié, zéro TOCTOU)", 
     const link = join(root, "link.txt");
     await symlink(outside, link);
     const capsule = createFileCapsule(root, MAX_BYTES);
-    // L'ancien chemin (stat → readFile) suivait le symlink : la donnée hors
-    // jail était lisible. O_NOFOLLOW le refuse désormais.
     await expect(capsule.read("link.txt")).rejects.toThrow();
+  });
+
+  it("refuse un parent symbolique qui pointe hors de la racine", async () => {
+    const outside = await outsideRoot();
+    await rawWriteFile(join(outside, "secret.txt"), "SECRET-HORS-JAIL", "utf8");
+    await symlink(outside, join(root, "alias"));
+    const capsule = createFileCapsule(root, MAX_BYTES);
+    await expect(capsule.read("alias/secret.txt")).rejects.toThrow();
   });
 
   it("refuse un fichier trop volumineux (plafond du capsule)", async () => {
@@ -115,6 +121,16 @@ describe("createFileCapsule — écriture (écrasement sûr, symlink refusé)", 
     const capsule = createFileCapsule(root, MAX_BYTES);
     await expect(capsule.write("wl.txt", "PIVOTÉ")).rejects.toThrow();
     await expect(rawReadFile(outside, "utf8")).resolves.toBe("original");
+  });
+
+  it("refuse d'écrire via un parent symbolique, sans toucher au fichier externe", async () => {
+    const outside = await outsideRoot();
+    const original = join(outside, "original.txt");
+    await rawWriteFile(original, "original", "utf8");
+    await symlink(outside, join(root, "alias"));
+    const capsule = createFileCapsule(root, MAX_BYTES);
+    await expect(capsule.write("alias/original.txt", "PIVOTÉ")).rejects.toThrow();
+    await expect(rawReadFile(original, "utf8")).resolves.toBe("original");
   });
 
   it("refuse la traversée « .. » et un contenu dépassant le plafond", async () => {

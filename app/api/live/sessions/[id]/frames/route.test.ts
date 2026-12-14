@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 
 /**
  * Boucle Live du mode navigateur — POST /frames (décision) et PUT /frames
@@ -77,7 +79,7 @@ const ACTION_ID = "9c0d1e2f-3a4b-4c6d-8e8f-0a1b2c3d4e5f";
 const PC_UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
 
-const JPEG_BASE64 = Buffer.from("frame-pixels-r1").toString("base64");
+const JPEG_BASE64 = readFileSync(resolve(process.cwd(), "scripts/fixtures/live_frame_1.b64"), "utf8").trim();
 
 function sessionFixture(overrides: Record<string, unknown> = {}) {
   return {
@@ -165,6 +167,15 @@ describe("POST /api/live/sessions/[id]/frames", () => {
     });
     expect(response.status).toBe(401);
     expect((await response.json()).code).toBe("LIVE_DEVICE_MISMATCH");
+  });
+
+  it("refuse une dimension déclarée qui ne correspond pas au JPEG décodé", async () => {
+    const response = await POST_FRAMES(postFrame(frameBody({ width: 799 })), {
+      params: Promise.resolve({ id: SESSION_ID }),
+    });
+    expect(response.status).toBe(400);
+    expect((await response.json()).code).toBe("LIVE_INVALID_DIMENSIONS");
+    expect(mockedDecide).not.toHaveBeenCalled();
   });
 
   it("répond `unchanged` sans nouvelle décision pour une frame identique (dédup)", async () => {

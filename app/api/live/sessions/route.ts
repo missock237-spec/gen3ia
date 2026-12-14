@@ -26,6 +26,9 @@ const CreateSchema = z.object({
   ttlMs: z.number().int().min(60_000).max(30 * 24 * 60 * 60 * 1000).default(24 * 60 * 60 * 1000),
   /** "browser" : l'agent est testé directement dans le navigateur (sans téléchargement). */
   mode: LiveSessionModeSchema.default("browser"),
+}).refine((input) => input.permissions.includes("screen.read"), {
+  path: ["permissions"],
+  message: "La permission screen.read est requise pour les sessions Live.",
 });
 
 function unauthorized(error: unknown) {

@@ -16,7 +16,7 @@ import {
   updateLiveSessionStatus,
 } from "@/lib/live/repository";
 import { assertActionAllowed, assertFreshLiveTimestamp, validateFrameBase64 } from "@/lib/live/security";
-import { actionRequiresConfirmation, decideLiveAction } from "@/lib/live/vision-decider";
+import { actionRequiresConfirmation, analyzeFrameStructure, decideLiveAction } from "@/lib/live/vision-decider";
 import { LiveActionSchema } from "@/lib/live/types";
 import {
   acquireDecisionLock,
@@ -38,11 +38,13 @@ const ACTION_RESULT_MAX_AGE_MS = 5 * 60_000;
  * est absent. Implémentation : lib/live/decision-lock.ts.
  */
 
+const MAX_FRAME_PIXELS = 16_777_216;
+
 const FrameSchema = z.object({
   deviceId: z.string().trim().min(1).max(128).regex(/^[A-Za-z0-9._-]+$/, "deviceId invalide"),
   timestamp: z.number().int().positive(),
-  width: z.number().int().min(1).max(10_000),
-  height: z.number().int().min(1).max(10_000),
+  width: z.number().int().min(1).max(8_192),
+  height: z.number().int().min(1).max(8_192),
   jpegBase64: z.string().min(1).max(2_000_000),
 });
 
@@ -71,6 +73,10 @@ export async function POST(request: Request, { params }: Params) {
     if (!frameLimit.allowed) {
       return fail(429, "Trop de frames envoyées. Ralentissez l'envoi (une frame toutes les ~3 s suffit).", "LIVE_RATE_LIMITED");
     }
+    const contentLength = Number(request.headers.get("content-length"));
+    if (Number.isFinite(contentLength) && contentLength > 2_100_000) {
+      return fail(413, "La requête de frame dépasse la taille maximale autorisée.", "LIVE_FRAME_TOO_LARGE");
+    }
 
     const { id } = await params;
     const session = await assertLiveSessionOwner(id, token.uid);
@@ -93,8 +99,22 @@ export async function POST(request: Request, { params }: Params) {
     if (session.deviceId !== body.deviceId) {
       return fail(401, "Live device is not authorized", "LIVE_DEVICE_MISMATCH");
     }
+    if (!session.permissions.includes("screen.read")) {
+      return fail(403, "La permission screen.read est requise pour transmettre des images.", "LIVE_PERMISSION_DENIED");
+    }
     assertFreshLiveTimestamp(body.timestamp);
-    validateFrameBase64(body.jpegBase64);
+    const jpeg = validateFrameBase64(body.jpegBase64);
+    if (jpeg[0] !== 0xff || jpeg[1] !== 0xd8) {
+      return fail(400, "La frame doit être un JPEG valide.", "LIVE_INVALID_FRAME");
+    }
+    const frameStructure = analyzeFrameStructure(jpeg);
+    const dimensions = frameStructure.dimensions;
+    if (!dimensions || dimensions.width !== body.width || dimensions.height !== body.height) {
+      return fail(400, "Les dimensions déclarées ne correspondent pas aux dimensions JPEG réelles.", "LIVE_INVALID_DIMENSIONS");
+    }
+    if (dimensions.width * dimensions.height > MAX_FRAME_PIXELS) {
+      return fail(413, "La frame dépasse le plafond de pixels autorisé.", "LIVE_FRAME_TOO_LARGE");
+    }
 
     if (session.status === "paused") {
       return fail(409, "Session en pause (action sensible en attente ou pause utilisateur).", "LIVE_PAUSED", {
@@ -114,7 +134,6 @@ export async function POST(request: Request, { params }: Params) {
     }
 
     // 2) Décision de vision sur la frame courante.
-    const jpeg = validateFrameBase64(body.jpegBase64);
     const feedback =
       session.runtime?.lastActionResult && Date.now() - session.runtime.lastActionResult.at <= ACTION_RESULT_MAX_AGE_MS
         ? { ...session.runtime.lastActionResult }
