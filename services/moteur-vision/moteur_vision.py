@@ -48,10 +48,11 @@ SEUIL = float(os.environ.get("GEN3_VISION_SEUIL", "55"))
 MAX_ESSAIS = int(os.environ.get("GEN3_VISION_MAX_ESSAIS", "2"))
 OUTSCALE = float(os.environ.get("GEN3_VISION_OUTSCALE", "2"))
 TUILE = int(os.environ.get("GEN3_VISION_TUILE", "256"))
-PAS_BASE = int(os.environ.get("GEN3_VISION_PAS_BASE", "1"))
+PAS_BASE = int(os.environ.get("GEN3_VISION_PAS_BASE", "2"))
 TIMEOUT_BASE = int(os.environ.get("GEN3_VISION_TIMEOUT_BASE", "1500"))
 MEM_MIN_ENFANT = os.environ.get("GEN3_VISION_MEM_MIN_ENFANT", "700")
 HF_MODELE_DEPTH = os.environ.get("GEN3_VISION_DEPTH_MODELE", "depth-anything/Depth-Anything-V2-Small-hf")
+HF_MODELE_CLIP = os.environ.get("GEN3_VISION_CLIP_MODELE", "openai/clip-vit-base-patch32")
 HF_MODELE_SAM = os.environ.get("GEN3_VISION_SAM_MODELE", "facebook/sam-vit-base")
 POINTS_SAM = int(os.environ.get("GEN3_VISION_SAM_POINTS", "9"))  # grille 3×3
 
@@ -491,6 +492,35 @@ def analyser_segments(png_bytes):
 
 # ─── Boucle principale /generer : générer → améliorer → scorer → ré-essayer ──
 
+def veto_clip_anatomie(png_bytes):
+    """VETO CLIP — les heuristiques de texture ne voient PAS les défauts
+    anatomiques (visage fondu, membres cassés) d'une diffusion trop rapide.
+    CLIP compare le rendu à des descriptions « anatomie naturelle » vs
+    « déformée » ; si la description déformée gagne, le rendu est rejeté
+    sous le seuil → la boucle d'ajustement ré-essaie. Chargé puis déchargé
+    (RAM 2 Go). Erreur CLIP → veto désactivé (honnête, dégradation tracée)."""
+    import torch as torche
+    from transformers import CLIPModel, CLIPProcessor
+
+    img = Image.open(io.BytesIO(png_bytes)).convert("RGB").resize((224, 224))
+    t0 = time.time()
+    processeur = CLIPProcessor.from_pretrained(HF_MODELE_CLIP)
+    modele = CLIPModel.from_pretrained(HF_MODELE_CLIP)
+    textes = [
+        "a realistic photograph of an animal with natural anatomy, coherent proportions, correct limbs",
+        "a distorted broken image with deformed anatomy, melted face, warped limbs, extra limbs, glitch artifacts",
+    ]
+    with torche.no_grad():
+        entrees = processeur(text=textes, images=[img], return_tensors="pt", padding=True)
+        sorties = modele(**entrees)
+        probabilites = sorties.logits_per_image.softmax(dim=1)[0].tolist()
+    duree = round(time.time() - t0, 1)
+    del modele, processeur
+    gc.collect()
+    journal("INFO", f"veto CLIP : naturel={probabilites[0]:.3f} déformé={probabilites[1]:.3f} en {duree}s")
+    return {"naturel": round(probabilites[0], 3), "deforne": round(probabilites[1], 3), "duree_s": duree}
+
+
 def generer_photorealiste(prompt, max_essais=None):
     """Boucle continue d'ajustement jusqu'au photoréalisme (ou meilleur effort
     traçable). Renvoie (png_final, meta_complète)."""
@@ -522,6 +552,19 @@ def generer_photorealiste(prompt, max_essais=None):
             Image.open(io.BytesIO(amelioree)),
             carte_profondeur=carte_prof,
         )
+        # Veto anatomique CLIP : les textures peuvent être parfaites alors que
+        # l'anatomie est déformée (diffusion trop rapide) — le rendu suspect
+        # est plafonné sous le seuil pour forcer la boucle à ré-essayer.
+        meta_clip = None
+        try:
+            clip = veto_clip_anatomie(amelioree)
+            meta_clip = clip
+            if clip["deforme"] > clip["naturel"]:
+                score = min(score, 45.0)
+                details["veto_clip"] = "anatomie suspecte — score plafonné"
+        except Exception as e:
+            meta_clip = {"erreur": str(e)[:200]}
+            journal("WARN", f"veto CLIP indisponible (validation dégradée) : {e}")
         essai = {
             "essai": k + 1,
             "pas": pas,
@@ -530,6 +573,7 @@ def generer_photorealiste(prompt, max_essais=None):
             "score": score,
             "details": details,
             "profondeur": meta_prof,
+            "clip": meta_clip,
         }
         essais.append(essai)
         journal("INFO", f"essai {k+1}/{essais_prevus} → score {score} (seuil {SEUIL})")
@@ -539,7 +583,7 @@ def generer_photorealiste(prompt, max_essais=None):
             break
 
     meta = {
-        "moteur": "gen3-moteur-vision (sd-turbo local + Real-ESRGAN + Depth-Anything)",
+        "moteur": "gen3-moteur-vision (sd-turbo local + Real-ESRGAN + Depth-Anything + veto CLIP)",
         "realisme": "photoréaliste-local",
         "boucle": {"essais": essais, "seuil": SEUIL, "seuil_atteint": meilleur["score"] >= SEUIL},
         "score_final": meilleur["score"],

@@ -27,6 +27,13 @@ d = pipeline("depth-estimation", model="depth-anything/Depth-Anything-V2-Small-h
 del d
 print("Depth-Anything V2-Small en cache")
 
+from transformers import CLIPModel, CLIPProcessor  # noqa: E402
+
+c = CLIPModel.from_pretrained("openai/clip-vit-base-patch32")
+pc = CLIPProcessor.from_pretrained("openai/clip-vit-base-patch32")
+del c, pc
+print("CLIP vit-base-patch32 en cache (veto anatomique)")
+
 cache = HF_HOME
 taille = 0
 for racine, _, fichiers in os.walk(cache):

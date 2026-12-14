@@ -28,3 +28,4 @@ for e in boucle.get("essais", []):
           "| duree_base_s", e.get("duree_base_s"), "| duree_real_esrgan_s", e.get("duree_real_esrgan_s"))
     print("    details:", e.get("details"))
     print("    profondeur:", e.get("profondeur"))
+    print("    clip:", e.get("clip"))
