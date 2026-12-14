@@ -1,0 +1,37 @@
+name: "diag-build-echec-2 : extraire l erreur de build du deploy.log"
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: "Clé SSH"
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: "Extraire l erreur de build"
+        run: |
+          ssh -o StrictHostKeyChecking=accept-new -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+              "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            LOG=/opt/gen3ia-updater/state/deploy.log
+            echo "=== contexte autour de ÉCHEC BUILD ==="
+            grep -n "ÉCHEC BUILD" "$LOG" | tail -2
+            awk "/ÉCHEC BUILD/{print NR}" "$LOG" | tail -1 | while read -r N; do
+              START=$((N-45)); [ $START -lt 1 ] && START=1
+              sed -n "${START},${N}p" "$LOG" | grep -avE "Updating files|worktree"
+            done
+            echo "=== erreurs TypeScript / heap / OOM dans le log ==="
+            grep -anE "Type error|error TS|heap|Killed|OOM|out of memory|Failed to compile|Module not found" "$LOG" | tail -15
+            echo "=== blacklist + état staging ==="
+            cat /opt/gen3ia-updater/state/failed_commits.txt 2>/dev/null
+            df -h / | tail -1; free -m | head -2
+          '
