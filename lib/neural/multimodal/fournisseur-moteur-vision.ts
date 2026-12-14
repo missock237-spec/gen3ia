@@ -20,6 +20,8 @@
  * simulée étiquetée moteur-vision. Fetch injectable pour les tests hors ligne.
  */
 
+import { request as requeteHttp } from "node:http";
+
 import type { PlanScene } from "./encodeur-prompt-scene";
 import type { FournisseurImages } from "./generateur-images";
 import { promptPhotorealAnglais } from "./enrichissement-prompt";
@@ -34,6 +36,51 @@ const TAILLE_MIN = 1000;
 /** URL du service moteur-vision (localhost du VPS — jamais exposé). */
 export function urlMoteurVision(): string {
   return (process.env.GEN3_VISION_URL || "http://127.0.0.1:8100").replace(/\/+$/, "");
+}
+
+/** POST lourd vers le service : le fetch global (undici) abat une connexion
+ *  dont les en-têtes tardent > 300 s (headersTimeout par défaut) — or la
+ *  génération locale dure ~10 min SANS réponse intermédiaire. En production
+ *  on passe donc par node:http (aucune limite d'en-tête, timeout maîtrisé) ;
+ *  le fetch injectable reste la voie des tests hors ligne. */
+export function appelMoteurVision(
+  fetchImpl: FetchMoteurVision | null,
+  url: string,
+  corps: string,
+  timeoutMs: number,
+): Promise<{ status: number; corps: string }> {
+  if (fetchImpl) {
+    return fetchImpl(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: corps,
+      signal: AbortSignal.timeout(timeoutMs),
+    }).then(async (reponse) => ({ status: reponse.status, corps: await reponse.text() }));
+  }
+  const adresse = new URL(url);
+  return new Promise((resoudre, rejeter) => {
+    const requete = requeteHttp(
+      {
+        hostname: adresse.hostname,
+        port: adresse.port || 80,
+        path: `${adresse.pathname}${adresse.search}`,
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(corps) },
+        timeout: timeoutMs,
+      },
+      (reponse) => {
+        const morceaux: Buffer[] = [];
+        reponse.on("data", (m) => morceaux.push(m as Buffer));
+        reponse.on("end", () =>
+          resoudre({ status: reponse.statusCode ?? 0, corps: Buffer.concat(morceaux).toString("utf8") }),
+        );
+      },
+    );
+    requete.on("timeout", () => requete.destroy(new Error(`moteur-vision : délai dépassé (${timeoutMs} ms)`)));
+    requete.on("error", rejeter);
+    requete.write(corps);
+    requete.end();
+  });
 }
 
 /** Cache de santé (30 s) : évite de sonder localhost à chaque demande. */
@@ -70,23 +117,23 @@ export class FournisseurMoteurVision implements FournisseurImages {
   /** Traçabilité du dernier rendu (boucle d'ajustement, scores, essais). */
   derniereMeta: Record<string, unknown> = {};
 
-  constructor(private readonly fetchImpl: FetchMoteurVision = fetch) {}
+  constructor(private readonly fetchImpl: FetchMoteurVision | null = null) {}
 
   async generer(plan: PlanScene): Promise<Buffer> {
     const prompt = promptPhotorealAnglais(plan); // pilotage gen3 complet (EN enrichi)
-    const reponse = await this.fetchImpl(`${urlMoteurVision()}/generer`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt }),
-      signal: AbortSignal.timeout(TIMEOUT_GENERATION_MS),
-    });
-    if (reponse.status === 503) {
+    const { status, corps } = await appelMoteurVision(
+      this.fetchImpl,
+      `${urlMoteurVision()}/generer`,
+      JSON.stringify({ prompt }),
+      TIMEOUT_GENERATION_MS,
+    );
+    if (status === 503) {
       throw new Error("moteur-vision déjà occupé (single-flight RAM 2 Go) — cascade repli");
     }
-    if (!reponse.ok) {
-      throw new Error(`moteur-vision échec HTTP ${reponse.status}`);
+    if (status < 200 || status >= 300) {
+      throw new Error(`moteur-vision échec HTTP ${status} : ${corps.slice(0, 200)}`);
     }
-    const resultat = (await reponse.json()) as {
+    const resultat = JSON.parse(corps) as {
       png_base64?: string;
       octets?: number;
       meta?: { score_final?: number; boucle?: { seuil_atteint?: boolean; essais?: unknown[] } };

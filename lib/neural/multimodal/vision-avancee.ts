@@ -60,34 +60,39 @@ export function urlMoteurVision(): string {
   return (process.env.GEN3_VISION_URL || "http://127.0.0.1:8100").replace(/\/+$/, "");
 }
 
-/** Analyse avancée d'une image : profondeur (Depth-Anything) + segments (SAM). */
+/** Analyse avancée d'une image : profondeur (Depth-Anything) + segments (SAM).
+ *  POST via node:http en production (SAM + profondeur peuvent durer > 300 s —
+ *  le headersTimeout par défaut de fetch/undici couperait la connexion) ;
+ *  le fetch injectable reste la voie des tests hors ligne. */
 export async function analyserImageAvancee(
   source: SourceVision,
-  fetchImpl: FetchVision = fetch,
+  fetchImpl: FetchVision | null = null,
 ): Promise<AnalyseVision> {
+  const telecharge = fetchImpl ?? fetch;
   let brut: Buffer | null = null;
   if (source.buffer) {
     brut = source.buffer;
   } else if (source.url) {
-    const telechargement = await fetchImpl(source.url, { signal: AbortSignal.timeout(60_000) });
+    const telechargement = await telecharge(source.url, { signal: AbortSignal.timeout(60_000) });
     if (!telechargement.ok) throw new Error(`vision avancée : image téléchargée en échec HTTP ${telechargement.status}`);
     brut = Buffer.from(await telechargement.arrayBuffer());
   }
   if (!brut || brut.length < 1000) throw new Error("vision avancée : image source absente ou trop petite");
 
-  const reponse = await fetchImpl(`${urlMoteurVision()}/vision`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
+  const { appelMoteurVision } = await import("./fournisseur-moteur-vision");
+  const { status, corps } = await appelMoteurVision(
+    fetchImpl,
+    `${urlMoteurVision()}/vision`,
+    JSON.stringify({
       image_base64: brut.toString("base64"),
       profondeur: source.profondeur ?? true,
       segments: source.segments ?? true,
     }),
-    signal: AbortSignal.timeout(TIMEOUT_VISION_MS),
-  });
-  if (reponse.status === 503) throw new Error("moteur-vision déjà occupé (single-flight) — réessayez plus tard");
-  if (!reponse.ok) throw new Error(`moteur-vision échec HTTP ${reponse.status}`);
-  const resultat = (await reponse.json()) as AnalyseVision & { ok?: boolean };
+    TIMEOUT_VISION_MS,
+  );
+  if (status === 503) throw new Error("moteur-vision déjà occupé (single-flight) — réessayez plus tard");
+  if (status < 200 || status >= 300) throw new Error(`moteur-vision échec HTTP ${status} : ${corps.slice(0, 200)}`);
+  const resultat = JSON.parse(corps) as AnalyseVision & { ok?: boolean };
   if (!resultat.profondeur && !resultat.segments) throw new Error("vision avancée : réponse sans analyse");
   return resultat;
 }

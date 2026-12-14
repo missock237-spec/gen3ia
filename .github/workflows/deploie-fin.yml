@@ -51,7 +51,10 @@ jobs:
         run: |
           ssh -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
               "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
-            'cd /opt/gen3ia && ./node_modules/.bin/tsx scripts/vps-test-moteur-vision-e2e.ts' 2>&1 | tee e2e-sortie.txt
+            'cd /opt/gen3ia && ./node_modules/.bin/tsx scripts/vps-test-moteur-vision-e2e.ts' > e2e-sortie.txt 2>&1 || true
+          cat e2e-sortie.txt
+          # Garde réelle : le pipe tee masquait le code de sortie — on grep le résultat
+          grep -q "E2E OK" e2e-sortie.txt || { echo "::error::E2E P0 en échec"; exit 1; }
 
       - name: "Redémarrer gen3ia puis vérifier l image servie publiquement"
         run: |
@@ -66,7 +69,9 @@ jobs:
               -H "User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36" \
               "https://www.gen3ia.online/tests/$BASE"
             echo "URL publiquement testable: https://www.gen3ia.online/tests/$BASE"
-          ' 2>&1 | tee url-publique.txt
+          ' > url-publique.txt 2>&1 || true
+          cat url-publique.txt
+          grep -q "URL publiquement testable" url-publique.txt || { echo "::error::image non servie publiquement"; exit 1; }
 
       - name: "Récupérer le rendu E2E en artefact"
         if: always()
