@@ -105,7 +105,12 @@ describe("POST /api/live/sessions", () => {
 
   it("valide le corps (permissions connues, objective non vide)", async () => {
     const response = await POST(postRequest({ name: "x", objective: "", permissions: ["screen.read"] }));
-    // ZodError → 422 (convention lib/security/http-errors), pas 400.
+    expect(response.status).toBe(422);
+    expect(mockedCreate).not.toHaveBeenCalled();
+  });
+
+  it("refuse une session sans permission screen.read", async () => {
+    const response = await POST(postRequest({ name: "x", objective: "Vérifier le bureau", permissions: ["input.mouse"] }));
     expect(response.status).toBe(422);
     expect(mockedCreate).not.toHaveBeenCalled();
   });

@@ -4,7 +4,8 @@ import { decode as decodeJpeg, encode as encodeJpeg } from "jpeg-js";
 import { Button, Key, Point, keyboard, mouse } from "@nut-tree/nut-js";
 import WebSocket from "ws";
 import { z } from "zod";
-import { readFile, rename, writeFile } from "node:fs/promises";
+import { open, readFile, rename } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
 import { createFileCapsule } from "./file-capsule.js";
 import {
   FRAME_INTERVAL_BUCKETS_MS,
@@ -30,7 +31,7 @@ if (pairingToken.length < 32 || deviceId.length > 256 || sessionId.length > 128)
 
 const MAX_FRAME_BYTES = 1_500_000;
 const MAX_FILE_BYTES = 2_000_000;
-/** Accès fichiers jailé au root autorisé (descripteurs vérifiés, zéro TOCTOU). */
+/** Accès fichiers jailé au root autorisé (parcours par FD sur Linux, refus des symlinks observés ailleurs). */
 const fileCapsule = createFileCapsule(fileRoot, MAX_FILE_BYTES);
 const DEFAULT_FRAME_INTERVAL_MS = 900;
 const MAX_COMPLETED_ACTIONS = 1000;
@@ -45,20 +46,50 @@ const ActionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("file.read"), path: z.string().trim().min(1).max(2048) }),
   z.object({ type: z.literal("file.write"), path: z.string().trim().min(1).max(2048), content: z.string().max(MAX_FILE_BYTES) }),
 ]);
-type CompletedAction = { actionId: string; ok: true; completedAt: number };
-let completedActions = new Map<string, CompletedAction>();
+type JournalAction = { actionId: string; status: "started" | "completed"; updatedAt: number };
+let completedActions = new Map<string, JournalAction>();
+let actionQueue: Promise<void> = Promise.resolve();
 
 async function loadActionJournal() {
+  let contents: string;
   try {
-    const parsed = JSON.parse(await readFile(stateFile, "utf8")) as { sessionId?: string; actions?: CompletedAction[] };
-    if (parsed.sessionId !== sessionId || !Array.isArray(parsed.actions)) return;
-    completedActions = new Map(parsed.actions.filter((item) => z.string().uuid().safeParse(item?.actionId).success).slice(-MAX_COMPLETED_ACTIONS).map((item) => [item.actionId, item]));
-  } catch { completedActions = new Map(); }
+    contents = await readFile(stateFile, "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException)?.code === "ENOENT") return;
+    throw error;
+  }
+
+  const parsed = JSON.parse(contents) as { sessionId?: string; actions?: Array<Record<string, unknown>> };
+  if (parsed.sessionId !== sessionId) return;
+  if (!Array.isArray(parsed.actions)) throw new Error("Live action journal is invalid; refusing to execute actions.");
+  const actions = parsed.actions.map((item) => {
+    if (!z.string().uuid().safeParse(item?.actionId).success) {
+      throw new Error("Live action journal contains an invalid action ID; refusing to execute actions.");
+    }
+    const status = item.status === "started" ? "started" : "completed";
+    return [String(item.actionId), { actionId: String(item.actionId), status, updatedAt: typeof item.updatedAt === "number" ? item.updatedAt : Date.now() }] as const;
+  });
+  completedActions = new Map(actions);
+  trimActionJournal();
+}
+
+function trimActionJournal() {
+  while (completedActions.size > MAX_COMPLETED_ACTIONS) {
+    const completedId = [...completedActions.values()].find((action) => action.status === "completed")?.actionId;
+    if (!completedId) return;
+    completedActions.delete(completedId);
+  }
 }
 
 async function persistActionJournal() {
-  const temporary = `${stateFile}.tmp`;
-  await writeFile(temporary, JSON.stringify({ version: 1, sessionId, deviceId, actions: [...completedActions.values()].slice(-MAX_COMPLETED_ACTIONS) }), { encoding: "utf8", mode: 0o600 });
+  const temporary = `${stateFile}.${process.pid}.${randomUUID()}.tmp`;
+  const handle = await open(temporary, "wx", 0o600);
+  try {
+    await handle.writeFile(JSON.stringify({ version: 2, sessionId, deviceId, actions: [...completedActions.values()] }), "utf8");
+    await handle.sync();
+  } finally {
+    await handle.close();
+  }
   await rename(temporary, stateFile);
 }
 
@@ -72,7 +103,9 @@ function keyFromString(value: string): Key | null {
 }
 
 async function executeAction(rawAction: unknown): Promise<unknown> {
-  if (stopped || paused || await emergencyStopRequested()) throw new Error("Local emergency stop is active.");
+  if (stopped || paused || socket?.readyState !== WebSocket.OPEN || await emergencyStopRequested()) {
+    throw new Error("Live connection is paused, closed, or stopped.");
+  }
   const action = ActionSchema.parse(rawAction);
   switch (action.type) {
     case "mouse.move": await mouse.setPosition(new Point(action.x, action.y)); return;
@@ -163,15 +196,23 @@ function shrinkJpeg(input: Buffer): Buffer | null {
 
 function activateEmergencyStop(reason: string) {
   if (stopped) return;
-  stopped = true; paused = true; stopCapture();
+  stopped = true;
+  paused = true;
+  stopCapture();
   if (heartbeatTimer) clearInterval(heartbeatTimer);
   if (reconnectTimer) clearTimeout(reconnectTimer);
-  heartbeatTimer = undefined; reconnectTimer = undefined;
-  socket?.close(4000, "Emergency stop"); socket = null;
-  // Le motif d'arrêt provient du gateway (donnée distante) : describeStopReason
-  // le classe dans un ensemble CONSTANT de libellés — la valeur distante ne
-  // fait que choisir le libellé, aucune forge de ligne de log n'est possible
-  // (le détail libre reste dans les journaux du gateway, côté émetteur).
+  if (emergencyStopTimer) clearInterval(emergencyStopTimer);
+  heartbeatTimer = undefined;
+  reconnectTimer = undefined;
+  emergencyStopTimer = undefined;
+  const activeSocket = socket;
+  socket = null;
+  if (activeSocket && activeSocket.readyState !== WebSocket.CLOSED) {
+    activeSocket.close(1000, "Live agent stopped");
+    const forceClose = setTimeout(() => activeSocket.terminate(), 2_000);
+    forceClose.unref();
+  }
+  process.exitCode = 0;
   console.warn(`Gen3ia Live Agent emergency stopped: ${describeStopReason(reason)}`);
 }
 
@@ -199,18 +240,34 @@ function connect() {
         paused = false; startCapture(); return;
       }
       if (message.type === "action") {
-        const actionId = typeof message.actionId === "string" ? message.actionId : "";
-        if (!z.string().uuid().safeParse(actionId).success) throw new Error("Gateway returned an invalid action identifier.");
-        if (completedActions.has(actionId)) { send({ type: "action.result", sessionId, actionId, ok: true }); return; }
-        try {
-          const result = await executeAction(message.action);
-          completedActions.set(actionId, { actionId, ok: true, completedAt: Date.now() });
-          if (completedActions.size > MAX_COMPLETED_ACTIONS) completedActions.delete(completedActions.keys().next().value!);
-          await persistActionJournal().catch((error) => console.error("failed to persist live action journal", error));
-          send({ type: "action.result", sessionId, actionId, ok: true, result });
-        } catch (error) {
-          send({ type: "action.result", sessionId, actionId, ok: false, error: error instanceof Error ? error.message : String(error) });
-        }
+        const actionMessage = message;
+        actionQueue = actionQueue.then(async () => {
+          const actionId = typeof actionMessage.actionId === "string" ? actionMessage.actionId : "";
+          if (!z.string().uuid().safeParse(actionId).success) throw new Error("Gateway returned an invalid action identifier.");
+          const previous = completedActions.get(actionId);
+          if (previous?.status === "completed") {
+            send({ type: "action.result", sessionId, actionId, ok: true });
+            return;
+          }
+          if (previous?.status === "started") {
+            send({ type: "action.result", sessionId, actionId, ok: false, error: "Le résultat de cette action est incertain après interruption ; elle ne sera pas rejouée automatiquement." });
+            return;
+          }
+
+          completedActions.set(actionId, { actionId, status: "started", updatedAt: Date.now() });
+          try {
+            // Durable avant l'effet : au redémarrage, une action entamée est
+            // « résultat incertain » et ne peut pas déclencher un second clic.
+            await persistActionJournal();
+            const result = await executeAction(actionMessage.action);
+            completedActions.set(actionId, { actionId, status: "completed", updatedAt: Date.now() });
+            trimActionJournal();
+            await persistActionJournal();
+            send({ type: "action.result", sessionId, actionId, ok: true, result });
+          } catch (error) {
+            send({ type: "action.result", sessionId, actionId, ok: false, error: error instanceof Error ? error.message : String(error) });
+          }
+        }).catch((error) => console.error("failed to process live action", error));
         return;
       }
       if (message.type === "pause") { paused = true; stopCapture(); return; }

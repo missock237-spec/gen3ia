@@ -124,6 +124,6 @@ export const LiveClientMessageSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("copilot.ask"), sessionId: z.string().min(1).max(128), deviceId: z.string().min(1).max(256), text: z.string().min(1).max(4000) }),
   z.object({ type: z.literal("copilot.stop"), sessionId: z.string().min(1).max(128), deviceId: z.string().min(1).max(256) }),
   z.object({ type: z.literal("heartbeat"), sessionId: z.string().min(1).max(128), deviceId: z.string().min(1).max(256), timestamp: z.number().int().positive() }),
-  z.object({ type: z.literal("frame"), sessionId: z.string().min(1).max(128), deviceId: z.string().min(1).max(256), timestamp: z.number().int().positive(), width: z.number().int().min(1).max(10000), height: z.number().int().min(1).max(10000), jpegBase64: z.string().min(1).max(2_000_000) }),
+  z.object({ type: z.literal("frame"), sessionId: z.string().min(1).max(128), deviceId: z.string().min(1).max(256), timestamp: z.number().int().positive(), width: z.number().int().min(1).max(8192), height: z.number().int().min(1).max(8192), jpegBase64: z.string().min(1).max(2_000_000) }),
   z.object({ type: z.literal("action.result"), sessionId: z.string().min(1).max(128), actionId: z.string().uuid(), ok: z.boolean(), error: z.string().max(2000).optional(), result: z.unknown().optional() }),
 ]);

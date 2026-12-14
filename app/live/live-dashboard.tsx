@@ -294,7 +294,7 @@ export function LiveDashboard() {
           </span>
         </label>
         <button
-          disabled={busy || name.trim().length === 0 || objective.trim().length < 10 || permissions.length === 0 || !liveConsent}
+          disabled={busy || name.trim().length === 0 || objective.trim().length < 10 || permissions.length === 0 || !permissions.includes("screen.read") || !liveConsent}
           onClick={createSession}
           className="g3-btn g3-btn-primary mt-4"
         >

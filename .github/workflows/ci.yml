@@ -55,12 +55,11 @@ jobs:
           done
           exit 1
 
-      # Tâche 56 : la suite vitest intègre désormais les services annexes
+      # Tâche 56 : la suite vitest intègre les services annexes
       # (sandbox — tests comportementaux Fastify). Leurs dépendances sont
       # isolées dans services/sandbox/ (pas de hoisting racine) → installation dédiée.
-      # live-agent n'est PAS installé : sa dépendance @nut-tree/nut-js n'existe
-      # plus sur le registre public (pré-existant, documenté T56) et ses tests
-      # n'en dépendent pas (modules purs + builtins).
+      # Les tests Live Agent sont isolés et exécutés explicitement plus bas ;
+      # ils couvrent les modules sans matériel (capsule et limites).
       - name: Install sandbox service dependencies (5 tentatives — sans scripts lifecycle)
         run: |
           for i in 1 2 3 4 5; do
@@ -102,6 +101,10 @@ jobs:
       - name: Tests (couverture avec seuils)
         run: npm run test:coverage
         timeout-minutes: 75
+
+      - name: Tests unitaires Live Agent (sans matériel)
+        run: npm run test:live-agent
+        timeout-minutes: 5
 
       # Prototype cognitif CPU-only : le rapport dans les logs vérifie aussi
       # les rappels exacts, quelques variantes lexicales et le rejet d'inconnues.

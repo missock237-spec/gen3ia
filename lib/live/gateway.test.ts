@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import WebSocket from "ws";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 
 /**
  * Gateway Live (mode desktop, WebSocket) — restauration post-Task 150.
@@ -39,6 +41,7 @@ import type { WebSocketServer } from "ws";
 
 const PAIRING_TOKEN = "pairing-token-test-0123456789abcdef";
 const DEVICE_ID = "desktop-test-device";
+const JPEG_BASE64 = readFileSync(resolve(process.cwd(), "scripts/fixtures/live_frame_1.b64"), "utf8").trim();
 
 const mockedGet = vi.mocked(getLiveSession);
 const mockedStatus = vi.mocked(updateLiveSessionStatus);
@@ -166,6 +169,23 @@ describe("gateway live — protocole WebSocket", () => {
     expect(mockedRuntime).toHaveBeenCalledWith("live_gw_test", DEVICE_ID);
     expect(mockedEvent).toHaveBeenCalledWith("live_gw_test", expect.objectContaining({ type: "connected", deviceId: DEVICE_ID }));
   }, 10_000);
+
+  it("refuse une frame dont les dimensions déclarées ne correspondent pas au JPEG", async () => {
+    mockedGet.mockResolvedValue(sessionFixture({ status: "running", deviceId: DEVICE_ID }) as never);
+    mockedStatus.mockResolvedValue(undefined as never);
+    mockedRuntime.mockResolvedValue({ status: "running", iteration: 0, maxIterations: 300 } as never);
+    mockedEvent.mockResolvedValue(undefined as never);
+
+    const client = connect(port);
+    clients.push(client);
+    await client.send({ type: "hello", sessionId: "live_gw_test", deviceId: DEVICE_ID, pairingToken: PAIRING_TOKEN });
+    await client.waitFor((message) => message.type === "hello.ack", "hello.ack");
+    await client.send({ type: "frame", sessionId: "live_gw_test", deviceId: DEVICE_ID, timestamp: Date.now(), width: 799, height: 500, jpegBase64: JPEG_BASE64 });
+
+    const pause = await client.waitFor((message) => message.type === "pause", "frame rejection");
+    expect(String(pause.reason)).toContain("dimensions");
+    expect(mockedEvent).toHaveBeenCalledWith("live_gw_test", expect.objectContaining({ type: "protocol.error" }));
+  });
 
   it("pairing token invalide : fermeture 4003 (échec authentification)", async () => {
     mockedGet.mockResolvedValue(sessionFixture() as never);

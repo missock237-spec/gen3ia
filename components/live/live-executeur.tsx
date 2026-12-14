@@ -63,7 +63,7 @@ interface FrameResponse {
   /** Écran inchangé : le serveur a répondu sans nouvelle analyse (dédup). */
   unchanged?: boolean;
   /** Perception réellement disponible : guidage structurel ou dégradé. */
-  perception?: "structural-guided" | "structural-degraded";
+  perception?: "structural-guided" | "structural-degraded" | "visual-structural";
 }
 
 type ObservationKind = "observation" | "action" | "result" | "pause" | "info" | "error";
@@ -148,7 +148,7 @@ export interface LiveExecuteurProps {
 }
 
 export function LiveExecuteur({ sessionId, sourceInitiale = "screen", cameraFacingInitiale = "environment", onFermer }: LiveExecuteurProps) {
-  const [statut, setStatut] = useState<"demarrage" | "actif" | "arrete">("demarrage");
+  const [statut, setStatut] = useState<"pret" | "demarrage" | "actif" | "arrete">("pret");
   const [sourceActuelle, setSourceActuelle] = useState<SourceCapture>(sourceInitiale);
   const [cameraFacing, setCameraFacing] = useState<CameraFacing>(cameraFacingInitiale);
   const [observations, setObservations] = useState<ObservationEntry[]>([]);
@@ -180,6 +180,7 @@ export function LiveExecuteur({ sessionId, sourceInitiale = "screen", cameraFaci
   const streamRef = useRef<MediaStream | null>(null);
   const loopRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const sendingRef = useRef(false);
+  const frameAbortRef = useRef<AbortController | null>(null);
   /** Compteur d'échecs réseau consécutifs — visibles dans le journal. */
   const frameFailuresRef = useRef(0);
   const deviceIdRef = useRef<string | null>(null);
@@ -269,6 +270,8 @@ export function LiveExecuteur({ sessionId, sourceInitiale = "screen", cameraFaci
       const dataUrl = canvas.toDataURL("image/jpeg", 0.7);
       const jpegBase64 = dataUrl.slice(dataUrl.indexOf(",") + 1);
       if (jpegBase64.length < 64) return;
+      const controller = new AbortController();
+      frameAbortRef.current = controller;
 
       const response = await authFetch(`/api/live/sessions/${sessionId}/frames`, {
         method: "POST",
@@ -280,6 +283,7 @@ export function LiveExecuteur({ sessionId, sourceInitiale = "screen", cameraFaci
           height,
           jpegBase64,
         }),
+        signal: controller.signal,
       });
 
       if (response.status === 409) {
@@ -347,21 +351,23 @@ export function LiveExecuteur({ sessionId, sourceInitiale = "screen", cameraFaci
         await executeBrowserAction(data.action);
       }
     } catch {
-      // Frame perdue (réseau, onglet) : la boucle suivante réessaie — mais
-      // l'utilisateur est informé dès 2 échecs consécutifs (plus aucun
-      // échec silencieux).
-      frameFailuresRef.current += 1;
-      if (frameFailuresRef.current === 2) {
-        log("error", "Connexion instable : plusieurs images n'ont pas pu être envoyées. La session continue de réessayer.");
+      if (!frameAbortRef.current?.signal.aborted) {
+        frameFailuresRef.current += 1;
+        if (frameFailuresRef.current === 2) {
+          log("error", "Connexion instable : plusieurs images n'ont pas pu être envoyées. La session continue de réessayer.");
+        }
       }
     } finally {
+      frameAbortRef.current = null;
       sendingRef.current = false;
     }
-  }, [executeBrowserAction, log, sessionId, stopCaptureLoop, teardownStream]);
+  }, [executeBrowserAction, log, parler, sessionId, stopCaptureLoop, teardownStream]);
 
   const arreter = useCallback(
     async (stopSession: boolean) => {
       generationRef.current += 1;
+      frameAbortRef.current?.abort();
+      frameAbortRef.current = null;
       stopCaptureLoop();
       teardownStream();
       deviceIdRef.current = null;
@@ -411,17 +417,9 @@ export function LiveExecuteur({ sessionId, sourceInitiale = "screen", cameraFaci
         throw new Error("Caméra indisponible dans ce navigateur.");
       }
 
-      const startResponse = await authFetch(`/api/live/sessions/${sessionId}/start`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ deviceId, source: sourceEffective }),
-      });
-      if (!startResponse.ok) {
-        const data = (await startResponse.json().catch(() => ({}))) as FrameResponse;
-        throw new Error(data.error || "Démarrage impossible");
-      }
-      if (generation !== generationRef.current) return;
-
+      // getDisplayMedia exige une activation utilisateur fraîche. Il doit
+      // être appelé directement par le clic « Partager mon écran », avant
+      // toute attente réseau ou effet de montage.
       let stream: MediaStream;
       if (sourceEffective === "screen") {
         stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 2 }, audio: false });
@@ -432,13 +430,21 @@ export function LiveExecuteur({ sessionId, sourceInitiale = "screen", cameraFaci
         });
       }
       if (generation !== generationRef.current) {
-        // Génération périmée (double-montage StrictMode, session changée) :
-        // le flux capturé est rendu immédiatement, sans attachement.
         stream.getTracks().forEach((track) => track.stop());
         return;
       }
-
       streamRef.current = stream;
+
+      const startResponse = await authFetch(`/api/live/sessions/${sessionId}/start`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ deviceId, source: sourceEffective }),
+      });
+      if (!startResponse.ok) {
+        const data = (await startResponse.json().catch(() => ({}))) as FrameResponse;
+        throw new Error(data.error || "Démarrage impossible");
+      }
+      if (generation !== generationRef.current) return;
       deviceIdRef.current = deviceId;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
@@ -449,7 +455,7 @@ export function LiveExecuteur({ sessionId, sourceInitiale = "screen", cameraFaci
         track.addEventListener("ended", () => {
           if (generationDuPiste !== generationRef.current) return;
           log("info", sourceRef.current === "screen" ? "Partage d'écran interrompu depuis le navigateur." : "Caméra interrompue depuis le navigateur.");
-          void arreter(false);
+          void arreter(true);
         }),
       );
 
@@ -459,6 +465,7 @@ export function LiveExecuteur({ sessionId, sourceInitiale = "screen", cameraFaci
         : "Source détectée : caméra (téléphone) — le moteur interne gen3 observe et vous guide.");
 
       stopCaptureLoop();
+      void captureAndSendFrame();
       loopRef.current = setInterval(() => {
         void captureAndSendFrame();
       }, FRAME_INTERVAL_MS);
@@ -476,18 +483,16 @@ export function LiveExecuteur({ sessionId, sourceInitiale = "screen", cameraFaci
     }
   }, [arreter, captureAndSendFrame, log, sessionId, stopCaptureLoop, teardownStream]);
 
-  // Démarrage au montage — une seule fois par session (le jeton de
-  // génération neutralise le double-montage StrictMode : la génération
-  // périmée n'attache ni flux ni boucle, la seconde génération pilote).
-  useEffect(() => {
-    void demarrer();
-    return () => {
-      generationRef.current += 1;
-      stopCaptureLoop();
-      streamRef.current?.getTracks().forEach((track) => track.stop());
-      streamRef.current = null;
-    };
-  }, [demarrer, stopCaptureLoop]);
+  // Aucun accès à l'écran au montage : le partage doit toujours suivre un
+  // clic explicite, et le nettoyage reste garanti lors du démontage.
+  useEffect(() => () => {
+    generationRef.current += 1;
+    frameAbortRef.current?.abort();
+    frameAbortRef.current = null;
+    stopCaptureLoop();
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+  }, [stopCaptureLoop]);
 
   const approuverAction = useCallback(async () => {
     const deviceId = deviceIdRef.current;
@@ -526,7 +531,7 @@ export function LiveExecuteur({ sessionId, sourceInitiale = "screen", cameraFaci
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-sm font-semibold">
             Agent live — <span className={statut === "actif" ? "text-[var(--g3-success-strong)]" : "text-[var(--g3-muted)]"}>
-              {statut === "actif" ? "observation en cours" : statut === "demarrage" ? "démarrage…" : "capture arrêtée"}
+              {statut === "actif" ? "partage actif — Gen3 reçoit les images" : statut === "demarrage" ? "ouverture du partage…" : statut === "pret" ? "prêt à partager" : "capture arrêtée"}
             </span>
           </h3>
           {statut === "actif" ? (
@@ -535,7 +540,7 @@ export function LiveExecuteur({ sessionId, sourceInitiale = "screen", cameraFaci
               onClick={() => void arreter(true)}
               className="rounded-full border border-[var(--g3-border-strong)] px-3 py-1.5 text-xs font-semibold text-[var(--g3-muted)] hover:bg-[var(--g3-elevated)]"
             >
-              Arrêter
+              Arrêter le partage
             </button>
           ) : (
             <button
@@ -580,7 +585,7 @@ export function LiveExecuteur({ sessionId, sourceInitiale = "screen", cameraFaci
             </button>
           </div>
         ) : null}
-        {statut === "arrete" ? (
+        {statut === "pret" || statut === "arrete" ? (
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -608,7 +613,7 @@ export function LiveExecuteur({ sessionId, sourceInitiale = "screen", cameraFaci
               </button>
             ) : null}
             <button type="button" onClick={() => void demarrer()} className="g3-btn g3-btn-primary px-3 py-1.5 text-xs">
-              Relancer la capture
+              {sourceActuelle === "screen" ? "Partager mon écran avec Gen3" : "Partager ma caméra avec Gen3"}
             </button>
           </div>
         ) : null}
@@ -625,8 +630,7 @@ export function LiveExecuteur({ sessionId, sourceInitiale = "screen", cameraFaci
           ) : null}
         </ul>
         <p className="mt-1.5 text-[11px] leading-4 text-[var(--g3-faint)]">
-          Moteur de vision INTERNE gen3 (aucun service externe) · perception structurelle (l&apos;écran est mesuré,
-          jamais interprété) · suivi HITL complet sur{" "}
+          Moteur de vision interne Gen3 : images envoyées environ toutes les 3 secondes, mesures visuelles locales et OCR seulement s&apos;il est disponible. Le modèle de langage ne reçoit pas les pixels bruts ni une interprétation sémantique complète. Le flux vidéo n&apos;est pas archivé par ce panneau ; les observations restent au journal de session. Suivi HITL sur{" "}
           <Link href="/live" className="underline">l&apos;espace Live</Link>.
         </p>
       </section>
