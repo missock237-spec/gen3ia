@@ -192,9 +192,36 @@ def descripteurs_quality():
             "texture, realistic depth of field, 8k detail, sharp focus")
 
 
+def liberer_caches_systeme():
+    """Libère le buff/cache page (drop_caches 3) AVANT le spawn enfant.
+
+    Le VPS 2 Go dispose de ~800 Mo de buff/cache récupérables : sans cela la
+    garde mémoire du moteur enfant refuse le spawn (708 Mo disponibles < 900)
+    alors que la génération est parfaitement faisable (technique déjà prouvée
+    par le moteur Node — « drop_caches laisse ~1055 Mo disponibles »).
+    Nécessite root : échec silencieux et tracé sinon (dégradation honnête)."""
+    try:
+        subprocess.run(["sync"], timeout=15)
+        with open("/proc/sys/vm/drop_caches", "w") as f:
+            f.write("3")
+        time.sleep(1)
+        journal("INFO", f"caches système libérés — MemAvailable {ram_disponible_mo()} Mo")
+    except Exception as e:
+        journal("WARN", f"drop_caches indisponible (dégradation honnête) : {e}")
+
+
 def generer_base(prompt, pas=None):
     """Spawn du moteur enfant gen3 (poids sd-turbo sur le VPS). Retourne le PNG."""
     pas_effectif = pas or PAS_BASE
+    # Garde mémoire AVEC récupération : drop_caches d'abord, re-mesure ensuite —
+    # on ne refuse le spawn que si la RAM réellement disponible reste insuffisante.
+    if ram_disponible_mo() < int(MEM_MIN_ENFANT):
+        liberer_caches_systeme()
+        if ram_disponible_mo() < int(MEM_MIN_ENFANT):
+            raise RuntimeError(
+                f"mémoire insuffisante pour la base ({ram_disponible_mo()} Mo disponibles, "
+                f"{MEM_MIN_ENFANT} requis même après drop_caches) — cascade repli"
+            )
     dossier = os.path.join(RACINE, "var", f"moteur-vision-base-{int(time.time()*1000)}")
     script = os.path.join(RACINE, "scripts", "photoreal-lot.mts")
     tsx = os.path.join(RACINE, "node_modules", ".bin", "tsx")
