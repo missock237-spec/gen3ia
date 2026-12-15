@@ -8,12 +8,20 @@ JAR="/tmp/e2e.cookies"
 echo "=== 1. AUTH (signup → session) ==="
 curl -sS -m 20 -c "$JAR" -X POST "$APP/api/auth/r2/signup" -H "Content-Type: application/json" \
   -d "{\"firstName\":\"E2E\",\"lastName\":\"Plateforme\",\"username\":\"$U\",\"email\":\"$U@gen3ia.online\",\"password\":\"E2EPlateforme1234!\"}" | head -c 200; echo
-echo "=== 2. RECHERCHE WEB (endpoint réel) ==="
-grep -rn "web_search\|web-search\|recherche web" /opt/gen3ia/lib/tools/*.ts 2>/dev/null | grep -aE "id:|name:" | head -3
-for EP in "/api/web/search" "/api/search" "/api/recherche" "/api/tools/web-search"; do
-  CODE=$(curl -sS -m 15 -b "$JAR" -o /tmp/web.out -w "%{http_code}" -X POST "$APP$EP" -H "Content-Type: application/json" -d '{"query":"actualités intelligence artificielle décembre 2026"}' 2>/dev/null)
-  echo "POST $EP → $CODE : $(head -c 150 /tmp/web.out 2>/dev/null)"
-done
+echo "=== 2. RECHERCHE WEB (endpoint réel /api/ia/recherche-web) ==="
+CODE=$(curl -sS -m 30 -b "$JAR" -o /tmp/web.out -w "%{http_code}" -X POST "$APP/api/ia/recherche-web" -H "Content-Type: application/json" -d '{"query":"actualités intelligence artificielle décembre 2026","maxResults":5}' 2>/dev/null)
+echo "POST /api/ia/recherche-web → $CODE"
+python3 -c "
+import json
+try:
+    d = json.load(open('/tmp/web.out'))
+    res = d.get('resultats') or d.get('results') or d.get('data') or []
+    print('résultats:', len(res) if isinstance(res, list) else str(res)[:100])
+    for r in (res if isinstance(res, list) else [])[:3]:
+        print('  -', str(r.get('titre') or r.get('title') or r)[:90])
+except Exception as e:
+    print('brut:', open('/tmp/web.out').read()[:250])
+"
 echo "=== 3. CHAT CONVERSATIONNEL (réponse structurée + connaissances) ==="
 CONV=$(curl -sS -m 30 -b "$JAR" -X POST "$APP/api/workspace/conversations" -H "Content-Type: application/json" -d '{"title":"E2E recherche"}' 2>/dev/null)
 echo "conversation: $(echo "$CONV" | head -c 200)"
@@ -47,8 +55,25 @@ if [ -n "$FID" ] && [ -n "$CONV_ID" ]; then
   echo "analyse doc: $(grep -aoE '"(type|content|text)":"[^"]{0,150}' /tmp/doc.out | head -5)"
 fi
 echo "=== 8. VISION / ANALYSE IMAGE ==="
-CODE=$(curl -sS -m 20 -b "$JAR" -o /tmp/v.out -w "%{http_code}" -X POST "$APP/api/vision/analyse" -H "Content-Type: application/json" -d '{"url":"https://gen3ia.online/icon-512.png","profondeur":false,"segments":true}' 2>/dev/null)
+CODE=$(curl -sS -m 300 -b "$JAR" -o /tmp/v.out -w "%{http_code}" -X POST "$APP/api/vision/analyse" -H "Content-Type: application/json" -d '{"url":"https://gen3ia.online/icon-512.png","profondeur":true,"segments":true}' 2>/dev/null)
 echo "POST /api/vision/analyse → $CODE : $(head -c 200 /tmp/v.out)"
+
+echo "=== 8b. PHOTOREAL FINAL (restart gen3-vision au seuil 500 puis /generer) ==="
+/usr/bin/pm2 delete gen3-vision >/dev/null 2>&1 || true
+cd /opt/gen3ia && /usr/bin/pm2 start services/moteur-vision/ecosystem.config.cjs 2>&1 | tail -1
+/usr/bin/pm2 save >/dev/null 2>&1
+sleep 15
+curl -sS -m 300 -X POST http://127.0.0.1:8100/generer -H "Content-Type: application/json"   -d '{"prompt":"un chat noir sur un fauteuil en velours, lumiere naturelle"}' > /tmp/genE2E.json 2>&1
+python3 -c "
+import json
+try:
+    d = json.load(open('/tmp/genE2E.json'))
+    png = d.get('png_base64') or ''
+    print('PHOTOREAL PNG:', len(png)*3//4//1024, 'Ko')
+    print('meta:', json.dumps(d.get('meta') or {}, default=str)[:300])
+except Exception as e:
+    print('non-JSON:', open('/tmp/genE2E.json').read()[:200])
+"
 echo "=== 9. LIVE (état) ==="
 curl -sS -m 15 -b "$JAR" "$APP/api/live/sessions" 2>/dev/null | head -c 150; echo
 echo "=== 10. MOTEUR PHOTOREAL :8100 ==="
