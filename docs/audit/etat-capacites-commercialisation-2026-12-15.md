@@ -24,47 +24,39 @@ Les documents de roadmap déjà présents déclarent par ailleurs un écart de b
 
 ## Résultat de l’inventaire des branches
 
-Le checkout était propre et shallow : uniquement `main` était locale, et `HEAD` était à `d35540d`. `git ls-remote --heads origin` a retourné 25 branches distantes. Une comparaison GitHub Compare en lecture seule a été faite pour chacune contre `main`; elle mesure seulement la relation de commits et le volume de fichiers modifiés, pas la qualité ni le statut des commits.
+Le checkout était propre et shallow : uniquement `main` était locale, et `HEAD` était à `d35540d`. `git ls-remote --heads origin` a retourné 25 branches distantes. GitHub Compare a comparé chacune à `main` en lecture seule. Les colonnes « en avance », « en retard » et « fichiers » sont celles retournées par l’API à cette date; les comptes ne sont pas une preuve de compatibilité ni de sûreté.
 
-Branches recensées :
+| Branche | Commits en avance | En retard sur `main` | Fichiers touchés | Sujet d’après les commits | Triage initial |
+|---|---:|---:|---:|---|---|
+| `ameliorations/p0` | 5 | 357 | 10 | CGU, confidentialité, consentement signup | Revoir les parcours actuels et les tests; cherry-pick seulement une correction absente et validée |
+| `arena/01a0d07d-gen3ia` | 4 | 1736 | 82 | Branche arena, commits éloignés | Ne pas fusionner; examiner les fichiers nécessaires seulement |
+| `audit/generation-100-locale` | 9 | 357 | 162 | qualité texte, corpus, recherche, médias, sécurité | Candidate de référence pour changements atomiques; pas de merge de branche |
+| `audit/p0-ameliorations` | 4 | 357 | 15 | conformité P0 / sécurité | Comparer avec `ameliorations/p0` et les protections déjà sur `main` |
+| `dependabot/npm_and_yarn/eslint-10.16.0` | 1 | 347 | 2 | version ESLint | Vérifier la compatibilité du flat config avant adoption |
+| `dependabot/npm_and_yarn/fast-xml-parser-5.12.1` | 1 | 357 | 1 | mise à jour XML | Tester la dépendance et son advisory; adoption atomique seulement |
+| `dependabot/npm_and_yarn/opentelemetry/resources-3.1.1` | 1 | 357 | 2 | mise à jour OpenTelemetry | Vérifier l’alignement des paquets OTel et CI |
+| `dependabot/npm_and_yarn/prod-minor-patch-9cd920f04a` | 1 | 338 | 2 | dépendances production groupées | Lire les versions/advisories; séparer si possible |
+| `dependabot/npm_and_yarn/re2js-2.10.0` | 1 | 370 | 1 | mise à jour re2js | Vérifier usage et tests de regex/DoS |
+| `dependabot/npm_and_yarn/services/sandbox/multi-9551d5d61c` | 1 | 1044 | 1 | dépendance du sandbox | Vérifier compatibilité runtime, sans merger le contexte ancien |
+| `evolution/modules-gen3-12` | 1 | 399 | 6 | module Gen3 | Étudier les six fichiers, prouver appel actif avant reprise |
+| `evolution/tests-robustesse-5` | 23 | 357 | 183 | robustesse et génération multimodale | Réutiliser les tests/correctifs isolés; reproduire les preuves annoncées |
+| `evolution/webgpu-compute` | 2 | 996 | 8 | gestionnaire matériel WebGPU/CPU | Évaluer sur matériel réel; garder le repli CPU et ne rien activer sans gain mesuré |
+| `feat/connexion-cognitive` | 23 | 996 | 202 | runtime, contrats, entraînement, auth et multimodalité | Très large et ancien; isoler tout changement d’auth, ne pas reprendre en bloc |
+| `feat/entrainement-ia-voix-artefacts-20261123` | 3 | 996 | 42 | entraînement, voix et édition d’artefacts | Confronter aux permissions, coûts, données et implémentation courante |
+| `feat/g-akae-autonomous-discovery` | 4 | 996 | 43 | découverte autonome, dépendances et expériences | Revue menace/budgets avant toute activation; comparer la mise à jour de dépendances |
+| `feat/gen3ia-agent-connectors-settings-ads` | 28 | 1773 | 18 | vérification OAuth/connecteurs, paramètres et publicité | Les contrôles « vérifié » sont intéressants, mais vérifier l’auth actuelle et isoler toute partie ads |
+| `fix/photoreal-euler-schedule` | 1 | 11 | 3 | correction de calendrier photoréaliste | Candidate proche; vérifier si intégrée et lancer tests de rendu ciblés |
+| `fix/photoreal-prompt-fr` | 1 | 11 | 2 | prompts image FR | Candidate proche; inspecter prompt et tests de non-régression |
+| `fix/photoreal-validation` | 1 | 9 | 6 | validation photoréaliste | Candidate proche; comparer au code actif, notamment formats/sorties |
+| `missock237-spec-patch-1` | 1 | 1395 | 1 | patch localisé | Examiner le fichier et l’origine, branche très ancienne |
+| `missock237-spec-patch-2` | 1 | 1392 | 1 | patch localisé | Examiner le fichier et l’origine, branche très ancienne |
+| `missock237-spec-patch-3` | 1 | 1390 | 1 | patch localisé | Examiner le fichier et l’origine, branche très ancienne |
+| `reconstruction-webdev-gen3` | 2 | 976 | 300 | reconstruction large, garanties réponse et corpus | Refuser le merge massif; considérer uniquement une correction petite et reproduite |
+| `terminal-completion/fix-ci-experience` | 3 | 454 | 2 | expérience terminal/CI | Vérifier que ces fichiers appartiennent au produit actuel et tester le parcours |
 
-- `ameliorations/p0`
-- `arena/01a0d07d-gen3ia`
-- `audit/generation-100-locale`
-- `audit/p0-ameliorations`
-- `dependabot/npm_and_yarn/eslint-10.16.0`
-- `dependabot/npm_and_yarn/fast-xml-parser-5.12.1`
-- `dependabot/npm_and_yarn/opentelemetry/resources-3.1.1`
-- `dependabot/npm_and_yarn/prod-minor-patch-9cd920f04a`
-- `dependabot/npm_and_yarn/re2js-2.10.0`
-- `dependabot/npm_and_yarn/services/sandbox/multi-9551d5d61c`
-- `evolution/modules-gen3-12`
-- `evolution/tests-robustesse-5`
-- `evolution/webgpu-compute`
-- `feat/connexion-cognitive`
-- `feat/entrainement-ia-voix-artefacts-20261123`
-- `feat/g-akae-autonomous-discovery`
-- `feat/gen3ia-agent-connectors-settings-ads`
-- `fix/photoreal-euler-schedule`
-- `fix/photoreal-prompt-fr`
-- `fix/photoreal-validation`
-- `missock237-spec-patch-1`, `missock237-spec-patch-2`, `missock237-spec-patch-3`
-- `reconstruction-webdev-gen3`
-- `terminal-completion/fix-ci-experience`
+Les résumés et fichiers listés sont des indices de triage extraits des commits, pas une revue ligne par ligne. Les branches ayant beaucoup de commits en retard ne sont pas des bases sûres pour un merge direct. Aucune branche n’a été fusionnée ou copiée.
 
-Les comparaisons montrent des branches très divergentes : plusieurs branches `feat/*`, `evolution/*` et les reconstructions ont des écarts de plusieurs centaines à plus de mille commits derrière `main`; plusieurs correctifs Dependabot ne portent qu’un ou deux commits propres. Ces comptes ne sont pas une preuve de code compatible. Aucune branche n’a été fusionnée ou copiée.
-
-Priorités de revue ultérieure :
-
-1. `audit/generation-100-locale` : commits sur corpus, texte, recherche et médias, mais grand diff historique; reprendre les correctifs un par un, en excluant les changements contredits par le code courant.
-2. `evolution/tests-robustesse-5` : beaucoup d’évolutions et de preuves prétendues; exécuter les tests ciblés et vérifier les métriques plutôt que réutiliser le résumé de commit.
-3. `evolution/webgpu-compute` : comparer coûts et latence matériels réels au chemin CPU avant adoption.
-4. `feat/connexion-cognitive`, `feat/g-akae-autonomous-discovery`, `feat/gen3ia-agent-connectors-settings-ads` : recouper l’orchestration et les connecteurs avec les systèmes déjà actifs.
-5. `reconstruction-webdev-gen3` : branche très large/divergente, pas candidate à un merge global.
-6. `ameliorations/p0` et `audit/p0-ameliorations` : vérifier conformité/consentement au regard de l’état actuel et de la revue légale.
-7. Branches `fix/photoreal-*`, patchs `missock237-spec-*` et Dependabot : isoler chaque correction, vérifier qu’elle n’est pas déjà intégrée et tester ses effets.
-
-Pour une décision de reprise, il faut récupérer le ref ciblé dans une worktree dédiée ou utiliser l’API Compare pour lire le diff, puis examiner commit, fichiers, tests et sécurité. Le shallow checkout ne permet pas d’affirmer ici une fusion-base historique complète ni d’exécuter la suite de ces branches.
+Pour adopter un changement, récupérer le ref ciblé dans une worktree dédiée, comparer le diff avec le code courant, vérifier sécurité/secrets, reproduire le test associé puis cherry-pick uniquement le commit utile. L’état shallow ne permet pas de produire une merge-base locale complète ni d’exécuter tous les tests de ces branches.
 
 ## Décisions pour la suite
 
