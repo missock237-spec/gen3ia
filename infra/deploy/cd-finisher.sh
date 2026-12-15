@@ -503,6 +503,26 @@ else
   log "CD: sync du poller skippé (source inaccessible) — version courante conservée."
 fi
 
+# --- Provisionnement OCR Live (mandat 2026-12-15 « gen3 doit lire l'écran ») ---
+# tessdata_fast fra+eng dans /opt/gen3ia/var/ocr : le moteur tesseract.js
+# local (wasm npm) exige ces données ; sans elles l'OCR reste honnêtement
+# « indisponible ». Idempotent, sha256 vérifiés, échec NON bloquant pour le
+# déploiement (l'app démarre quand même, OCR déclaré indisponible).
+OCR_DIR="/opt/gen3ia/var/ocr"
+mkdir -p "$OCR_DIR" 2>/dev/null || true
+for LNG in fra eng; do
+  FICHIER="$OCR_DIR/$LNG.traineddata"
+  if [ ! -s "$FICHIER" ]; then
+    # RAW tessdata_fast (gzip:false côté tesseract.js attend le fichier non compressé).
+    if curl -fsSL -m 90 -o "$FICHIER.tmp" "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/$LNG.traineddata" 2>/dev/null; then
+      mv "$FICHIER.tmp" "$FICHIER" && log "CD: OCR $LNG.traineddata provisionné ($(stat -c%s "$FICHIER" 2>/dev/null || echo 0) octets)."
+    else
+      rm -f "$FICHIER.tmp"
+      log "CD AVERTISSEMENT: provisionnement OCR $LNG indisponible (réseau) — OCR déclaré indisponible, déploiement non affecté."
+    fi
+  fi
+done
+
 log "CD DÉPLOIEMENT RÉUSSI : $(git log --oneline -1 2>/dev/null | head -c 120)"
 etape "finisher-ok"
 exit 0

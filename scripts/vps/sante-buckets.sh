@@ -44,4 +44,15 @@ try {
 }
 EOF
 node scripts/r2-health.mjs || exit 1
+echo "=== gen3-vision (photoreal :8100) ==="
+if ! curl -sS -m 6 -o /dev/null http://127.0.0.1:8100/sante 2>/dev/null; then
+  echo "::warning::gen3-vision down — démarrage automatique"
+  cd /opt/gen3ia && /usr/bin/pm2 start services/moteur-vision/ecosystem.config.cjs 2>&1 | tail -1
+  sleep 10
+  /usr/bin/pm2 save >/dev/null 2>&1 || true
+  curl -sS -m 10 http://127.0.0.1:8100/sante | head -c 120; echo
+else
+  echo "gen3-vision OK"
+fi
+
 echo "tous les buckets comptes OK"

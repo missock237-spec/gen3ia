@@ -630,7 +630,7 @@ export function LiveExecuteur({ sessionId, sourceInitiale = "screen", cameraFaci
           ) : null}
         </ul>
         <p className="mt-1.5 text-[11px] leading-4 text-[var(--g3-faint)]">
-          Moteur de vision interne Gen3 : images envoyées environ toutes les 3 secondes, mesures visuelles locales et OCR seulement s&apos;il est disponible. Le modèle de langage ne reçoit pas les pixels bruts ni une interprétation sémantique complète. Le flux vidéo n&apos;est pas archivé par ce panneau ; les observations restent au journal de session. Suivi HITL sur{" "}
+          Moteur de vision interne Gen3 : images analysées environ toutes les 3 secondes par l&apos;OCR local — gen3 LIT le texte réel à l&apos;écran (titres, boutons, champs, erreurs) et décrit ce qu&apos;il voit à partir de ce contenu lu, pas de couleurs. Les actions souris/clavier visent uniquement des zones réellement lues (coordonnées vérifiées, jamais fabriquées). Le flux n&apos;est pas archivé ; les observations restent au journal de session. Suivi HITL sur{" "}
           <Link href="/live" className="underline">l&apos;espace Live</Link>.
         </p>
       </section>

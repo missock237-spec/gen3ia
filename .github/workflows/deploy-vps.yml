@@ -144,8 +144,27 @@ jobs:
               --notes "Artefact de déploiement continu (mode pull VPS). Écrasé à chaque run."
           gh release upload cd-latest -R "$GITHUB_REPOSITORY" --clobber \
             /tmp/next-build.tar.gz /tmp/next-build.tar.gz.sha256
+          # VÉRIFICATION APRÈS UPLOAD (incident 2026-12-15 : l'asset était
+          # TRONQUÉ de ~3 Mo chez GitHub — « uploaded » malgré tout — et le
+          # pull VPS rejetait l'intégrité en boucle, production bloquée).
+          # Le tar est re-téléchargé depuis la release et comparé au sha ;
+          # retry ×3 ; meta.json (le feu vert du pull) n'est publié QUE si
+          # l'asset est réellement intègre.
+          for ESSAI in 1 2 3; do
+            curl -fsSL -m 900 -o /tmp/next-build.verification.tar.gz \
+              "https://github.com/$GITHUB_REPOSITORY/releases/download/cd-latest/next-build.tar.gz?_=verify$ESSAI" || true
+            if [ -s /tmp/next-build.verification.tar.gz ] && echo "$SOMME  /tmp/next-build.verification.tar.gz" | sha256sum -c >/dev/null 2>&1; then
+              VERIFIE=1; break
+            fi
+            echo "⚠️ asset inintègre côté GitHub (essai $ESSAI) — re-upload"; sleep 15
+            gh release upload cd-latest -R "$GITHUB_REPOSITORY" --clobber /tmp/next-build.tar.gz
+          done
+          if [ "${VERIFIE:-0}" != "1" ]; then
+            echo "::error::Asset GitHub corrompu après 3 essais — meta.json NON publié (le pull conserve la version saine en production)."; exit 1
+          fi
+          rm -f /tmp/next-build.verification.tar.gz
           gh release upload cd-latest -R "$GITHUB_REPOSITORY" --clobber /tmp/meta.json
-          echo "Build $BUILD_ID (sha $GITHUB_SHA) publié sur la release cd-latest."
+          echo "Build $BUILD_ID (sha $GITHUB_SHA) publié sur la release cd-latest (asset vérifié intègre)."
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 

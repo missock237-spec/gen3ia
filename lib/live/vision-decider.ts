@@ -38,9 +38,17 @@ import type { LiveAction, LiveSession } from "./types";
 const DecisionSchema = z.object({
   done: z.boolean(),
   message: z.string().max(2000).default(""),
-  /** Sans vision pixel : seule l'attente est une action honnête. */
+  /** OCR actif : wait OU une action ciblée sur une zone RÉELLEMENT lue
+   *  (mouse.move/click aux coordonnées du centre d'une zone, keyboard.type
+   *  après focus). Toute coordonnée hors zones lues est rejetée par la garde
+   *  ci-dessous — une coordonnée fabriquée ne peut jamais être exécutée. */
   action: z
-    .object({ type: z.literal("wait"), ms: z.number().int().min(50).max(30_000) })
+    .union([
+      z.object({ type: z.literal("wait"), ms: z.number().int().min(50).max(30_000) }),
+      z.object({ type: z.literal("mouse.move"), x: z.number().finite().min(0), y: z.number().finite().min(0) }),
+      z.object({ type: z.literal("mouse.click"), x: z.number().finite().min(0), y: z.number().finite().min(0) }),
+      z.object({ type: z.literal("keyboard.type"), text: z.string().min(1).max(1000) }),
+    ])
     .nullable()
     .default(null),
 });
@@ -48,7 +56,7 @@ const DecisionSchema = z.object({
 export type LiveDecision = z.infer<typeof DecisionSchema>;
 
 /** Niveau de perception réellement disponible pour la décision. */
-export type LivePerception = "structural-guided" | "structural-degraded" | "visual-structural" | "visual-stable";
+export type LivePerception = "structural-guided" | "structural-degraded" | "visual-structural" | "visual-stable" | "visual-ocr";
 
 const MAX_FRAME_BYTES = 1_500_000;
 
@@ -154,15 +162,26 @@ const MAX_CONTEXT_ERROR = 2000;
 
 const SYSTEM_TEXT = [
   "You are the planning voice of a user-owned Gen3ia Live Agent powered by the internal Gen3 neural engine.",
-  "You do not receive the raw screenshot. You receive the objective, measured image features and temporal changes, structural heuristics, and OCR text only when an OCR engine is active; the features are not semantic recognition of an app or interface.",
-  "Never invent or guess application names, window contents, text, controls, or button positions. Treat heuristic image features as uncertain; quote OCR text only when it is explicitly present in the payload.",
+  "You receive the objective plus a REAL local analysis of the screenshot: an OCR engine reads the actual on-screen text (titles, buttons, fields, menus, error messages) with bounding zones and a confidence score, alongside structural features. When visionPixels.ocr.disponible is true, describe what is on screen USING THE READ TEXT — never colors, never guesses.",
+  "Never invent or guess application names, window contents, or controls that are not in the OCR payload. Quote only text present in visionPixels.ocr.textes / elementsInterface.",
+  "ACTIONS: when an element you need exists in the read zones, you may act on it: mouse.move/mouse.click with x,y = the CENTER of that element's zone (x + largeur/2, y + hauteur/2); then keyboard.type to fill a focused field (click it first). Every coordinate you send is validated against the read zones — fabricated coordinates are rejected and the action is dropped. If no read element matches the objective, or ocr.disponible is false, return action=null or a wait.",
   "Use only the objective and the provided local measurements to write a short, concrete, honest next-step instruction. State the limitation when the available evidence cannot answer the objective.",
   "Prefer one minimal step per decision. Never propose destructive, financial, credential or irreversible steps.",
-  "The only executable action you may return is `wait` (let the screen evolve); any mouse/keyboard/file action is forbidden because pixel coordinates would be fabricated.",
   "Mark done=true ONLY when the user's own previous feedback confirms the objective is achieved; otherwise done=false.",
   "Respond in the user's language (French by default).",
-  "Return strict JSON: {done:boolean,message:string,action:null|{type:\"wait\",ms:number}}.",
+  "Return strict JSON: {done:boolean,message:string,action:null|{type:\"wait\",ms:number}|{type:\"mouse.move\",x:number,y:number}|{type:\"mouse.click\",x:number,y:number}|{type:\"keyboard.type\",text:string}}.",
 ].join(" ");
+
+export type VisionCalculee = {
+  statut: string;
+  proportionChangeePct?: number;
+  bandesTypeTexte?: number;
+  deplacement?: string;
+  contexte?: string;
+  interpretation?: string;
+  confiance?: { score: number; facteurs: string[] };
+  ocr?: { disponible: boolean; moteur?: string; raison?: string; textes?: unknown[]; elementsInterface?: unknown[] };
+};
 
 /**
  * Décision live sur une frame — moteur neural interne (aucun service externe).
@@ -174,6 +193,8 @@ export async function decideLiveAction(
   width: number,
   height: number,
   feedback?: LiveActionFeedback,
+  /** Injection de test (DI) : remplace l'appel au moteur vision — même forme que `vision`. */
+  visionInjectee?: VisionCalculee | null,
 ): Promise<LiveDecision & { perception: LivePerception }> {
   if (!session.permissions.includes("screen.read")) throw new Error("Live session has no screen.read permission");
   if (jpeg.length === 0 || jpeg.length > MAX_FRAME_BYTES) throw new Error("Live frame exceeds the allowed size");
@@ -185,16 +206,10 @@ export async function decideLiveAction(
   // changement, scène structurelle, temporalité, OCR déclaré. Toute erreur
   // de décodage dégrade PROPREMENT vers la perception structurelle seule
   // (jamais de perception simulée).
-  let vision: {
-    statut: string;
-    proportionChangeePct?: number;
-    bandesTypeTexte?: number;
-    deplacement?: string;
-    contexte?: string;
-    interpretation?: string;
-    confiance?: { score: number; facteurs: string[] };
-    ocr?: { disponible: boolean; moteur?: string; raison?: string; textes?: unknown[]; elementsInterface?: unknown[] };
-  } | null = null;
+  let vision: VisionCalculee | null = null;
+  if (visionInjectee !== undefined) {
+    vision = visionInjectee; // DI tests : pas d'appel moteur
+  } else
   try {
     const engineVision = creerVisionEngine(String(session.id));
     const desc = await engineVision.traiter(jpeg);
@@ -262,29 +277,48 @@ export async function decideLiveAction(
 
   if (!parsed) {
     const dimensions = structure.dimensions ? `${structure.dimensions.width}×${structure.dimensions.height}` : "illisible";
+    const textesLus = vision?.ocr?.disponible ? ((vision.ocr.textes ?? []) as Array<{ contenu?: string }>).slice(0, 6).map((t) => `« ${t.contenu} »`).join(", ") : "";
     return {
       done: false,
-      message:
-        `Observation structurelle (sans vision pixel) : frame ${dimensions}, ${Math.round(structure.bytes / 1024)} ko. ` +
-        `Le moteur interne n'interprète pas les pixels — il ne peut ni décrire le contenu de l'écran ni localiser des éléments. ` +
-        `Objectif enregistré : « ${session.objective.slice(0, 160)} ». La session reste active ; utilisez Arrêter pour clore.`,
+      message: textesLus
+        ? `Analyse de l'écran (OCR local) : texte lu — ${textesLus}. Frame ${dimensions}. ` +
+          `Le moteur de décision n'a pas répondu cette itération ; l'observation réelle est conservée. Objectif : « ${session.objective.slice(0, 160)} ».`
+        : `Observation structurelle : frame ${dimensions}, ${Math.round(structure.bytes / 1024)} ko. ` +
+          `L'OCR local n'a pas lu de texte sur cette frame (écran vide, non provisionné ou frame inutilisable) — aucun contenu inventé. ` +
+          `Objectif enregistré : « ${session.objective.slice(0, 160)} ». La session reste active ; utilisez Arrêter pour clore.`,
       action: null,
       perception: vision ? "visual-structural" : "structural-degraded",
     };
   }
 
-  // Garde dure : quelle que soit la réponse du moteur, seule une action
-  // `wait` peut être exécutée (mode navigateur ET mode desktop) — sans
-  // vision pixel, des coordonnées souris seraient une fabrication.
-  // `parsed.action` est DÉJÀ validé par DecisionSchema (forme `wait`
-  // exclusive) — aucun élargissement vers LiveActionSchema n'est permis ici.
-  const action = parsed.action;
+  // GARDE DES ZONES LUES : une action mouse.move/click n'est honnête que si
+  // ses coordonnées tombent DANS une zone réellement lue par l'OCR (±4 px) ;
+  // keyboard.type exige un OCR actif (le focus vient d'un clic sur un champ
+  // lu). Toute coordonnée fabriquée est mise à null — jamais exécutée.
+  const zonesLues: Array<{ x: number; y: number; largeur: number; hauteur: number }> = [];
+  if (vision?.ocr?.disponible) {
+    const elements = (vision.ocr.elementsInterface ?? []) as Array<{ zone?: { x: number; y: number; largeur: number; hauteur: number } }>;
+    const textes = (vision.ocr.textes ?? []) as Array<{ zone?: { x: number; y: number; largeur: number; hauteur: number } }>;
+    for (const e of elements) if (e.zone) zonesLues.push(e.zone);
+    for (const t of textes) if (t.zone) zonesLues.push(t.zone);
+  }
+  const dansZoneLue = (x: number, y: number) =>
+    zonesLues.some((z) => x >= z.x - 4 && x <= z.x + z.largeur + 4 && y >= z.y - 4 && y <= z.y + z.hauteur + 4);
+
+  let action: LiveDecision["action"] = parsed.action;
+  if (action && action.type === "mouse.move") {
+    action = dansZoneLue(action.x, action.y) ? action : null;
+  } else if (action && action.type === "mouse.click") {
+    action = dansZoneLue(action.x, action.y) ? action : null;
+  } else if (action && action.type === "keyboard.type") {
+    action = vision?.ocr?.disponible ? action : null;
+  }
   const message = (engineMessage ?? parsed.message).slice(0, 2000);
   return {
     done: parsed.done,
     message,
     action: action ?? null,
-    perception: vision ? "visual-structural" : "structural-guided",
+    perception: vision?.ocr?.disponible ? "visual-ocr" : vision ? "visual-structural" : "structural-guided",
   };
 }
 

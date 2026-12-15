@@ -11,7 +11,26 @@
 import { analyserFrame, creerFrameBuffer, fabriqueGrilleSharp, type FrameAnalysable } from "./frame-selector";
 import { analyserScene, type SceneStructurelle } from "./scene-analyzer";
 import { analyserTemporalite, type AnalyseTemporelle } from "./temporal-analyzer";
-import { lireTexte, type ResultatOcr } from "./ocr-engine";
+import { definirMoteurOcrLocal, lireTexte, type ResultatOcr } from "./ocr-engine";
+
+/**
+ * BRANCHEMENT OCR RÉEL (mandat 2026-12-15 « gen3 doit décrire ce qu'il voit
+ * avec exactitude ») : le moteur tesseract.js local est enregistré une seule
+ * fois par process, paresseusement, à la première frame analysée. S'il
+ * manque (données de langue non provisionnées), lireTexte reste honnête :
+ * « indisponible » — jamais de texte inventé.
+ */
+let ocrBranche = false;
+async function assurerMoteurOcr(): Promise<void> {
+  if (ocrBranche) return;
+  ocrBranche = true;
+  try {
+    const { MoteurTesseract } = await import("./ocr-tesseract");
+    definirMoteurOcrLocal(new MoteurTesseract());
+  } catch {
+    // tesseract.js absent (build allégé) : l'OCR reste honnêtement indisponible.
+  }
+}
 
 export interface DescriptionVisuelle {
   /** Frame sélectionnée (le sélecteur a DÉCIDÉ d'analyser). */
@@ -58,6 +77,7 @@ export function creerVisionEngine(sessionId: string, options: { seuilChangement?
       buffer.ajouter(frame);
       const scene = analyserScene(frame);
       const temporalite = analyserTemporalite(buffer.frames());
+      await assurerMoteurOcr();
       const ocr = await lireTexte(jpeg);
       // Mesures fines réelles (réutilisation comprehension-multimodale) :
       let mesuresImage: DescriptionVisuelle["mesuresImage"];
@@ -68,11 +88,23 @@ export function creerVisionEngine(sessionId: string, options: { seuilChangement?
       } catch {
         /* mesures fines indisponibles : laisses absentes (honnête) */
       }
+      // DESCRIPTION PAR LE CONTENU (mandat 2026-12-15) : quand l'OCR lit,
+      // l'interprétation commence par CE QUI EST ÉCRIT à l'écran (titres,
+      // boutons, champs, erreurs — texte réel avec zones), complétée par la
+      // structure. Les couleurs/luminance ne sont plus jamais la réponse :
+      // ce sont des métadonnées secondaires.
+      const textesLus = ocr.textes ?? [];
+      const elementsLus = ocr.elementsInterface ?? [];
+      const apercuTextes = textesLus.slice(0, 8).map((t) => `« ${t.contenu} »`).join(", ");
+      const apercuElements = elementsLus.slice(0, 6).map((e) => `${e.type} « ${e.texte} » en (${e.zone.x},${e.zone.y})`).join("; ");
       const interpretation = [
-        `frame analysée (${frame.raison})`,
-        scene.interpretation,
+        ocr.disponible && textesLus.length > 0
+          ? `CONTENU LU À L'ÉCRAN (${textesLus.length} ligne(s), confiance ${(ocr.confiance ?? 0.6) * 100 | 0} %) : ${apercuTextes}`
+          : "",
+        ocr.disponible && elementsLus.length > 0 ? `Éléments d'interface reconnus : ${apercuElements}` : "",
+        `frame analysée (${frame.raison}) — structure : ${scene.interpretation}`,
         temporalite.contexte,
-        ocr.disponible ? "" : "texte non lu (OCR local indisponible — déclaré, jamais inventé)",
+        ocr.disponible ? "" : "texte non lu (OCR local indisponible — déclaré, jamais inventé ; l'analyse reste structurelle)",
       ].filter(Boolean).join(" — ");
 
       // CONFIANCE des observations (mission LOT 3-11) — règles

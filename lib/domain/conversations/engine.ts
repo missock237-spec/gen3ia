@@ -60,6 +60,10 @@ import { forcePlanDocumentaireSiExplicite, runPlanTurn } from "./engine-plan";
 import { runAgentIntentTurn, runScheduleIntentTurn, runServiceControlTurn, runWorkflowIntentTurn } from "./engine-services";
 import { conversationToolCatalog } from "./engine-tools";
 import { INTENT_BUDGET_MS, attachmentsContext, loadTurnAgent, withTimeout } from "./engine-turn";
+// FIX 2026-12-15 (mandat « gen3 doit lire les documents ») : le contenu RÉEL
+// des pièces jointes est chargé et injecté dans le tour (jusqu'ici seules les
+// métadonnées arrivaient au modèle — le chargeur existait mais était orphelin).
+import { chargerContenuPiecesJointesChat } from "@/lib/files/attachment-context";
 import type { ConversationTurnInput, ConversationTurnResult } from "./engine-turn";
 import { runAI } from "@/lib/engines/ai-engine";
 
@@ -505,6 +509,9 @@ export async function runConversationTurn(input: ConversationTurnInput): Promise
     : "";
 
   await onEvent({ type: "status", phase: "intention", label: "Analyse de votre demande…" });
+  // FIX 2026-12-15 : chargement du contenu RÉEL des pièces jointes (texte
+  // extrait en base ou relu du stockage permanent) — injecté dans le prompt.
+  const blocContenuJoint = await chargerContenuPiecesJointesChat(input.userId, input.attachments);
   let intent: TurnIntent;
   try {
     const result = await withTimeout(
@@ -520,7 +527,7 @@ export async function runConversationTurn(input: ConversationTurnInput): Promise
         }, mcpNote),
         prompt:
           `Historique récent :\n${priorHistory.slice(-6).map((m) => `${m.role === "user" ? "Utilisateur" : "Assistant"} : ${m.content.slice(0, 500)}`).join("\n") || "(vide)"}` +
-          `\n\nNouvelle demande (optimisée par le système d'amélioration de prompts — demande d'origine intangible : « ${enhancement.original.slice(0, 400)} ») : ${enhancement.enhanced.slice(0, 4000)}${attachmentsContext(input.attachments)}${filesContextShort}${webContext ? `\n\nContenu réel des liens fournis (résumé) :${webContextShort}` : ""}${clarificationFollowNote}`,
+          `\n\nNouvelle demande (optimisée par le système d'amélioration de prompts — demande d'origine intangible : « ${enhancement.original.slice(0, 400)} ») : ${enhancement.enhanced.slice(0, 4000)}${attachmentsContext(input.attachments)}${filesContextShort}${webContext ? `\n\nContenu réel des liens fournis (résumé) :${webContextShort}` : ""}${clarificationFollowNote}${blocContenuJoint}`,
         schema: IntentSchema,
         label: "intention-conversation",
         maxTokens: 2500,

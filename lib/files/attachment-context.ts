@@ -186,3 +186,96 @@ export async function loadAgentAttachmentsContext(
   ].join("\n");
   return { note, files };
 }
+
+/* ------------------------------------------------------------------ */
+/* CHAT — contenu RÉEL des pièces jointes (mandat 2026-12-15 :          */
+/* « gen3 doit pouvoir analyser un document et lire son contenu »).      */
+/* Jusqu'ici loadAgentAttachmentsContext n'était JAMAIS appelé : le chat */
+/* n'injectait que des métadonnées (filename, charCount…) et le modèle   */
+/* répondait sans jamais voir le document. Ce chargeur relit le contenu  */
+/* converti en base (importedFiles.textContent via fileId) avec filet    */
+/* sur le stockage permanent (path), budgets : 12 000 car/fichier,       */
+/* 60 000 au total — même politique que loadAgentAttachmentsContext.     */
+/* ------------------------------------------------------------------ */
+
+const CHAT_PAR_FICHIER = 12_000;
+const CHAT_TOTAL = 60_000;
+
+interface PieceJointeChat {
+  filename?: string;
+  name?: string;
+  path?: string;
+  fileId?: string;
+  contentType?: string;
+}
+
+/** Bloc de contexte « contenu réel » pour un tour de chat (peut être vide). */
+export async function chargerContenuPiecesJointesChat(
+  userId: string,
+  pieces: PieceJointeChat[] | undefined,
+): Promise<string> {
+  if (!pieces || pieces.length === 0) return "";
+  const { getImportedFileContent } = await import("@/lib/files/import");
+  const parties: string[] = [];
+  const files: LoadedAttachmentContext["files"] = [];
+  let total = 0;
+
+  for (const piece of pieces.slice(0, ATTACHMENT_MAX_FILES)) {
+    const nom = (piece.filename || piece.name || "pièce jointe").slice(0, 200);
+    try {
+      let texte = "";
+      let kind: string | undefined;
+      let note: string | undefined;
+      if (piece.fileId) {
+        const stocke = await getImportedFileContent(userId, piece.fileId);
+        if (stocke?.textContent) {
+          texte = stocke.textContent;
+          kind = stocke.kind;
+          note = stocke.note;
+        }
+      }
+      // Filet : relecture à la volée depuis le stockage permanent du propriétaire.
+      if (!texte && piece.path && isOwnedPermanentKey(userId, piece.path)) {
+        const buffer = await downloadFromR2(piece.path, ATTACHMENT_MAX_FILE_BYTES);
+        if (buffer && buffer.length > 0) {
+          const conversion = await convertFileBuffer(buffer, nom, piece.contentType || "application/octet-stream", buffer.length);
+          texte = conversion.text;
+          kind = conversion.kind;
+          note = conversion.note;
+        }
+      }
+
+      if (!texte) {
+        files.push({ name: nom, path: piece.path ?? piece.fileId ?? "?", error: "aucun texte extractible (binaire, image ou import incomplet)" });
+        parties.push(`### ${nom}\n(contenu non textuel ou non disponible — aucun texte inventé)`);
+        continue;
+      }
+
+      const budget = Math.max(0, Math.min(CHAT_PAR_FICHIER, CHAT_TOTAL - total));
+      if (budget <= 0) {
+        files.push({ name: nom, path: piece.path ?? piece.fileId ?? "?", kind, charCount: texte.length, error: "budget de contexte épuisé" });
+        parties.push(`### ${nom}\n(document non injecté : budget de contexte épuisé — l'outil file.read reste disponible)`);
+        continue;
+      }
+      const tronque = texte.length > budget;
+      const extrait = texte.slice(0, budget);
+      total += extrait.length;
+      files.push({ name: nom, path: piece.path ?? piece.fileId ?? "?", kind, charCount: extrait.length, conversion: "full" });
+      parties.push(
+        `### ${nom}${kind ? ` (${kind})` : ""}\n` +
+        `${extrait}${tronque ? "\n…[tronqué — le fichier complet reste lisible via l'outil file.read]" : ""}` +
+        (note ? `\n(note : ${note})` : ""),
+      );
+    } catch (e) {
+      const raison = e instanceof Error ? e.message.slice(0, 160) : "lecture impossible";
+      files.push({ name: nom, path: piece.path ?? piece.fileId ?? "?", error: raison });
+      parties.push(`### ${nom}\n(non lu : ${raison})`);
+    }
+  }
+
+  if (parties.length === 0) return "";
+  return (
+    "\n\nCONTENU RÉEL DES PIÈCES JOINTES (extraction locale — PDF, DOCX, CSV, TXT… ; lis ces documents comme source de vérité) :\n" +
+    parties.join("\n\n")
+  );
+}
