@@ -106,6 +106,10 @@ if [ -n "$SHA" ] && [ "${LIBRE:-0}" -ge 1500 ] && [ -f /tmp/cd-finisher-local.sh
   fi
   echo "conditions OK → finisher v4 sur $SHA"
   rm -f /opt/gen3ia-updater/state/pull-fail.txt 2>/dev/null || true
+  # PURGE BLACKLIST : les échecs poller antérieurs (tar purgé à la volée,
+  # finisher inaccessible) ont pu blacklister ce SHA — exit 3 sinon (constat 18:24)
+  sed -i "/$SHA/d" /opt/gen3ia-updater/state/failed_commits.txt 2>/dev/null || true
+  echo "blacklist purgée pour ce SHA"
   CODE=1
   for ESSAI in 1 2 3 4 5; do
     echo "--- tentative finisher $ESSAI/5 ---"
