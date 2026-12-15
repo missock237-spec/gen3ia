@@ -21,7 +21,10 @@ module.exports = {
         GEN3_VISION_OUTSCALE: "2",
         GEN3_VISION_TUILE: "256",
         GEN3_VISION_PAS_BASE: "2",
-        GEN3_VISION_MEM_MIN_ENFANT: "650",
+        // 2026-12-15 : 650 bloquait toute génération (MemAvailable 566 Mo avec
+// gen3ia en ligne) alors que 4 Go de swap sont actifs — 500 rétablit le
+// photoréalisme sur ce VPS sans risque d'OOM (le swap couvre la charge).
+GEN3_VISION_MEM_MIN_ENFANT: "500",
         HF_HOME: "/opt/gen3ia/modeles-vision/hf-cache",
       },
     },

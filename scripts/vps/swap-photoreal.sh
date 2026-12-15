@@ -1,6 +1,14 @@
 #!/usr/bin/env bash
 # swap-photoreal — garantir un swap suffisant pour la base SD-Turbo, puis test /generer.
 set -u
+# Seuil mémoire enfant abaissé (500) : MemAvailable ~566 Mo avec gen3ia
+# en ligne ; 4 Go de swap actifs couvrent la base SD-Turbo.
+sed -i 's/GEN3_VISION_MEM_MIN_ENFANT: "650"/GEN3_VISION_MEM_MIN_ENFANT: "500"/' /opt/gen3ia/services/moteur-vision/ecosystem.config.cjs 2>/dev/null || true
+/usr/bin/pm2 delete gen3-vision >/dev/null 2>&1
+cd /opt/gen3ia && /usr/bin/pm2 start services/moteur-vision/ecosystem.config.cjs 2>&1 | tail -1
+/usr/bin/pm2 save >/dev/null 2>&1
+sleep 15
+
 echo "=== swap actuel ==="
 free -m | head -3
 swapon --show 2>/dev/null | head -3
