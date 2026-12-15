@@ -89,9 +89,18 @@ if [ -n "$SHA" ] && [ "${LIBRE:-0}" -ge 1500 ] && [ -f /tmp/cd-finisher-local.sh
   fi
   echo "conditions OK → finisher v4 sur $SHA"
   rm -f /opt/gen3ia-updater/state/pull-fail.txt 2>/dev/null || true
-  bash /tmp/cd-finisher-local.sh "$SHA" /tmp/next-build.tar.gz 2>&1 | tail -32
-  CODE=${PIPESTATUS[0]}
-  echo "=== code finisher: $CODE ==="
+  CODE=1
+  for ESSAI in 1 2 3 4 5; do
+    echo "--- tentative finisher $ESSAI/5 ---"
+    SORTIE=$(bash /tmp/cd-finisher-local.sh "$SHA" /tmp/next-build.tar.gz 2>&1) && CODE=0 || CODE=$?
+    echo "$SORTIE" | tail -20
+    echo "=== code finisher: $CODE ==="
+    if [ "$CODE" = "0" ]; then break; fi
+    case "$SORTIE" in
+      *"déjà en cours"*) echo "flock tenu par le poller — nouvel essai dans 50 s"; sleep 50 ;;
+      *) echo "échec non-transient — arrêt des essais"; break ;;
+    esac
+  done
   sleep 8
   SERVI=$(curl -s -m 10 http://127.0.0.1:3000/version.json 2>/dev/null | grep -o '"gitSha": "[0-9a-f]*"' | cut -d'"' -f4)
   echo "servi=$SERVI cible=$SHA"
