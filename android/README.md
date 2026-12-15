@@ -11,7 +11,7 @@ les **frames JPEG** pour le chemin v1 (protocole gateway du dépôt) et publie u
 | Élément | Statut |
 |---|---|
 | Code Kotlin écrit et relu (protocole symétrique du dépôt) | ✅ dans ce dépôt |
-| Compilation `./gradlew assembleDebug` | ⚠️ à exécuter avec Android SDK (sandbox sans SDK) |
+| **Compilation `./gradlew assembleDebug`** | ✅ **RÉUSSIE (réel)** — AGP 8.5.2 / Kotlin 2.0.20 / JDK 17 / SDK 34 : APK debug signé 49 Mo, `aapt dump badging` vérifié (package `online.gen3ia.live`, minSdk 30, permissions mission présentes). 5 erreurs de compilation réelles corrigées : `WindowManager.defaultMetrics` retiré API 31+, constructeur `ScreenCapturerAndroid(Intent+extra RESULT_CODE, Callback)` (convention libwebrtc), sérialisation JSON du candidat ICE (le fork n'expose pas `serialize()`), parenthèse manquante, ligne orpheline |
 | Autorisation MediaProjection réelle | ❌ NON TESTÉ — exige un appareil Android 11+ |
 | Capture + transmission réelles | ❌ NON TESTÉ — exige un appareil |
 | Reconnexion réseau réelle (mode avion / Wi-Fi↔4G) | ❌ NON TESTÉ — exige un appareil |

@@ -57,3 +57,21 @@ Les autres variables de la mission (GEN3IA_LIVE_ENABLED, MAX_SESSION_DURATION, F
 
 **Critères d'acceptation mission (§13) — état honnête** :
 1. démarrage session Live ✅ (navigateur existant + Android prêt à compiler) · 2. réception réelle des images ✅ (navigateur testé en prod ; Android NON TESTÉ) · 3. compréhension visuelle ✅ (vision-engine + OCR réel déjà validés) · 4-5. vocal ✅ moteur + adaptateurs (Web Speech non validé navigateur) · 6-7. contexte + changements ✅ (temporal-analyzer testé) · 8. arrêt immédiat ✅ (testé gateway + Android implémenté) · 9. protection ✅ (pairing token hashé, HITL, TTL 30 s, purge) · 10. tests documentés ✅ (ce rapport + android/README.md).
+
+
+---
+
+## MISE À JOUR — LOT 14 (2026-12-15) : VALIDATIONS RÉELLES (compilation, WebRTC, VPS)
+
+**Preuve Android réelle** : `./gradlew assembleDebug` **EXIT 0** — APK debug signé (`app-debug.apk`, 49 Mo avec libwebrtc natif), inspecté par `aapt` : package `online.gen3ia.live`, minSdk 30, permissions mission (FOREGROUND_SERVICE_MEDIA_PROJECTION, POST_NOTIFICATIONS, RECORD_AUDIO, INTERNET). Environnement réel : Temurin JDK 17.0.21, AGP 8.5.2, Kotlin 2.0.20, SDK 34, Gradle 8.7. **5 erreurs de compilation réelles découvertes et corrigées** (commit `85b09060`). Toujours NON testé : exécution sur appareil physique.
+
+**Preuve WebRTC réelle** : `lib/live/rtc-negociation.test.ts` — deux piles WebRTC AUTHENTIQUES (werift 0.29.4, ICE + DTLS-SRTP réels) négocient via la gateway RÉELLE (`startLiveGateway`, socket ws, protocole du dépôt) : offre (rtc.offre→visionneuses) → réponse (rtc.reponse→appareil) → candidats ICE relaisés dans les deux sens → `connectionState: connected` des DEUX côtés + piste SRTP démuxée reçue (`ontrack`) — **430 ms**. Garde inter-sessions vérifiée (candidat d'une visionneuse vers « visionneuses » refusé, fermeture 4003). Suite totale : **105/105 verts, tsc 0, lint 0**.
+
+**Preuve VPS réelle** (runs GitHub Actions sur le VPS, logs authentiques) :
+- Audit 22:03 : disque **240 Mo libres (99 %)**, RAM 1,9 GiB (544 Mi dispo), pm2 = gen3ia + updater (gateway live NON démarrée en pm2 — le démarrage est de la responsabilité du CD après fusion de la PR).
+- Garde disque : installation coturn REFUSÉE automatiquement (< 500 Mo) — la protection a fonctionné.
+- Nettoyage validé du dépôt (`nettoyage-disque-vps.yml`) : 240 Mo → **908 Mo libres** (caches régénérables uniquement).
+- Ré-installation : **coturn 4.6.1 installé, service `active`, 3478/udp EN ÉCOUTE ✓**, variables `GEN3IA_LIVE_TURN_*` écrites dans `/opt/gen3ia/.env.production` (mot de passe généré sur le VPS, jamais affiché), 897 Mo restants. `turnserver.conf` conforme au dépôt (realm, plage relais 49160-49200, no-cli).
+- **Limite restante déclarée** : le groupe de sécurité cloud doit ouvrir 3478/udp+tcp et 49160-49200/udp (ufw est inactif sur le VPS) — à faire dans la console du fournisseur ; et démarrer `pm2 start gen3ia-live-gateway` après fusion (le CD actuel ne gère que l'app Next).
+
+**Dépendances ajoutées** : `werift` (devDependency, pile WebRTC pure TS pour tests réels), aucune dépendance payante.
