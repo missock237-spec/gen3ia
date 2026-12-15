@@ -28,7 +28,13 @@ export interface DesignTokens {
   style: string;
 }
 
-export const DATASET_SITES_WEB = {
+export const DATASET_SITES_WEB: {
+  archetypes: Record<string, FicheArchetypeSites>;
+  industries: Record<string, DesignTokens>;
+  sectionsRoles: Record<string, string>;
+  exigences: readonly string[];
+  nbExemples: number;
+} = {
   "archetypes": {
     "site-vitrine": {
       "label": "Site vitrine",
@@ -341,19 +347,13 @@ export const DATASET_SITES_WEB = {
     "dark mode via prefers-color-scheme"
   ],
   "nbExemples": 336
-} as const;
+};
 
-export const ARCHETYPES_SITES = DATASET_SITES_WEB.archetypes as Readonly<
-  Record<string, FicheArchetypeSites>
->;
+export const ARCHETYPES_SITES = DATASET_SITES_WEB.archetypes;
 
-export const INDUSTRIES_SITES = DATASET_SITES_WEB.industries as Readonly<
-  Record<string, DesignTokens>
->;
+export const INDUSTRIES_SITES = DATASET_SITES_WEB.industries;
 
-export const ROLES_SECTIONS = DATASET_SITES_WEB.sectionsRoles as Readonly<
-  Record<string, string>
->;
+export const ROLES_SECTIONS = DATASET_SITES_WEB.sectionsRoles;
 
 /** Liste des archétypes du dataset (libellés + clés), ordre stable. */
 export function listeArchetypesSites(): { cle: string; label: string }[] {
