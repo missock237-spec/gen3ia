@@ -89,11 +89,17 @@ describe("protectRoute — liste blanche utilisateur (demande n°7, barrière n�
   });
 
   it("laisse passer un admin résolu par le rôle plateforme (annuaire)", async () => {
-    mockedRequireUser.mockResolvedValue({ uid: "admin-role-1", claims: { source: "session-cookie" } });
+    // uid UNIQUE : le resolver admin mémoïse par uid (cache partagé entre
+    // tests) — réutiliser un uid déjà résolu rendait l'appel mocké jamais
+    // atteint (échec préexistant).
+    const uid = `admin-role-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
+    mockedRequireUser.mockResolvedValue({ uid, claims: { source: "session-cookie" } });
     mockedGetPlatformRole.mockResolvedValue("admin");
-    const result = await protectRoute(requestTo("/api/developer/terminal"));
+    // /api/agents/run est classée RESTREINTE (exceptions évaluées avant la
+    // liste blanche) — une route « user » ne traverse jamais le contrôle admin.
+    const result = await protectRoute(requestTo("/api/agents/run"));
     expect(result.ok).toBe(true);
-    expect(mockedGetPlatformRole).toHaveBeenCalledWith("admin-role-1");
+    expect(mockedGetPlatformRole).toHaveBeenCalledWith(uid);
   });
 
   it("échec de l'annuaire → fail-closed (403), sans mettre l'erreur en cache", async () => {

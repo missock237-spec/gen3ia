@@ -77,7 +77,9 @@ export type RouteFamily =
   | "memoire"
   | "studio"
   | "live"
-  | "collaboration";
+  | "collaboration"
+  | "recherche-web"
+  | "vision";
 
 export interface PathDecision {
   access: AccessLevel;
@@ -164,6 +166,11 @@ const USER_API_PREFIXES: ReadonlyArray<readonly [string, RouteFamily]> = [
   // de configuration de l'entraînement au sens de la demande n°7.
   ["/api/training", "training"],
   ["/api/ia/auto-apprentissage", "training"],
+  // Recherche web temps réel : route utilisateur construite pour (requireUser
+  // + quota 30/min distribué) — était hors liste → deny-by-default 403 pour
+  // tous les comptes standard (bug production E2E 2026-12-15 : la recherche,
+  // cœur du mandat « trouver n'importe quelle information », était inutilisable).
+  ["/api/ia/recherche-web", "recherche-web"],
   // CONSOLE NEURONALE (studio d'entraînement — demande propriétaire 10-2026) :
   // /neural appelle /api/neural/{brain,state,cycle,media,train,evolve}. Les
   // routes authentifient elles-mêmes (requireUser) ; POST /api/neural/train
@@ -190,6 +197,11 @@ const USER_API_PREFIXES: ReadonlyArray<readonly [string, RouteFamily]> = [
   ["/api/camera", "fichiers"],
   // Automatisation (exécution pilotée depuis la conversation)
   ["/api/workspace/tasks", "automatisation"],
+  // Vision avancée (profondeur + SAM) : route utilisateur construite pour
+  // (requireUser + quota 10/h dans la route) — elle était hors liste →
+  // deny-by-default 403 pour tous les comptes non-admin (bug production
+  // constaté E2E 2026-12-15).
+  ["/api/vision", "vision"],
   // Intégrations (Composio, MCP, messagerie, webhooks utilisateur)
   ["/api/integrations", "integrations"],
   // Observabilité (vue personnelle ; /api/observability/org reste restreint)
