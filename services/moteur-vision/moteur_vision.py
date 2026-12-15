@@ -612,37 +612,49 @@ def veto_clip_anatomie(png_bytes):
     return {"naturel": round(probabilites[0], 3), "deforme": round(probabilites[1], 3), "duree_s": duree}
 
 
-def generer_photorealiste(prompt, max_essais=None):
+def generer_photorealiste(prompt, max_essais=None, rapide=False):
     """Boucle continue d'ajustement jusqu'au photoréalisme (ou meilleur effort
-    traçable). Renvoie (png_final, meta_complète)."""
-    essais_prevus = max(1, int(max_essais or MAX_ESSAIS))
+    traçable). Renvoie (png_final, meta_complète).
+
+    MODE EXPRESS (it.169 — performance) : rapide=True → pas=1, un seul essai,
+    SANS Real-ESRGAN (upscaling ~minutes + 900 Mo), SANS profondeur ni veto
+    CLIP. Destiné à l'aperçu interactif du chat (< 3 min sur VPS 2 Go) ;
+    le mode complet (défaut) reste la référence qualité finale."""
+    essais_prevus = 1 if rapide else max(1, int(max_essais or MAX_ESSAIS))
     essais = []
     meilleur = None
     carte_prof = None
 
     for k in range(essais_prevus):
-        pas = min(PAS_BASE + k, 4)
+        pas = 1 if rapide else min(PAS_BASE + k, 4)
         prompt_essai = durcir_prompt(prompt, k)
         t0 = time.time()
         base_png, duree_base = generer_base(prompt_essai, pas=pas)
 
         # Vision de validation : profondeur sur la base (scène 3D cohérente ?)
-        try:
-            prof = analyser_profondeur(base_png)
-            carte_prof = Image.open(
-                io.BytesIO(base64.b64decode(prof["carte_base64"]))
-            )
-            meta_prof = {"modele": prof["modele"], "duree_s": prof["duree_s"]}
-        except Exception as e:
+        if rapide:
             carte_prof = None
-            meta_prof = {"erreur": str(e)[:200]}
-            journal("WARN", f"profondeur indisponible (validation dégradée) : {e}")
+            meta_prof = {"ignorée": "mode express"}
+        else:
+            try:
+                prof = analyser_profondeur(base_png)
+                carte_prof = Image.open(
+                    io.BytesIO(base64.b64decode(prof["carte_base64"]))
+                )
+                meta_prof = {"modele": prof["modele"], "duree_s": prof["duree_s"]}
+            except Exception as e:
+                carte_prof = None
+                meta_prof = {"erreur": str(e)[:200]}
+                journal("WARN", f"profondeur indisponible (validation dégradée) : {e}")
 
-        amelioree, duree_res = ameliorer_real_esrgan(base_png)
-        # Libérer IMMÉDIATEMENT le modèle Real-ESRGAN (~900 Mo) : le spawn de
-        # l'essai suivant (tsx/esbuild + UNet) réclame cette RAM — constat
-        # 14:08 : essai 2 en WASM OOM parce que le modèle restait en cache.
-        decharger_real_esrgan()
+        if rapide:
+            amelioree, duree_res = base_png, 0.0
+        else:
+            amelioree, duree_res = ameliorer_real_esrgan(base_png)
+            # Libérer IMMÉDIATEMENT le modèle Real-ESRGAN (~900 Mo) : le spawn de
+            # l'essai suivant (tsx/esbuild + UNet) réclame cette RAM — constat
+            # 14:08 : essai 2 en WASM OOM parce que le modèle restait en cache.
+            decharger_real_esrgan()
         score, details = scorer_photorealisme(
             Image.open(io.BytesIO(amelioree)),
             carte_profondeur=carte_prof,
@@ -651,17 +663,20 @@ def generer_photorealiste(prompt, max_essais=None):
         # l'anatomie est déformée (diffusion trop rapide) — le rendu suspect
         # est plafonné sous le seuil pour forcer la boucle à ré-essayer.
         meta_clip = None
-        try:
-            clip = veto_clip_anatomie(amelioree)
-            meta_clip = clip
-            # Marge de veto : probas softmax binaires souvent extrêmes — plafonner
-            # seulement si « déformé » domine nettement (≥ 0.15 d'écart).
-            if clip["deforme"] - clip["naturel"] > 0.15:
-                score = min(score, 45.0)
-                details["veto_clip"] = "anatomie suspecte — score plafonné"
-        except Exception as e:
-            meta_clip = {"erreur": str(e)[:200]}
-            journal("WARN", f"veto CLIP indisponible (validation dégradée) : {e}")
+        if rapide:
+            meta_clip = {"ignoré": "mode express"}
+        else:
+            try:
+                clip = veto_clip_anatomie(amelioree)
+                meta_clip = clip
+                # Marge de veto : probas softmax binaires souvent extrêmes — plafonner
+                # seulement si « déformé » domine nettement (≥ 0.15 d'écart).
+                if clip["deforme"] - clip["naturel"] > 0.15:
+                    score = min(score, 45.0)
+                    details["veto_clip"] = "anatomie suspecte — score plafonné"
+            except Exception as e:
+                meta_clip = {"erreur": str(e)[:200]}
+                journal("WARN", f"veto CLIP indisponible (validation dégradée) : {e}")
         essai = {
             "essai": k + 1,
             "pas": pas,
@@ -681,6 +696,7 @@ def generer_photorealiste(prompt, max_essais=None):
 
     meta = {
         "moteur": "gen3-moteur-vision (sd-turbo local + Real-ESRGAN + Depth-Anything + veto CLIP)",
+        "mode": "express" if rapide else "qualite",
         "realisme": "photoréaliste-local",
         "boucle": {"essais": essais, "seuil": SEUIL, "seuil_atteint": meilleur["score"] >= SEUIL},
         "score_final": meilleur["score"],
@@ -723,6 +739,10 @@ class Traitement(BaseHTTPRequestHandler):
                 },
                 "seuil": SEUIL,
                 "max_essais": MAX_ESSAIS,
+                "modes": {
+                    "qualite": "POST /generer {\"prompt\": ...} — boucle complète (défaut)",
+                    "express": "POST /generer {\"prompt\": ..., \"rapide\": true} — pas=1 sans upscale/veto (aperçu < 3 min)",
+                },
                 "actif": VERROU_LOURD.locked(),
                 "journal": JOURNAL[-8:],
             })
@@ -743,6 +763,7 @@ class Traitement(BaseHTTPRequestHandler):
                 png, meta = generer_photorealiste(
                     prompt,
                     max_essais=demande.get("max_essais"),
+                    rapide=bool(demande.get("rapide", False)),
                 )
                 self._repondre_json(200, {
                     "png_base64": base64.b64encode(png).decode("ascii"),

@@ -49,6 +49,13 @@ export default function PageCode() {
             (<code>datasets/code</code>, 12 000 exemples) + corpus procédural de fonctions web réelles. Le snapshot
             spécialisé (~1,5 Mo, poids u8) se charge une fois puis <strong>chaque exemple est traité localement</strong>.
           </p>
+          <p className="text-sm">
+            Besoin d&apos;un site complet plutôt que d&apos;un module ?{" "}
+            <Link href="/sites" className="underline">
+              gen3 génération de sites web et d&apos;apps
+            </Link>{" "}
+            (it.169 — HTML autonome livrable + TSX).
+          </p>
         </header>
 
         {/* Moteur embarqué + les 3 capacités */}

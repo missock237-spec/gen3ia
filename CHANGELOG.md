@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-15 — it.169 : génération de sites web/apps (dataset sites_web) + amélioration performance des modules
+
+- **Dataset sites_web** : `datasets/sites_web/` (MANIFEST + train.jsonl 336 exemples + sample 200) — 14 archétypes (vitrine, portfolio, restaurant, immobilier, clinique, école, agence, blog, boutique, rendez-vous, contact, liste, tableau de bord, notes) × 8 industries avec tokens de design par secteur, sections canoniques et rôles, exigences responsive/a11y/perf/SEO. Générateur : `scripts/gen3/dataset-sites-web.py` (graine 42, déterministe).
+- **Générateur de sites étendu** : `lib/gen3/generateur-sites.ts` 6 → 14 familles TSX complètes + design systems par industrie + `genererSiteHtmlComplet()` — export d'un SITE WEB AUTONOME (un seul fichier HTML : responsive viewport/clamp, dark mode prefers-color-scheme, SEO title/description/Open Graph, a11y landmarks + lien d'évitement, scripts inline sans eval ni gestionnaires d'attribut). Déterminisme octet-pour-octet conservé, échappement HTML complet (echapperHtml).
+- **Page publique /sites** : formulaire (archétype, industrie, nom, description) → aperçu live en iframe sandboxée + téléchargement HTML/TSX ; lien croisé depuis /code.
+- **Performance — moteur-vision** : MODE EXPRESS `POST /generer {"rapide": true}` — pas=1, un seul essai, sans Real-ESRGAN (~900 Mo, minutes), sans profondeur ni veto CLIP → aperçu interactif < 3 min au lieu de > 10 min sur le VPS 2 Go ; le mode qualité reste le défaut. /sante documente les deux modes.
+- **Performance — cache unifié** : `lib/perf/cache-memoire.ts` — LRU+TTL isomorphe avec empreintes de variante et statistiques mesurées (coups/ratés/évictions/taux de réussite), registre global borné pour le monitoring (/api/perf).
+- **Garde 48ᵉ étendue** : 14 familles verrouillées (déterminisme, couverture, sanitisation, options conditionnelles, honnêteté) + 6 tests de l'export HTML (déterminisme, doctype/viewport/clamp/lang, scripts sûrs, échappement d'injection, tokens par industrie, repli honnête).
+- Preuve locale : 14/14 familles TSX validées (export, identifiant dérivé, aucun `${`), 14/14 exports HTML validés (doctype, viewport, clamp, scripts sûrs), échappement d'injection mesuré, déterminisme mesuré, règle localStorage mesurée sur 14 familles.
+
 ## 2026-11-29 — Programme 10 axes (viser 9,5/10 par preuve mesurée)
 
 - **Raisonnement** : raisonneur déductif (4 règles, chaînes auditées), prime de déduction ×0.85, H-R1 validée — 100 % ± 0 (n=5).

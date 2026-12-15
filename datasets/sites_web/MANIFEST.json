@@ -1,0 +1,20 @@
+{
+  "name": "gen3ia-sites_web-v1",
+  "description": "Génération de sites web et d'apps : 14 archétypes (vitrine, portfolio, restaurant, immobilier, clinique, école, agence, blog, boutique, rendez-vous, contact, liste, tableau de bord, notes) × 8 industries avec tokens de design par secteur, sections canoniques, SEO, exigences responsive/a11y/perf. Patrons génériques (aucun site copié).",
+  "rows": 336,
+  "languages": [
+    "fr"
+  ],
+  "task_types": [
+    "site_architecture",
+    "design_system_selection",
+    "html_standalone_generation",
+    "react_component_generation",
+    "seo_metadata",
+    "accessible_markup"
+  ],
+  "full_data": "dataset:sites_web/train.jsonl",
+  "sample_rows": 200,
+  "generated_at": "2026-12-15T15:00:00+00:00",
+  "seed": 42
+}
