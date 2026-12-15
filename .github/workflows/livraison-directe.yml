@@ -48,29 +48,14 @@ jobs:
           done
           [ "$ok" = "1" ] || { echo "::error::scp impossible ×3"; exit 1; }
 
-      - name: "VPS : intégrité + déblocage blacklist + pull-deploy (skip téléchargement)"
+      - name: "scp du finisher LOCAL (v4) + application + garde de bascule"
         run: |
+          scp -o StrictHostKeyChecking=accept-new -P "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+            infra/deploy/cd-finisher.sh scripts/vps/applique-tar.sh \
+            "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/tmp/"
           ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=10 -o StrictHostKeyChecking=accept-new -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
-            "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
-            export PATH=$PATH:/usr/local/bin:/usr/bin
-            echo "=== intégrité du tar scp ==="
-            (cd /tmp && sha256sum -c next-build.tar.gz.sha256) || { echo "::error::tar corrompu pendant scp"; exit 1; }
-            stat -c"tar sur VPS : %s octets" /tmp/next-build.tar.gz
-            echo "=== etats d echec avant purge ==="
-            cat /opt/gen3ia-updater/state/failed_commits.txt 2>/dev/null || echo "(aucune blacklist)"
-            cat /opt/gen3ia-updater/state/pull-fail.txt 2>/dev/null || echo "(aucun backoff)"
-            rm -f /opt/gen3ia-updater/state/pull-fail.txt
-            sed -i "/$TARGET_SHA/d" /opt/gen3ia-updater/state/failed_commits.txt 2>/dev/null || true
-            echo "=== pull-deploy (backoff purgé — tar intègre déjà en place — téléchargement sauté) ==="
-            /usr/bin/pm2 restart updater >/dev/null 2>&1 || true
-            bash /opt/gen3ia-updater/pull-deploy.sh 2>&1 | tail -20
-            echo "=== version servie ==="
-            sleep 8
-            curl -s -m 10 http://127.0.0.1:3000/version.json | grep -aE "gitSha|buildDate"
-            curl -s -m 10 http://127.0.0.1:3000/api/health | head -c 120; echo
-            echo "=== last-deployed ==="
-            cat /opt/gen3ia-updater/state/last-deployed.txt 2>/dev/null; echo
-          '
+            "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
+            "mv /tmp/cd-finisher.sh /tmp/cd-finisher-local.sh 2>/dev/null; mv /tmp/applique-tar.sh /tmp/applique-tar.sh 2>/dev/null; bash /tmp/applique-tar.sh $TARGET_SHA"
 
       - name: "Restart gen3-vision (nouveau seuil) + test photoreal complet"
         run: |

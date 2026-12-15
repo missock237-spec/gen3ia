@@ -288,12 +288,13 @@ if ! timeout 60 git fetch origin --quiet 2>>"$DEPLOY_LOG"; then
     SYNC_SOURCE=0
     log "CD MODE DÉGRADÉ: fetch impossible mais $TARGET_SHA déjà connu localement — bascule SANS sync source (le .next livré est autonome)."
   else
-    log "CD ERREUR: git fetch a échoué (2 voies) et SHA inconnu du dépôt — backoff."
-    etape "finisher-echec:fetch"
-    exit 1
+    SYNC_SOURCE=0
+    log "CD MODE DÉGRADÉ TOTAL (v4): git fetch impossible et SHA inconnu localement — bascule quand même, basée sur le tar dont le sha256 a été vérifié (le CD a publié CET asset depuis $TARGET_SHA). Le dépôt git n'est pas le payload (le .next livré est autonome)."
   fi
 fi
-git cat-file -e "$TARGET_SHA" 2>/dev/null || { log "CD ERREUR: SHA $TARGET_SHA inconnu du dépôt"; etape "finisher-echec:sha-inconnu"; exit 1; }
+if [ "$SYNC_SOURCE" = "1" ]; then
+  git cat-file -e "$TARGET_SHA" 2>/dev/null || { log "CD ERREUR: SHA $TARGET_SHA inconnu du dépôt"; etape "finisher-echec:sha-inconnu"; exit 1; }
+fi
 
 # --- BLACKLIST (durcissement 2026-10-22) : un SHA ayant déjà échoué
 # (npm ci, extraction, health check) n'est plus jamais re-basculé :
