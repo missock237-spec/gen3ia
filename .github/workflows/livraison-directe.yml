@@ -56,7 +56,7 @@ jobs:
             echo "=== intégrité du tar scp ==="
             (cd /tmp && sha256sum -c next-build.tar.gz.sha256) || { echo "::error::tar corrompu pendant scp"; exit 1; }
             stat -c"tar sur VPS : %s octets" /tmp/next-build.tar.gz
-            echo "=== états d'échec avant purge ==="
+            echo "=== etats d echec avant purge ==="
             cat /opt/gen3ia-updater/state/failed_commits.txt 2>/dev/null || echo "(aucune blacklist)"
             cat /opt/gen3ia-updater/state/pull-fail.txt 2>/dev/null || echo "(aucun backoff)"
             rm -f /opt/gen3ia-updater/state/pull-fail.txt
