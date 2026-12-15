@@ -1,4 +1,4 @@
-name: "urgence : disque re-plein + prod 502 — libère, relance gen3ia, applique le build si possible"
+name: "urgence v2 : purge inline (sans écriture disque) → transferts → nettoyage profond → application du build"
 
 on:
   workflow_dispatch: {}
@@ -28,7 +28,7 @@ jobs:
           SHA=$(printf '%s' "$META" | grep -o '"sha":"[0-9a-f]*"' | head -1 | sed 's/.*:"//; s/"$//')
           echo "SHA=$SHA" >> "$GITHUB_ENV"
 
-      - name: "Prépare asset + finisher v4 + script d urgence"
+      - name: "Asset vérifié sur le runner"
         run: |
           curl -fsSL -m 300 --retry 3 -o /tmp/next-build.tar.gz.sha256 \
             "https://github.com/missock237-spec/gen3ia/releases/download/cd-latest/next-build.tar.gz.sha256?_=$(date +%s)"
@@ -37,18 +37,44 @@ jobs:
           (cd /tmp && sha256sum -c next-build.tar.gz.sha256) || { echo "::error::asset corrompu côté runner"; exit 1; }
           echo "asset OK : $(stat -c%s /tmp/next-build.tar.gz) octets"
 
-      - name: "Transferts vers le VPS"
+      - name: "Purge INLINE d abord — rm n a pas besoin d espace disque"
         run: |
+          ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=10 -o StrictHostKeyChecking=accept-new -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+            "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            export PATH=$PATH:/usr/local/bin:/usr/bin
+            echo "=== AVANT ==="
+            df -m / | awk "NR==2{print \"libre:\",\$4,\"Mo\"}"
+            echo "--- purge staging extractions ratées ---"
+            find /opt/gen3ia-staging -mindepth 1 -maxdepth 1 -exec rm -rf {} + 2>/dev/null || true
+            echo "--- purge .next/cache runtime ---"
+            rm -rf /opt/gen3ia/.next/cache/* 2>/dev/null || true
+            echo "--- purge /tmp (tars partielles et vérifications) ---"
+            rm -f /tmp/next-build.verification.tar.gz /tmp/genRepare.json /tmp/pull-deploy.* /tmp/pull-fail.txt /tmp/pull-partial.txt 2>/dev/null || true
+            rm -f /tmp/next-build.tar.gz /tmp/next-build.tar.gz.sha256 2>/dev/null || true
+            find /tmp -maxdepth 1 -type f -size +20M -delete 2>/dev/null || true
+            echo "--- journaux ---"
+            /usr/bin/pm2 flush >/dev/null 2>&1 || true
+            truncate -s 0 /var/log/syslog /var/log/syslog.1 /var/log/kern.log /var/log/auth.log 2>/dev/null || true
+            journalctl --vacuum-size=50M >/dev/null 2>&1 || true
+            echo "=== APRÈS PURGE INLINE ==="
+            df -m / | awk "NR==2{print \"libre:\",\$4,\"Mo\"}"
+            curl -s -m 15 -o /dev/null -w "health HTTP %{http_code}\n" http://127.0.0.1:3000/api/health 2>/dev/null || echo "health KO"
+          '
+
+      - name: "Transferts (tar + sha + finisher v4 + script profond)"
+        run: |
+          ok=0
           for i in 1 2 3; do
             if scp -o ServerAliveInterval=30 -o ServerAliveCountMax=10 -o StrictHostKeyChecking=accept-new -P "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
                  /tmp/next-build.tar.gz /tmp/next-build.tar.gz.sha256 infra/deploy/cd-finisher.sh scripts/vps/libere-optimise.sh \
                  "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/tmp/"; then
-              echo "scp tentée $i : OK"; break
+              echo "scp tentée $i : OK"; ok=1; break
             fi
             echo "scp tentée $i échouée — nouvel essai dans 60 s"; sleep 60
           done
+          [ "$ok" = "1" ] || { echo "::error::scp impossible ×3"; exit 1; }
 
-      - name: "Exécute urgence-relance sur le VPS"
+      - name: "Nettoyage profond + application + garde"
         run: |
           ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=10 -o StrictHostKeyChecking=accept-new -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
             "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
