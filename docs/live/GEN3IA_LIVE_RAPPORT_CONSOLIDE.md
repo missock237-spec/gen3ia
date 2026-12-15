@@ -38,3 +38,22 @@ Les autres variables de la mission (GEN3IA_LIVE_ENABLED, MAX_SESSION_DURATION, F
 3. **Applications natives** Android (MediaProjection) et iOS (ReplayKit) : non présentes dans le dépôt.
 4. **ASR/TTS** : adaptateurs Web Speech livrés mais non validés navigateur.
 5. **LOT 11 (UI unifiée)** et **LOT 12 (perf/production/livrables finaux)** : à faire — aucun bouton fictif ne sera créé.
+
+---
+
+## MISE À JOUR — LOT 13 (2026-12-15, branche `feature/gen3ia-live-vision-engine`) : Android natif + WebRTC + config mission
+
+**Preuves globales (re-vérifiées sur le checkout de la branche)** : `vitest run lib/live/ components/live/` → **103/103 verts** (96 lib/live dont 13 nouveaux, 7 composants) · `npx tsc --noEmit` → **0 erreur** · `npx eslint` sur les fichiers touchés → 0 erreur.
+
+| Lot | Statut | Preuve | Non validé (déclaré) |
+|---|---|---|---|
+| Android natif (mission §3) | ✅ CODE COMPLET — ⚠️ NON COMPILÉ (sandbox sans SDK) | `android/` : Gradle (AGP 8.5, Kotlin 2.0), `MainActivity` (consentement explicite POST_NOTIFICATIONS+RECORD_AUDIO+createScreenCaptureIntent), `LiveForegroundService` (notification permanente + Arrêt immédiat), `LiveGatewayClient` (protocole WS symétrique du dépôt + backoff 1→30 s), `ScreenCaptureController` (MediaProjection→ImageReader RGBA→JPEG adaptatif borné 1.0→0.5 / 72→48), `WebRtcScreenPeer` (libwebrtc, H.264 matériel MediaCodec, micro, STUN/TURN, reconnexion) | **Aucun test appareil** (mission §12-A) : compilation, autorisation réelle, capture, arrêt, reconnexion, énergie — plan de tests dans `android/README.md` |
+| Transport WebRTC (mission §4) | ✅ RELAIS TERMINÉ | gateway : messages `rtc.offre/reponse/candidat/fermer/restart` relayés appareil⇄visionneuses (destinataire contrôlé, anti-rejeu ±30 s, SDP ≤ 32 Ko) + visionneuse navigateur `use-visionneuse-rtc.ts` (viewer.hello → offre → réponse → candidats → ontrack) — 4 tests gateway | flux RTC réel 2 appareils (exige matériel + TURN) |
+| Config mission | ✅ RÉELLEMENT APPLIQUÉE | `GEN3IA_LIVE_ENABLED` (refuse hello), `GEN3IA_LIVE_FRAME_INTERVAL_MS` (annonce + cadre), `GEN3IA_LIVE_MAX_SESSION_DURATION_MS` (stop 4001), `GEN3IA_LIVE_VISION_PROVIDER=desactive` (observation seule) — `lib/live/config-env.ts` + 4 tests gateway | — |
+| TURN/coturn (mission §4) | ✅ DOCUMENTÉ GRATUIT | `docs/live/GEN3IA_LIVE_TURN_COTURN.md` : coturn sur le VPS, variables, vérification `turnutils_uclient` | déploiement réel coturn sur le VPS (à faire au déploiement) |
+| UI unifiée (LOT 11) | ✅ COMPLÉTÉE | `live-vision-directe.tsx` : + section « Flux RTC temps réel » (toggle, viewerToken, <video>, phase/erreur honnête) ; existant conservé : aperçu JPEG ~1 img/s, statut, Pause/Reprendre/Arrêter, HITL Approuver/Modifier/Refuser, journal | négociation RTC réelle (exige appareil) |
+
+**Variables d'environnement** : voir `docs/live/GEN3IA_LIVE_TURN_COTURN.md` (tableau complet, comportements mesurés).
+
+**Critères d'acceptation mission (§13) — état honnête** :
+1. démarrage session Live ✅ (navigateur existant + Android prêt à compiler) · 2. réception réelle des images ✅ (navigateur testé en prod ; Android NON TESTÉ) · 3. compréhension visuelle ✅ (vision-engine + OCR réel déjà validés) · 4-5. vocal ✅ moteur + adaptateurs (Web Speech non validé navigateur) · 6-7. contexte + changements ✅ (temporal-analyzer testé) · 8. arrêt immédiat ✅ (testé gateway + Android implémenté) · 9. protection ✅ (pairing token hashé, HITL, TTL 30 s, purge) · 10. tests documentés ✅ (ce rapport + android/README.md).

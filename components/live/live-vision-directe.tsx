@@ -16,6 +16,7 @@
  * aucun WebSocket public requis, aucune frame persistée (TTL 30 s).
  */
 import React from "react";
+import { useVisionneuseRtc } from "@/components/live/use-visionneuse-rtc";
 
 import type { LiveAction } from "@/lib/live/types";
 
@@ -145,6 +146,12 @@ export function LiveVisionDirecte({ sessionId, onFermer }: { sessionId: string; 
   const [edition, setEdition] = React.useState(false);
   const [occupe, setOccupe] = React.useState(false);
   const imageRef = React.useRef<HTMLImageElement | null>(null);
+  // Flux WebRTC temps réel (mission §4) : toggle utilisateur + viewerToken
+  // (affiché à la création de session) — aucune connexion sans geste explicite.
+  const [rtcActif, setRtcActif] = React.useState(false);
+  const [urlGatewayRtc, setUrlGatewayRtc] = React.useState(process.env.NEXT_PUBLIC_GEN3IA_LIVE_GATEWAY_WS ?? "");
+  const [viewerTokenRtc, setViewerTokenRtc] = React.useState("");
+  const rtc = useVisionneuseRtc({ urlGateway: urlGatewayRtc, sessionId, viewerToken: viewerTokenRtc, active: rtcActif });
   const journalIdRef = React.useRef(0);
   const dernierStatutRef = React.useRef<string>("");
 
@@ -295,6 +302,35 @@ export function LiveVisionDirecte({ sessionId, onFermer }: { sessionId: string; 
       <p className="mt-1 text-[10px] text-[var(--g3-faint)]">
         Flux éphémère : rien n&apos;est enregistré (TTL 30 s), même cadence que le moteur de vision.
       </p>
+
+      {/* Flux WebRTC temps réel (mission §4) — média pair à pair, signalisation gateway */}
+      <details className="mt-2 rounded-xl border border-[var(--g3-border)] bg-[var(--g3-elevated)] p-3">
+        <summary className="cursor-pointer text-xs font-semibold">
+          Flux RTC temps réel (H.264 matériel Android) {rtc.phase !== "desactive" && <span className="ml-1 rounded-full border border-[var(--g3-border)] px-2 py-0.5 text-[10px] text-[var(--g3-muted)]">{rtc.phase}</span>}
+        </summary>
+        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          <input
+            value={urlGatewayRtc}
+            onChange={(e) => setUrlGatewayRtc(e.target.value)}
+            placeholder="wss://…:8787 (gateway live)"
+            className="rounded border border-[var(--g3-border)] bg-[var(--g3-surface)] px-2 py-1.5 text-xs"
+          />
+          <input
+            value={viewerTokenRtc}
+            onChange={(e) => setViewerTokenRtc(e.target.value)}
+            placeholder="viewerToken (affiché à la création)"
+            className="rounded border border-[var(--g3-border)] bg-[var(--g3-surface)] px-2 py-1.5 text-xs"
+          />
+        </div>
+        <button
+          onClick={() => setRtcActif((v) => !v)}
+          className={"mt-2 rounded-lg px-3 py-1.5 text-xs font-semibold " + (rtcActif ? "border border-[var(--g3-danger-soft)] text-[var(--g3-danger-strong)]" : "border border-[var(--g3-success-soft)] text-[var(--g3-success-strong)]")}
+        >
+          {rtcActif ? "Couper le flux RTC" : "Activer le flux RTC"}
+        </button>
+        <video ref={rtc.videoRef} autoPlay playsInline muted className="mt-2 max-h-[420px] w-full rounded-lg bg-black/90" />
+        <p className="mt-1 text-[10px] text-[var(--g3-faint)]">{rtc.message}</p>
+      </details>
 
       {/* Contrôles directs */}
       <div className="mt-3 flex flex-wrap gap-2">
