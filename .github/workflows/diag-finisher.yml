@@ -36,9 +36,9 @@ jobs:
             echo "SHA=$SHA" >> "$GITHUB_ENV"
           fi
 
-      - name: "Diagnostic finisher complet"
+      - name: "Etat du finisher : notes d echec + journaux"
         run: |
-          scp -o StrictHostKeyChecking=accept-new -P "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy scripts/vps/diagnostique-finisher.sh \
-            "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/tmp/diag-finisher.sh"
+          scp -o StrictHostKeyChecking=accept-new -P "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy scripts/vps/lit-etat-finisher.sh \
+            "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/tmp/lit-etat.sh"
           ssh -o ServerAliveInterval=30 -o StrictHostKeyChecking=accept-new -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
-            "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" "bash /tmp/diag-finisher.sh $SHA"
+            "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" "bash /tmp/lit-etat.sh"
