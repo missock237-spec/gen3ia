@@ -1,0 +1,55 @@
+name: "urgence : disque re-plein + prod 502 — libère, relance gen3ia, applique le build si possible"
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  urgence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: "Clé SSH"
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: "SHA cible depuis meta.json"
+        run: |
+          META=$(curl -fsSL -m 30 "https://github.com/missock237-spec/gen3ia/releases/download/cd-latest/meta.json?_=$(date +%s)")
+          echo "$META"
+          SHA=$(printf '%s' "$META" | grep -o '"sha":"[0-9a-f]*"' | head -1 | sed 's/.*:"//; s/"$//')
+          echo "SHA=$SHA" >> "$GITHUB_ENV"
+
+      - name: "Prépare asset + finisher v4 + script d urgence"
+        run: |
+          curl -fsSL -m 300 --retry 3 -o /tmp/next-build.tar.gz.sha256 \
+            "https://github.com/missock237-spec/gen3ia/releases/download/cd-latest/next-build.tar.gz.sha256?_=$(date +%s)"
+          curl -fsSL -m 900 --retry 3 -o /tmp/next-build.tar.gz \
+            "https://github.com/missock237-spec/gen3ia/releases/download/cd-latest/next-build.tar.gz?_=$(date +%s)"
+          (cd /tmp && sha256sum -c next-build.tar.gz.sha256) || { echo "::error::asset corrompu côté runner"; exit 1; }
+          echo "asset OK : $(stat -c%s /tmp/next-build.tar.gz) octets"
+
+      - name: "Transferts vers le VPS"
+        run: |
+          for i in 1 2 3; do
+            if scp -o ServerAliveInterval=30 -o ServerAliveCountMax=10 -o StrictHostKeyChecking=accept-new -P "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+                 /tmp/next-build.tar.gz /tmp/next-build.tar.gz.sha256 infra/deploy/cd-finisher.sh scripts/vps/urgence-relance.sh \
+                 "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/tmp/"; then
+              echo "scp tentée $i : OK"; break
+            fi
+            echo "scp tentée $i échouée — nouvel essai dans 60 s"; sleep 60
+          done
+
+      - name: "Exécute urgence-relance sur le VPS"
+        run: |
+          ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=10 -o StrictHostKeyChecking=accept-new -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
+            "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
+            "mv /tmp/cd-finisher.sh /tmp/cd-finisher-local.sh 2>/dev/null; bash /tmp/urgence-relance.sh $SHA"
