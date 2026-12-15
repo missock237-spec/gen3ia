@@ -79,6 +79,23 @@ if [ "${LIBRE:-0}" -lt 3000 ]; then
   find /opt /var /root -xdev -type f -size +100M 2>/dev/null | head -16 | while read -r f; do du -m "$f" 2>/dev/null; done | sort -rn
 fi
 
+echo "=== 5bis. RELANCE gen3ia si arrêté (priorité absolue) ==="
+ETAT=$(/usr/bin/pm2 jlist 2>/dev/null | python3 -c "
+import json,sys
+try:
+    for p in json.load(sys.stdin):
+        if p.get('name')=='gen3ia': print(p.get('pm2_env',{}).get('status','?'))
+except Exception: print('?')" 2>/dev/null || echo '?')
+echo "etat gen3ia: $ETAT"
+if [ "$ETAT" != "online" ]; then
+  echo "gen3ia $ETAT → relance (ecosystem VPS, sinon resurrect)"
+  /usr/bin/pm2 delete gen3ia >/dev/null 2>&1 || true
+  cd /opt/gen3ia 2>/dev/null && /usr/bin/pm2 start ecosystem.config.cjs --only gen3ia 2>&1 | tail -2 || /usr/bin/pm2 resurrect 2>&1 | tail -2
+  /usr/bin/pm2 save >/dev/null 2>&1 || true
+  sleep 12
+fi
+curl -s -m 15 -o /dev/null -w "health après relance HTTP %{http_code}\n" http://127.0.0.1:3000/api/health 2>/dev/null || true
+
 echo "=== santé prod ==="
 curl -s -m 15 -o /dev/null -w "health HTTP %{http_code}\n" http://127.0.0.1:3000/api/health 2>/dev/null
 
