@@ -56,10 +56,12 @@ jobs:
             echo "=== intégrité du tar scp ==="
             (cd /tmp && sha256sum -c next-build.tar.gz.sha256) || { echo "::error::tar corrompu pendant scp"; exit 1; }
             stat -c"tar sur VPS : %s octets" /tmp/next-build.tar.gz
-            echo "=== blacklist éventuel ==="
+            echo "=== états d'échec avant purge ==="
             cat /opt/gen3ia-updater/state/failed_commits.txt 2>/dev/null || echo "(aucune blacklist)"
-            sed -i "/${TARGET_SHA:-8dcd1463}/d" /opt/gen3ia-updater/state/failed_commits.txt 2>/dev/null || true
-            echo "=== pull-deploy (le tar intègre est déjà en place — téléchargement sauté) ==="
+            cat /opt/gen3ia-updater/state/pull-fail.txt 2>/dev/null || echo "(aucun backoff)"
+            rm -f /opt/gen3ia-updater/state/pull-fail.txt
+            sed -i "/$TARGET_SHA/d" /opt/gen3ia-updater/state/failed_commits.txt 2>/dev/null || true
+            echo "=== pull-deploy (backoff purgé — tar intègre déjà en place — téléchargement sauté) ==="
             /usr/bin/pm2 restart updater >/dev/null 2>&1 || true
             bash /opt/gen3ia-updater/pull-deploy.sh 2>&1 | tail -20
             echo "=== version servie ==="
