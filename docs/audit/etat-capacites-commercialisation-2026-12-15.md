@@ -62,7 +62,7 @@ Pour adopter un changement, récupérer le ref ciblé dans une worktree dédiée
 
 - Garder `gen3-snn` comme chemin local existant pendant l’audit; aucune intégration de fournisseur n’est activée implicitement. La compatibilité avec l’objectif de haute qualité doit être étudiée par adaptateur optionnel et décision produit, avec une politique explicite de confidentialité, budgets, consentement et repli.
 - Utiliser la recherche web comme outil traçable; chaque affirmation temporelle devrait être reliée à des résultats visibles/vérifiables, ou clairement indiquer qu’elle n’a pas été vérifiée.
-- Rendre les capacités disponibles, leurs limites et les modes de repli explicites à l’API/à l’interface; ne pas annoncer une capacité « multimodale » abstraite si une modalité n’est pas réellement comprise/générée.
+- Rendre les capacités disponibles, leurs limites et les modes de repli explicites à l’API/à l’interface; ne pas annoncer une capacité « multimodale » abstraite si une modalité n’est pas réellement comprise/générée. Correctif appliqué sur cette branche : le routeur rejette désormais `requiresVision` avant l’inférence, au lieu de transmettre silencieusement une demande d’analyse d’image au moteur qui ne la prend pas en charge.
 - Avant entraînement, montée d’échelle ou activation WebGPU, établir un benchmark reproductible et un seuil de bénéfice, avec protection des données et arrêt/rollback.
 - La phase actuelle n’a pas vérifié les secrets, les politiques de sécurité de toutes les routes, les performances de production, les benchmarks, l’état réel de disponibilité des services web, ni la conformité juridique. Ces points restent des bloqueurs de lancement commercial, pas des succès implicites.
 
