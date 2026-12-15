@@ -53,20 +53,6 @@ function clientFactice(
   return client as ClientInference & { appels: typeof appels };
 }
 
-/** Fetch mocké (mode worker) : file de réponses. */
-function fetchFactice(reponses: Array<Response | (() => Response)>): FetchImage & { appels: Request[] } {
-  const appels: Request[] = [];
-  const file = [...reponses];
-  const fn = async (url: string | URL | Request, init?: RequestInit): Promise<Response> => {
-    appels.push(new Request(url as string, init));
-    const suivant = file.shift();
-    if (!suivant) throw new Error("fetch mocké : file épuisée");
-    return typeof suivant === "function" ? suivant() : suivant;
-  };
-  (fn as FetchImage & { appels: Request[] }).appels = appels;
-  return fn as FetchImage & { appels: Request[] };
-}
-
 const planTest = planifierScene("un chat roux assis sur un canapé gris", "photoréaliste-réseau");
 
 beforeEach(() => {

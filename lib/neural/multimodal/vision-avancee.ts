@@ -17,9 +17,7 @@
 
 export type FetchVision = (url: string, init?: RequestInit) => Promise<Response>;
 
-const TIMEOUT_SANTE_MS = 2_500;
 const TIMEOUT_VISION_MS = 600_000; // SAM + profondeur sur 1 vCPU
-const TAILLE_MAX_BASE64 = 64 * 1024 * 1024;
 
 export interface SegmentObjet {
   aire: number;
