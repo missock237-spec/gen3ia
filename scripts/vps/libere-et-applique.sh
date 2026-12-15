@@ -39,6 +39,15 @@ apt-get clean >/dev/null 2>&1 || true
 # 4. anciens logs VPS (date > 3 jours)
 find /var/log -name "*.gz" -mtime +3 -delete 2>/dev/null || true
 find /opt/gen3ia/logs /opt/gen3ia/.pm2 -name "*.log" -mtime +3 -size +10M -delete 2>/dev/null || true
+# 5. syslog géant (474 Mo mesurés 2026-12-15) — rsyslog reprend l'écriture après
+truncate -s 0 /var/log/syslog 2>/dev/null || true
+truncate -s 0 /var/log/syslog.1 /var/log/kern.log /var/log/auth.log 2>/dev/null || true
+# 6. caches média éphémères (76 Mo)
+rm -rf /tmp/gen3ia-ffmpeg 2>/dev/null || true
+# 7. blob containerd orphelin uniquement si containerd est inactif
+if ! systemctl is-active --quiet containerd 2>/dev/null; then
+  rm -rf /var/lib/containerd/io.containerd.content.v1.content/blobs/sha256/13e3f7a1ac03d5615488404d539c47d018f6e31a6d17d57efb3d8b8f9755b65b 2>/dev/null || true
+fi
 
 echo "=== disque APRÈS nettoyage ==="
 df -h / | tail -1
@@ -59,3 +68,9 @@ echo "=== version servie ==="
 curl -s -m 10 http://127.0.0.1:3000/version.json | grep -aE "gitSha|buildDate"
 curl -s -m 10 http://127.0.0.1:3000/api/health | head -c 120; echo
 cat /opt/gen3ia-updater/state/last-deployed.txt 2>/dev/null; echo
+SERVI=$(curl -s -m 10 http://127.0.0.1:3000/version.json | grep -o '"gitSha": "[0-9a-f]*"' | cut -d'"' -f4)
+if [ -n "$SERVI" ] && [ "$SERVI" != "61bce13dfb5ac35e571e05e030e0eb90393ec858" ]; then
+  echo "NOUVEAU BUILD EN PRODUCTION : $SERVI — le tar de 248 Mo n'est plus nécessaire"
+  rm -f /tmp/next-build.tar.gz /tmp/next-build.tar.gz.sha256
+  echo "=== disque final ==="; df -h / | tail -1
+fi
