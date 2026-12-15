@@ -41,7 +41,7 @@ jobs:
         run: |
           for i in 1 2 3; do
             if scp -o ServerAliveInterval=30 -o ServerAliveCountMax=10 -o StrictHostKeyChecking=accept-new -P "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
-                 /tmp/next-build.tar.gz /tmp/next-build.tar.gz.sha256 infra/deploy/cd-finisher.sh scripts/vps/urgence-relance.sh \
+                 /tmp/next-build.tar.gz /tmp/next-build.tar.gz.sha256 infra/deploy/cd-finisher.sh scripts/vps/libere-optimise.sh \
                  "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/tmp/"; then
               echo "scp tentée $i : OK"; break
             fi
@@ -52,4 +52,4 @@ jobs:
         run: |
           ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=10 -o StrictHostKeyChecking=accept-new -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
             "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
-            "mv /tmp/cd-finisher.sh /tmp/cd-finisher-local.sh 2>/dev/null; bash /tmp/urgence-relance.sh $SHA"
+            "mv /tmp/cd-finisher.sh /tmp/cd-finisher-local.sh 2>/dev/null; bash /tmp/libere-optimise.sh $SHA"
