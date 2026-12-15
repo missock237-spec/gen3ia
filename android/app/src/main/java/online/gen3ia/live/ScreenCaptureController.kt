@@ -156,7 +156,6 @@ class ScreenCaptureController(
                     tampon.get() // canal A
                     pixels[index++] = 0xFF shl 24 or (r shl 16) or (g shl 8) or b
                 }
-                _ = pasPixel
             }
             Bitmap.createBitmap(pixels, largeur, hauteur, Bitmap.Config.ARGB_8888)
         } catch (e: Exception) {

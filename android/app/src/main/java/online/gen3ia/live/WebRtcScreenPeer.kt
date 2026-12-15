@@ -34,6 +34,9 @@ class WebRtcScreenPeer(
     private val contexte: Context,
     private val projection: MediaProjection,
     private val client: LiveGatewayClient,
+    /** Code + Intent de résultat du consentement MediaProjection (requis par ScreenCapturerAndroid). */
+    private val resultatProjection: Int,
+    private val donneesProjection: android.content.Intent,
 ) {
     private val egl = EglBase.create()
     private var fabrique: PeerConnectionFactory? = null
@@ -77,7 +80,14 @@ class WebRtcScreenPeer(
 
         connexion = fabrique!!.createPeerConnection(configuration, object : PeerConnection.Observer {
             override fun onIceCandidate(candidate: org.webrtc.IceCandidate) {
-                client.envoyerRtc("rtc.candidat", candidate.serialize())
+                // Sérialisation JSON (le fork Stream n'expose pas serialize()) —
+                // format attendu par la visionneuse (sdpMid/sdpMLineIndex/candidate).
+                client.envoyerRtc("rtc.candidat", JSONObject()
+                    .put("sdpMid", candidate.sdpMid)
+                    .put("sdpMLineIndex", candidate.sdpMLineIndex)
+                    .put("candidate", candidate.sdp)
+                    .put("serverUrl", candidate.serverUrl)
+                    .toString())
             }
             override fun onIceConnectionChange(state: PeerConnection.IceConnectionState) {
                 if (state == PeerConnection.IceConnectionState.FAILED ||
@@ -97,8 +107,14 @@ class WebRtcScreenPeer(
             override fun onRenegotiationNeeded() {}
         })
 
-        // Écran : capture native Android (média projeté déjà consenti).
-        capteur = ScreenCapturerAndroid("gen3ia-ecran", null)
+        // Écran : capture native Android — ScreenCapturerAndroid(Intent, Callback) :
+        // le code de résultat du consentement voyage DANS l'Intent (extra
+        // "MediaProjectionPermissionResultCode"), convention libwebrtc.
+        val intentionCapture = android.content.Intent(donneesProjection)
+        intentionCapture.putExtra("MediaProjectionPermissionResultCode", resultatProjection)
+        capteur = ScreenCapturerAndroid(intentionCapture, object : MediaProjection.Callback() {
+            override fun onStop() { /* capture arrêtée par le système — le service gère le sien */ }
+        })
         sourceVideo = fabrique!!.createVideoSource(capteur!!.isScreencast)
         val aide = SurfaceTextureHelper.create("gen3ia-capture", egl.eglBaseContext)
         capteur!!.initialize(aide, contexte, sourceVideo!!.capturerObserver)

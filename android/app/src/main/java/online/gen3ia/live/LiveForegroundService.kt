@@ -10,8 +10,6 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.media.projection.MediaProjectionManager
 import android.os.IBinder
-import android.util.DisplayMetrics
-import android.view.WindowManager
 
 /**
  * SERVICE DE CAPTURE (Foreground Service, mission §3 fonction 9).
@@ -83,8 +81,9 @@ class LiveForegroundService : androidx.lifecycle.LifecycleService() {
         val gestionnaire = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
         val projection = gestionnaire.getMediaProjection(resultat, donnees)
 
-        val metriques = DisplayMetrics()
-        (getSystemService(Context.WINDOW_SERVICE) as WindowManager).defaultMetrics.getMetrics(metriques)
+        // Taille d'écran : resources.displayMetrics (WindowManager.defaultMetrics
+        // a été retiré en API 31+ ; getRealMetrics déprécié et imprécis en service).
+        val metriques = resources.displayMetrics
 
         client = LiveGatewayClient(url, sessionId, "android-" + System.currentTimeMillis(), token,
             object : LiveGatewayClient.Ecouteur {
@@ -109,7 +108,7 @@ class LiveForegroundService : androidx.lifecycle.LifecycleService() {
         // Chemin WebRTC temps réel (H.264 matériel) — optionnel, activé si le
         // propriétaire active le mode RTC côté visionneuse. V1 : frames JPEG.
         if (intent.getBooleanExtra("rtc", false)) {
-            pairRtc = WebRtcScreenPeer(this, projection, client!!)
+            pairRtc = WebRtcScreenPeer(this, projection, client!!, resultat, donnees)
         }
 
         client?.demarrer()
