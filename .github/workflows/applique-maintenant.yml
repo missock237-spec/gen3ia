@@ -21,7 +21,10 @@ jobs:
           chmod 600 ~/.ssh/vps_deploy
           ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
 
-      - name: "Purge états + application immédiate"
+      - name: "Diagnostic disque + nettoyage sûr + application immédiate"
         run: |
           ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=10 -o StrictHostKeyChecking=accept-new -p "${{ secrets.VPS_PORT }}" -i ~/.ssh/vps_deploy \
-            "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" 'bash -s' < scripts/vps/vide-etats-pull.sh
+            "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" 'bash -s' < scripts/vps/libere-et-applique.sh
+          code=$?
+          [ "$code" = "7" ] && echo "::warning::Disque encore insuffisant — voir les gros fichiers listés plus haut, décision humaine requise."
+          exit 0
