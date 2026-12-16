@@ -109,7 +109,14 @@ let sdkStarted = false;
  */
 async function construireSamplerEchantillonnage(): Promise<unknown | undefined> {
   try {
-    const moduleSdk = (await import("@opentelemetry/sdk-trace-base")) as unknown as Record<string, unknown>;
+    // Spécificateur dans une variable : TypeScript ne résout PAS les types
+    // d'un import dynamique non littéral — nécessaire car sdk-trace-base est
+    // une dépendance transitive dont la plage de peer sur @opentelemetry/api
+    // est décalée (audit dépendances 2026-12-16) : le paquet est présent à
+    // l'exécution via sdk-node mais n'est pas résoluble statiquement.
+    // L'échec éventuel à l'exécution reste géré par le catch ci-dessous.
+    const spécificateurSdkTrace = "@opentelemetry/sdk-trace-base";
+    const moduleSdk = (await import(spécificateurSdkTrace)) as unknown as Record<string, unknown>;
     const ParentBased = moduleSdk.ParentBasedSampler ?? moduleSdk.ParentBased;
     const TraceIdRatioBased = moduleSdk.TraceIdRatioBasedSampler ?? moduleSdk.TraceIdRatioBased;
     if (typeof ParentBased !== "function" || typeof TraceIdRatioBased !== "function") return undefined;
