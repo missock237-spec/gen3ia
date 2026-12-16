@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Gen3ia Live</string>
+    <string name="notif_titre_partage">Gen3ia partage votre écran</string>
+    <string name="notif_texte_partage">Session Live en cours — appuyez pour arrêter immédiatement.</string>
+    <string name="notif_action_arreter">Arrêter</string>
+    <string name="canal_partage">Partage d\'écran Gen3ia</string>
+</resources>

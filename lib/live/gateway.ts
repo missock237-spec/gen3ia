@@ -18,10 +18,12 @@ import {
   updateLiveSessionStatus,
 } from "./repository";
 import { assertActionAllowed, assertFreshLiveTimestamp, constantTimeEqual, hashPairingToken, LiveAuthFailureLimiter, LiveRateLimiter, validateFrameBase64 } from "./security";
+import { configLiveDepuisEnv, type ConfigLive } from "./config-env";
+import { messageSignalAcceptable } from "./transport/webrtc-signal";
+import { estMessageRtc } from "./types";
 import { actionRequiresConfirmation, analyzeFrameStructure, decideLiveAction } from "./vision-decider";
 import { LiveActionSchema, LiveClientMessageSchema, type LiveClientMessage, type LiveServerMessage } from "./types";
 
-const MAX_FRAME_INTERVAL_MS = 900;
 /**
  * Heartbeat demandé au client — 30 s (Task 101, audit quota) : source
  * unique HEARTBEAT_INTERVAL_MS (repository), qui plafonne aussi l'écriture
@@ -139,6 +141,20 @@ function broadcastFrame(sessionId: string, frame: Extract<LiveServerMessage, { t
   }
 }
 
+/** Relais signalisation WebRTC : l'appareil diffuse vers les visionneuses de SA session. */
+function relayerRtc(sessionId: string, relay: Extract<LiveServerMessage, { type: "rtc.relay" }>) {
+  const sockets = viewers.get(sessionId);
+  if (!sockets) return;
+  for (const socket of sockets) {
+    if (socket.readyState !== WebSocket.OPEN) continue;
+    if (socket.bufferedAmount > MAX_VIEWER_BUFFERED_BYTES) continue;
+    send(socket, relay);
+  }
+}
+
+/** Session suivie par chaque socket visionneuse (relais rtc côté visionneuse). */
+const sessionsVisionneuse = new WeakMap<WebSocket, string>();
+
 async function dispatchApprovedAction(state: ConnectionState): Promise<void> {
   const pending = await claimApprovedLiveAction(state.sessionId, state.deviceId);
   if (!pending) return;
@@ -148,7 +164,7 @@ async function dispatchApprovedAction(state: ConnectionState): Promise<void> {
   await recordLiveEvent(state.sessionId, { type: "action.requested", actionId: pending.actionId, action: pending.action, approved: true });
 }
 
-async function synchronizeConnection(state: ConnectionState): Promise<boolean> {
+async function synchronizeConnection(state: ConnectionState, cfg: ConfigLive): Promise<boolean> {
   const session = await getLiveSession(state.sessionId);
   if (!session || session.deviceId !== state.deviceId) {
     send(state.socket, { type: "stop", reason: "Live device is no longer authorized" });
@@ -158,6 +174,11 @@ async function synchronizeConnection(state: ConnectionState): Promise<boolean> {
   if (session.expiresAt && session.expiresAt <= Date.now()) {
     send(state.socket, { type: "stop", reason: "Live session expired" });
     state.socket.close(4001, "Expired");
+    return false;
+  }
+  if (Date.now() - session.createdAt > cfg.dureeMaxSessionMs) {
+    send(state.socket, { type: "stop", reason: "Live session reached its maximum configured duration" });
+    state.socket.close(4001, "Max duration");
     return false;
   }
   if (session.status === "stopped" || session.status === "failed") {
@@ -194,6 +215,9 @@ async function synchronizeConnection(state: ConnectionState): Promise<boolean> {
 }
 
 export function startLiveGateway(port = Number(process.env.LIVE_GATEWAY_PORT || 8787)) {
+  // Configuration mission GEN3IA LIVE : GEN3IA_LIVE_ENABLED / FRAME_INTERVAL /
+  // MAX_SESSION_DURATION / VISION_PROVIDER — réellement appliquées (config-env).
+  const cfg = configLiveDepuisEnv(process.env as Record<string, string | undefined>);
   const server = new WebSocketServer({ port, maxPayload: 2_000_000, perMessageDeflate: false });
 
   server.on("connection", (socket, request) => {
@@ -235,12 +259,16 @@ export function startLiveGateway(port = Number(process.env.LIVE_GATEWAY_PORT || 
             viewers.set(session.id, set);
           }
           set.add(socket);
+          sessionsVisionneuse.set(socket, session.id);
           state = null;
-          send(socket, { type: "viewer.ack", sessionId: session.id, frameIntervalMs: MAX_FRAME_INTERVAL_MS });
+          send(socket, { type: "viewer.ack", sessionId: session.id, frameIntervalMs: cfg.intervalleFrameMs });
           return;
         }
 
         if (message.type === "hello") {
+          // Interrupteur mission : GEN3IA_LIVE_ENABLED=false refuse toute
+          // connexion appareil (aucune session Live possible).
+          if (!cfg.active) throw new Error("Live is disabled by configuration (GEN3IA_LIVE_ENABLED).");
           const session = await authenticateHello(message);
           // Type d'appareil déclaré par le client (desktop|android) — affiché
           // dans le tableau de bord et utilisé pour le libellé du flux.
@@ -265,7 +293,7 @@ export function startLiveGateway(port = Number(process.env.LIVE_GATEWAY_PORT || 
           }
 
           await recordLiveEvent(session.id, { type: "connected", deviceId: message.deviceId, recoveryRequired: Boolean(session.inFlightAction) });
-          send(socket, { type: "hello.ack", sessionId: session.id, heartbeatIntervalMs: HEARTBEAT_MS, frameIntervalMs: MAX_FRAME_INTERVAL_MS });
+          send(socket, { type: "hello.ack", sessionId: session.id, heartbeatIntervalMs: HEARTBEAT_MS, frameIntervalMs: cfg.intervalleFrameMs });
           if (session.inFlightAction) {
             send(socket, { type: "pause", reason: "An interrupted action requires explicit retry approval before it can run again." });
           } else if (initiallyPaused) {
@@ -274,11 +302,35 @@ export function startLiveGateway(port = Number(process.env.LIVE_GATEWAY_PORT || 
           return;
         }
 
+        // Relais SIGNALISATION WebRTC d'une visionneuse → appareil (mission
+        // §4 : SDP/candidats ICE par le canal d'événements, médias P2P).
+        // Une visionneuse ne peut s'adresser QU'À l'appareil de sa session.
+        const sessionVisionneuse = sessionsVisionneuse.get(socket);
+        if (sessionVisionneuse && estMessageRtc(message)) {
+          if (message.sessionId !== sessionVisionneuse) throw new Error("Unauthenticated live connection");
+          if (message.destinataire !== "appareil") throw new Error("Live rtc: a viewer may only address the device.");
+          const signal = { type: message.type, sessionId: message.sessionId, destinataire: message.destinataire, donnees: message.donnees, horodatage: message.horodatage };
+          if (!messageSignalAcceptable(signal)) throw new Error("Stale or invalid rtc message.");
+          const appareil = clients.get(message.sessionId);
+          if (appareil) send(appareil.socket, { type: "rtc.relay", sessionId: message.sessionId, de: "visionneuse", signal: message.type, donnees: message.donnees, horodatage: message.horodatage });
+          return;
+        }
+
         if (!state || message.sessionId !== state.sessionId || ("deviceId" in message && message.deviceId !== state.deviceId)) {
           throw new Error("Unauthenticated live connection");
         }
-        if (!(await synchronizeConnection(state))) return;
+        if (!(await synchronizeConnection(state, cfg))) return;
         if (state.pausedByServer && message.type === "frame") return;
+
+        // Relais SIGNALISATION WebRTC de l'appareil → visionneuses (broadcast
+        // de la session uniquement — jamais vers un autre sessionId).
+        if (estMessageRtc(message)) {
+          if (message.destinataire !== "visionneuses") throw new Error("Live rtc: the device may only address viewers.");
+          const signal = { type: message.type, sessionId: message.sessionId, destinataire: message.destinataire, donnees: message.donnees, horodatage: message.horodatage };
+          if (!messageSignalAcceptable(signal)) throw new Error("Stale or invalid rtc message.");
+          relayerRtc(state.sessionId, { type: "rtc.relay", sessionId: state.sessionId, de: "appareil", signal: message.type, donnees: message.donnees, horodatage: message.horodatage });
+          return;
+        }
 
         if (message.type === "heartbeat") {
           assertFreshLiveTimestamp(message.timestamp);
@@ -290,7 +342,7 @@ export function startLiveGateway(port = Number(process.env.LIVE_GATEWAY_PORT || 
         if (message.type === "frame") {
           assertFreshLiveTimestamp(message.timestamp);
           const now = Date.now();
-          if (now - state.lastFrameAt < MAX_FRAME_INTERVAL_MS) return;
+          if (now - state.lastFrameAt < cfg.intervalleFrameMs) return;
           const jpeg = validateFrameBase64(message.jpegBase64);
           if (jpeg[0] !== 0xff || jpeg[1] !== 0xd8) throw new Error("Live frames must be valid JPEG images.");
           const dimensions = analyzeFrameStructure(jpeg).dimensions;
@@ -330,6 +382,10 @@ export function startLiveGateway(port = Number(process.env.LIVE_GATEWAY_PORT || 
             && (feedback ? feedback.at : 0) === state.lastDecisionFeedbackAt;
           state.lastFrameHash = frameHash;
           if (unchanged || state.decisionInFlight) return;
+          // Fournisseur vision « desactive » (GEN3IA_LIVE_VISION_PROVIDER) :
+          // les frames continuent d'être RELAYÉES (visionneuses) mais aucune
+          // décision d'action n'est calculée — observation seule, explicite.
+          if (cfg.fournisseurVision === "desactive") return;
 
           // Verrou (Task 45) : une décision vision dure 2-5 s — la frame
           // suivante ne relance PAS l'appel moteur pendant ce temps (la course
@@ -414,6 +470,7 @@ export function startLiveGateway(port = Number(process.env.LIVE_GATEWAY_PORT || 
     });
 
     socket.on("close", async () => {
+      sessionsVisionneuse.delete(socket);
       for (const [sessionId, sockets] of viewers) {
         sockets.delete(socket);
         if (sockets.size === 0) viewers.delete(sessionId);
@@ -445,7 +502,7 @@ export function startLiveGateway(port = Number(process.env.LIVE_GATEWAY_PORT || 
         void recordLiveEvent(state.sessionId, { type: "protocol.error", reason: "watchdog: client muet" }).catch(() => undefined);
         continue;
       }
-      void synchronizeConnection(state).catch((error) =>
+      void synchronizeConnection(state, cfg).catch((error) =>
         send(state.socket, {
           type: "pause",
           reason: error instanceof Error ? error.message : "Session synchronization failed",

@@ -28,6 +28,7 @@ vi.mock("@/lib/live/repository", () => ({
   recordLiveObservation: vi.fn(),
   recordLiveRuntimeActionResult: vi.fn(),
   setLiveRuntimeRecoveryRequired: vi.fn(),
+  setClientDeviceKind: vi.fn(async () => undefined),
   setPendingLiveAction: vi.fn(),
   startLiveRuntime: vi.fn(),
   updateLiveSessionStatus: vi.fn(),
@@ -223,5 +224,144 @@ describe("gateway live — protocole WebSocket", () => {
       new Promise((_, reject) => setTimeout(() => reject(new Error("fermeture attendue")), 2_000)),
     ]);
     expect(closed.code).toBe(4003);
+  });
+});
+
+describe("gateway live — signalisation WebRTC relayée (mission §4)", () => {
+  const VIEWER_TOKEN = "viewer-token-test-0123456789abcdef012345";
+
+  function sessionAvecVisionneuse(): LiveSession & { pairingTokenHash: string } {
+    return sessionFixture({ viewerTokenHash: hashPairingToken(VIEWER_TOKEN), status: "running", deviceId: DEVICE_ID }) as never;
+  }
+
+  it("rtc.offre de l'appareil → relayé aux visionneuses de la session", async () => {
+    mockedGet.mockResolvedValue(sessionAvecVisionneuse());
+    mockedStatus.mockResolvedValue(undefined as never);
+    const appareil = connect(port);
+    clients.push(appareil);
+    await appareil.send({ type: "hello", sessionId: "live_gw_test", deviceId: DEVICE_ID, pairingToken: PAIRING_TOKEN, deviceKind: "android" });
+    await appareil.waitFor((m) => m.type === "hello.ack", "hello.ack");
+    const visionneuse = connect(port);
+    clients.push(visionneuse);
+    await visionneuse.send({ type: "viewer.hello", sessionId: "live_gw_test", viewerToken: VIEWER_TOKEN });
+    await visionneuse.waitFor((m) => m.type === "viewer.ack", "viewer.ack");
+    await appareil.send({ type: "rtc.offre", sessionId: "live_gw_test", deviceId: DEVICE_ID, destinataire: "visionneuses", donnees: "SDP-OFFRE-TEST", horodatage: Date.now() });
+    const relay = await visionneuse.waitFor((m) => m.type === "rtc.relay", "rtc.relay");
+    expect(relay.de).toBe("appareil");
+    expect(relay.signal).toBe("rtc.offre");
+    expect(relay.donnees).toBe("SDP-OFFRE-TEST");
+  });
+
+  it("rtc.reponse de la visionneuse → relayé à l'appareil", async () => {
+    mockedGet.mockResolvedValue(sessionAvecVisionneuse());
+    mockedStatus.mockResolvedValue(undefined as never);
+    const appareil = connect(port);
+    clients.push(appareil);
+    await appareil.send({ type: "hello", sessionId: "live_gw_test", deviceId: DEVICE_ID, pairingToken: PAIRING_TOKEN });
+    await appareil.waitFor((m) => m.type === "hello.ack", "hello.ack");
+    const visionneuse = connect(port);
+    clients.push(visionneuse);
+    await visionneuse.send({ type: "viewer.hello", sessionId: "live_gw_test", viewerToken: VIEWER_TOKEN });
+    await visionneuse.waitFor((m) => m.type === "viewer.ack", "viewer.ack");
+    await visionneuse.send({ type: "rtc.reponse", sessionId: "live_gw_test", deviceId: DEVICE_ID, destinataire: "appareil", donnees: "SDP-REPONSE-TEST", horodatage: Date.now() });
+    const relay = await appareil.waitFor((m) => m.type === "rtc.relay", "rtc.relay");
+    expect(relay.de).toBe("visionneuse");
+    expect(relay.signal).toBe("rtc.reponse");
+    expect(relay.donnees).toBe("SDP-REPONSE-TEST");
+  });
+
+  it("l'appareil ne peut PAS cibler « appareil » (destinataire contrôlé)", async () => {
+    mockedGet.mockResolvedValue(sessionAvecVisionneuse());
+    mockedStatus.mockResolvedValue(undefined as never);
+    const appareil = connect(port);
+    clients.push(appareil);
+    await appareil.send({ type: "hello", sessionId: "live_gw_test", deviceId: DEVICE_ID, pairingToken: PAIRING_TOKEN });
+    await appareil.waitFor((m) => m.type === "hello.ack", "hello.ack");
+    await appareil.send({ type: "rtc.candidat", sessionId: "live_gw_test", deviceId: DEVICE_ID, destinataire: "appareil", donnees: "CANDIDAT", horodatage: Date.now() });
+    // Appareil authentifié : une erreur de protocole → pause explicite (pas
+    // de coupure brutale) — le motif est auditable côté client.
+    const pause = await appareil.waitFor((m) => m.type === "pause", "pause destinataire");
+    expect(String(pause.reason)).toContain("may only address viewers");
+  });
+
+  it("message rtc périmé (horodatage > 30 s) : refusé", async () => {
+    mockedGet.mockResolvedValue(sessionAvecVisionneuse());
+    mockedStatus.mockResolvedValue(undefined as never);
+    const appareil = connect(port);
+    clients.push(appareil);
+    await appareil.send({ type: "hello", sessionId: "live_gw_test", deviceId: DEVICE_ID, pairingToken: PAIRING_TOKEN });
+    await appareil.waitFor((m) => m.type === "hello.ack", "hello.ack");
+    await appareil.send({ type: "rtc.offre", sessionId: "live_gw_test", deviceId: DEVICE_ID, destinataire: "visionneuses", donnees: "SDP", horodatage: Date.now() - 60_000 });
+    const pause = await appareil.waitFor((m) => m.type === "pause", "pause périmé");
+    expect(String(pause.reason)).toContain("Stale or invalid rtc message");
+  });
+});
+
+describe("gateway live — configuration mission GEN3IA_LIVE_* appliquée", () => {
+  afterEach(() => {
+    delete process.env.GEN3IA_LIVE_ENABLED;
+    delete process.env.GEN3IA_LIVE_MAX_SESSION_DURATION_MS;
+    delete process.env.GEN3IA_LIVE_VISION_PROVIDER;
+    delete process.env.GEN3IA_LIVE_FRAME_INTERVAL_MS;
+  });
+
+  function redemarrer(): void {
+    server?.close();
+    server = startLiveGateway(0);
+    const address = server.address();
+    port = typeof address === "object" && address ? address.port : 0;
+    expect(port).toBeGreaterThan(0);
+  }
+
+  it("GEN3IA_LIVE_ENABLED=false : tout hello est refusé", async () => {
+    process.env.GEN3IA_LIVE_ENABLED = "false";
+    mockedGet.mockResolvedValue(sessionFixture() as never);
+    redemarrer();
+    const client = connect(port);
+    clients.push(client);
+    await client.send({ type: "hello", sessionId: "live_gw_test", deviceId: DEVICE_ID, pairingToken: PAIRING_TOKEN });
+    const closed = await Promise.race([client.closeInfo, new Promise((_, r) => setTimeout(() => r(new Error("fermeture attendue")), 2_000))]);
+    expect(closed.code).toBe(4003);
+    expect(mockedRuntime).not.toHaveBeenCalled();
+  });
+
+  it("durée de session dépassée (GEN3IA_LIVE_MAX_SESSION_DURATION_MS) : stop explicite au prochain message", async () => {
+    process.env.GEN3IA_LIVE_MAX_SESSION_DURATION_MS = "60000";
+    mockedGet.mockResolvedValue(sessionFixture({ createdAt: Date.now() - 120_000, status: "running", deviceId: DEVICE_ID }) as never);
+    redemarrer();
+    const client = connect(port);
+    clients.push(client);
+    await client.send({ type: "hello", sessionId: "live_gw_test", deviceId: DEVICE_ID, pairingToken: PAIRING_TOKEN });
+    await client.waitFor((m) => m.type === "hello.ack", "hello.ack");
+    await client.send({ type: "heartbeat", sessionId: "live_gw_test", deviceId: DEVICE_ID, timestamp: Date.now() });
+    const stop = await client.waitFor((m) => m.type === "stop", "stop durée");
+    expect(String(stop.reason)).toContain("maximum configured duration");
+  });
+
+  it("GEN3IA_LIVE_FRAME_INTERVAL_MS=200 : hello.ack annonce l'intervalle configuré", async () => {
+    process.env.GEN3IA_LIVE_FRAME_INTERVAL_MS = "200";
+    mockedGet.mockResolvedValue(sessionFixture() as never);
+    mockedStatus.mockResolvedValue(undefined as never);
+    redemarrer();
+    const client = connect(port);
+    clients.push(client);
+    await client.send({ type: "hello", sessionId: "live_gw_test", deviceId: DEVICE_ID, pairingToken: PAIRING_TOKEN });
+    const ack = await client.waitFor((m) => m.type === "hello.ack", "hello.ack");
+    expect(ack.frameIntervalMs).toBe(200);
+  });
+
+  it("GEN3IA_LIVE_VISION_PROVIDER=desactive : frames relayées mais AUCUNE décision", async () => {
+    process.env.GEN3IA_LIVE_VISION_PROVIDER = "desactive";
+    mockedGet.mockResolvedValue(sessionFixture({ status: "running" }) as never);
+    mockedStatus.mockResolvedValue(undefined as never);
+    redemarrer();
+    const client = connect(port);
+    clients.push(client);
+    await client.send({ type: "hello", sessionId: "live_gw_test", deviceId: DEVICE_ID, pairingToken: PAIRING_TOKEN });
+    await client.waitFor((m) => m.type === "hello.ack", "hello.ack");
+    await client.send({ type: "frame", sessionId: "live_gw_test", deviceId: DEVICE_ID, timestamp: Date.now(), width: 320, height: 180, jpegBase64: JPEG_BASE64 });
+    await new Promise((resolve) => setTimeout(resolve, 120));
+    expect(mockedEvent).not.toHaveBeenCalledWith(expect.objectContaining({ type: "vision.decision" }) as never);
+    expect(mockedStatus).not.toHaveBeenCalledWith("paused", expect.anything());
   });
 });

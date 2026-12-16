@@ -1,0 +1,10 @@
+[
+    {
+        "merged": "online.gen3ia.live.app-debug-25:/mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "online.gen3ia.live.app-main-27:/mipmap-anydpi-v26/ic_launcher.xml"
+    },
+    {
+        "merged": "online.gen3ia.live.app-debug-25:/drawable_ic_stat_live.xml.flat",
+        "source": "online.gen3ia.live.app-main-27:/drawable/ic_stat_live.xml"
+    }
+]

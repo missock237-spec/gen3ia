@@ -123,6 +123,11 @@ export interface LiveSession {
   clientDeviceKind?: LiveDeviceKind;
 }
 
+/** Garde de type : le message est-il un message de signalisation WebRTC ? */
+export function estMessageRtc(m: LiveClientMessage): m is Extract<LiveClientMessage, { type: RtcMessageType }> {
+  return m.type === "rtc.offre" || m.type === "rtc.reponse" || m.type === "rtc.candidat" || m.type === "rtc.fermer" || m.type === "rtc.restart";
+}
+
 export type LiveClientMessage =
   | { type: "viewer.hello"; sessionId: string; viewerToken: string }
   | { type: "hello"; sessionId: string; deviceId: string; pairingToken: string; deviceKind?: LiveDeviceKind }
@@ -131,7 +136,17 @@ export type LiveClientMessage =
   | { type: "action.result"; sessionId: string; actionId: string; ok: boolean; error?: string; result?: unknown }
   | { type: "copilot.hello"; sessionId: string; deviceId: string; pairingToken: string }
   | { type: "copilot.ask"; sessionId: string; deviceId: string; text: string }
-  | { type: "copilot.stop"; sessionId: string; deviceId: string };
+  | { type: "copilot.stop"; sessionId: string; deviceId: string }
+  | { type: RtcMessageType; sessionId: string; deviceId: string; destinataire: RtcDestinataire; donnees: string; horodatage: number };
+
+/** Messages de signalisation WebRTC relayés par la gateway (lib/live/transport/webrtc-signal). */
+export type RtcMessageType = "rtc.offre" | "rtc.reponse" | "rtc.candidat" | "rtc.fermer" | "rtc.restart";
+
+/** Destinataire d'un message rtc : « visionneuses » (broadcast) ou « appareil ». */
+export type RtcDestinataire = "visionneuses" | "appareil";
+
+/** Origine d'un message rtc relayé au client. */
+export type RtcOrigine = "appareil" | "visionneuse";
 
 export type LiveServerMessage =
   | { type: "hello.ack"; sessionId: string; heartbeatIntervalMs: number; frameIntervalMs: number }
@@ -144,7 +159,8 @@ export type LiveServerMessage =
   | { type: "copilot.ack"; sessionId: string; heartbeatIntervalMs: number }
   | { type: "copilot.delta"; sessionId: string; text: string }
   | { type: "copilot.done"; sessionId: string }
-  | { type: "copilot.error"; sessionId: string; message: string };
+  | { type: "copilot.error"; sessionId: string; message: string }
+  | { type: "rtc.relay"; sessionId: string; de: RtcOrigine; signal: RtcMessageType; donnees: string; horodatage: number };
 
 export const LiveClientMessageSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("viewer.hello"), sessionId: z.string().min(1).max(128), viewerToken: z.string().min(32).max(256) }),
@@ -155,4 +171,8 @@ export const LiveClientMessageSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("heartbeat"), sessionId: z.string().min(1).max(128), deviceId: z.string().min(1).max(256), timestamp: z.number().int().positive() }),
   z.object({ type: z.literal("frame"), sessionId: z.string().min(1).max(128), deviceId: z.string().min(1).max(256), timestamp: z.number().int().positive(), width: z.number().int().min(1).max(8192), height: z.number().int().min(1).max(8192), jpegBase64: z.string().min(1).max(2_000_000) }),
   z.object({ type: z.literal("action.result"), sessionId: z.string().min(1).max(128), actionId: z.string().uuid(), ok: z.boolean(), error: z.string().max(2000).optional(), result: z.unknown().optional() }),
+  // Signalisation WebRTC relayée (SDP ≤ 32 Ko, candidat ICE ≤ 4 Ko) —
+  // destinataire contrôlé : l'appareil diffuse vers « visionneuses », une
+  // visionneuse répond vers « appareil ». Aucun destinataire arbitraire.
+  z.object({ type: z.enum(["rtc.offre", "rtc.reponse", "rtc.candidat", "rtc.fermer", "rtc.restart"]), sessionId: z.string().min(1).max(128), deviceId: z.string().min(1).max(256), destinataire: z.enum(["visionneuses", "appareil"]), donnees: z.string().min(1).max(32_000), horodatage: z.number().int().positive() }),
 ]);
