@@ -19,6 +19,18 @@ import { safeEmitter } from "./stream-events";
 import { assessComplexity, buildEvolutionContext, buildRunHistoryContext } from "@/lib/ai/auto-improvement";
 import { evalueDifficulte } from "@/lib/ai/raisonnement-profond";
 import { detectAmbiguitySignals, deterministicClarifyingQuestion, markClarification, resolveClarifiedObjective } from "@/lib/ai/clarification-followup";
+// COMPRÉHENSION PRÉCISE DES CRÉATIONS APP/SITE (demande propriétaire
+// 2026-12-16) : analyse de chaque intervention (type de produit, plateforme,
+// domaine, fonctionnalités), reformulation fidèle, questions de clarification
+// ciblées, plans détaillés calculés (zéro LLM) et suivi contextuel.
+import {
+  analyserIntentionCreation,
+  estDemandePlanExplicite,
+  informationsManquantes,
+  questionsDeClarification,
+  resoudreCreationDepuisContexte,
+} from "@/lib/ai/creation-intent";
+import { planEnMarkdown, planifierCreation } from "@/lib/ai/creation-plan";
 import { looksLikeExplicitDrawingRequest, looksLikeImageRequest } from "@/lib/ai/image-intent";
 import { enhancePromptForExecution, languageDirective } from "@/lib/ai/prompt-enhancer";
 import { looksLikeAssessmentRequest } from "@/lib/ai/assessment-intent";
@@ -449,13 +461,98 @@ export async function runConversationTurn(input: ConversationTurnInput): Promise
     return result;
   }
 
-  // 2 bis) ARTEFACTS — création d'une page web / petite application :
+  // 2 bis) PLAN DE CRÉATION EXPLICITE — demandé AVANT l'artefact (demande
+  // propriétaire 2026-12-16 : « gen3 doit savoir donner un plan ou un
+  // détail ») : quand l'utilisateur demande UN PLAN détaillé pour son
+  // app/site, le plan structuré est CALCULÉ (phases, étapes, livrables,
+  // durées, vigilances — zéro variance LLM) et rendu en markdown. La
+  // création réelle reste un « va-y » plus loin.
+  const analyseCreation = analyserIntentionCreation(input.message);
+  if (analyseCreation && estDemandePlanExplicite(input.message)) {
+    await onEvent({ type: "status", phase: "intention", label: "Construction du plan détaillé de votre création…" });
+    const plan = planifierCreation(analyseCreation);
+    const assistantMessage = await appendMessage({
+      conversationId: input.conversationId,
+      userId: input.userId,
+      role: "assistant",
+      content: planEnMarkdown(plan, analyseCreation),
+      generationStatus: "complete",
+    });
+    await onEvent({ type: "message_complete", message: assistantMessage });
+    const planResult: ConversationTurnResult = {
+      conversationId: input.conversationId,
+      userMessage,
+      assistantMessage,
+      artifacts: [],
+      approvals: [],
+      intent: { mode: "chat", understanding: "Plan de création détaillé calculé (zéro variance LLM)." },
+    };
+    await onEvent({
+      type: "done",
+      assistantMessage: planResult.assistantMessage,
+      artifacts: planResult.artifacts,
+      approvals: planResult.approvals,
+    });
+    return planResult;
+  }
+
+  // 2 bis bis) ARTEFACTS — création d'une page web / petite application :
   // le moteur produit un artefact HTML complet + un LIEN WEB (/preview/<id>)
   // qui rend le résultat directement dans le navigateur du client.
   const appIntent = detectAppCreationIntent(input.message);
   if (appIntent) {
+    // COMPRÉHENSION PRÉCISE (2026-12-16) : l'intervention est analysée
+    // (type, plateforme, domaine, fonctionnalités) — y compris quand la
+    // réponse complète MES questions de clarification du tour précédent.
+    const resolutionCreation = resoudreCreationDepuisContexte(input.message, priorHistory ?? []);
+    const analyse = resolutionCreation?.analyse ?? analyseCreation ?? analyserIntentionCreation(input.message);
+    // Garde honnête : une demande VAGUE (aucun type identifiable, ni
+    // fonctionnalité, ni domaine) ne déclenche pas une génération à l'aveugle.
+    // Reformulation précise + UNE question ciblée au maximum — jamais un
+    // interrogatoire ; la réponse est fusionnée au tour suivant
+    // (resoudreCreationDepuisContexte) puis la génération part.
+    if (analyse && !resolutionCreation && analyse.confiance !== "high" && informationsManquantes(analyse).length > 0) {
+      const questions = questionsDeClarification(analyse);
+      const assistantMessage = await appendMessage({
+        conversationId: input.conversationId,
+        userId: input.userId,
+        role: "assistant",
+        content: markClarification(
+          `Ce que j'ai compris de votre demande : ${analyse.reformulation}\n\n${questions.join("\n")}\n\nRépondez en une phrase : je reprends directement votre création avec ces précisions.`,
+        ),
+        generationStatus: "complete",
+      });
+      await onEvent({ type: "message_complete", message: assistantMessage });
+      const clarifyResult: ConversationTurnResult = {
+        conversationId: input.conversationId,
+        userMessage,
+        assistantMessage,
+        artifacts: [],
+        approvals: [],
+        intent: { mode: "chat", understanding: "Création app/site comprise — précision demandée (type/fonctionnalité)." },
+      };
+      await onEvent({
+        type: "done",
+        assistantMessage: clarifyResult.assistantMessage,
+        artifacts: clarifyResult.artifacts,
+        approvals: clarifyResult.approvals,
+      });
+      return clarifyResult;
+    }
     await onEvent({ type: "status", phase: "execution", label: "Génération de votre application…" });
-    const result = await runAppTurn({ ...input, conversation, project, projectId, userMessage, priorHistory, filesContext }, appIntent);
+    const result = await runAppTurn(
+      { ...input, conversation, project, projectId, userMessage, priorHistory, filesContext },
+      appIntent,
+      analyse
+        ? {
+            typeProduit: analyse.typeProduit,
+            plateforme: analyse.plateforme,
+            domaine: analyse.domaine,
+            fonctionnalites: analyse.fonctionnalites,
+            reformulation: analyse.reformulation,
+          }
+        : undefined,
+    );
     await onEvent({
       type: "done",
       assistantMessage: result.assistantMessage,

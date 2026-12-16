@@ -82,7 +82,7 @@ import { ACCEPT_ATTRIBUTE } from "@/lib/storage/upload-policy";
 import { ATTACHMENT_MAX_FILES, ATTACHMENT_MAX_FILE_BYTES } from "@/lib/files/attachment-policy";
 import { instantaneFichiers } from "@/lib/files/instantane-fichiers";
 import { useVoiceInput } from "./use-voice-input";
-import { cancelSpeech, speakFr } from "./voice-speak";
+import { cancelSpeech, parlerAvecSynchro } from "./voice-speak";
 import { useWebGpuMedia } from "./use-webgpu-media";
 import "./nova-chat.css";
 
@@ -596,12 +596,73 @@ interface MessageViewProps {
   onRegenerer: () => void;
   onModifier: () => void;
   onFeedback: (m: NovaMessage, note: "up" | "down") => void;
+  /** VOIX SYNCHRONISÉE : phrase en cours de lecture dans CE message (null si
+   *  ce message n'est pas en lecture) — pilote surlignage + sous-titres. */
+  lectureActive: { phrase: string; index: number; total: number } | null;
+  onEcouter: () => void;
+  onArreterLecture: () => void;
 }
 
-const MessageView = React.memo(function MessageView({ m, dernierBot, dernierUser, phase, libelleFlux, onCopier, onRegenerer, onModifier, onFeedback }: MessageViewProps) {
+/** Défait les <mark> du surlignage précédent (chaque mark redevient du texte
+ *  brut, puis les nœuds voisins sont fusionnés — DOM propre à chaque phrase). */
+function retablirNoeudsTexte(conteneur: HTMLElement): void {
+  conteneur.querySelectorAll("mark.nova-phrase-active").forEach((mark) => {
+    const parent = mark.parentNode;
+    if (!parent) return;
+    while (mark.firstChild) parent.insertBefore(mark.firstChild, mark);
+    mark.remove();
+    parent.normalize();
+  });
+}
+
+/** Entoure CHAQUE occurrence visible de la phrase d'un <mark> : parcours des
+ *  nœuds texte uniquement (les balises ne sont jamais recoupées), garde SSR
+ *  honnête (les blocs de code ne sont pas surlignés). Une seule occurrence
+ *  est surlignée par passage : le sous-titre donne la continuité. */
+function surlignerPhrase(conteneur: HTMLElement, phrase: string): void {
+  const cible = phrase.trim();
+  if (cible.length < 3) return;
+  const walker = document.createTreeWalker(conteneur, NodeFilter.SHOW_TEXT, {
+    acceptNode: (node) => {
+      const parent = node.parentElement;
+      if (!parent) return NodeFilter.FILTER_REJECT;
+      if (parent.closest("code, pre, script, style, mark")) return NodeFilter.FILTER_REJECT;
+      return node.nodeValue && node.nodeValue.includes(cible) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+    },
+  });
+  let courant = walker.nextNode();
+  while (courant) {
+    const texte = courant.nodeValue ?? "";
+    const index = texte.indexOf(cible);
+    if (index >= 0) {
+      const avant = document.createTextNode(texte.slice(0, index));
+      const mark = document.createElement("mark");
+      mark.className = "nova-phrase-active";
+      mark.textContent = cible;
+      const apres = document.createTextNode(texte.slice(index + cible.length));
+      courant.parentNode?.replaceChild(apres, courant);
+      apres.parentNode?.insertBefore(mark, apres);
+      apres.parentNode?.insertBefore(avant, mark);
+      return;
+    }
+    courant = walker.nextNode();
+  }
+}
+
+const MessageView = React.memo(function MessageView({ m, dernierBot, dernierUser, phase, libelleFlux, onCopier, onRegenerer, onModifier, onFeedback, lectureActive, onEcouter, onArreterLecture }: MessageViewProps) {
   const bot = m.role === "assistant";
   const blocs = React.useMemo(() => (bot ? blocsMarkdown(m.content || "") : []), [bot, m.content]);
   const [debugOuvert, setDebugOuvert] = React.useState(false);
+  /* VOIX SYNCHRONISÉE : la bulle en lecture reçoit la phrase active — chaque
+   * occurrence dans le texte affiché est entourée d'un <mark> via un parcours
+   * DOM SÛR (nœuds texte uniquement, jamais de regex sur le HTML). */
+  const bulleRef = React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => {
+    const conteneur = bulleRef.current;
+    if (!conteneur) return;
+    retablirNoeudsTexte(conteneur);
+    if (lectureActive?.phrase) surlignerPhrase(conteneur, lectureActive.phrase);
+  }, [lectureActive, blocs, m.content]);
 
   return (
     <div className={`nova-msg ${bot ? "assistant" : "utilisateur"}`}>
@@ -615,7 +676,7 @@ const MessageView = React.memo(function MessageView({ m, dernierBot, dernierUser
           </div>
         ) : null}
 
-        <div className="nova-bulle">
+        <div ref={bulleRef} className={`nova-bulle${lectureActive ? " en-lecture" : ""}`}>
           {bot ? (
             m.enCours && !m.content ? (
               /* RÉFLEXION VIVANTE (demande propriétaire : « gen3 doit montrer
@@ -655,6 +716,21 @@ const MessageView = React.memo(function MessageView({ m, dernierBot, dernierUser
           <div className="nova-meta">
             {bot && m.modele ? <span className="modele">{m.modele}</span> : null}
             <span>{heure(m.date)}</span>
+            {bot ? (
+              <button
+                type="button"
+                aria-label={lectureActive ? "Arrêter la lecture vocale" : "Écouter ce message à voix haute"}
+                className="nova-lecture-bouton"
+                onClick={() => (lectureActive ? onArreterLecture() : onEcouter())}
+              >
+                {lectureActive ? (
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1" /></svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z" /><path d="M15.5 8.5a5 5 0 010 7" /><path d="M18.5 5.5a9 9 0 010 13" /></svg>
+                )}
+                {lectureActive ? "Arrêter" : "Écouter"}
+              </button>
+            ) : null}
             <button type="button" aria-label="Copier le message" onClick={() => onCopier(m.content)}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" /></svg>
               Copier
@@ -781,6 +857,32 @@ export default function NovaChat() {
   const [liveOuvert, setLiveOuvert] = React.useState(false);
   /* Chat voix : indicateur « lecture vocale en cours » de la réponse IA. */
   const [lectureVocale, setLectureVocale] = React.useState(false);
+  /* VOIX SYNCHRONISÉE (demande propriétaire 2026-12-16 : « parler en voix
+   * naturelle et en synchronisation avec le texte sur l'écran ») : la phrase
+   * EN COURS de lecture, avec l'identifiant du message lu — le fil surligne
+   * la phrase dans la bulle et un bandeau sous-titre l'affiche en clair. */
+  const [lectureSync, setLectureSync] = React.useState<{ messageId: string; index: number; total: number; phrase: string } | null>(null);
+  /* Écouter un message du fil (bouton 🔊 sous la bulle) : lecture phrase par
+   * phrase calée sur l'écran ; un second appui (ou ✕) arrête proprement. */
+  const ecouterMessage = React.useCallback((messageId: string, contenu: string) => {
+    cancelSpeech();
+    setLectureVocale(false);
+    if (!contenu.trim()) {
+      setLectureSync(null);
+      return;
+    }
+    setLectureSync({ messageId, index: 0, total: 0, phrase: "" });
+    const lance = parlerAvecSynchro(contenu, {
+      onPhrase: (index, total, phrase) => setLectureSync({ messageId, index, total, phrase }),
+      onFin: () => setLectureSync(null),
+    });
+    if (!lance) setLectureSync(null); // synthèse indisponible : reste textuel
+  }, []);
+  const arreterLecture = React.useCallback(() => {
+    cancelSpeech();
+    setLectureSync(null);
+    setLectureVocale(false);
+  }, []);
   /* COMPTE (style Gemini : avatar/entrée compte en haut à droite) :
    * null = identité en cours de résolution (rien d'affiché — aucun
    * clignotement), true = connecté (lien Paramètres), false = invité
@@ -1595,7 +1697,16 @@ export default function NovaChat() {
                       // Indicateur approximatif (fin réelle dans le blob audio).
                       setTimeout(() => setLectureVocale(false), Math.min(texteVoix.length * 80, 60000));
                     } else {
-                      const parle = speakFr(texteVoix, { onFin: () => setLectureVocale(false) });
+                      // VOIX SYNCHRONISÉE : la lecture Web Speech est calée
+                      // phrase par phrase sur le fil (sous-titre + surlignage).
+                      const parle = parlerAvecSynchro(texteVoix, {
+                        onPhrase: (index, total, phrase) =>
+                          setLectureSync({ messageId: final.id ?? "", index, total, phrase }),
+                        onFin: () => {
+                          setLectureVocale(false);
+                          setLectureSync(null);
+                        },
+                      });
                       if (!parle) setLectureVocale(false); // synthèse indisponible : reste textuel
                     }
                   })();
@@ -2497,6 +2608,9 @@ export default function NovaChat() {
                   }}
                   onModifier={modifierDernier}
                   onFeedback={envoyerFeedback}
+                  lectureActive={lectureSync && lectureSync.messageId === m.id && lectureSync.phrase ? { phrase: lectureSync.phrase, index: lectureSync.index, total: lectureSync.total } : null}
+                  onEcouter={() => ecouterMessage(m.id, m.content)}
+                  onArreterLecture={arreterLecture}
                 />
               ))}
               {suggestions ? (
@@ -2525,6 +2639,24 @@ export default function NovaChat() {
             GLM : dans l'accueil vide, le composer se place au centre
             (salutation → saisie → cartes de départ) ; dès le premier
             message, il s'ancre en bas de l'écran. ================= */}
+        {/* VOIX SYNCHRONISÉE — bandeau sous-titre : la phrase EN COURS de
+            lecture vocale s'affiche ici en clair, en même temps qu'elle est
+            surlignée dans la bulle (calage écran demandé par le propriétaire).
+            Le ✕ (ou le bouton « Arrêter » du message) coupe la lecture. */}
+        {lectureSync && lectureSync.phrase ? (
+          <div className="nova-sous-titres" role="status" aria-live="assertive">
+            <span className="nova-sous-titres-icone" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="16" height="16"><path d="M11 5L6 9H2v6h4l5 4V5z" /><path d="M15.5 8.5a5 5 0 010 7" /><path d="M18.5 5.5a9 9 0 010 13" /></svg>
+            </span>
+            <p className="nova-sous-titres-texte">{lectureSync.phrase}</p>
+            {lectureSync.total > 0 ? (
+              <span className="nova-sous-titres-compteur">{lectureSync.index + 1}/{lectureSync.total}</span>
+            ) : null}
+            <button type="button" className="nova-sous-titres-arret" aria-label="Arrêter la lecture vocale" onClick={arreterLecture}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="14" height="14"><rect x="6" y="6" width="12" height="12" rx="1" /></svg>
+            </button>
+          </div>
+        ) : null}
         {(() => {
           const composer = (
           <footer className="nova-composer">
@@ -2589,8 +2721,7 @@ export default function NovaChat() {
                   <button
                     type="button"
                     onClick={() => {
-                      cancelSpeech();
-                      setLectureVocale(false);
+                      arreterLecture();
                     }}
                   >
                     Couper
