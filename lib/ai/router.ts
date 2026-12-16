@@ -27,14 +27,21 @@ import { getNeuralRuntime } from "../neural/runtime";
  * moteur interne.
  */
 
-/** Garde vision : toute image jointe est validée (nombre, taille réelle
- *  après base64, format, URLs https) AVANT l'exécution — rejet uniforme. */
+/** Les pièces jointes doivent être valides même si elles servent uniquement
+ *  d'artefacts; le moteur Gen3 actuel ne possède pas de compréhension visuelle. */
 function assertImagesAllowed(request: AIRequest): void {
   const images = request.messages.flatMap((message) => message.images ?? []);
-  if (images.length === 0) return;
-  const filter = validateImageAttachments(images);
-  if (!filter.ok) {
-    throw new Error(`Images refusées par le filtre de contenu : ${filter.errors.join(" ")}`);
+  if (images.length > 0) {
+    const filter = validateImageAttachments(images);
+    if (!filter.ok) {
+      throw new Error(`Images refusées par le filtre de contenu : ${filter.errors.join(" ")}`);
+    }
+  }
+
+  if (request.requiresVision) {
+    throw new Error(
+      "La compréhension visuelle n'est pas disponible avec le moteur Gen3 actuel; la requête n'a pas été exécutée.",
+    );
   }
 }
 
