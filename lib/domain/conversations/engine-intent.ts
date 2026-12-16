@@ -385,6 +385,10 @@ export function buildIntentSystemPrompt(
     .join("\n");
   const clarificationSection = [
     "",
+    "COMPRÉHENSION TOTALE DU BESOIN (demande propriétaire 2026-12-16 : savoir avec précision ce que l'utilisateur a besoin ou veut) :",
+    "Avant tout choix de mode, reconstitue le BESOIN derrière les mots : ce que l'utilisateur ATTEND comme RÉSULTAT concret — la FORME du livrable (document, application, image, graphique, code, vidéo, réponse directe, action automatique), pour QUI (audience énoncée), avec quelles CONTRAINTES explicites (langue, ton, longueur, format, thème, échéance).",
+    "`understanding` reflète ce besoin reconstitué — une paraphrase du sujet n'est pas une compréhension (ex. « Vous attendez un planning hebdomadaire imprimable pour votre équipe », pas « demande de planning »).",
+    "Les précisions marquées [PRÉCISIONS ENCORE VALABLES…] dans le prompt sont des contraintes énoncées plus tôt par l'utilisateur : elles restent en vigueur, ne les ignore JAMAIS.",
     "CLARIFICATION (compréhension exacte — MIEUX VAUT DEMANDER QUE MAL EXÉCUTER) :",
     "Avant de choisir le mode, reformule silencieusement la demande dans `understanding` — fidèle aux mots de l'utilisateur.",
     "Pose UNE seule question (needsClarification=true + clarifyingQuestion, une question courte, précise, en français) QUAND LA COMPRÉHENSION N'EST PAS CERTAINE :",

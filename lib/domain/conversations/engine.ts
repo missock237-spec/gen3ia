@@ -31,6 +31,12 @@ import {
   resoudreCreationDepuisContexte,
 } from "@/lib/ai/creation-intent";
 import { planEnMarkdown, planifierCreation } from "@/lib/ai/creation-plan";
+// COMPRÉHENSION TOTALE DU BESOIN (demande propriétaire 2026-12-16 : « gen3
+// doit savoir avec précision ce que l'utilisateur a besoin ou veut ») :
+// décomposition déterministe de CHAQUE intervention (action, livrable,
+// contraintes, audience, urgence), reformulation fidèle, question cible
+// unique quand le besoin est vague, et rappels des précisions énoncées plus tôt.
+import { analyserBesoin, enrichirUnderstanding, estBesoinVague, questionCibleBesoin, rappelsDuContexte } from "@/lib/ai/analyse-besoin";
 import { looksLikeExplicitDrawingRequest, looksLikeImageRequest } from "@/lib/ai/image-intent";
 import { enhancePromptForExecution, languageDirective } from "@/lib/ai/prompt-enhancer";
 import { looksLikeAssessmentRequest } from "@/lib/ai/assessment-intent";
@@ -604,6 +610,15 @@ export async function runConversationTurn(input: ConversationTurnInput): Promise
   const clarificationFollowNote = clarificationFollowUp
     ? `\n\n[CONTEXTE DE CLARIFICATION : l'utilisateur répond à votre question « ${clarificationFollowUp.question.slice(0, 200)} » posée au tour précédent. Demande d'origine : « ${clarificationFollowUp.originalRequest.slice(0, 400)} ». Sa réponse EST l'information manquante — exécutez la demande COMPLETE (origine + précision), ne re-demandez pas cette information.]`
     : "";
+  // MÉMOIRE DU BESOIN : les contraintes/audience énoncées plus tôt par
+  // l'utilisateur restent valables — elles sont rappelées au classifieur
+  // (énoncés EXPLICITES uniquement, jamais déduits).
+  const rappelsNote = (() => {
+    const rappels = rappelsDuContexte(priorHistory);
+    return rappels.length > 0
+      ? `\n\n[PRÉCISIONS ENCORE VALABLES énoncées plus tôt par l'utilisateur : ${rappels.join(", ")} — respectez-les dans la compréhension et l'exécution.]`
+      : "";
+  })();
 
   await onEvent({ type: "status", phase: "intention", label: "Analyse de votre demande…" });
   // FIX 2026-12-15 : chargement du contenu RÉEL des pièces jointes (texte
@@ -624,7 +639,7 @@ export async function runConversationTurn(input: ConversationTurnInput): Promise
         }, mcpNote),
         prompt:
           `Historique récent :\n${priorHistory.slice(-6).map((m) => `${m.role === "user" ? "Utilisateur" : "Assistant"} : ${m.content.slice(0, 500)}`).join("\n") || "(vide)"}` +
-          `\n\nNouvelle demande (optimisée par le système d'amélioration de prompts — demande d'origine intangible : « ${enhancement.original.slice(0, 400)} ») : ${enhancement.enhanced.slice(0, 4000)}${attachmentsContext(input.attachments)}${filesContextShort}${webContext ? `\n\nContenu réel des liens fournis (résumé) :${webContextShort}` : ""}${clarificationFollowNote}${blocContenuJoint}`,
+          `\n\nNouvelle demande (optimisée par le système d'amélioration de prompts — demande d'origine intangible : « ${enhancement.original.slice(0, 400)} ») : ${enhancement.enhanced.slice(0, 4000)}${attachmentsContext(input.attachments)}${filesContextShort}${webContext ? `\n\nContenu réel des liens fournis (résumé) :${webContextShort}` : ""}${clarificationFollowNote}${rappelsNote}${blocContenuJoint}`,
         schema: IntentSchema,
         label: "intention-conversation",
         maxTokens: 2500,
@@ -637,6 +652,14 @@ export async function runConversationTurn(input: ConversationTurnInput): Promise
     // Décision indisponible : repli sûr = réponse conversationnelle simple.
     intent = { mode: "chat", understanding: "Réponse directe (planification indisponible)." };
   }
+
+  // COMPRÉHENSION TOTALE DU BESOIN (demande propriétaire 2026-12-16) : chaque
+  // intervention est décomposée déterministement en dimensions du besoin
+  // (action, livrable, contraintes, audience, urgence). La compréhension
+  // affichée dans la timeline du plan porte le BESOIN reconstitué — pas
+  // seulement une paraphrase du sujet.
+  const besoin = analyserBesoin(input.message);
+  intent.understanding = enrichirUnderstanding(intent.understanding, besoin);
 
   // Canal de CLARIFICATION (Task 135 — compréhension EXACTE) : le
   // classifieur a détecté une incompréhension possible — une seule question
@@ -657,6 +680,16 @@ export async function runConversationTurn(input: ConversationTurnInput): Promise
     clarifyQuestion =
       deterministicClarifyingQuestion(signals, input.message) ??
       `Je veux être sûr de bien comprendre votre demande avant d'agir : pouvez-vous préciser ce que vous attendez exactement (action, livrable, contexte) ? Voici ce que j'ai compris pour l'instant : « ${input.message.trim().slice(0, 140)} ».`;
+    clarifySuggestions = undefined;
+  }
+  // Garde BESOIN VAGUE (compréhension totale — demande propriétaire
+  // 2026-12-16) : en mode plan, un sujet OU livrable non identifiable
+  // déclenche LA question cible sur la dimension manquante (forme attendue),
+  // jamais une question générique. Ne s'applique PAS aux réponses à une
+  // clarification précédente (anti-boucle) ni au mode chat (jamais de
+  // blocage d'une réponse directe).
+  if (!clarifyQuestion && !clarificationFollowUp && intent.mode === "plan" && estBesoinVague(besoin)) {
+    clarifyQuestion = questionCibleBesoin(besoin) ?? undefined;
     clarifySuggestions = undefined;
   }
   if (clarifyQuestion) {
