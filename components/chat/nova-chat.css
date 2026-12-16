@@ -1826,3 +1826,108 @@ html[data-theme="light"] .nova-telemetrie .ligne code { color: #1e2430; }
 @media (max-width: 640px) {
   .nova-connexion { height: 40px; }
 }
+
+/* ======================================================================
+   VOIX NATURELLE SYNCHRONISÉE (demande propriétaire 2026-12-16) :
+   la phrase EN COURS de lecture vocale est surlignée dans la bulle et
+   affichée en clair dans un bandeau sous-titre au-dessus du composer.
+   ====================================================================== */
+
+/* Surlignage de la phrase dite (karaoke) — token du thème, jamais de
+   couleur brute : lisible en mode clair ET sombre. */
+mark.nova-phrase-active {
+  background: var(--g3-primary-soft);
+  color: var(--g3-text);
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px var(--g3-primary-border);
+  padding: 1px 3px;
+  margin: -1px 0;
+  transition: background 0.15s ease;
+}
+
+/* Bulle en cours de lecture : bordure animée discrète (respiration). */
+.nova-bulle.en-lecture {
+  box-shadow: 0 0 0 2px var(--g3-primary-border);
+  animation: nova-respiration-lecture 1.6s ease-in-out infinite;
+}
+
+@keyframes nova-respiration-lecture {
+  0%, 100% { box-shadow: 0 0 0 2px var(--g3-primary-border); }
+  50% { box-shadow: 0 0 0 2px var(--g3-primary-soft); }
+}
+
+/* Bouton « Écouter / Arrêter » sous la bulle (cohérent avec Copier). */
+.nova-lecture-bouton {
+  font-weight: 600;
+}
+
+/* Bandeau sous-titre synchronisé : ancré au-dessus du composer, lisible
+   d'un coup d'œil, ne bloque PAS la conversation (pointer-events sur les
+   boutons seulement pour le texte). */
+.nova-sous-titres {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(120px + env(safe-area-inset-bottom, 0px));
+  max-width: min(720px, calc(100vw - 32px));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--g3-primary-soft);
+  box-shadow: inset 0 0 0 1px var(--g3-primary-border), 0 8px 24px rgba(0, 0, 0, 0.18);
+  backdrop-filter: blur(8px);
+  z-index: 40;
+}
+
+.nova-sous-titres-icone {
+  display: inline-flex;
+  color: var(--g3-text);
+  flex-shrink: 0;
+}
+
+.nova-sous-titres-texte {
+  margin: 0;
+  color: var(--g3-text);
+  font-size: 14px;
+  line-height: 1.45;
+  max-height: 4.2em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nova-sous-titres-compteur {
+  color: var(--g3-text);
+  opacity: 0.65;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.nova-sous-titres-arret {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  border: none;
+  background: var(--g3-hover);
+  color: var(--g3-text);
+  cursor: pointer;
+}
+
+.nova-sous-titres-arret:hover {
+  background: var(--g3-primary-border);
+}
+
+@media (max-width: 640px) {
+  .nova-sous-titres {
+    bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+    gap: 8px;
+    padding: 9px 11px;
+  }
+  .nova-sous-titres-texte { font-size: 13px; }
+}
