@@ -4,7 +4,7 @@ import "server-only";
  * Tours « application » : mini-app HTML, graphique de données, provisionning d'API personnelle. Extrait de engine.ts — code déplacé tel quel.
  */
 
-import { APP_SYSTEM_PROMPT, appendPreviewLinks, buildAppUserRequest, buildChartHtml, chartDataFromTable, extractHtmlDocument, extractInlineData } from "./artefact-apps";
+import { APP_SYSTEM_PROMPT, appendPreviewLinks, buildAppUserRequest, buildChartHtml, chartDataFromTable, extractHtmlDocument, extractInlineData, type AppCreationAnalyse } from "./artefact-apps";
 import type { AppCreationIntent, ChartIntent } from "./artefact-apps";
 import { safeEmitter } from "./stream-events";
 import { preferFreeForVisibleAnswers } from "@/lib/ai/response-quality";
@@ -20,14 +20,22 @@ import type { TurnBase } from "./engine-chat";
 import { withTimeout } from "./engine-turn";
 import type { ConversationTurnResult } from "./engine-turn";
 
-export async function runAppTurn(ctx: TurnBase, appIntent: AppCreationIntent): Promise<ConversationTurnResult> {
+export async function runAppTurn(
+  ctx: TurnBase,
+  appIntent: AppCreationIntent,
+  /** COMPRÉHENSION PRÉCISE (demande propriétaire 2026-12-16) : l'analyse
+   *  d'intention extraite de la demande (type, plateforme, domaine,
+   *  fonctionnalités) alimente le cahier des charges du prompt ET la
+   *  reformulation affichée à l'utilisateur. */
+  analyse?: AppCreationAnalyse & { reformulation?: string },
+): Promise<ConversationTurnResult> {
   const onEvent = safeEmitter(ctx.onEvent);
   const streaming = Boolean(ctx.onEvent);
   try {
     await onEvent({ type: "status", phase: "execution", label: "Conception de l'application…" });
     const requestMessages = [
       { role: "system" as const, content: APP_SYSTEM_PROMPT },
-      { role: "user" as const, content: buildAppUserRequest(ctx.message, appIntent) },
+      { role: "user" as const, content: buildAppUserRequest(ctx.message, appIntent, analyse) },
     ];
     const response = await withTimeout(
       streaming
@@ -79,6 +87,7 @@ export async function runAppTurn(ctx: TurnBase, appIntent: AppCreationIntent): P
 
     const content = appendPreviewLinks(
       [
+        ...(analyse?.reformulation ? [`J'ai bien compris votre demande : ${analyse.reformulation} Voici le résultat :`] : []),
         `Votre application **${appIntent.title}** est prête et enregistrée dans les artefacts de la conversation.`,
         "Elle s'exécute telle quelle : cliquez sur le lien ci-dessous pour voir le rendu dans votre navigateur, ou utilisez le bouton « Voir le résultat en direct » dans le fil. Pour toute modification (« ajoute un filtre », « change les couleurs »), redemandez-le simplement : une nouvelle version sera publiée.",
       ].join("\n\n"),

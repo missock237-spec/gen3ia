@@ -316,13 +316,34 @@ export const APP_SYSTEM_PROMPT = [
   "8. Aucune requête réseau authentifiée, aucun contenu adulte/illicite. CDN statiques autorisés (polices, React, icônes).",
 ].join("\n");
 
-export function buildAppUserRequest(message: string, intent: AppCreationIntent): string {
+export function buildAppUserRequest(message: string, intent: AppCreationIntent, analyse?: AppCreationAnalyse): string {
   const parts = [
     `Demande de l'utilisateur : « ${message.slice(0, 2000)} ».`,
     `Produis la page HTML complète correspondante (${intent.wantsReact ? "en React 18 via CDN + Babel" : "en HTML/CSS/JavaScript vanilla"})${intent.theme === "dark" ? ", en MODE SOMBRE" : intent.theme === "light" ? ", en MODE CLAIR" : ""}.`,
-    "Souviens-toi : ta réponse = uniquement le document HTML complet, de <!DOCTYPE html> à </html>.",
   ];
+  // COMPRÉHENSION PRÉCISE (demande propriétaire 2026-12-16) : quand le moteur
+  // d'intention a extrait type/plateforme/domaine/fonctionnalités, le cahier
+  // des charges RÉEL rejoint le prompt — l'app générée respecte ce qui a été
+  // compris, pas seulement le texte brut.
+  if (analyse) {
+    const charges: string[] = [];
+    if (analyse.typeProduit) charges.push(`type de produit : ${analyse.typeProduit.replace(/-/g, " ")}`);
+    if (analyse.plateforme !== "indeterminee" && analyse.plateforme !== "web") charges.push(`cible : ${analyse.plateforme}`);
+    if (analyse.domaine) charges.push(`domaine : ${analyse.domaine}`);
+    if (analyse.fonctionnalites.length > 0) charges.push(`fonctionnalités à implémenter TOUTES : ${analyse.fonctionnalites.join(", ")}`);
+    if (charges.length > 0) parts.push(`Cahier des charges extrait de la demande :\n- ${charges.join("\n- ")}.`);
+  }
+  parts.push("Souviens-toi : ta réponse = uniquement le document HTML complet, de <!DOCTYPE html> à </html>.");
   return parts.join("\n");
+}
+
+/** Forme minimale de l'analyse d'intention (évite une dépendance cyclique
+ *  vers creation-intent.ts — la même forme y est définie canoniquement). */
+export interface AppCreationAnalyse {
+  typeProduit: string | null;
+  plateforme: string;
+  domaine: string | null;
+  fonctionnalites: string[];
 }
 
 /** Extrait le document HTML de la réponse du modèle (fence markdown ou brut). */

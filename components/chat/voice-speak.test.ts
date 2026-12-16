@@ -3,9 +3,11 @@ import { describe, expect, it } from "vitest";
 import {
   PLAFOND_DEFAUT_TTS,
   cancelSpeech,
+  diviserEnPhrases,
   estSyntheseDisponible,
   isSpeaking,
   nettoyerPourVoix,
+  parlerAvecSynchro,
   speakFr,
   tronquerFinDePhrase,
 } from "./voice-speak";
@@ -79,6 +81,36 @@ describe("voice-speak — logique pure", () => {
 
     it("cancelSpeech() ne crash pas hors navigateur", () => {
       expect(() => cancelSpeech()).not.toThrow();
+    });
+  });
+});
+
+describe("voice-speak — voix naturelle synchronisée (2026-12-16)", () => {
+  describe("diviserEnPhrases — base du calage écran", () => {
+    it("découpe aux fins de phrase (surlignage calé sur ce qui est dit)", () => {
+      const phrases = diviserEnPhrases("Première phrase. Deuxième phrase ! Troisième question ?");
+      expect(phrases).toEqual(["Première phrase.", "Deuxième phrase !", "Troisième question ?"]);
+    });
+
+    it("sépare les longues énumérations et ne laisse jamais de phrase vide", () => {
+      const phrases = diviserEnPhrases("Intro.   .  Premier point. Deuxième point.");
+      expect(phrases.every((p) => p.trim().length > 0)).toBe(true);
+      expect(phrases).toContain("Premier point.");
+    });
+
+    it("tresse les phrases interminables (aucune phrase de plus de ~260 caractères)", () => {
+      const long = `phrase interminable ${"avec beaucoup de mots ".repeat(40)}`;
+      const phrases = diviserEnPhrases(long);
+      expect(phrases.length).toBeGreaterThan(1);
+      expect(phrases.every((p) => p.length <= 260)).toBe(true);
+    });
+  });
+
+  describe("dégradation honnête de la lecture synchronisée", () => {
+    it("parlerAvecSynchro retourne false sans speechSynthesis (jamais de faux moteur vocal)", () => {
+      const annonces: string[] = [];
+      expect(parlerAvecSynchro("Bonjour, ceci doit être lu phrase par phrase.", { onPhrase: (_i, _t, p) => annonces.push(p) })).toBe(false);
+      expect(annonces).toHaveLength(0);
     });
   });
 });
