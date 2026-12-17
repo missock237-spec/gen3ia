@@ -2,6 +2,8 @@
 
 import { CarteImageGen3 } from "./image-gen3";
 
+import { urlNavigateur } from "@/lib/navigateur/lien";
+
 /**
  * NOVA CHAT — LA surface de l'IA Gen3ia (accueil /, /chat, /dashboard).
  *
@@ -428,10 +430,13 @@ function inline(s: string): string {
   return s
     .replace(/`([^`\n]+)`/g, "<code>$1</code>")
     // Liens markdown [texte](url) — AVANT les URLs nues (demande 2026-12-12 :
-    // « quand gen3 envoie un lien, l'utilisateur doit pouvoir cliquer »)
+    // « quand gen3 envoie un lien, l'utilisateur doit pouvoir cliquer » ;
+    // demande 2026-12-17 : le clic ouvre la page VIA LE NAVIGATEUR GEN3
+    // intégré — urlNavigateur réécrit les liens externes vers /navigateur,
+    // les chemins internes passent inchangés)
     .replace(/\[([^\]]+)\]\(((?:https?:\/\/|\/)[^\s)]+)\)/g,
       (_m, texte: string, url: string) =>
-        `<a href="${url}" target="_blank" rel="noopener noreferrer">${texte}</a>`)
+        `<a href="${urlNavigateur(url)}" target="_blank" rel="noopener noreferrer">${texte}</a>`)
     // URLs nues → lien cliquable ; on exclut ce qui vient d'être converti
     // (href="…" ou texte de lien "…) et on détache la ponctuation finale
     .replace(/(?<!href=")(?<!">)(https?:\/\/[^\s<]+)/g, (m) => {
@@ -441,7 +446,7 @@ function inline(s: string): string {
         suite = lien.slice(-1) + suite;
         lien = lien.slice(0, -1);
       }
-      return `<a href="${lien}" target="_blank" rel="noopener noreferrer">${lien}</a>${suite}`;
+      return `<a href="${urlNavigateur(lien)}" target="_blank" rel="noopener noreferrer">${lien}</a>${suite}`;
     })
     // Chemins internes nus (/api/…, liens médias durables…) → cliquables
     .replace(/(?<!href=")(?<!">)((?:\/api\/)[^\s<)"']+)/g, (_m, chemin: string) =>
