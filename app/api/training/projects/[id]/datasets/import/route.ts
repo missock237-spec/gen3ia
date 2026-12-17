@@ -17,7 +17,7 @@ import {
 } from "@/lib/training/hub";
 import { ipFromRequest, recordTrainingAudit } from "@/lib/training/audit";
 import { getProject, listDatasets, saveDataset } from "@/lib/training/repository";
-import { assertAssetQuota, assertStorageQuota, assertUploadSize, trainingQuotas } from "@/lib/training/quotas";
+import { assertAssetQuota, assertStorageQuota, assertUploadSize, trainingQuotasForUser } from "@/lib/training/quotas";
 import { validateDatasetFile } from "@/lib/training/validation/dataset-files";
 import { datasetAssetSchema, datasetSplitSchema } from "@/lib/training/types";
 
@@ -85,7 +85,8 @@ export async function POST(
     const { provider, ref, split } = parsedBody.data;
 
     await assertAssetQuota("datasets", user.uid, id);
-    const quotas = trainingQuotas();
+    // Quotas PAR UTILISATEUR (Atelier Gen3 : le niveau souscrit étend les plafonds).
+    const quotas = await trainingQuotasForUser(user.uid);
     const existing = await listDatasets(user.uid, id);
     const roomLeft = Math.max(0, quotas.maxDatasetsPerProject - existing.length);
     if (roomLeft === 0) {

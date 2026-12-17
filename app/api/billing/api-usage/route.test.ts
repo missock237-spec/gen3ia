@@ -99,7 +99,7 @@ describe("GET /api/billing/api-usage", () => {
     const body = await response.json();
     expect(body.success).toBe(true);
     expect(body.wallet.balanceMinor).toBe(250_000);
-    expect(body.tariffs).toMatchObject({ inputEurPerMillion: 1, outputEurPerMillion: 1.5, currency: "EUR" });
+    expect(body.tariffs).toMatchObject({ eurPerBillionTokens: 5, currency: "EUR" });
     expect(body.formula).toMatch(/micro€ = ceil/);
     expect(body.entries).toHaveLength(2);
     expect(body.entries[0]).toMatchObject({

@@ -2,8 +2,7 @@ import { verifyFirebaseRequest } from "@/lib/auth/firebase";
 import { adminDb } from "@/lib/firebase/admin";
 import { BILLING_ENABLED } from "@/lib/billing/billing-mode";
 import {
-  API_TOKEN_INPUT_EUR_PER_MILLION,
-  API_TOKEN_OUTPUT_EUR_PER_MILLION,
+  API_TOKEN_EUR_PER_BILLION,
   API_USAGE_FORMULA,
   API_USAGE_MEASUREMENT_NOTE,
 } from "@/lib/billing/api-usage";
@@ -89,10 +88,10 @@ export async function GET(request: Request) {
       billingEnabled: BILLING_ENABLED,
       wallet,
       tariffs: {
-        inputEurPerMillion: API_TOKEN_INPUT_EUR_PER_MILLION,
-        outputEurPerMillion: API_TOKEN_OUTPUT_EUR_PER_MILLION,
+        eurPerBillionTokens: API_TOKEN_EUR_PER_BILLION,
         currency: "EUR",
         walletCurrency: wallet.currency,
+        note: "5,00 € par milliard de tokens, tarif identique en entrant et sortant (crédits d'utilisation, recharge automatique depuis le portefeuille)",
       },
       formula: API_USAGE_FORMULA,
       measurementNote: API_USAGE_MEASUREMENT_NOTE,

@@ -4,6 +4,7 @@ import {
   getChariowLicense,
 } from "@/lib/billing/chariow";
 import { activatePlanFromLicense } from "@/lib/billing/abonnements";
+import { activateAtelierFromLicense, ATELIER_OFFERS, ATELIER_ORDER, type AtelierOfferId } from "@/lib/billing/atelier";
 import { PLANS, PLAN_ORDER, type PlanId } from "@/lib/billing/plans";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
 import { appendSecurityAuditEvent } from "@/lib/security/security-audit";
@@ -21,6 +22,22 @@ function planForProductId(productId: string): PlanId | null {
     if (PLANS[planId].priceXaf === 0) continue;
     const resolved = process.env[PLANS[planId].productIdEnv]?.trim() || PLANS[planId].defaultProductId;
     if (resolved && resolved === productId) return planId;
+  }
+  return null;
+}
+
+/**
+ * Mappe un identifiant produit Chariow vers un NIVEAU DE L'ATELIER GEN3
+ * (entraînement d'IA individuel — lib/billing/atelier.ts) : le prix complet
+ * existe déjà en boutique (prd_646qpmge), les niveaux mensuels attendent
+ * leurs produits (env CHARIOW_ATELIER_*_PRODUCT_ID).
+ */
+function atelierOfferForProductId(productId: string): AtelierOfferId | null {
+  if (!productId) return null;
+  for (const offerId of ATELIER_ORDER) {
+    if (ATELIER_OFFERS[offerId].priceXaf === 0) continue;
+    const resolved = process.env[ATELIER_OFFERS[offerId].productIdEnv]?.trim() || ATELIER_OFFERS[offerId].defaultProductId;
+    if (resolved && resolved === productId) return offerId;
   }
   return null;
 }
@@ -59,7 +76,8 @@ export async function POST(request: Request) {
     }
 
     const planId = planForProductId(license.productId);
-    if (!planId) {
+    const offerId = planId ? null : atelierOfferForProductId(license.productId);
+    if (!planId && !offerId) {
       return Response.json(
         { error: "Cette clé de licence ne correspond à aucune offre Gen3ia." },
         { status: 422 },
@@ -68,7 +86,38 @@ export async function POST(request: Request) {
 
     await activateChariowLicense(license.licenseKey, `gen3ia:${token.uid}`);
 
-    const result = await activatePlanFromLicense({ userId: token.uid, planId, licenseKey: license.licenseKey });
+    if (offerId) {
+      // AXE ATELIER : abonnement individuel d'entraînement d'IA (même mécanique
+      // d'activation idempotente que les plans, référence atelierlic_<clé>).
+      const atelierResult = await activateAtelierFromLicense({
+        userId: token.uid,
+        offerId,
+        licenseKey: license.licenseKey,
+      });
+      if (atelierResult.kind === "ignored") {
+        return Response.json({ error: "Niveau Atelier inconnu." }, { status: 422 });
+      }
+
+      await appendSecurityAuditEvent({
+        userId: token.uid,
+        executionId: `atelier_licence_${Date.now()}`,
+        toolName: "billing.atelier.licence",
+        event: "completed",
+        input: { offerId, licenseKey: license.licenseKey, duplicate: atelierResult.kind === "duplicate" },
+      });
+
+      return Response.json({
+        success: true,
+        offerId,
+        alreadyActivated: atelierResult.kind === "duplicate",
+        atelier: {
+          level: atelierResult.state.level,
+          expiresAt: atelierResult.state.expiresAt,
+        },
+      });
+    }
+
+    const result = await activatePlanFromLicense({ userId: token.uid, planId: planId as PlanId, licenseKey: license.licenseKey });
     if (result.kind === "ignored") {
       return Response.json({ error: "Offre inconnue." }, { status: 422 });
     }

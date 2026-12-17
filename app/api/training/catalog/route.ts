@@ -5,7 +5,7 @@ import { requireUser } from "@/lib/security/authenticated-request";
 import { errorBody, errorStatus } from "@/lib/security/http-errors";
 
 import { buildCatalog } from "@/lib/training/catalog";
-import { trainingQuotas } from "@/lib/training/quotas";
+import { trainingQuotasForUser } from "@/lib/training/quotas";
 import { cacheReponses, cleCache } from "@/lib/perf/cache-reponses";
 
 /**
@@ -40,16 +40,15 @@ const TTL_CATALOGUE_MS = 60_000;
 export async function GET(request: NextRequest) {
   const requestId = request.headers.get("x-request-id")?.trim() || randomUUID();
   try {
-    await requireUser(request);
-    const { catalog, quotas } = await cacheReponses.obtenirOuCalculer(
+    const user = await requireUser(request);
+    // Catalogue partagé en cache ; les QUOTAS sont PAR UTILISATEUR (Atelier
+    // Gen3 : decouverte/standard/performance/complet) — jamais cachés globalement.
+    const catalog = await cacheReponses.obtenirOuCalculer(
       CLE_CATALOGUE,
       TTL_CATALOGUE_MS,
-      async () => {
-        const catalogueConstruit = await buildCatalog();
-        const quotasCalcules = trainingQuotas();
-        return { catalog: catalogueConstruit, quotas: quotasCalcules };
-      },
+      async () => await buildCatalog(),
     );
+    const quotas = await trainingQuotasForUser(user.uid);
 
     /* Agrégation config-only de l'état d'exécution (aucun détail d'infra). */
     const nativeAvailable = catalog.providers.some(

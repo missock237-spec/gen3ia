@@ -1,28 +1,40 @@
 /**
- * Catalogue des offres Gen3ia (grille tarifaire officielle Chariow).
+ * Catalogue des offres Gen3ia — NOUVEAU SYSTÈME D'ABONNEMENT (3 paliers).
  *
- * Quatre offres pilotent l'accès aux fonctionnalités :
- *  - gratuit          : 0 €            — micro-agents standards, essaim P2P public.
- *  - pro              : 15 € / mois    — Agent Master, priorité P2P, RAG chiffré, API datasets.
- *  - entreprise       : 325 000 FCFA (≈ 495 €) — mesh privé (IA 100 % locale), multi-postes, support prioritaire.
- *  - modele-sur-mesure: 995 000 FCFA (≈ 1 517 €) — entraînement d'un modèle dédié dans l'Arène d'Ondes,
- *                                       livré en paquet d'ondes autonome.
+ * Trois offres de plateforme pilotent l'accès aux fonctionnalités :
+ *  - gratuit      : 0 FCFA      — micro-agents standards, essaim P2P public.
+ *  - pro          : 9 750 FCFA  (≈ 14,86 €) — Agent Master, missions, RAG chiffré
+ *                                 perso, clés API g3a_, priorité P2P, crédits
+ *                                 d'utilisation inclus (2 000 F/mois).
+ *  - entreprise   : 65 000 FCFA (≈ 99,09 €) — tout le Pro + mesh privé,
+ *                                 multi-postes (5 sièges), RAG d'équipe, support
+ *                                 prioritaire, crédits inclus (20 000 F/mois).
+ *
+ * L'entraînement d'IA des utilisateurs vit sur un AXE SÉPARÉ et individuel :
+ * l'Atelier Gen3 (lib/billing/atelier.ts — Découverte / Standard 15 000 F /
+ * Performance 35 000 F / prix complet clé en main 995 000 F, produit
+ * prd_646qpmge). L'ancien palier « modele-sur-mesure » disparaît de la grille :
+ * son produit boutique devient le prix complet de l'Atelier ; l'ancien produit
+ * Entreprise 325 000 F (prd_v76f5kjl) NE doit PAS être réutilisé à l'affichage
+ * 65 000 F (le checkout facture le prix boutique, jamais ce fichier) — un
+ * nouveau produit à 65 000 F doit être créé puis déclaré via
+ * CHARIOW_PLAN_ENTREPRISE_PRODUCT_ID ; tant que ce n'est pas fait, la carte
+ * Entreprise reste consultable seulement (purchasable = false).
  *
  * La devise de la boutique Chariow est le XAF (parité fixe : 1 EUR = 655.957 XAF),
- * identique au wallet (lib/billing/wallet.ts). Les prix affichés sont ALIGNÉS sur
- * les produits réellement publiés dans la boutique (source de vérité du paiement :
- * le checkout Chariow facture le prix du produit, jamais ce fichier). Les
- * identifiants produits restent surchargeables par CHARIOW_PLAN_<PLAN>_PRODUCT_ID
- * (env) ; à défaut chaque plan tombe sur son produit boutique par défaut :
- *  - pro            → prd_svqonju7 (« Plan pro », 9 750 XAF)
- *  - entreprise     → prd_v76f5kjl (« Plan entreprise », 325 000 XAF)
- *  - sur-mesure     → prd_646qpmge (« Entraînez vos modèles d'IA », 995 000 XAF)
+ * identique au wallet (lib/billing/wallet.ts) — réservoir exclusif de la clé API
+ * gen3 (crédits d'utilisation + recharges, lib/billing/credits.ts).
  *
- * Les trois produits boutique sont des licences one_time : l'accès Pro/Entreprise
- * est accordé 30 jours par licence achetée (renouvelable), le sur-mesure sans
- * expiration. Les 3 widgets de paiement direct (boutique Chariow) sont rendus
- * sur /billing par components/billing/chariow-widget.tsx ; une licence achetée
- * hors plateforme s'active via POST /api/billing/plans/licence.
+ * Les identifiants produits restent surchargeables par CHARIOW_PLAN_<PLAN>_PRODUCT_ID
+ * (env) ; à défaut chaque plan tombe sur son produit boutique par défaut :
+ *  - pro        → prd_svqonju7 (« Plan pro », 9 750 XAF) — INCHANGÉ.
+ *
+ * Les produits boutique sont des licences one_time : l'accès Pro/Entreprise est
+ * accordé 30 jours par licence achetée (renouvelable). Le PREMIER abonnement
+ * Pro ou Entreprise d'un utilisateur crédite son portefeuille de 5 € de
+ * bienvenue (lib/billing/abonnements.ts → grantWelcomeCreditForProPlan) ;
+ * sans abonnement payant, le portefeuille est créé à 0.
+ * Une licence achetée hors plateforme s'active via POST /api/billing/plans/licence.
  */
 
 /** Taux EUR → XAF (parité fixe du franc CFA). Surchargeable via CHARIOW_EUR_XAF_RATE. */
@@ -32,7 +44,7 @@ export const EUR_XAF_RATE = (() => {
 })();
 
 /** Identifiant interne d'un plan. */
-export type PlanId = "gratuit" | "pro" | "entreprise" | "modele-sur-mesure";
+export type PlanId = "gratuit" | "pro" | "entreprise";
 
 /** Fonctionnalités gated par abonnement (lib/billing/abonnements.ts fait respecter). */
 export type PlanEntitlement =
@@ -42,13 +54,11 @@ export type PlanEntitlement =
   | "p2p_priority"
   | "rag_chiffre"
   | "datasets_api"
-  /** Demande utilisateur n°8 : création de clés API entreprise (`g3a_`) réservée au plan Pro ou supérieur. */
+  /** Création de clés API entreprise (`g3a_`) réservée au plan Pro ou supérieur. */
   | "api_keys"
   | "private_mesh"
   | "multi_postes"
-  | "support_prioritaire"
-  | "arene_ondes"
-  | "paquet_ondes";
+  | "support_prioritaire";
 
 export interface PlanDefinition {
   id: PlanId;
@@ -74,13 +84,16 @@ export interface PlanDefinition {
   highlight: boolean;
 }
 
-// Produits Chariow réellement publiés dans la boutique (vérifiés via
+// Produit Chariow réellement publié dans la boutique (vérifié via
 // GET /products — scripts/chariow_plans_status.mjs). Le dashboard Chariow
 // reste la seule voie de création/modification ; ces constantes sont les
 // replis par défaut, la variable d'environnement prime toujours.
 const PRO_PRODUCT_ID = "prd_svqonju7";
-const ENTREPRISE_PRODUCT_ID = "prd_v76f5kjl";
-const SUR_MESURE_PRODUCT_ID = "prd_646qpmge";
+// Ancien produit Entreprise (prd_v76f5kjl, 325 000 XAF) volontairement NON
+// réutilisé : le nouveau palier est affiché 65 000 XAF et le checkout facture
+// le prix boutique. Créer le nouveau produit puis poser
+// CHARIOW_PLAN_ENTREPRISE_PRODUCT_ID=<nouveau prd_*>.
+const ENTREPRISE_PRODUCT_ID: string | null = null;
 
 export const PLANS: Record<PlanId, PlanDefinition> = {
   gratuit: {
@@ -95,7 +108,7 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
     entitlements: ["micro_agents"],
     audience: "Grand public, curieux, étudiants",
     features: [
-      "Accès aux micro-agents standards",
+      "Accès aux micro-agents standards et au chat Gen3 local",
       "Inférence de base via l'essaim P2P public",
       "Contribution passive au réseau (donnant-donnant)",
     ],
@@ -104,7 +117,7 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
   pro: {
     id: "pro",
     name: "Plan Pro",
-    priceEur: 15,
+    priceEur: 14.86,
     priceXaf: 9750,
     cycle: "mensuel",
     accessDays: 30,
@@ -121,19 +134,20 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
     ],
     audience: "Développeurs, créateurs, freelances",
     features: [
-      "Accès complet à l'Agent Master et aux modules d'apprentissage",
-      "Priorité de calcul sur l'essaim P2P",
-      "RAG local chiffré et intégration d'API de datasets",
-      "Création de clés API (usage facturé : 1,00 €/1M tokens entrant, 1,50 €/1M sortant)",
+      "Agent Master, missions d'agents et apprentissage de modules",
+      "Priorité de calcul sur l'essaim P2P, RAG local chiffré, API de datasets",
+      "Clés API g3a_ : 5,00 € par milliard de tokens (entrant + sortant)",
+      "2 000 F de crédits d'utilisation inclus / mois, recharge automatique depuis le portefeuille",
+      "Portefeuille crédité de 5 € au premier abonnement",
     ],
     highlight: true,
   },
   entreprise: {
     id: "entreprise",
     name: "Plan Entreprise",
-    // Prix du produit boutique « Plan entreprise » (prd_v76f5kjl) : 325 000 XAF.
-    priceEur: 495,
-    priceXaf: 325000,
+    // Prix du NOUVEAU produit boutique à créer (voir ENTREPRISE_PRODUCT_ID).
+    priceEur: 99.09,
+    priceXaf: 65000,
     cycle: "mensuel",
     accessDays: 30,
     productIdEnv: "CHARIOW_PLAN_ENTREPRISE_PRODUCT_ID",
@@ -152,47 +166,17 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
     ],
     audience: "TPE / PME, cabinets, structures locales",
     features: [
-      "IA 100 % locale et décentralisée (Private Mesh)",
-      "Confiance et confidentialité totale (aucune donnée ne sort du parc informatique)",
-      "Support prioritaire et clé de licence multi-postes",
-    ],
-    highlight: false,
-  },
-  "modele-sur-mesure": {
-    id: "modele-sur-mesure",
-    name: "Modèle Sur-Mesure",
-    // Prix du produit boutique « Entraînez vos modèles d'IA » (prd_646qpmge) : 995 000 XAF.
-    priceEur: 1517,
-    priceXaf: 995000,
-    cycle: "unique",
-    accessDays: null,
-    productIdEnv: "CHARIOW_PLAN_SUR_MESURE_PRODUCT_ID",
-    defaultProductId: SUR_MESURE_PRODUCT_ID,
-    entitlements: [
-      "micro_agents",
-      "agent_master",
-      "apprentissage_modules",
-      "p2p_priority",
-      "rag_chiffre",
-      "datasets_api",
-      "api_keys",
-      "private_mesh",
-      "multi_postes",
-      "support_prioritaire",
-      "arene_ondes",
-      "paquet_ondes",
-    ],
-    audience: "PME / Grands Groupes, chercheurs, labos",
-    features: [
-      "Entraînement complet d'un modèle/agent dédié dans l'Arène Virtuelle d'Ondes",
-      "Traduction et correction symbolique sur-mesure pour vos besoins métiers",
-      "Livré clé en main sous forme de paquet d'ondes autonome optimisé",
+      "Tout le Plan Pro pour 5 postes (packs de 5 sièges supplémentaires)",
+      "Mesh privé IA 100 % locale (aucune donnée ne sort du parc informatique)",
+      "RAG chiffré d'équipe, journaux d'audit, support prioritaire",
+      "20 000 F de crédits d'utilisation inclus / mois, recharge automatique",
+      "Une licence Atelier Standard incluse (entraînement des agents métiers)",
     ],
     highlight: false,
   },
 };
 
-export const PLAN_ORDER: readonly PlanId[] = ["gratuit", "pro", "entreprise", "modele-sur-mesure"];
+export const PLAN_ORDER: readonly PlanId[] = ["gratuit", "pro", "entreprise"];
 
 /** Équivalent XAF arrondi d'un prix EUR (parité fixe, borné aux dizaines). */
 export function eurToXaf(eur: number): number {
@@ -212,7 +196,7 @@ export function isKnownPlanId(value: unknown): value is PlanId {
   return typeof value === "string" && Object.prototype.hasOwnProperty.call(PLANS, value);
 }
 
-/** Libellé prix affichable : « 9 750 FCFA (15 €) / mois ». */
+/** Libellé prix affichable : « 9 750 FCFA (14,86 €) / mois ». */
 export function formatPlanPrice(plan: PlanId): string {
   const definition = PLANS[plan];
   if (definition.priceXaf === 0) return "0 FCFA";

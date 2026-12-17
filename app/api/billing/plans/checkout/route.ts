@@ -2,7 +2,13 @@ import { verifyFirebaseRequest } from "@/lib/auth/firebase";
 import { isPaymentProviderActive } from "@/lib/billing/payment-provider";
 import { createChariowPlanCheckout } from "@/lib/billing/chariow";
 import { WALLET_CURRENCY } from "@/lib/billing/wallet";
-import { isKnownPlanId, planCheckoutMetadata, resolvePlanProductId } from "@/lib/billing/plans";
+import { isKnownPlanId, planCheckoutMetadata, resolvePlanProductId, type PlanId } from "@/lib/billing/plans";
+import {
+  atelierCheckoutMetadata,
+  isKnownAtelierOfferId,
+  resolveAtelierProductId,
+  type AtelierOfferId,
+} from "@/lib/billing/atelier";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
 import { appendSecurityAuditEvent } from "@/lib/security/security-audit";
 import { errorBody, errorStatus } from "@/lib/security/http-errors";
@@ -48,12 +54,26 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json().catch(() => ({}));
-    const planId = String(body?.planId ?? "");
-    if (!isKnownPlanId(planId) || planId === "gratuit") {
-      return Response.json({ error: "Offre inconnue ou non payante." }, { status: 400 });
+    // Deux axes achetables : planId (plateforme gratuit/pro/entreprise) ou
+    // offerId (ATELIER GEN3 — entraînement d'IA individuel : standard /
+    // performance / complet ; decouverte est gratuit et non achetable).
+    const bodyOffer = String(body?.offerId ?? "");
+    const bodyPlan = String(body?.planId ?? "");
+    let offerId: AtelierOfferId | null = null;
+    let planId: PlanId | null = null;
+    if (bodyOffer) {
+      if (!isKnownAtelierOfferId(bodyOffer) || bodyOffer === "decouverte") {
+        return Response.json({ error: "Niveau Atelier inconnu ou non payant." }, { status: 400 });
+      }
+      offerId = bodyOffer;
+    } else {
+      if (!isKnownPlanId(bodyPlan) || bodyPlan === "gratuit") {
+        return Response.json({ error: "Offre inconnue ou non payante." }, { status: 400 });
+      }
+      planId = bodyPlan;
     }
 
-    const productId = resolvePlanProductId(planId);
+    const productId = offerId ? resolveAtelierProductId(offerId) : resolvePlanProductId(planId as PlanId);
     if (!productId) {
       return Response.json(
         { error: "Cette offre n'est pas encore ouverte au paiement. Réessayez bientôt." },
@@ -61,12 +81,17 @@ export async function POST(request: Request) {
       );
     }
 
+    const targetId = offerId ?? (planId as PlanId);
+    const checkoutMetadata = offerId
+      ? atelierCheckoutMetadata(offerId, token.uid)
+      : planCheckoutMetadata(planId as PlanId, token.uid);
+
     await appendSecurityAuditEvent({
       userId: token.uid,
       executionId: `plan_checkout_${Date.now()}`,
-      toolName: "billing.plan.checkout",
+      toolName: offerId ? "billing.atelier.checkout" : "billing.plan.checkout",
       event: "started",
-      input: { planId },
+      input: offerId ? { offerId } : { planId },
     });
 
     const email = token.email?.trim().toLowerCase();
@@ -91,10 +116,10 @@ export async function POST(request: Request) {
       lastName: restNames.join(" ") || fallbackName,
       phoneNumber,
       countryCode,
-      redirectUrl: `${appOrigin(request)}/billing?plan=success&planId=${encodeURIComponent(planId)}`,
+      redirectUrl: `${appOrigin(request)}/billing?plan=success&target=${encodeURIComponent(targetId)}`,
       customerIp: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || undefined,
       paymentCurrency: WALLET_CURRENCY,
-      metadata: planCheckoutMetadata(planId, token.uid),
+      metadata: checkoutMetadata,
     });
 
     if (checkout.step === "already_purchased") {
@@ -109,9 +134,9 @@ export async function POST(request: Request) {
     await appendSecurityAuditEvent({
       userId: token.uid,
       executionId: `plan_checkout_${Date.now()}`,
-      toolName: "billing.plan.checkout",
+      toolName: offerId ? "billing.atelier.checkout" : "billing.plan.checkout",
       event: "completed",
-      input: { planId, saleId: checkout.saleId },
+      input: offerId ? { offerId, saleId: checkout.saleId } : { planId, saleId: checkout.saleId },
     });
 
     return Response.json({
