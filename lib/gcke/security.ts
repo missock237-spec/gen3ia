@@ -28,7 +28,7 @@ const MOTIFS_INJECTION: ReadonlyArray<{ motif: RegExp; gravite: number; label: s
 
 /** Secrets évidents dans le texte (clés API, tokens, PEM). */
 const MOTIFS_SECRET: ReadonlyArray<RegExp> = [
-  /(?:sk|pk|rk)_[A-Za-z0-9]{20,}/g,
+  /(?:sk|pk|rk)_[A-Za-z0-9_]{20,}/g,
   /gh[pousr]_[A-Za-z0-9]{30,}/g,
   /AIza[A-Za-z0-9_-]{30,}/g,
   /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g,

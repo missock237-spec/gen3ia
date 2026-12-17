@@ -79,6 +79,7 @@ export class MoteurRecherche {
       inclureObsoletes = false,
       expansionGraphe = true,
     } = options;
+    const statutsEffectifs = inclureObsoletes && !statuts.includes("outdated") ? [...statuts, "outdated"] : statuts;
 
     const idx = await this.bm25();
     const lexicaux = idx
@@ -120,7 +121,7 @@ export class MoteurRecherche {
     // Filtres explicites.
     const éligibles = [...affirmations.values()].filter(
       (a) =>
-        statuts.includes(a.statut) &&
+        statutsEffectifs.includes(a.statut) &&
         (inclureObsoletes || (!a.obsolete && a.statut !== "outdated")) &&
         a.fraicheur >= fraicheurMin &&
         (!domaine || a.domaine === domaine),

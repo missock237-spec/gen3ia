@@ -106,10 +106,12 @@ export class GckeService {
     }
 
     // Extraction + matérialisation (idempotente par identité du triplet).
-    const brutes = dédupliquerBrutes(extraireAffirmations(doc.texte, doc.langue));
+    // Les gabarits couvrent FR/EN ; « autre » → FR (faux amis FR les plus probables).
+    const langueExtraction = doc.langue === "en" ? "en" : "fr";
+    const brutes = dédupliquerBrutes(extraireAffirmations(doc.texte, langueExtraction));
     const créées: Affirmation[] = [];
     for (const brute of brutes.slice(0, 60)) {
-      const a = matérialiser(brute, doc.id, doc.langue);
+      const a = matérialiser(brute, doc.id, doc.sourceId, langueExtraction);
       a.embedding = await embarquer(`${a.sujet} ${a.predCat.replace(/_/g, " ")} ${a.objet}`);
 
       const existante = await this.store.affirmation(a.id);

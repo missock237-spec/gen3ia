@@ -1,13 +1,13 @@
-import { normaliserTerme } from "./ids";
+import { idConcept, normaliserTerme } from "./ids";
 import type { Affirmation, Relation } from "./types";
 
 /**
  * MOTEUR 7 — COGNITIVE REASONING.
  *
- * Raisonnement multi-étapes DÉTERMINISTE sur le graphe de connaissances :
- *  - chaînage avant borné : sujet → relations → nouveaux sujets → …,
+ * Raisonnement multi-étapes DÉTERMINISTE sur le graphe de concepts :
+ *  - chaînage avant borné : conceptId → relations → concepts voisins → …,
  *    en citant chaque affirmation traversée (traçabilité complète) ;
- *  - conscience des contradictions : les affirnmations « disputed »
+ *  - conscience des contradictions : les affirmations « disputed »
  *    peuvent être traversées mais sont FLAGGUÉES dans la réponse ;
  *  - incertitude composée : produit des scores de confiance des maillons
  *    (jamais masqué — une conclusion incertaine se présente comme telle) ;
@@ -36,7 +36,7 @@ export interface RésultatRaisonnement {
   traçabilité: string[];
 }
 
-/** Charge les affirmations citées par une relation, filtrées par statut. */
+/** Charge les affirmations citées par une relation, hors obsolètes. */
 async function affirmationsDeRelation(store: { affirmation(id: string): Promise<Affirmation | null> }, r: Relation): Promise<Affirmation[]> {
   const sorties: Affirmation[] = [];
   for (const id of r.affirmationIds.slice(0, 2)) {
@@ -47,8 +47,9 @@ async function affirmationsDeRelation(store: { affirmation(id: string): Promise<
 }
 
 /**
- * Chaînage avant : trouve un chemin factuel de maxProfondeur sauts entre
- * le terme de départ et, éventuellement, le terme d'arrivée.
+ * Chaînage avant sur le GRAPHE DE CONCEPTS : trouve un chemin factuel de
+ * maxProfondeur sauts depuis le concept du terme de départ jusqu'au
+ * concept cible (ou la conclusion la plus profonde explorée si pas de cible).
  */
 export async function raisonner(
   store: {
@@ -61,58 +62,58 @@ export async function raisonner(
   maxProfondeur = 3,
   nœudsMax = 60,
 ): Promise<RésultatRaisonnement> {
-  const départ = normaliserTerme(termeDépart);
-  const cible = termeArrivée ? normaliserTerme(termeArrivée) : null;
+  const départId = idConcept(normaliserTerme(termeDépart));
+  const cibleId = termeArrivée ? idConcept(normaliserTerme(termeArrivée)) : null;
 
   interface Nœud {
-    sujet: string;
-    étape: ÉtapeRaisonnement;
+    conceptId: string;
+    étape: ÉtapeRaisonnement | null;
     parent: Nœud | null;
-    profondeur: number;
   }
 
-  const racine: Nœud = {
-    sujet: départ,
-    étape: { affirmationId: "", sujet: départ, prédicat: "", objet: "", confiance: 1, statut: "verified", disputée: false },
-    parent: null,
-    profondeur: 0,
-  };
+  const racine: Nœud = { conceptId: départId, étape: null, parent: null };
   const file: Nœud[] = [racine];
+  const parents = new Map<string, Nœud>([[départId, racine]]);
   let visites = 0;
-  const conclusion: Nœud | null = null;
   let butTrouvé: Nœud | null = null;
+  let plusProfond: Nœud | null = racine;
 
   while (file.length > 0 && visites < nœudsMax) {
     const nœud = file.shift()!;
     visites += 1;
-    if (cible && nœud.sujet === cible && nœud.parent) {
+    const profondeur = ((): number => {
+      let d = 0, c: Nœud | null = nœud;
+      while ((c = c.parent)) d += 1;
+      return d;
+    })();
+    if (cibleId && nœud.conceptId === cibleId && nœud.parent) {
       butTrouvé = nœud;
       break;
     }
-    if (nœud.profondeur >= maxProfondeur) continue;
+    if (profondeur >= maxProfondeur) continue;
 
-    const relations = await store.relationsDe(nœud.sujet);
+    const relations = await store.relationsDe(nœud.conceptId);
     for (const r of relations.slice(0, 12)) {
+      if (parents.has(r.objetId)) continue;
       for (const a of await affirmationsDeRelation(store, r)) {
-        const étape: ÉtapeRaisonnement = {
-          affirmationId: a.id,
-          sujet: a.sujet,
-          prédicat: a.predCat,
-          objet: a.objet,
-          confiance: a.scoreConfiance,
-          statut: a.statut,
-          disputée: a.statut === "disputed",
-        };
         const enfant: Nœud = {
-          sujet: a.objet,
-          étape,
+          conceptId: r.objetId,
           parent: nœud,
-          profondeur: nœud.profondeur + 1,
+          étape: {
+            affirmationId: a.id,
+            sujet: a.sujet,
+            prédicat: a.predCat,
+            objet: a.objet,
+            confiance: a.scoreConfiance,
+            statut: a.statut,
+            disputée: a.statut === "disputed",
+          },
         };
-        if (cible) {
-          if (a.objet === cible) { butTrouvé = enfant; break; }
-        } else if (nœud.profondeur + 1 === maxProfondeur) {
-          butTrouvé ??= enfant; // sans but : conclusion au plus profond exploré
+        parents.set(r.objetId, enfant);
+        plusProfond = enfant;
+        if (cibleId && r.objetId === cibleId) {
+          butTrouvé = enfant;
+          break;
         }
         file.push(enfant);
       }
@@ -121,12 +122,12 @@ export async function raisonner(
     if (butTrouvé) break;
   }
 
-  const feuille = butTrouvé ?? file[file.length - 1] ?? racine;
+  const feuille = butTrouvé ?? plusProfond ?? racine;
   const chaîne: Nœud[] = [];
   let curseur: Nœud | null = feuille;
   while (curseur && curseur.parent) { chaîne.unshift(curseur); curseur = curseur.parent; }
 
-  const étapes = chaîne.map((n) => n.étape);
+  const étapes = chaîne.map((n) => n.étape!).filter(Boolean);
   const confiance = étapes.length > 0
     ? étapes.reduce((acc, e) => acc * Math.max(0.05, e.confiance), 1)
     : 0;
@@ -162,6 +163,6 @@ export async function chaîneCausale(
     conclusion: étapesCausales.length > 0
       ? `Chaîne causale : ${étapesCausales.map((e) => `${e.sujet} cause ${e.objet}`).join(" ; ")}`
       : "Aucune relation causale connue pour ce terme.",
-    incertitudes: [...résultat.incertitudes, ...(étapesCausales.length < résultat.étapes.length ? ["les étapes non causales ont été filtrées"] : [])],
+    incertitudes: [...résultat.incertitudes, ...(étapesCausales.length < résultat.étapes.length && étapesCausales.length > 0 ? ["les étapes non causales ont été filtrées"] : [])],
   };
 }

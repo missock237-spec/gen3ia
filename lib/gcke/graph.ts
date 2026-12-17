@@ -1,4 +1,4 @@
-import { idRelation, normaliserTerme } from "./ids";
+import { idConcept, idRelation, normaliserTerme } from "./ids";
 import type { Affirmation, Concept, Relation } from "./types";
 
 /**

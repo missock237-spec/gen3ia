@@ -30,7 +30,7 @@ export const REGISTRE_MODÈLES: ModèleExpert[] = [
   { id: "moteur-vision-onnx", domaine: "vision", tâches: ["image", "analyse_visuelle", "veto"], qualité: 0.75, coût: 0.7, ramMo: 900, enProduction: true },
   { id: "ocr-local", domaine: "vision", tâches: ["ocr", "document_numérisé"], qualité: 0.7, coût: 0.5, ramMo: 300, enProduction: true },
   { id: "transformers-hf-local", domaine: "*", tâches: ["embarquement_riche", "classification"], qualité: 0.85, coût: 0.6, ramMo: 400, enProduction: false },
-  { id: "bm25-gcke", domaine: "*", tâches: ["recherche_lexicale"], qualité: 0.65, coût: 0.01, ramMo: 0, enProduction: true },
+  { id: "bm25-gcke", domaine: "*", tâches: ["recherche", "recherche_lexicale"], qualité: 0.65, coût: 0.01, ramMo: 0, enProduction: true },
 ];
 
 export interface BesoinTâche {

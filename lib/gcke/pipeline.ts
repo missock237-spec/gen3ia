@@ -41,6 +41,8 @@ export class Pipeline {
     private readonly store: GckeStore,
     private readonly handlers: HandlersPipeline,
     private readonly budgetHeure = Number(process.env.GCKE_BUDGET_ACQUISITIONS_HEURE ?? 30),
+    /** Base du backoff exponentiel (ms) — paramétrable pour les tests. */
+    private readonly baseBackoffMs = 30_000,
   ) {}
 
   /** Enfile une tâche — idempotent sur cleIdempotence. */
@@ -144,7 +146,7 @@ export class Pipeline {
       const erreur = (e as Error).message.slice(0, 300);
       const essais = tache.essais + 1;
       const mort = essais >= tache.maxEssais;
-      const backoff = Math.min(30 * 60_000, 2 ** essais * 30_000);
+      const backoff = Math.min(30 * 60_000, 2 ** essais * this.baseBackoffMs);
       const maintenant = new Date().toISOString();
       await this.store.enregistrerTache({
         ...tache,

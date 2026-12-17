@@ -36,7 +36,7 @@ function termeValide(t: string): boolean {
 }
 
 /** Règles d'extraction FR — ordre = priorité (première correspondance gagne). */
-const REGLES_FR: ReadonlyArray<{ predicat: RegExp; pred: string | ((c: string) => string)> } = [
+const REGLES_FR: ReadonlyArray<{ predicat: RegExp; pred: string }> = [
   // X est un/une Y (copule classifiante)
   { predicat: /\b(?:est|sont)\s+(?:un|une|des|l[ae]|le|la|les)\s+/iu, pred: "est_un" },
   { predicat: /\b(?:est|sont)\s+/iu, pred: "est" },
@@ -85,10 +85,13 @@ export function extraireDePhrase(phrase: string, langue: "fr" | "en"): Affirmati
     const découpe = découpePhrase(phrase.slice(0, m.index));
     if (!découpe) continue;
     let objet = phrase.slice(m.index + m[0].length).split(/[.!?;]/u)[0].trim();
+    // Troncature aux propositions subordonnées : l'objet est le terme lié,
+    // pas la clause entière (qui/que/dont/that/which ouvriraient un garbage).
+    objet = objet.split(/\b(?:qui|que|dont|où|that|which|permettant|dans le|in the)\b/iu)[0].trim();
     if (!termeValide(objet)) continue;
-    objet = normaliserTerme(objet.replace(/^(?:un|une|des|le|la|les|a|an|the)\s+/iu, ""));
+    objet = normaliserTerme(objet.replace(/^(?:un|une|des|le|la|les|au|aux|a|an|the|du|de la|of)\s+/iu, ""));
     if (!termeValide(objet) || objet === découpe.sujet) continue;
-    const pred = typeof regle.pred === "function" ? regle.pred(m[0]) : regle.pred;
+    const pred = regle.pred;
     résultats.push({ sujet: découpe.sujet, predicat: pred, objet, contexte: phrase.trim().slice(0, 300) });
     break; // première règle satisfaite = interprétation retenue (pas de doublons de prédicats)
   }
@@ -127,7 +130,7 @@ export function dédupliquerBrutes(brutes: AffirmationBrute[]): AffirmationBrute
 }
 
 /** Transforme une affirmation brute en Affirmation persistable (statut candidate). */
-export function matérialiser(brute: AffirmationBrute, documentId: string, langue: "fr" | "en", maintenant = new Date().toISOString()): Affirmation {
+export function matérialiser(brute: AffirmationBrute, documentId: string, sourceId: string, langue: "fr" | "en", maintenant = new Date().toISOString()): Affirmation {
   const id = idAffirmation(brute.sujet, brute.predicat, brute.objet);
   const domaines = classifierDomaines(`${brute.sujet} ${brute.objet} ${brute.contexte}`, 3);
   return {
@@ -137,7 +140,7 @@ export function matérialiser(brute: AffirmationBrute, documentId: string, langu
     objet: normaliserTerme(brute.objet),
     contexte: brute.contexte,
     domaine: domaines[0] ?? (langue === "en" ? "general-en" : "general"),
-    sources: [documentId],
+    sources: [sourceId],
     preuves: [documentId],
     scoreConfiance: 0.25,
     statut: "candidate",
