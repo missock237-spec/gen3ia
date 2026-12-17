@@ -187,7 +187,9 @@ describe("GET /api/auth/session — version cookie", () => {
 
 describe("DELETE /api/auth/session — déconnexion", () => {
   it("204 + effacement du cookie", async () => {
-    const response = await DELETE();
+    // Le handler lit l'hôte réel de la requête (x-forwarded-host / nextUrl)
+    // pour scoper le cookie : une requête Request minimale est requise.
+    const response = await DELETE(new Request("https://gen3ia.app/api/auth/session"));
     expect(response.status).toBe(204);
     expect(response.headers.get("set-cookie")).toContain("gen3ia_session=");
   });

@@ -231,10 +231,10 @@ describe("PHASE 6 — facturation : tokens réels, idempotence, budget, historiq
     budgetJournalierMicroEur: 10_000_000,
   });
 
-  it("tokens : tarifs réels 1 €/1M in + 1,50 €/1M out → 2 500 micro-euros", () => {
+  it("tokens : tarifs réels 5,00 €/1Md in + 5,00 €/1Md out → 10 000 micro-euros (0,01 €)", () => {
     const r = facturerConsommation(base("cle-1"));
     expect(r.statut).toBe("enregistree");
-    if (r.statut === "enregistree") expect(r.consommation.tokens.chargeMicroEur).toBe(2_500_000); // 1 €/1M in + 1,50 €/1M out = 2,50 €
+    if (r.statut === "enregistree") expect(r.consommation.tokens.chargeMicroEur).toBe(10_000); // 1 Md×5€/1Md... 1M in = 5 000 µ€ + 1M out = 5 000 µ€ = 0,01 €
   });
 
   it("IDEMPOTENCE : rejouer la même clé → déjà-facturée, aucun double débit (PHASE 6-10)", () => {
@@ -249,13 +249,15 @@ describe("PHASE 6 — facturation : tokens réels, idempotence, budget, historiq
   });
 
   it("BUDGET journalier : dépassement refusé AVANT débit, cumul exact (PHASE 6-8/9)", () => {
-    const r1 = facturerConsommation({ ...base("cle-3"), budgetJournalierMicroEur: 12_000_000 }); // 5 M cumulés + 2,5 M = 7,5 M ≤ 12 M
-    expect(r1.statut).toBe("enregistree"); // 2 500 000 µ€ = 2,50 €
-    const r2 = facturerConsommation({ ...base("cle-4"), budgetJournalierMicroEur: 8_000_000 }); // 7,5 M + 2,5 M = 10 M > 8 M → refusé
-    expect(r2.statut).toBe("budget-atteint"); // 2 500 + 2 500 > 3 000
-    if (r2.statut === "budget-atteint") expect(r2.cumulMicroEur).toBe(7_500_000); // cumul au moment du refus
+    // Chaque appel facturé = 0,01 € (1M in + 1M out au tarif 5,00 €/1Md).
+    // cle-1 + cle-2 déjà enregistrées (2 × 10 000 µ€ = 20 000 µ€ cumulés).
+    const r1 = facturerConsommation({ ...base("cle-3"), budgetJournalierMicroEur: 35_000 }); // 20 000 + 10 000 = 30 000 ≤ 35 000
+    expect(r1.statut).toBe("enregistree");
+    const r2 = facturerConsommation({ ...base("cle-4"), budgetJournalierMicroEur: 31_000 }); // 30 000 + 10 000 = 40 000 > 31 000 → refusé
+    expect(r2.statut).toBe("budget-atteint");
+    if (r2.statut === "budget-atteint") expect(r2.cumulMicroEur).toBe(30_000); // cumul au moment du refus
     const cumul = cumulJournalier("app-1");
     expect(cumul.operations).toBeGreaterThanOrEqual(2);
-    expect(cumul.microEur).toBe(7_500_000); // cle-1 + cle-2 + cle-3 (2,50 € chacun), cle-4 refusée
+    expect(cumul.microEur).toBe(30_000); // cle-1 + cle-2 + cle-3 (0,01 € chacune), cle-4 refusée
   });
 });

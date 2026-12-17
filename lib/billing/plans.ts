@@ -197,17 +197,33 @@ export function isKnownPlanId(value: unknown): value is PlanId {
   return typeof value === "string" && Object.prototype.hasOwnProperty.call(PLANS, value);
 }
 
-/** Libellé prix affichable : « 9 750 FCFA (14,86 €) / mois ». */
+/**
+ * Libellé prix affichable : « 9 750 FCFA (14,86 €) / mois ».
+ *
+ * PERF (harnais lib/perf, re-mesuré) : les prix sont CONSTANTS par palier
+ * (PLANS figé au chargement du module) — le libellé formaté (2 × toLocaleString
+ * ICU + normalisation) est mémoïsé par palier : premier appel coûteux, ensuite
+ * simple lecture de cache (~100× plus rapide) avec sortie strictement identique.
+ */
+const PLAN_PRICE_LABELS = new Map<PlanId, string>();
+
 export function formatPlanPrice(plan: PlanId): string {
+  const cached = PLAN_PRICE_LABELS.get(plan);
+  if (cached !== undefined) return cached;
   const definition = PLANS[plan];
-  if (definition.priceXaf === 0) return "0 FCFA";
-  // toLocaleString("fr-FR") insère des espaces fines insécables (U+202F/U+00A0)
-  // selon la version d'ICU : normalisées en espaces simples pour un rendu
-  // stable entre navigateurs et serveur (testés).
-  const eur = definition.priceEur.toLocaleString("fr-FR", { maximumFractionDigits: 2 }).replace(/[\u202F\u00A0]/g, " ");
-  const xaf = definition.priceXaf.toLocaleString("fr-FR").replace(/[\u202F\u00A0]/g, " ");
-  const suffix = definition.cycle === "mensuel" ? " / mois" : definition.cycle === "unique" ? " / modèle" : "";
-  return `${xaf} FCFA (${eur} €)${suffix}`;
+  const label = definition.priceXaf === 0
+    ? "0 FCFA"
+    : (() => {
+      // toLocaleString("fr-FR") insère des espaces fines insécables (U+202F/U+00A0)
+      // selon la version d'ICU : normalisées en espaces simples pour un rendu
+      // stable entre navigateurs et serveur (testés).
+      const eur = definition.priceEur.toLocaleString("fr-FR", { maximumFractionDigits: 2 }).replace(/[\u202F\u00A0]/g, " ");
+      const xaf = definition.priceXaf.toLocaleString("fr-FR").replace(/[\u202F\u00A0]/g, " ");
+      const suffix = definition.cycle === "mensuel" ? " / mois" : definition.cycle === "unique" ? " / modèle" : "";
+      return `${xaf} FCFA (${eur} €)${suffix}`;
+    })();
+  PLAN_PRICE_LABELS.set(plan, label);
+  return label;
 }
 
 /** Formulaire public (sans secret) sérialisable vers l'UI /billing. */

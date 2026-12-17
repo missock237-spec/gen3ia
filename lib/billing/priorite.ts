@@ -82,14 +82,19 @@ export async function userRequestPriority(userId: string): Promise<number> {
 /**
  * Clé de tri de file à priorité égale : priorité DESCENDANTE puis ancienneté
  * ASCENDANTE (FIFO intra-priorité — aucun utilisateur affamé).
+ *
+ * PERF (harnais lib/perf, re-mesuré) : la clé de tri est DÉCORÉE une seule
+ * fois par élément (Date.parse précalculé) au lieu d'être recalculée à CHAQUE
+ * comparaison — O(n) parses au lieu de O(n log n). Le tie-break `index`
+ * garantit un ordre déterministe à priorité ET ancienneté égales.
  */
 export function filePrioritySort<T extends { priority?: number; createdAt?: number | string }>(items: T[]): T[] {
-  return [...items].sort((a, b) => {
-    const pa = a.priority ?? 0;
-    const pb = b.priority ?? 0;
-    if (pa !== pb) return pb - pa;
-    const ca = typeof a.createdAt === "number" ? a.createdAt : Date.parse(String(a.createdAt ?? "")) || 0;
-    const cb = typeof b.createdAt === "number" ? b.createdAt : Date.parse(String(b.createdAt ?? "")) || 0;
-    return ca - cb;
-  });
+  return items
+    .map((item, index) => {
+      const raw = item.createdAt;
+      const created = typeof raw === "number" ? raw : raw ? Date.parse(raw) || 0 : 0;
+      return { item, priority: item.priority ?? 0, created, index };
+    })
+    .sort((a, b) => b.priority - a.priority || a.created - b.created || a.index - b.index)
+    .map((decorated) => decorated.item);
 }

@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -14,15 +14,14 @@ import { clampPercent, maxPercentMonotone, MEDIA_PROGRESS_STATUS_LABELS } from "
  * Convention du dépôt (cf. media-progress-frame.test.tsx) : vitest tourne en
  * Node SANS jsdom ni @testing-library/react — les comportements purs
  * (monotonie, bornes) sont testés par import direct, les aspects visuels
- * (carré, thèmes, a11y, absence de barre) et le câblage (carte de production,
- * fil de chat) sont verrouillés structurellement sur les sources.
+ * (carré, thèmes, a11y, absence de barre) et le câblage (médias durables dans
+ * le fil de chat) sont verrouillés structurellement sur les sources.
  */
 
 const read = (file: string) => readFileSync(path.join(process.cwd(), file), "utf8");
 
 const SQUARE = "components/media/media-progress-square.tsx";
 const LOGIC = "components/media/media-progress-logic.ts";
-const CARD = "components/workspace/video-production-card.tsx";
 const CHAT = "components/chat/nova-chat.tsx";
 
 describe("maxPercentMonotone — pourcentage MONOTONE (jamais de régression)", () => {
@@ -168,36 +167,33 @@ describe("Carré (structurel) — AUCUNE BARRE, valeur exposée, monotone, thèm
   });
 });
 
-describe("Câblage produit — carte de production + fil de chat (le point visible)", () => {
-  it("la carte de production vidéo (atelier) consomme le CARRÉ (plus aucun cadre/barre)", () => {
-    const card = read(CARD);
-    expect(card).toContain("MediaProgressSquare");
-    expect(card).not.toContain("MediaProgressFrame");
-    // SSE (canal primaire) + sondage (repli) + étapes FR préservés.
-    expect(card).toContain("/production/stream");
-    expect(card).toContain("/production`");
-    expect(card).toContain("const STAGE_LABELS");
-    expect(card).toContain("Lancement de la production vidéo");
-    expect(card).toContain("tone={tone}");
+describe("Câblage produit réel — génération vidéo RETIRÉE (it.153), médias durables dans le fil", () => {
+  it("la carte de production vidéo et la carte vidéo du fil sont RETIRÉES (plus de production vidéo)", () => {
+    // it.153 : la génération vidéo a été retirée du produit — la carte de
+    // production atelier et la carte du fil n'existent plus.
+    expect(existsSync(path.join(process.cwd(), "components/workspace/video-production-card.tsx"))).toBe(false);
+    expect(existsSync(path.join(process.cwd(), "components/chat/carte-video-fil.tsx"))).toBe(false);
+    const chat = read(CHAT);
+    expect(chat).not.toContain("/production/stream");
+    // Le carré de progression reste disponible comme brique UI générique.
+    expect(read(SQUARE)).toContain("MediaProgressSquare");
   });
 
-  it("le chat livre la vidéo dans le fil via la carte DURABLE (artifact_created type « video »)", () => {
+  it("le chat livre les MÉDIAS DURABLES dans le fil (artifact_created audio → lecteur permanent)", () => {
     const chat = read(CHAT);
     expect(chat).toContain('case "artifact_created"');
-    // LIVRAISON DANS LE FIL : l'artefact vidéo pose videoProjectId sur le
-    // message — la carte du fil (carré de progression + lecteur) le rend.
-    expect(chat).toContain("videoProjectId: m.videoProjectId ?? ar.videoProjectId");
-    expect(chat).toContain('<CarteVideoFil videoProjectId={m.videoProjectId} />');
-    expect(chat).toContain("videoProjectId?: string");
+    // LIVRAISON DANS LE FIL : l'artefact audio (storagePath permanent) devient
+    // un lecteur audio canonique dans la conversation — jamais de média perdu.
+    expect(chat).toContain('ar.type === "audio"');
+    expect(chat).toContain("ar.storagePath.startsWith(\"users/\")");
+    expect(chat).toContain("/api/media/durable?path=");
   });
 
-  it("la carte du fil AFFICHE AUSSI UN CARRÉ (plus de barre) — .nova-media-carre-*", () => {
-    const fil = read("components/chat/carte-video-fil.tsx");
-    // Le carré se remplit DU BAS (niveau) avec le pourcentage en grand.
-    expect(fil).toContain('className="nova-media-carre"');
-    expect(fil).toContain('className="nova-media-carre-niveau" style={{ height: `${progression}%` }}');
-    expect(fil).toContain('className="nova-media-carre-pourcentage"');
-    // Aucune barre horizontale historique.
-    expect(fil).not.toContain("nova-media-barre");
+  it("le fil conserve les projets vidéo EXISTANTS via videoProjectId (handler done)", () => {
+    const chat = read(CHAT);
+    // Les messages historiques avec projet vidéo restent rendus : le champ
+    // est réparti depuis la réponse finale (handler done) et déclaré optionnel.
+    expect(chat).toContain("videoProjectId: final.videoProjectId");
+    expect(chat).toContain("videoProjectId?: string");
   });
 });

@@ -143,7 +143,7 @@ describe("it.140 — roster de voix du professeur (capacité réelle)", () => {
     }
   });
 
-  it("CASCADE VOIX : passerelle INJOIGNABLE → espace public Edge-TTS avec la voix mappée sur le même genre", async () => {
+  it("CASCADE VOIX : passerelle INJOIGNABLE → synthèse directe publique (translate_tts, sans HuggingFace) avec méta honnête", async () => {
     const pm = await professeurFrais();
     const appels: Array<{ url: string; init?: RequestInit }> = [];
     vi.stubGlobal("fetch", async (url: string | URL, init?: RequestInit) => {
@@ -152,61 +152,51 @@ describe("it.140 — roster de voix du professeur (capacité réelle)", () => {
       if (cible === "https://passerelle.exemple") {
         return new Response("réseau privé injoignable", { status: 500 });
       }
-      if (cible === "https://innoai-edge-tts-text-to-speech.hf.space/gradio_api/call/tts_interface") {
-        return Response.json({ event_id: "ev-1" });
-      }
-      if (cible.includes("/call/tts_interface/ev-1")) {
-        return new Response(
-          "event: complete\ndata: [{\"url\":\"https://innoai-edge-tts-text-to-speech.hf.space/gradio_api/file=/tmp/audio.mp3\"}]\n\n",
-          { status: 200 },
-        );
-      }
-      if (cible.includes("/gradio_api/file=")) {
+      if (cible.startsWith("https://translate.google.com/translate_tts")) {
+        // Réponse audio mp3 réelle (> 256 octets, garde anti-flux vide).
         return new Response(Buffer.concat([Buffer.from("ID3", "ascii"), Buffer.alloc(2048, 1)]), { status: 200 });
       }
       throw new Error("URL inattendue : " + cible);
     });
     try {
       const œuvre = await pm.professeurVoix({ texte: "Bonjour la voix", voix: "jam" });
-      // La voix masculin « jam » est mappée sur la voix masculine Edge (Henri).
-      expect(œuvre.meta.moteur).toBe("professeur-voix-espace-edge-tts");
-      expect(œuvre.meta.voix).toBe("fr-FR-HenriNeural - fr-FR (Male)");
-      expect(œuvre.meta.echafaudage).toBe(true);
+      // Retrait Hugging Face : le repli public est la synthèse directe fr,
+      // qui déclare honnêtement sa limite (voix unique, pas de distinction
+      // homme/femme) — jamais une fausse voix masculine.
+      expect(œuvre.meta.moteur).toBe("gen3-synthese-directe (sans HuggingFace)");
+      // La voix « jam » (masculin passerelle) est mappée sur la voix espace
+      // du MÊME genre (Henri) — méta honnête sur la voix réellement utilisée.
+      expect(œuvre.meta.voixDemandee).toBe("fr-FR-HenriNeural - fr-FR (Male)");
+      expect(String(œuvre.meta.note)).toContain("voix unique");
       expect(œuvre.mime).toBe("audio/mpeg");
-      const lancement = appels.find((a) => a.url.endsWith("/gradio_api/call/tts_interface"));
-      const corps = JSON.parse(String(lancement?.init?.body ?? "{}")) as { data?: unknown[] };
-      expect(corps.data?.[0]).toBe("Bonjour la voix");
-      expect(corps.data?.[1]).toBe("fr-FR-HenriNeural - fr-FR (Male)");
+      expect(œuvre.buffer.length).toBeGreaterThan(256);
+      // Aucun appel à un espace Hugging Face (retrait 2026-12-11).
+      expect(appels.filter((a) => a.url.includes("hf.space") || a.url.includes("huggingface"))).toEqual([]);
+      const tts = appels.filter((a) => a.url.includes("translate_tts"));
+      expect(tts.length).toBeGreaterThanOrEqual(1);
     } finally {
       vi.unstubAllGlobals();
       vi.unstubAllEnvs();
     }
   });
 
-  it("CASCADE VOIX : voix de l'espace demandée explicitement → espace D'ABORD (la passerelle ne connaît pas ces voix)", async () => {
+  it("CASCADE VOIX : voix de l'espace demandée explicitement → synthèse directe D'ABORD (aucun appel passerelle)", async () => {
     const pm = await professeurFrais();
     const appels: Array<{ url: string; init?: RequestInit }> = [];
     vi.stubGlobal("fetch", async (url: string | URL, init?: RequestInit) => {
       const cible = String(url);
       appels.push({ url: cible, init });
-      if (cible === "https://innoai-edge-tts-text-to-speech.hf.space/gradio_api/call/tts_interface") {
-        return Response.json({ event_id: "ev-2" });
-      }
-      if (cible.includes("/call/tts_interface/ev-2")) {
-        return new Response(
-          "event: complete\ndata: [{\"url\":\"https://innoai-edge-tts-text-to-speech.hf.space/gradio_api/file=/tmp/femme.mp3\"}]\n\n",
-          { status: 200 },
-        );
-      }
-      if (cible.includes("/gradio_api/file=")) {
+      if (cible.startsWith("https://translate.google.com/translate_tts")) {
         return new Response(Buffer.concat([Buffer.from("ID3", "ascii"), Buffer.alloc(2048, 1)]), { status: 200 });
       }
       throw new Error("URL inattendue : " + cible);
     });
     try {
       const œuvre = await pm.professeurVoix({ texte: "Bonjour", voix: "fr-FR-DeniseNeural - fr-FR (Female)" });
-      expect(œuvre.meta.moteur).toBe("professeur-voix-espace-edge-tts");
-      // AUCUN appel à la passerelle (ni sonde ni TTS) — la voix Edge est hors roster passerelle.
+      expect(œuvre.meta.moteur).toBe("gen3-synthese-directe (sans HuggingFace)");
+      expect(œuvre.meta.voixDemandee).toBe("fr-FR-DeniseNeural - fr-FR (Female)");
+      // AUCUN appel à la passerelle (ni sonde ni TTS) — la voix espace est
+      // hors roster passerelle : le moteur direct est utilisé d'emblée.
       expect(appels.some((a) => a.url.startsWith("https://passerelle.exemple"))).toBe(false);
     } finally {
       vi.unstubAllGlobals();
