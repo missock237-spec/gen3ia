@@ -4,8 +4,11 @@ import { createChariowPlanCheckout } from "@/lib/billing/chariow";
 import { WALLET_CURRENCY } from "@/lib/billing/wallet";
 import { isKnownPlanId, planCheckoutMetadata, resolvePlanProductId, type PlanId } from "@/lib/billing/plans";
 import {
+  ATELIER_MINUTES_ADDON_ID,
   atelierCheckoutMetadata,
+  atelierMinutesCheckoutMetadata,
   isKnownAtelierOfferId,
+  resolveAtelierMinutesProductId,
   resolveAtelierProductId,
   type AtelierOfferId,
 } from "@/lib/billing/atelier";
@@ -54,14 +57,23 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json().catch(() => ({}));
-    // Deux axes achetables : planId (plateforme gratuit/pro/entreprise) ou
+    // Trois axes achetables : planId (plateforme gratuit/pro/entreprise),
     // offerId (ATELIER GEN3 — entraînement d'IA individuel : standard /
-    // performance / complet ; decouverte est gratuit et non achetable).
+    // performance / complet ; decouverte est gratuit et non achetable) ou
+    // addonId (achat additionnel de MINUTES : atelier-minutes, 50 € = +1 000
+    // min/mois au plan actuel).
+    const bodyAddon = String(body?.addonId ?? "");
     const bodyOffer = String(body?.offerId ?? "");
     const bodyPlan = String(body?.planId ?? "");
     let offerId: AtelierOfferId | null = null;
     let planId: PlanId | null = null;
-    if (bodyOffer) {
+    let addonMinutes = false;
+    if (bodyAddon) {
+      if (bodyAddon !== ATELIER_MINUTES_ADDON_ID) {
+        return Response.json({ error: "Achat additionnel inconnu." }, { status: 400 });
+      }
+      addonMinutes = true;
+    } else if (bodyOffer) {
       if (!isKnownAtelierOfferId(bodyOffer) || bodyOffer === "decouverte") {
         return Response.json({ error: "Niveau Atelier inconnu ou non payant." }, { status: 400 });
       }
@@ -73,7 +85,11 @@ export async function POST(request: Request) {
       planId = bodyPlan;
     }
 
-    const productId = offerId ? resolveAtelierProductId(offerId) : resolvePlanProductId(planId as PlanId);
+    const productId = addonMinutes
+      ? resolveAtelierMinutesProductId()
+      : offerId
+        ? resolveAtelierProductId(offerId)
+        : resolvePlanProductId(planId as PlanId);
     if (!productId) {
       return Response.json(
         { error: "Cette offre n'est pas encore ouverte au paiement. Réessayez bientôt." },
@@ -81,17 +97,19 @@ export async function POST(request: Request) {
       );
     }
 
-    const targetId = offerId ?? (planId as PlanId);
-    const checkoutMetadata = offerId
-      ? atelierCheckoutMetadata(offerId, token.uid)
-      : planCheckoutMetadata(planId as PlanId, token.uid);
+    const targetId = addonMinutes ? ATELIER_MINUTES_ADDON_ID : offerId ?? (planId as PlanId);
+    const checkoutMetadata = addonMinutes
+      ? atelierMinutesCheckoutMetadata(token.uid)
+      : offerId
+        ? atelierCheckoutMetadata(offerId, token.uid)
+        : planCheckoutMetadata(planId as PlanId, token.uid);
 
     await appendSecurityAuditEvent({
       userId: token.uid,
       executionId: `plan_checkout_${Date.now()}`,
-      toolName: offerId ? "billing.atelier.checkout" : "billing.plan.checkout",
+      toolName: addonMinutes ? "billing.atelier.topup.checkout" : offerId ? "billing.atelier.checkout" : "billing.plan.checkout",
       event: "started",
-      input: offerId ? { offerId } : { planId },
+      input: addonMinutes ? { addonId: ATELIER_MINUTES_ADDON_ID } : offerId ? { offerId } : { planId },
     });
 
     const email = token.email?.trim().toLowerCase();
@@ -134,9 +152,17 @@ export async function POST(request: Request) {
     await appendSecurityAuditEvent({
       userId: token.uid,
       executionId: `plan_checkout_${Date.now()}`,
-      toolName: offerId ? "billing.atelier.checkout" : "billing.plan.checkout",
+      toolName: addonMinutes
+        ? "billing.atelier.topup.checkout"
+        : offerId
+          ? "billing.atelier.checkout"
+          : "billing.plan.checkout",
       event: "completed",
-      input: offerId ? { offerId, saleId: checkout.saleId } : { planId, saleId: checkout.saleId },
+      input: addonMinutes
+        ? { addonId: ATELIER_MINUTES_ADDON_ID, saleId: checkout.saleId }
+        : offerId
+          ? { offerId, saleId: checkout.saleId }
+          : { planId, saleId: checkout.saleId },
     });
 
     return Response.json({

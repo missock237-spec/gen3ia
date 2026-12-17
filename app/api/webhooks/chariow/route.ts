@@ -74,6 +74,13 @@ export async function POST(request: Request) {
           userId: result.userId,
           activated: result.activated,
         });
+      case "atelier_topup":
+        return Response.json({
+          received: true,
+          kind: "atelier_topup",
+          userId: result.userId,
+          activated: result.activated,
+        });
       case "storage_licence":
         return Response.json({
           received: true,

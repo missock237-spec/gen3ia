@@ -2,43 +2,29 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * FACTURATION DE L'USAGE API PAR CLÉ `g3a_` (NOUVEAU SYSTÈME — demande
- * utilisateur) — contrat de la couche tarification + cycle de crédits :
+ * utilisateur) — contrat de la couche tarification + cycle PORTEFEUILLE :
  *
  *  1. Formule EXACTE en entiers : 5,00 € par MILLIARD de tokens, tarif
  *     IDENTIQUE entrant et sortant (5 nano€/token) — 0 token, 1 token,
  *     1 milliard de tokens, arrondis déterministes ;
- *  2. Cycle de CRÉDITS d'utilisation : réservation (estimation, 402 si pot
- *     et recharge automatique insuffisants) → exécution → règlement au RÉEL
- *     mesuré → libération sur échec ;
+ *  2. Cycle de PORTEFEUILLE (argent réel, réservoir exclusif de la clé API) :
+ *     réservation (estimation, 402 si solde insuffisant) → exécution →
+ *     règlement au RÉEL mesuré → libération sur échec ;
  *  3. Transparence : tokens mesurés + montants exacts dans le résultat.
  *
- * Les modules financiers sont simulés ici (le cycle RÉEL crédits + wallet au-
- * dessus d'un adminDb factice est couvert dans api-usage.wallet.test.ts).
+ * Les crédits JOURNALIERS (unités, requêtes plateforme) vivent à part :
+ * lib/billing/credits.ts + lib/billing/effort.ts. Les primitives wallet sont
+ * simulées ici (le cycle RÉEL wallet au-dessus d'un adminDb factice est
+ * couvert dans api-usage.wallet.test.ts).
  */
 
 vi.mock("./wallet", () => ({
   WALLET_CURRENCY: "XAF",
+  reserveFunds: vi.fn(),
+  settleReservation: vi.fn(),
+  releaseReservation: vi.fn(),
+  getWallet: vi.fn(),
 }));
-
-vi.mock("./credits", () => {
-  class InsufficientCreditsError extends Error {
-    constructor(
-      message: string,
-      readonly remainingMinor: number,
-      readonly potSizeMinor: number,
-    ) {
-      super(message);
-      this.name = "InsufficientCreditsError";
-    }
-  }
-  return {
-    InsufficientCreditsError,
-    reserveCredits: vi.fn(),
-    settleCredits: vi.fn(),
-    releaseCredits: vi.fn(),
-    getCreditState: vi.fn(),
-  };
-});
 
 import {
   API_INPUT_NANO_EUR_PER_TOKEN,
@@ -50,18 +36,18 @@ import {
   microEurToWalletMinor,
   runWithApiTokenBilling,
 } from "./api-usage";
-import { InsufficientCreditsError, releaseCredits, reserveCredits, settleCredits } from "./credits";
+import { releaseReservation, reserveFunds, settleReservation } from "./wallet";
 import { HttpError } from "@/lib/security/http-errors";
 
-const mockedReserve = vi.mocked(reserveCredits);
-const mockedSettle = vi.mocked(settleCredits);
-const mockedRelease = vi.mocked(releaseCredits);
+const mockedReserve = vi.mocked(reserveFunds);
+const mockedSettle = vi.mocked(settleReservation);
+const mockedRelease = vi.mocked(releaseReservation);
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockedReserve.mockResolvedValue({ kind: "reserved", state: {} as never });
-  mockedSettle.mockResolvedValue(undefined);
-  mockedRelease.mockResolvedValue(undefined);
+  mockedReserve.mockResolvedValue({} as never);
+  mockedSettle.mockResolvedValue({} as never);
+  mockedRelease.mockResolvedValue({} as never);
 });
 
 afterEach(() => {
@@ -160,12 +146,11 @@ describe("estimateTokensFromText / estimateApiRunReserveMinor — ESTIMATIONS do
   });
 });
 
-describe("runWithApiTokenBilling — cycle réservation/règlement de CRÉDITS", () => {
-  it("réserve des crédits AVANT l'exécution puis règle au RÉEL mesuré (plafonné)", async () => {
+describe("runWithApiTokenBilling — cycle réservation/règlement PORTEFEUILLE", () => {
+  it("réserve le portefeuille AVANT l'exécution puis règle au RÉEL mesuré (plafonné)", async () => {
     const order: string[] = [];
     mockedReserve.mockImplementation(async () => {
       order.push("reserve");
-      return { kind: "reserved", state: {} as never };
     });
     mockedSettle.mockImplementation(async () => {
       order.push("settle");
@@ -237,13 +222,9 @@ describe("runWithApiTokenBilling — cycle réservation/règlement de CRÉDITS",
     expect(usage.measuredTokens).toEqual({ inputTokens: 1_000_000, outputTokens: 1_000_000 });
   });
 
-  it("crédits épuisés ET recharge automatique impossible (portefeuille à sec) → 402 AVANT l'exécution", async () => {
+  it("solde du portefeuille insuffisant → 402 AVANT l'exécution", async () => {
     mockedReserve.mockRejectedValue(
-      new InsufficientCreditsError(
-        "Crédits d'utilisation épuisés et recharge automatique impossible : solde du portefeuille insuffisant.",
-        0,
-        500000,
-      ),
+      new Error("Insufficient wallet balance: 0 XAF available, 1 XAF required."),
     );
     const fn = vi.fn(async () => ({ status: "completed" }));
     await expect(
@@ -259,42 +240,6 @@ describe("runWithApiTokenBilling — cycle réservation/règlement de CRÉDITS",
       }),
     ).rejects.toMatchObject({ status: 402 });
     expect(fn).not.toHaveBeenCalled();
-  });
-
-  it("pot insuffisant non re-finançable (unfunded) → 402 AVANT l'exécution", async () => {
-    mockedReserve.mockResolvedValue({ kind: "unfunded", state: { autoRechargeAmountMinor: 500000 } as never });
-    const fn = vi.fn(async () => ({ status: "completed" }));
-    await expect(
-      runWithApiTokenBilling({
-        userId: "u1",
-        apiKeyId: "hash1",
-        apiKeyPrefix: "g3a_Ab12Cd",
-        endpoint: "e",
-        objective: "x",
-        executionId: "exec-3b",
-        fn,
-        measure: () => ({ inputTokens: 0, outputTokens: 0 }),
-      }),
-    ).rejects.toMatchObject({ status: 402 });
-    expect(fn).not.toHaveBeenCalled();
-  });
-
-  it("recharge automatique réussie (recharged_and_reserved) → l'exécution part normalement", async () => {
-    mockedReserve.mockResolvedValue({ kind: "recharged_and_reserved", state: {} as never, rechargeMinor: 500000 });
-    const fn = vi.fn(async () => ({ status: "completed" }));
-    const { usage } = await runWithApiTokenBilling({
-      userId: "u1",
-      apiKeyId: "hash1",
-      apiKeyPrefix: "g3a_Ab12Cd",
-      endpoint: "e",
-      objective: "x",
-      executionId: "exec-3c",
-      fn,
-      measure: () => ({ inputTokens: 0, outputTokens: 0 }),
-    });
-    expect(fn).toHaveBeenCalled();
-    expect(usage.billed).toBe(false); // 0 token mesuré → aucun règlement réel
-    expect(usage.debitedMinor).toBe(0);
   });
 
   it("échec de l'exécution → réservation LIBÉRÉE (jamais payé pour un crash)", async () => {

@@ -6,8 +6,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  *
  *  1. Catalogue : 4 niveaux (decouverte 0 F / standard 15 000 F / performance
  *     35 000 F / complet 995 000 F), cycles gratuit / 30 jours / 30 jours / unique ;
- *  2. Quotas réels du Training Studio mappés par niveau (60/240/600 min par mois,
- *     projets, stockage, jobs simultanés) ;
+ *  2. Quotas réels du Training Studio mappés par niveau (30/500/2000 min par
+ *     mois, projets, stockage, jobs simultanés) + bonus achats de minutes ;
  *  3. État : Découverte implicite sans abonnement, expiration → retour Découverte ;
  *  4. Activation idempotente par référence de vente, fenêtres empilées,
  *     prix complet SANS expiration ;
@@ -63,17 +63,21 @@ vi.mock("@/lib/r2fs", () => ({
 vi.mock("@/lib/firebase/admin", () => ({ adminDb: fake.adminDb }));
 
 import {
+  ATELIER_MINUTES_TOPUP,
   ATELIER_OFFERS,
   ATELIER_ORDER,
   activateAtelierFromLicense,
   activateAtelierFromSale,
+  activateAtelierMinutesFromSale,
   atelierCheckoutMetadata,
+  atelierMinutesCheckoutMetadata,
   atelierTrainingQuotas,
   defaultAtelierState,
   formatAtelierPrice,
   getAtelierState,
   hasAtelierEntitlement,
   isKnownAtelierOfferId,
+  resolveAtelierMinutesProductId,
   resolveAtelierProductId,
   toPublicAtelierOffer,
 } from "./atelier";
@@ -118,27 +122,43 @@ describe("catalogue de l'Atelier (offre individuelle, indépendante des paliers)
     }
   });
 
-  it("mappE les quotas réels du Training Studio par niveau", () => {
+  it("mappE les quotas réels du Training Studio par niveau (30 / 500 / 2000 min)", () => {
     const d = atelierTrainingQuotas(defaultAtelierState("u1"));
-    expect(d.maxTrainingMinutesPerMonth).toBe(60);
+    expect(d.maxTrainingMinutesPerMonth).toBe(30);
     expect(d.maxProjects).toBe(10);
     expect(d.maxStorageBytes).toBe(2 * 1024 * MO);
     expect(d.maxConcurrentJobs).toBe(1);
     expect(d.maxUploadBytes).toBe(200 * MO);
 
     const s = ATELIER_OFFERS.standard.quotas;
-    expect(s.maxTrainingMinutesPerMonth).toBe(240);
+    expect(s.maxTrainingMinutesPerMonth).toBe(500);
     expect(s.maxProjects).toBe(25);
     expect(s.maxStorageBytes).toBe(5 * 1024 * MO);
 
     const p = ATELIER_OFFERS.performance.quotas;
-    expect(p.maxTrainingMinutesPerMonth).toBe(600);
+    expect(p.maxTrainingMinutesPerMonth).toBe(2000);
     expect(p.maxProjects).toBe(50);
     expect(p.maxStorageBytes).toBe(20 * 1024 * MO);
     expect(p.maxConcurrentJobs).toBe(2);
 
     // Le complet est piloté par l'équipe : mêmes plafonds que la performance.
     expect(ATELIER_OFFERS.complet.quotas).toEqual(p);
+  });
+
+  it("ouvre les datasets du projet et le monde virtuel au Standard, le monde virtuel PRIORITAIRE à la Performance", () => {
+    const d = defaultAtelierState("u1");
+    expect(hasAtelierEntitlement(d, "atelier_datasets")).toBe(false);
+    expect(hasAtelierEntitlement(d, "atelier_monde_virtuel")).toBe(false);
+    expect(hasAtelierEntitlement(d, "atelier_monde_virtuel_prioritaire")).toBe(false);
+
+    const s = { ...defaultAtelierState("u1"), level: "standard" as const };
+    expect(hasAtelierEntitlement(s, "atelier_datasets")).toBe(true);
+    expect(hasAtelierEntitlement(s, "atelier_monde_virtuel")).toBe(true);
+    expect(hasAtelierEntitlement(s, "atelier_monde_virtuel_prioritaire")).toBe(false);
+
+    const p = { ...defaultAtelierState("u1"), level: "performance" as const };
+    expect(hasAtelierEntitlement(p, "atelier_monde_virtuel_prioritaire")).toBe(true);
+    expect(hasAtelierEntitlement(p, "atelier_datasets")).toBe(true);
   });
 });
 
@@ -274,5 +294,77 @@ describe("métadonnées de checkout (webhook Pulse)", () => {
     expect(metadata.gen3ia_product).toBe("atelier_subscription");
     expect(metadata.offer_id).toBe("standard");
     expect(metadata.user_id).toBe("user-123");
+  });
+
+  it("tague le checkout d'achat additionnel de minutes (atelier_topup)", () => {
+    const metadata = atelierMinutesCheckoutMetadata("user-123");
+    expect(metadata.gen3ia_product).toBe("atelier_topup");
+    expect(metadata.addon_id).toBe("atelier-minutes");
+    expect(metadata.user_id).toBe("user-123");
+  });
+});
+
+describe("ACHAT ADDITIONNEL DE MINUTES (50 € = +1 000 min/mois au plan actuel)", () => {
+  it("prix fixe 32 800 FCFA (50 €) et +1 000 minutes par bloc", () => {
+    expect(ATELIER_MINUTES_TOPUP.priceXaf).toBe(32_800);
+    expect(ATELIER_MINUTES_TOPUP.priceEur).toBe(50);
+    expect(ATELIER_MINUTES_TOPUP.bonusMinutesPerMonth).toBe(1000);
+    expect(ATELIER_MINUTES_TOPUP.accessDays).toBe(30);
+  });
+
+  it("produit Chariow à créer : non achetable tant que l'env n'est pas posée", () => {
+    delete process.env.CHARIOW_ATELIER_MINUTES_PRODUCT_ID;
+    expect(resolveAtelierMinutesProductId()).toBeNull();
+    process.env.CHARIOW_ATELIER_MINUTES_PRODUCT_ID = "prd_atelier_min";
+    try {
+      expect(resolveAtelierMinutesProductId()).toBe("prd_atelier_min");
+    } finally {
+      delete process.env.CHARIOW_ATELIER_MINUTES_PRODUCT_ID;
+    }
+  });
+
+  it("un achat ajoute +1 000 min/mois au niveau ACTUEL (decouverte → 1 030, standard → 1 500)", async () => {
+    const result = await activateAtelierMinutesFromSale({ userId: "u1", saleId: "sal_min1" });
+    expect(result.kind).toBe("activated");
+    if (result.kind !== "activated") return;
+    expect(result.state.minutesBonusBlocks).toBe(1);
+    const quotas = atelierTrainingQuotas(result.state);
+    // Découverte (30 min) + 1 000 = 1 030 min/mois.
+    expect(quotas.maxTrainingMinutesPerMonth).toBe(1030);
+    // Standard (500 min) + 1 000 = 1 500 min/mois.
+    const standard = { ...result.state, level: "standard" as const };
+    expect(atelierTrainingQuotas(standard).maxTrainingMinutesPerMonth).toBe(1500);
+    expect(fake.store.has("planActivations/ateliermin_sal_min1")).toBe(true);
+  });
+
+  it("les blocs S'EMPILENT (2 achats = +2 000 min) et partagent une fenêtre de 30 jours", async () => {
+    await activateAtelierMinutesFromSale({ userId: "u1", saleId: "sal_min2" });
+    const second = await activateAtelierMinutesFromSale({ userId: "u1", saleId: "sal_min3" });
+    expect(second.kind).toBe("activated");
+    if (second.kind !== "activated") return;
+    expect(second.state.minutesBonusBlocks).toBe(2);
+    const quotas = atelierTrainingQuotas(second.state);
+    expect(quotas.maxTrainingMinutesPerMonth).toBe(30 + 2 * 1000);
+    expect(second.state.minutesBonusExpiresAt).toBeGreaterThan(Date.now() + 29 * DAY_MS);
+  });
+
+  it("est idempotent : la même vente re-délivrée n'ajoute pas un second bloc", async () => {
+    await activateAtelierMinutesFromSale({ userId: "u1", saleId: "sal_min4" });
+    const duplicate = await activateAtelierMinutesFromSale({ userId: "u1", saleId: "sal_min4" });
+    expect(duplicate.kind).toBe("duplicate");
+    if (duplicate.kind !== "duplicate") return;
+    expect(duplicate.state.minutesBonusBlocks).toBe(1);
+    expect(fake.store.get("userPlans/u1")!.atelierMinutesBonusBlocks).toBe(1);
+  });
+
+  it("bloc expiré → le bonus retombe au quota de base", async () => {
+    fake.store.set("userPlans/u1", {
+      atelierMinutesBonusBlocks: 3,
+      atelierMinutesBonusExpiresAt: Date.now() - 1000,
+    });
+    const state = await getAtelierState("u1");
+    expect(state.minutesBonusBlocks).toBe(3);
+    const quotas = atelierTrainingQuotas(state);
+    expect(quotas.maxTrainingMinutesPerMonth).toBe(30); // Découverte sans bonus
   });
 });

@@ -52,17 +52,18 @@ interface AtelierOfferView {
   };
 }
 
-/** Crédits d'utilisation du compte (limiteur d'usage + recharge automatique). */
+/** Crédits d'utilisation du compte (QUOTA JOURNALIER par palier + recharge automatique). */
 interface CreditStateView {
-  potMinor: number;
-  usedMinor: number;
-  reservedMinor: number;
-  remainingMinor: number;
+  planId: string;
+  dayKey: string;
+  includedUnits: number;
+  usedUnits: number;
+  reservedUnits: number;
+  bonusUnits: number;
+  remainingUnits: number;
   autoRechargeEnabled: boolean;
-  autoRechargeAmountMinor: number;
-  rechargesThisPeriod: number;
-  periodEndMs: number;
-  currency: string;
+  rechargePotUnits: number;
+  rechargesToday: number;
 }
 
 /** Mode libre (GEN3IA_BILLING_ENABLED=false) : la plateforme ne facture plus l'usage (R2 porte tout). */
@@ -337,6 +338,36 @@ export default function BillingPage() {
     }
   };
 
+  // ACHAT ADDITIONNEL DE MINUTES (50 € = +1 000 min/mois au plan actuel) —
+  // même flux que les niveaux Atelier, body {addonId} sur la même route.
+  const startMinutesTopup = async (phone?: { number: string; country_code: string }) => {
+    if (sessionDisponible === false) return;
+    setPlanPhase(phone ? "redirecting" : "creating");
+    setError(""); setNotice(""); setSuccess("");
+    try {
+      const response = await authFetch("/api/billing/plans/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(phone ? { addonId: "atelier-minutes", phone } : { addonId: "atelier-minutes" }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Impossible d'ouvrir le paiement Chariow.");
+      if (data.requiresDetails) {
+        setPendingPlan("atelier-minutes");
+        setPendingAxis("atelier");
+        setPhase("phone");
+        setPlanPhase("idle");
+        return;
+      }
+      if (!data.checkoutUrl) throw new Error("Chariow n'a pas renvoyé de page de paiement.");
+      setPlanPhase("redirecting");
+      window.location.href = data.checkoutUrl;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Impossible d'ouvrir le paiement.");
+      setPlanPhase("idle");
+    }
+  };
+
   // Activation d'une clé de licence achetée sur la boutique Chariow.
   const submitLicense = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -452,15 +483,17 @@ export default function BillingPage() {
       {wallet?.welcomeGranted && !free && <div style={styles.welcome}>Solde de démonstration : {welcome} {currency} offerts une seule fois à l&apos;ouverture du compte.</div>}
       <div style={styles.balance}>{loading ? "…" : `${amount} ${currency}`}</div>
       <p style={styles.muted}>Disponible : {available} {currency} · Réservé : {reserved} {currency}</p>
-      {/* CRÉDITS D'UTILISATION (limiteur de compte + recharge automatique —
-          demande utilisateur) : le pot se recharge AUTOMATIQUEMENT depuis le
-          portefeuille à épuisement ; le wallet ne sert qu'à la clé API gen3. */}
+      {/* CRÉDITS D'UTILISATION (QUOTA JOURNALIER par palier — demande
+          utilisateur : 200/jour gratuit, 1 500/jour pro, 5 000/jour entreprise ;
+          chaque requête consomme selon son EFFORT ; à épuisement, RECHARGE
+          AUTOMATIQUE depuis le portefeuille — réservé à la clé API gen3). */}
       {credits && !free && (
         <p style={styles.muted}>
-          Crédits d&apos;utilisation : {(credits.remainingMinor / 100).toLocaleString("fr-FR")} {credits.currency} restants
-          {" "}sur {(credits.potMinor / 100).toLocaleString("fr-FR")} · consommés {(credits.usedMinor / 100).toLocaleString("fr-FR")}
+          Crédits d&apos;utilisation : {credits.remainingUnits.toLocaleString("fr-FR")} restants aujourd&apos;hui
+          {" "}sur {(credits.includedUnits + credits.bonusUnits).toLocaleString("fr-FR")} (plan {credits.planId} : {credits.includedUnits}/jour)
+          {" "}· consommés {credits.usedUnits.toLocaleString("fr-FR")}
           {" "}· recharge automatique {credits.autoRechargeEnabled ? "active" : "désactivée"}
-          {credits.rechargesThisPeriod > 0 ? ` · ${credits.rechargesThisPeriod} recharge(s) ce cycle` : ""}
+          {credits.rechargesToday > 0 ? ` · ${credits.rechargesToday} recharge(s) aujourd'hui (+${(credits.rechargesToday * credits.rechargePotUnits).toLocaleString("fr-FR")} crédits)` : ""}
         </p>
       )}
       {empty && !free && <div style={styles.locked}><strong>Agents IA arrêtés</strong><br />Votre solde disponible est à 0. Rechargez votre portefeuille pour reprendre les exécutions.</div>}
@@ -593,6 +626,24 @@ export default function BillingPage() {
                 )}
               </div>
             ))}
+          </div>
+
+          {/* ACHAT ADDITIONNEL DE MINUTES (demande utilisateur) : 50 € par
+              achat = +1 000 minutes / mois supplémentaires AU PLAN ACTUEL
+              (bloc de 30 jours, empilable ; produit Chariow à créer). */}
+          <div style={{ ...styles.planCard, marginTop: 14, maxWidth: 420 }}>
+            <h3 style={{ margin: 0, fontSize: 17 }}>Minutes supplémentaires (+1 000 min/mois)</h3>
+            <div style={styles.planPrice}>32 800 FCFA (50,00 €) / bloc de 30 jours</div>
+            <div style={styles.planAudience}>Empilez autant de blocs que nécessaire : chaque achat ajoute +1 000 minutes par mois au niveau de votre Atelier actuel.</div>
+            <button
+              type="button"
+              onClick={() => { setPendingPlan(null); void startMinutesTopup(); }}
+              disabled={planPhase !== "idle"}
+              style={styles.button}
+            >
+              {planPhase !== "idle" ? "Ouverture du paiement…" : "Acheter +1 000 min/mois (50 €)"}
+            </button>
+            <span style={styles.planNote}> Produit disponible dès sa publication en boutique.</span>
           </div>
         </>
       )}

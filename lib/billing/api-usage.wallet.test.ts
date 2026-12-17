@@ -1,18 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * FACTURATION API — CYCLE FINANCIER RÉEL (nouveau système — demande
- * utilisateur) : runWithApiTokenBilling enchaîné sur les VRAIES primitives
- * de CRÉDITS D'UTILISATION (lib/billing/credits.ts) et de WALLET
+ * FACTURATION API — CYCLE FINANCIER RÉEL (portefeuille, demande utilisateur) :
+ * runWithApiTokenBilling enchaîné sur les VRAIES primitives du wallet
  * (lib/billing/wallet.ts) au-dessus d'un adminDb factice en mémoire :
  *
- *  1. débit au réel via les crédits inclus du plan Pro — le WALLET n'est
- *     PLUS touché par l'usage API (réservoir exclusif de la clé API) ;
- *  2. pot épuisé → RECHARGE AUTOMATIQUE : achat d'un nouveau pot depuis le
- *     portefeuille (débit idempotent) puis réservation ;
- *  3. pot épuisé + portefeuille à sec → HttpError 402 AVANT l'exécution ;
- *  4. échec d'exécution → libération des crédits réservés ;
- *  5. mode libre → aucun I/O, aucun blocage.
+ *  1. débit au réel mesuré (5,00 € / 1 milliard de tokens, entrant ET sortant)
+ *     — solde décrémenté du montant exact, ledger réservation + règlement ;
+ *  2. solde insuffisant → HttpError 402 AVANT l'exécution, aucun règlement ;
+ *  3. échec d'exécution → libération, aucun règlement ;
+ *  4. mode libre → aucun I/O.
+ *
+ * Les crédits JOURNALIERS (requêtes plateforme par effort) vivent à part
+ * (credits.test.ts / effort.test.ts) — un appel API par clé ne les consomme pas.
  */
 
 const fake = vi.hoisted(() => {
@@ -67,10 +67,7 @@ vi.mock("@/lib/firebase/admin", () => ({
 import { runWithApiTokenBilling } from "./api-usage";
 import { getWallet } from "./wallet";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const WALLET_PATH = "userWallets/user-api-1";
-const CREDITS_PATH = "userCredits/user-api-1";
-const PLANS_PATH = "userPlans/user-api-1";
 
 function seedWallet(balanceMinor: number, extra: Record<string, unknown> = {}): void {
   fake.store.set(WALLET_PATH, {
@@ -87,38 +84,8 @@ function seedWallet(balanceMinor: number, extra: Record<string, unknown> = {}): 
   });
 }
 
-/** Plan Pro actif : ouvre droit au pot inclus de 2 000 F (200 000 minor). */
-function seedProPlan(): void {
-  fake.store.set(PLANS_PATH, {
-    userId: "user-api-1",
-    planId: "pro",
-    active: true,
-    source: "checkout",
-    activatedAt: Date.now(),
-    expiresAt: Date.now() + 10 * DAY_MS,
-  });
-}
-
-/** État de crédits pré-positionné (pot inclus Pro 200 000 minor). */
-function seedCredits(usedMinor: number, extra: Record<string, unknown> = {}): void {
-  fake.store.set(CREDITS_PATH, {
-    userId: "user-api-1",
-    planId: "pro",
-    periodStartMs: Date.now(),
-    periodEndMs: Date.now() + 30 * DAY_MS,
-    potMinor: 200_000,
-    usedMinor,
-    reservedMinor: 0,
-    autoRechargeEnabled: true,
-    autoRechargeAmountMinor: 200_000,
-    rechargesThisPeriod: 0,
-    currency: "XAF",
-    ...extra,
-  });
-}
-
-function docAt(path: string): Record<string, unknown> | undefined {
-  return fake.store.get(path);
+function ledgerDoc(reference: string): Record<string, unknown> | undefined {
+  return fake.store.get(`walletLedger/${reference}`);
 }
 
 function billingParams(executionId: string) {
@@ -135,11 +102,10 @@ function billingParams(executionId: string) {
 
 beforeEach(() => {
   fake.store.clear();
-  seedProPlan();
 });
 
-describe("runWithApiTokenBilling — cycle réel crédits + wallet (nouveau système)", () => {
-  it("débit au réel via les CRÉDITS inclus : wallet intact, pot consommé, journal crédits", async () => {
+describe("runWithApiTokenBilling — cycle financier réel (wallet + ledger)", () => {
+  it("débit au réel mesuré : solde décrémenté du montant exact, ledger réservation + règlement", async () => {
     seedWallet(1_000_000);
     // Mesure réelle = estimation (12 000 in / 24 576 out) → 183 micro€ → 13 minor.
     const { result, usage } = await runWithApiTokenBilling({
@@ -151,63 +117,67 @@ describe("runWithApiTokenBilling — cycle réel crédits + wallet (nouveau syst
     expect(usage.debitedMinor).toBe(13);
     expect(usage.charge.chargeMinor).toBe(13);
 
-    // NOUVEAU MODÈLE : l'usage API ne touche PLUS le portefeuille…
     const wallet = await getWallet("user-api-1");
-    expect(wallet.balanceMinor).toBe(1_000_000);
+    expect(wallet.balanceMinor).toBe(1_000_000 - 13);
     expect(wallet.reservedMinor).toBe(0);
-    expect(docAt("walletLedger/reservation_api_exec-fixed-1")).toBeUndefined();
-    expect(docAt("walletLedger/settlement_api_exec-fixed-1")).toBeUndefined();
+    expect(wallet.availableMinor).toBe(1_000_000 - 13);
 
-    // …il consomme les crédits du compte (pot inclus Pro).
-    const credits = docAt(CREDITS_PATH)!;
-    expect(credits.usedMinor).toBe(13);
-    expect(credits.reservedMinor).toBe(0);
-    expect(credits.rechargesThisPeriod).toBe(0);
+    // Ledger de réservation (estimation AVANT exécution — plancher 100 minor).
+    const reservation = ledgerDoc("reservation_api_exec-fixed-1");
+    expect(reservation).toBeDefined();
+    expect(reservation?.type).toBe("reservation");
+    expect(reservation?.userId).toBe("user-api-1");
+    expect(reservation?.amountMinor).toBe(100);
 
-    // Journal de règlement des crédits (RÉEL mesuré, tarif 5 €/1Md documenté).
-    const settlement = docAt("creditsJournal/credits_set_api_exec-fixed-1")!;
+    // Ledger de règlement (RÉEL mesuré, tarif 5 €/1Md documenté).
+    const settlement = ledgerDoc("settlement_api_exec-fixed-1");
     expect(settlement).toBeDefined();
-    expect(settlement.type).toBe("credits_settlement");
-    expect(settlement.amountMinor).toBe(13);
-    const metadata = settlement.metadata as Record<string, string>;
+    expect(settlement?.type).toBe("charge");
+    expect(settlement?.amountMinor).toBe(13);
+    expect(settlement?.currency).toBe("XAF");
+    const metadata = settlement?.metadata as Record<string, string>;
     expect(metadata.source).toBe("api_usage");
+    expect(metadata.apiKeyId).toBe("keyhash-1");
     expect(metadata.apiKeyPrefix).toBe("g3a_Ab12Cd");
+    expect(metadata.endpoint).toBe("POST /api/v1/agents/{agentId}/run");
     expect(metadata.inputTokens).toBe("12000");
     expect(metadata.outputTokens).toBe("24576");
     expect(metadata.chargeMicroEur).toBe("183");
     expect(metadata.tariff).toBe("5EUR_per_1B_tokens_input_and_output");
+
+    // Un milliard de tokens coûterait exactement 327 979 minor (5,00 €).
+    expect(usage.charge.inputTokens).toBe(12_000);
   });
 
-  it("pot épuisé → RECHARGE AUTOMATIQUE depuis le portefeuille puis réservation", async () => {
+  it("1 milliard de tokens = 5,00 € exactement (327 979 minor), entrant comme sortant", async () => {
     seedWallet(1_000_000);
-    seedCredits(200_000); // reste 0 → la réservation déclenche la recharge
-
     const { usage } = await runWithApiTokenBilling({
-      ...billingParams("exec-recharge"),
+      ...billingParams("exec-billion"),
+      measure: () => ({ inputTokens: 1_000_000_000, outputTokens: 0 }),
+    });
+    // Charge réelle 327 979 minor > réservation planchée (100) → clamp au réel
+    // réglé AU MAXIMUM de la réservation (dépassement absorbé plateforme).
+    expect(usage.charge.chargeMinor).toBe(327_979);
+    expect(usage.debitedMinor).toBe(100);
+    expect(usage.platformAbsorbedMinor).toBe(327_979 - 100);
+  });
+
+  it("0 token mesuré : aucun débit (charge nulle), réservation restituée", async () => {
+    seedWallet(500_000);
+    const { usage } = await runWithApiTokenBilling({
+      ...billingParams("exec-zero"),
       measure: () => ({ inputTokens: 0, outputTokens: 0 }),
     });
-    expect(usage.billed).toBe(false); // 0 token mesuré → règlement nul
+    expect(usage.charge.chargeMinor).toBe(0);
     expect(usage.debitedMinor).toBe(0);
-
-    // Le portefeuille a acheté un pot Pro (200 000 minor = 2 000 F).
     const wallet = await getWallet("user-api-1");
-    expect(wallet.balanceMinor).toBe(800_000);
-    const ledgerPaths = [...fake.store.keys()].filter((p) => p.startsWith("walletLedger/credits_purchase_"));
-    expect(ledgerPaths).toHaveLength(1);
-    const purchase = docAt(ledgerPaths[0])!;
-    expect(purchase.type).toBe("charge");
-    expect(purchase.amountMinor).toBe(200_000);
-    expect((purchase.metadata as Record<string, string>).source).toBe("credits_auto_recharge");
-
-    // Le pot a été rechargé au-dessus de la consommation (reste = 200 000).
-    const credits = docAt(CREDITS_PATH)!;
-    expect(credits.rechargesThisPeriod).toBe(1);
-    expect((credits.potMinor as number) - (credits.usedMinor as number) - (credits.reservedMinor as number)).toBe(200_000);
+    expect(wallet.balanceMinor).toBe(500_000);
+    expect(wallet.reservedMinor).toBe(0);
+    expect(ledgerDoc("settlement_api_exec-zero")?.amountMinor).toBe(0);
   });
 
-  it("pot épuisé + portefeuille à sec → HttpError 402 AVANT l'exécution", async () => {
-    seedWallet(100); // 1 F < pot de recharge (2 000 F)
-    seedCredits(200_000);
+  it("solde insuffisant → HttpError 402 AVANT l'exécution, aucun règlement", async () => {
+    seedWallet(1); // 0,01 F < plancher de réservation (1 F)
     const fn = vi.fn(async () => ({ status: "completed" }));
     await expect(
       runWithApiTokenBilling({
@@ -217,34 +187,14 @@ describe("runWithApiTokenBilling — cycle réel crédits + wallet (nouveau syst
       }),
     ).rejects.toMatchObject({ status: 402, name: "HttpError" });
     expect(fn).not.toHaveBeenCalled();
-    // Rien n'a bougé : ni wallet, ni pot, ni journal de règlement.
+    // Rien n'a bougé : ni solde, ni règlement.
     const wallet = await getWallet("user-api-1");
-    expect(wallet.balanceMinor).toBe(100);
-    const credits = docAt(CREDITS_PATH)!;
-    expect(credits.rechargesThisPeriod).toBe(0);
-    expect(credits.usedMinor).toBe(200_000);
-    expect(docAt("creditsJournal/credits_set_api_exec-broke")).toBeUndefined();
+    expect(wallet.balanceMinor).toBe(1);
+    expect(ledgerDoc("settlement_api_exec-broke")).toBeUndefined();
   });
 
-  it("0 token mesuré : aucun débit (charge nulle), règlement à 0 sans perte de réservation", async () => {
-    seedWallet(500_000);
-    seedCredits(0);
-    const { usage } = await runWithApiTokenBilling({
-      ...billingParams("exec-zero"),
-      measure: () => ({ inputTokens: 0, outputTokens: 0 }),
-    });
-    expect(usage.charge.chargeMinor).toBe(0);
-    expect(usage.debitedMinor).toBe(0);
-    const credits = docAt(CREDITS_PATH)!;
-    expect(credits.usedMinor).toBe(0);
-    expect(credits.reservedMinor).toBe(0);
-    const settlement = docAt("creditsJournal/credits_set_api_exec-zero")!;
-    expect(settlement.amountMinor).toBe(0);
-  });
-
-  it("échec de l'exécution → crédits LIBÉRÉS (jamais consommés pour un crash)", async () => {
+  it("échec de l'exécution → réservation LIBÉRÉE (jamais payé pour un crash)", async () => {
     seedWallet(1_000_000);
-    seedCredits(0);
     const fn = vi.fn(async () => {
       throw new Error("boom");
     });
@@ -255,16 +205,14 @@ describe("runWithApiTokenBilling — cycle réel crédits + wallet (nouveau syst
         measure: () => ({ inputTokens: 500, outputTokens: 500 }),
       }),
     ).rejects.toThrow("boom");
-    const credits = docAt(CREDITS_PATH)!;
-    expect(credits.usedMinor).toBe(0);
-    expect(credits.reservedMinor).toBe(0);
-    expect(docAt("creditsJournal/credits_rel_api_exec-crash")).toBeDefined();
-    expect(docAt("creditsJournal/credits_set_api_exec-crash")).toBeUndefined();
     const wallet = await getWallet("user-api-1");
     expect(wallet.balanceMinor).toBe(1_000_000);
+    expect(wallet.reservedMinor).toBe(0);
+    expect(ledgerDoc("release_api_exec-crash")).toBeDefined();
+    expect(ledgerDoc("settlement_api_exec-crash")).toBeUndefined();
   });
 
-  it("MODE LIBRE (GEN3IA_BILLING_ENABLED=false) : aucun I/O crédits ni wallet", async () => {
+  it("MODE LIBRE (GEN3IA_BILLING_ENABLED=false) : aucun I/O wallet, tarification au réel transparente", async () => {
     vi.stubEnv("GEN3IA_BILLING_ENABLED", "false");
     vi.resetModules();
     try {
@@ -278,7 +226,9 @@ describe("runWithApiTokenBilling — cycle réel crédits + wallet (nouveau syst
       expect(usage.billed).toBe(false);
       expect(usage.debitedMinor).toBe(0);
       expect(usage.reservedMinor).toBe(0);
-      expect(fake.store.has(CREDITS_PATH)).toBe(false);
+      // Le comptage réel continue (transparence) même sans débit :
+      // 2M tokens × 5 nano€ = 10 000 micro€ (0,01 €).
+      expect(usage.charge.chargeMicroEur).toBe(10_000);
       const wallet = await getWallet("user-api-1");
       expect(wallet.balanceMinor).toBe(1_000_000);
     } finally {

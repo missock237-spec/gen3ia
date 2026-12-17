@@ -40,12 +40,21 @@ const ACTIVATIONS_COLLECTION = "planActivations";
 /** Identifiant d'un niveau de l'Atelier. */
 export type AtelierOfferId = "decouverte" | "standard" | "performance" | "complet";
 
+/** Identifiant de l'achat additionnel de minutes d'entraînement. */
+export const ATELIER_MINUTES_ADDON_ID = "atelier-minutes";
+
 /** Droits d'accès de l'axe Atelier (cumulatifs : standard inclut decouverte). */
 export type AtelierEntitlement =
   | "atelier_decouverte"
   | "atelier_standard"
   | "atelier_performance"
-  | "atelier_complet";
+  | "atelier_complet"
+  /** Utilisation des DATASETS DU PROJET pour l'entraînement (import hub + lineage). */
+  | "atelier_datasets"
+  /** Utilisation du MONDE VIRTUEL d'entraînement (scènes simulées réalistes). */
+  | "atelier_monde_virtuel"
+  /** MONDE VIRTUEL PRIORITAIRE : +2 de priorité dans les files de dispatch. */
+  | "atelier_monde_virtuel_prioritaire";
 
 /** Quotas d'entraînement d'un niveau (mappés sur lib/training/quotas.ts). */
 export interface AtelierTrainingQuotas {
@@ -97,12 +106,12 @@ export const ATELIER_OFFERS: Record<AtelierOfferId, AtelierOfferDefinition> = {
     entitlements: ["atelier_decouverte"],
     audience: "Premiers pas : entraîner une petite IA personnelle",
     features: [
-      "60 minutes d'entraînement par mois",
+      "30 minutes d'entraînement par mois",
       "10 projets, 2 Go de stockage, 1 job simultané",
       "Rapports d'entraînement de l'Arène d'Ondes",
     ],
     quotas: {
-      maxTrainingMinutesPerMonth: 60,
+      maxTrainingMinutesPerMonth: 30,
       maxProjects: 10,
       maxStorageBytes: 2 * 1024 * MO,
       maxConcurrentJobs: 1,
@@ -119,15 +128,16 @@ export const ATELIER_OFFERS: Record<AtelierOfferId, AtelierOfferDefinition> = {
     accessDays: 30,
     productIdEnv: "CHARIOW_ATELIER_STANDARD_PRODUCT_ID",
     defaultProductId: null,
-    entitlements: ["atelier_decouverte", "atelier_standard"],
+    entitlements: ["atelier_decouverte", "atelier_standard", "atelier_datasets", "atelier_monde_virtuel"],
     audience: "Créateurs et chercheurs : entraîner sérieusement son IA",
     features: [
-      "240 minutes d'entraînement par mois",
+      "500 minutes d'entraînement par mois",
       "25 projets, 5 Go de stockage",
+      "Datasets du projet + monde virtuel d'entraînement",
       "Exports de paquets d'ondes dans la limite du stockage",
     ],
     quotas: {
-      maxTrainingMinutesPerMonth: 240,
+      maxTrainingMinutesPerMonth: 500,
       maxProjects: 25,
       maxStorageBytes: 5 * 1024 * MO,
       maxConcurrentJobs: 1,
@@ -144,15 +154,23 @@ export const ATELIER_OFFERS: Record<AtelierOfferId, AtelierOfferDefinition> = {
     accessDays: 30,
     productIdEnv: "CHARIOW_ATELIER_PERFORMANCE_PRODUCT_ID",
     defaultProductId: null,
-    entitlements: ["atelier_decouverte", "atelier_standard", "atelier_performance"],
+    entitlements: [
+      "atelier_decouverte",
+      "atelier_standard",
+      "atelier_datasets",
+      "atelier_monde_virtuel",
+      "atelier_performance",
+      "atelier_monde_virtuel_prioritaire",
+    ],
     audience: "Power users : volume, parallélisme et priorité de file",
     features: [
-      "600 minutes d'entraînement par mois",
+      "2 000 minutes d'entraînement par mois",
       "50 projets, 20 Go de stockage, 2 jobs simultanés",
+      "MONDE VIRTUEL PRIORITAIRE : vos entraînements passent devant",
       "Priorité de file d'entraînement et -20 % sur le prix complet",
     ],
     quotas: {
-      maxTrainingMinutesPerMonth: 600,
+      maxTrainingMinutesPerMonth: 2000,
       maxProjects: 50,
       maxStorageBytes: 20 * 1024 * MO,
       maxConcurrentJobs: 2,
@@ -169,7 +187,15 @@ export const ATELIER_OFFERS: Record<AtelierOfferId, AtelierOfferDefinition> = {
     accessDays: null,
     productIdEnv: "CHARIOW_ATELIER_COMPLET_PRODUCT_ID",
     defaultProductId: COMPLET_PRODUCT_ID,
-    entitlements: ["atelier_decouverte", "atelier_standard", "atelier_performance", "atelier_complet"],
+    entitlements: [
+      "atelier_decouverte",
+      "atelier_standard",
+      "atelier_datasets",
+      "atelier_monde_virtuel",
+      "atelier_performance",
+      "atelier_monde_virtuel_prioritaire",
+      "atelier_complet",
+    ],
     audience: "Entreprises et labos : modèle dédié livré en paquet d'ondes",
     features: [
       "Entraînement complet pris en charge par l'équipe gen3",
@@ -184,7 +210,7 @@ export const ATELIER_OFFERS: Record<AtelierOfferId, AtelierOfferDefinition> = {
 /** Quotas du niveau performance (référence du niveau « complet »). */
 function ATELIER_PERFORMANCE_QUOTAS(): AtelierTrainingQuotas {
   return {
-    maxTrainingMinutesPerMonth: 600,
+    maxTrainingMinutesPerMonth: 2000,
     maxProjects: 50,
     maxStorageBytes: 20 * 1024 * MO,
     maxConcurrentJobs: 2,
@@ -198,6 +224,28 @@ export const ATELIER_ORDER: readonly AtelierOfferId[] = ["decouverte", "standard
 /** Fenêtre de grâce post-expiration (alignée sur les plans : 3 jours). */
 export const ATELIER_GRACE_PERIOD_DAYS = 3;
 
+/**
+ * ACHAT ADDITIONNEL DE MINUTES (demande utilisateur) : 50 € par achat =
+ * +1 000 minutes d'entraînement / mois supplémentaires AU PLAN ACTUEL.
+ * Prix fixe en XAF à parité CFA (50 × 655,957 → arrondi aux dizaines =
+ * 32 800 F). Produit Chariow à créer ; purchasable reste false tant que
+ * CHARIOW_ATELIER_MINUTES_PRODUCT_ID n'est pas configuré. Chaque achat empile
+ * un bloc valable 30 jours (renouvelable), au-dessus du quota du niveau.
+ */
+export const ATELIER_MINUTES_TOPUP = {
+  id: ATELIER_MINUTES_ADDON_ID,
+  name: "Minutes d'entraînement supplémentaires",
+  /** 50 € en XAF (parité fixe, arrondi aux dizaines). */
+  priceXaf: 32800,
+  priceEur: 50,
+  /** Minutes mensuelles ajoutées PAR BLOC acheté. */
+  bonusMinutesPerMonth: 1000,
+  /** Durée de validité de chaque bloc (30 jours, s'empile). */
+  accessDays: 30,
+  productIdEnv: "CHARIOW_ATELIER_MINUTES_PRODUCT_ID",
+  defaultProductId: null as string | null,
+} as const;
+
 export interface AtelierState {
   userId: string;
   level: AtelierOfferId;
@@ -207,6 +255,10 @@ export interface AtelierState {
   expiresAt: number | null;
   lastSaleId: string | null;
   lastLicenseKey: string | null;
+  /** Nombre de blocs de +1 000 min/mois actifs (achats additionnels 50 €). */
+  minutesBonusBlocks: number;
+  /** Expiration de la fenêtre des blocs de minutes (null = aucun bloc). */
+  minutesBonusExpiresAt: number | null;
 }
 
 /** État par défaut : Découverte implicite (phase gratuite maîtrisée du Studio). */
@@ -220,6 +272,8 @@ export function defaultAtelierState(userId: string): AtelierState {
     expiresAt: null,
     lastSaleId: null,
     lastLicenseKey: null,
+    minutesBonusBlocks: 0,
+    minutesBonusExpiresAt: null,
   };
 }
 
@@ -242,6 +296,13 @@ export function isKnownAtelierOfferId(value: unknown): value is AtelierOfferId {
   return typeof value === "string" && Object.prototype.hasOwnProperty.call(ATELIER_OFFERS, value);
 }
 
+/** Minutes bonus actives : 1 000 par bloc acheté (50 €), fenêtre non expirée. */
+export function activeMinutesBonusBlocks(state: AtelierState): number {
+  if (state.minutesBonusBlocks <= 0) return 0;
+  if (state.minutesBonusExpiresAt != null && state.minutesBonusExpiresAt <= Date.now()) return 0;
+  return state.minutesBonusBlocks;
+}
+
 /** État Atelier courant (Découverte implicite sans document ni abonnement actif). */
 export async function getAtelierState(userId: string): Promise<AtelierState> {
   const snap = await atelierDocRef(userId).get();
@@ -259,6 +320,8 @@ export async function getAtelierState(userId: string): Promise<AtelierState> {
     expiresAt,
     lastSaleId: data.atelierLastSaleId != null ? String(data.atelierLastSaleId) : null,
     lastLicenseKey: data.atelierLastLicenseKey != null ? String(data.atelierLastLicenseKey) : null,
+    minutesBonusBlocks: Number(data.atelierMinutesBonusBlocks ?? 0),
+    minutesBonusExpiresAt: data.atelierMinutesBonusExpiresAt != null ? toMillis(data.atelierMinutesBonusExpiresAt) : null,
   };
 }
 
@@ -322,6 +385,8 @@ async function activateAtelier(
           expiresAt,
           lastSaleId: existing.atelierLastSaleId != null ? String(existing.atelierLastSaleId) : null,
           lastLicenseKey: existing.atelierLastLicenseKey != null ? String(existing.atelierLastLicenseKey) : null,
+          minutesBonusBlocks: Number(existing.atelierMinutesBonusBlocks ?? 0),
+          minutesBonusExpiresAt: existing.atelierMinutesBonusExpiresAt != null ? toMillis(existing.atelierMinutesBonusExpiresAt) : null,
         },
       };
     }
@@ -344,6 +409,8 @@ async function activateAtelier(
       expiresAt: base,
       lastSaleId: saleId,
       lastLicenseKey: licenseKey,
+      minutesBonusBlocks: Number(previous.atelierMinutesBonusBlocks ?? 0),
+      minutesBonusExpiresAt: previous.atelierMinutesBonusExpiresAt != null ? toMillis(previous.atelierMinutesBonusExpiresAt) : null,
     };
 
     tx.create(activationRef, {
@@ -377,7 +444,11 @@ export function hasAtelierEntitlement(state: AtelierState, entitlement: AtelierE
 
 /** Quotas d'entraînement réels du niveau courant (source des overrides Studio). */
 export function atelierTrainingQuotas(state: AtelierState): AtelierTrainingQuotas {
-  return ATELIER_OFFERS[state.level].quotas;
+  const base = ATELIER_OFFERS[state.level].quotas;
+  const blocks = activeMinutesBonusBlocks(state);
+  if (blocks <= 0) return base;
+  // Chaque bloc acheté (50 €) ajoute +1 000 minutes / mois AU PLAN ACTUEL.
+  return { ...base, maxTrainingMinutesPerMonth: base.maxTrainingMinutesPerMonth + blocks * ATELIER_MINUTES_TOPUP.bonusMinutesPerMonth };
 }
 
 /** Résout l'identifiant produit Chariow d'un niveau (env → fallback boutique). */
@@ -386,6 +457,102 @@ export function resolveAtelierProductId(offer: AtelierOfferId): string | null {
   const configured = process.env[definition.productIdEnv]?.trim();
   if (configured) return configured;
   return definition.defaultProductId;
+}
+
+/** Résout l'identifiant produit Chariow de l'achat additionnel de minutes. */
+export function resolveAtelierMinutesProductId(): string | null {
+  const configured = process.env[ATELIER_MINUTES_TOPUP.productIdEnv]?.trim();
+  if (configured) return configured;
+  return ATELIER_MINUTES_TOPUP.defaultProductId;
+}
+
+/**
+ * Active un bloc de +1 000 min/mois (achat additionnel 50 €) après une vente
+ * Chariow — référence idempotente `ateliermin_{saleId}`. Les blocs s'empilent
+ * (chaque achat ajoute un bloc) et partagent une fenêtre de 30 jours qui
+ * repart de la fin de la fenêtre courante (renouvellement sans perte).
+ */
+export async function activateAtelierMinutesFromSale(params: {
+  userId: string;
+  saleId: string;
+}): Promise<AtelierActivationResult> {
+  const saleId = params.saleId.trim();
+  return activateMinutesBonus(params.userId, `ateliermin_${saleId}`, saleId, null, "checkout");
+}
+
+/** Active un bloc de minutes via une clé de licence Chariow déjà payée. */
+export async function activateAtelierMinutesFromLicense(params: {
+  userId: string;
+  licenseKey: string;
+}): Promise<AtelierActivationResult> {
+  const licenseKey = params.licenseKey.trim();
+  return activateMinutesBonus(params.userId, `atelierminlic_${licenseKey}`, null, licenseKey, "licence");
+}
+
+async function activateMinutesBonus(
+  userId: string,
+  reference: string,
+  saleId: string | null,
+  licenseKey: string | null,
+  source: AtelierState["source"],
+): Promise<AtelierActivationResult> {
+  const docRef = atelierDocRef(userId);
+  const activationRef = adminDb.collection(ACTIVATIONS_COLLECTION).doc(reference);
+
+  const outcome = await adminDb.runTransaction(async (tx): Promise<{ state: AtelierState; created: boolean }> => {
+    const [activationSnap, docSnap] = await Promise.all([tx.get(activationRef), tx.get(docRef)]);
+    if (activationSnap.exists) {
+      const existing = docSnap.data() ?? {};
+      const level = isKnownAtelierOfferId(existing.atelierId) ? existing.atelierId : "decouverte";
+      const expiresAt = existing.atelierExpiresAt != null ? toMillis(existing.atelierExpiresAt) : null;
+      return {
+        created: false,
+        state: {
+          userId,
+          level,
+          active: expiresAt == null || expiresAt + ATELIER_GRACE_PERIOD_DAYS * 24 * 60 * 60 * 1000 > Date.now(),
+          source: (existing.atelierSource as AtelierState["source"]) ?? source,
+          activatedAt: toMillis(existing.atelierActivatedAt),
+          expiresAt,
+          lastSaleId: existing.atelierLastSaleId != null ? String(existing.atelierLastSaleId) : null,
+          lastLicenseKey: existing.atelierLastLicenseKey != null ? String(existing.atelierLastLicenseKey) : null,
+          minutesBonusBlocks: Number(existing.atelierMinutesBonusBlocks ?? 0),
+          minutesBonusExpiresAt: existing.atelierMinutesBonusExpiresAt != null ? toMillis(existing.atelierMinutesBonusExpiresAt) : null,
+        },
+      };
+    }
+
+    const previous = docSnap.data() ?? {};
+    const previousBlocks = Number(previous.atelierMinutesBonusBlocks ?? 0);
+    const previousBonusExpiry = previous.atelierMinutesBonusExpiresAt != null ? toMillis(previous.atelierMinutesBonusExpiresAt) : null;
+    // Les blocs s'empilent ; la fenêtre commune repart de la fin de la fenêtre
+    // courante (ou de maintenant si expirée).
+    const bonusExpiry = Math.max(Date.now(), previousBonusExpiry ?? 0) + ATELIER_MINUTES_TOPUP.accessDays * 24 * 60 * 60 * 1000;
+
+    const state = await getAtelierState(userId);
+    const next: AtelierState = {
+      ...state,
+      minutesBonusBlocks: previousBlocks + 1,
+      minutesBonusExpiresAt: bonusExpiry,
+    };
+
+    tx.create(activationRef, {
+      userId,
+      addonId: ATELIER_MINUTES_ADDON_ID,
+      reference,
+      saleId,
+      licenseKey,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+    tx.set(docRef, {
+      atelierMinutesBonusBlocks: next.minutesBonusBlocks,
+      atelierMinutesBonusExpiresAt: bonusExpiry,
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+    return { state: next, created: true };
+  });
+
+  return outcome.created ? { kind: "activated", state: outcome.state } : { kind: "duplicate", state: outcome.state };
 }
 
 /** Libellé prix affichable : « 15 000 FCFA / mois » (aligné sur formatPlanPrice). */
@@ -437,6 +604,15 @@ export function atelierCheckoutMetadata(offer: AtelierOfferId, userId: string): 
   return {
     gen3ia_product: "atelier_subscription",
     offer_id: offer,
+    user_id: userId.slice(0, 255),
+  };
+}
+
+/** Métadonnées du checkout d'achat additionnel de minutes (atelier_topup). */
+export function atelierMinutesCheckoutMetadata(userId: string): Record<string, string> {
+  return {
+    gen3ia_product: "atelier_topup",
+    addon_id: ATELIER_MINUTES_ADDON_ID,
     user_id: userId.slice(0, 255),
   };
 }

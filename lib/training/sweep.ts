@@ -26,6 +26,25 @@ const UID_PATTERN = /^[A-Za-z0-9._-]{1,128}$/;
 export const MAX_USERS_PER_SWEEP = 200;
 
 /**
+ * Ordonne les utilisateurs par PRIORITÉ DE PLAN (demande utilisateur :
+ * entreprise → pro → gratuit, +2 monde virtuel prioritaire). Panne de
+ * lecture → ordre d'origine (jamais de blocage pour une panne).
+ */
+async function sortUsersByPriority(uids: string[]): Promise<string[]> {
+  try {
+    const { userRequestPriority } = await import("@/lib/billing/priorite");
+    const withPriority = await Promise.all(
+      uids.map(async (uid) => ({ uid, priority: await userRequestPriority(uid) })),
+    );
+    return withPriority
+      .sort((a, b) => b.priority - a.priority)
+      .map((entry) => entry.uid);
+  } catch {
+    return uids;
+  }
+}
+
+/**
  * Recense les identifiants utilisateur depuis la collection r2fs
  * `users` (un document par compte inscrit). Les clés non conformes
  * (documents techniques, préfixes parasites) sont ignorées silencieusement.
@@ -54,8 +73,12 @@ export interface TrainingSweepResult {
  */
 export async function sweepAllTrainingJobs(maxUsers: number = MAX_USERS_PER_SWEEP): Promise<TrainingSweepResult> {
   const uids = await listTrainingUserIds(maxUsers);
-  const result: TrainingSweepResult = { usersScanned: uids.length, dispatched: 0, refreshed: 0, failures: [] };
-  for (const uid of uids) {
+  // PRIORITÉ (demande utilisateur) : les utilisateurs des plans supérieurs
+  // sont balayés en premier (entreprise → pro → gratuit) ; à priorité égale,
+  // l'ordre du recensement. Panne de lecture → ordre d'origine (jamais bloqué).
+  const orderedUids = await sortUsersByPriority(uids);
+  const result: TrainingSweepResult = { usersScanned: orderedUids.length, dispatched: 0, refreshed: 0, failures: [] };
+  for (const uid of orderedUids) {
     try {
       const outcome = await sweepUserJobs(uid);
       result.dispatched += outcome.dispatched;

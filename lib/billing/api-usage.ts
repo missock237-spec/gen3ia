@@ -6,23 +6,24 @@ import { paymentRequired } from "@/lib/security/http-errors";
 
 import { eurToXafRate } from "./cost-engine";
 import { BILLING_ENABLED } from "./billing-mode";
-import { InsufficientCreditsError, releaseCredits, reserveCredits, settleCredits } from "./credits";
-import { WALLET_CURRENCY } from "./wallet";
+import { releaseReservation, reserveFunds, settleReservation, WALLET_CURRENCY } from "./wallet";
 
 /**
  * FACTURATION DE L'USAGE API PAR CLÉ `g3a_` (clés API entreprise) —
- * demande utilisateur (nouveau système d'abonnement) : chaque appel API
- * authentifié PAR CLÉ API consomme les CRÉDITS D'UTILISATION du compte
- * (lib/billing/credits.ts), eux-mêmes financés par le PORTEFEUILLE — réservoir
- * exclusif de la clé API gen3 :
+ * chaque appel API authentifié PAR CLÉ API est FACTURÉ AU TOKEN EXACT sur le
+ * PORTEFEUILLE (réservoir exclusif de la clé API gen3, argent réel) :
  *
  *   - 5,00 € par MILLIARD de tokens ENTRANTS (prompt) ;
  *   - 5,00 € par MILLIARD de tokens SORTANTS (génération) — même tarif.
  *
- * Le compte est limité par ses crédits : chaque période de 30 jours ouvre un
- * pot inclus selon le plan (Pro 2 000 F, Entreprise 20 000 F) ; quand le pot
- * ne couvre plus la réservation, une RECHARGE AUTOMATIQUE achète un nouveau
- * pot depuis le portefeuille ; portefeuille à sec → HttpError 402.
+ * Séparation des deux compteurs (demandes utilisateur) :
+ *   - PORTEFEUILLE (argent) : les tokens API g3a_ — recharges Chariow,
+ *     bienvenue 5 € au premier abonnement Pro/Entreprise ;
+ *   - CRÉDITS D'UTILISATION (unités/jour) : les requêtes PLATEFORME selon
+ *     leur effort — lib/billing/credits.ts + lib/billing/effort.ts (200/jour
+ *     gratuit, 1 500/jour pro, 5 000/jour entreprise, recharge automatique).
+ * Un appel API par clé ne consomme PAS les crédits journaliers ; une requête
+ * plateforme ne débite PAS le portefeuille.
  *
  * FORMULE EXACTE (entiers, déterministe, aucune perte d'arrondi flottant) :
  *
@@ -47,20 +48,20 @@ import { WALLET_CURRENCY } from "./wallet";
  *     estimateTokensFromText (≈ caractères / 4) : elle est TOUJOURS
  *     présentée comme estimation, jamais comme mesure.
  *
- * CYCLE FINANCIER (politique des crédits, lib/billing/credits.ts) :
- *   1. RÉSERVATION de crédits de l'estimation AVANT l'exécution — pot et
- *      recharge automatique insuffisants → HttpError 402 AVANT qu'aucun
- *      token ne soit consommé ;
+ * CYCLE FINANCIER (politique du wallet, identique au portillon
+ * d'exécution lib/billing/execution-gate.ts) :
+ *   1. RÉSERVATION de l'estimation AVANT l'exécution — solde insuffisant →
+ *      HttpError 402 AVANT qu'aucun token ne soit consommé ;
  *   2. EXÉCUTION ;
  *   3. RÈGLEMENT au RÉEL mesuré (plafonné à la réservation — au-delà, la
  *      différence est absorbée par la plateforme ; le sous-débord éventuel
- *      reste traçable : tokens mesurés + montants journalisés) ;
+ *      reste traçable : tokens mesurés + montants journalisés au ledger) ;
  *   4. ÉCHEC de l'exécution → LIBÉRATION (jamais payé pour un crash).
  *
  * MODE LIBRE (GEN3IA_BILLING_ENABLED absent ou ≠ « true », défaut de
  * production Task 161) : aucune réservation, aucun débit, aucun blocage —
  * le comptage et la tarification restent calculés au réel et renvoyés
- * dans la réponse API (transparence), mais les crédits ne sont pas touchés.
+ * dans la réponse API (transparence), mais le wallet n'est jamais touché.
  */
 
 /** Tarif officiel (demande utilisateur) : 5,00 € par MILLIARD de tokens. */
@@ -222,43 +223,26 @@ export async function runWithApiTokenBilling<T>(params: {
     executionId,
   };
 
-  // ── 1. RÉSERVATION de CRÉDITS estimée (402 AVANT toute consommation) ────
-  // Les crédits d'utilisation limitent le compte ; à épuisement, la recharge
-  // automatique achète un nouveau pot depuis le portefeuille (réservoir
-  // exclusif de la clé API gen3). Fail-closed sur CRÉDITS insuffisants et
-  // recharge impossible, fail-open sur panne d'infrastructure (même
-  // philosophie qu'avant : une indisponibilité ne bloque pas l'exécution,
+  // ── 1. RÉSERVATION estimée sur le PORTEFEUILLE (402 AVANT toute
+  // consommation) — Fail-closed sur SOLDE INSUFFISANT, fail-open sur panne
+  // d'infrastructure wallet (une indisponibilité ne bloque pas l'exécution,
   // la perte éventuelle est journalisée).
   let reserved = false;
   let reservedMinor = 0;
   if (BILLING_ENABLED) {
     reservedMinor = estimateApiRunReserveMinor(params.objective);
     try {
-      const reservation = await reserveCredits({
-        userId: params.userId,
-        amountMinor: reservedMinor,
-        reference,
-        metadata,
-      });
-      if (reservation.kind === "reserved" || reservation.kind === "recharged_and_reserved") {
-        reserved = true;
-      } else if (reservation.kind === "unfunded") {
-        throw paymentRequired(
-          `Crédits d'utilisation épuisés et recharge automatique impossible : solde du portefeuille insuffisant. Rechargez votre portefeuille Gen3ia (page /billing) pour reprendre — tarifs API : 5,00 € / 1 milliard de tokens entrant et sortant.`,
-        );
-      }
+      await reserveFunds({ userId: params.userId, amountMinor: reservedMinor, reference, metadata });
+      reserved = true;
     } catch (error) {
-      if (error instanceof InsufficientCreditsError) {
-        throw paymentRequired(error.message);
-      }
       const message = error instanceof Error ? error.message : String(error ?? "");
-      if (/insufficient|crédit|credits|portefeuille/i.test(message)) {
+      if (/insufficient|wallet balance is 0/i.test(message)) {
         throw paymentRequired(
-          `Crédits d'utilisation insuffisants pour l'appel API : environ ${(reservedMinor / 100).toLocaleString("fr-FR")} ${WALLET_CURRENCY} requis (ESTIMATION de réservation, réglé au réel ensuite). Les crédits se rechargent automatiquement depuis votre portefeuille Gen3ia ; rechargez celui-ci si son solde est épuisé (tarifs API : 5,00 € / 1 milliard de tokens entrant et sortant).`,
+          `Solde du portefeuille insuffisant pour l'appel API : environ ${(reservedMinor / 100).toLocaleString("fr-FR")} ${WALLET_CURRENCY} requis (ESTIMATION de réservation, réglé au réel ensuite). Rechargez votre portefeuille Gen3ia (page /billing) — tarifs API : 5,00 € / 1 milliard de tokens entrant et sortant.`,
         );
       }
       console.error(
-        "[api-usage] réservation de crédits indisponible (fail-open, appel non facturé) :",
+        "[api-usage] réservation indisponible (fail-open, appel non facturé) :",
         message,
       );
     }
@@ -278,7 +262,7 @@ export async function runWithApiTokenBilling<T>(params: {
       platformAbsorbedMinor = Math.max(0, charge.chargeMinor - reservedMinor);
       debitedMinor = actualChargeMinor;
       try {
-        await settleCredits({
+        await settleReservation({
           userId: params.userId,
           reference,
           reservedMinor,
@@ -295,7 +279,7 @@ export async function runWithApiTokenBilling<T>(params: {
         });
       } catch (settleError) {
         // Fail-soft : le résultat de l'exécution n'est jamais perdu pour une
-        // panne de facturation (l'écart reste traçable côté creditsJournal).
+        // panne de facturation (l'écart reste traçable côté wallet).
         console.error(
           "[api-usage] règlement impossible (fail-soft) :",
           settleError instanceof Error ? settleError.message : settleError,
@@ -324,7 +308,7 @@ export async function runWithApiTokenBilling<T>(params: {
   } catch (error) {
     // ── 4. ÉCHEC → libération (jamais payé pour un crash) ────────────────
     if (reserved) {
-      await releaseCredits({ userId: params.userId, reference, reservedMinor }).catch(() => undefined);
+      await releaseReservation({ userId: params.userId, reference, reservedMinor }).catch(() => undefined);
     }
     throw error;
   }

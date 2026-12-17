@@ -237,6 +237,11 @@ export const trainingJobSchema = z.object({
   planId: z.string().min(1),
   ownerId: z.string().min(1),
   status: z.enum(JOB_STATUSES),
+  /** PRIORITÉ DU PLAN (demande utilisateur) : gratuit 0 / pro 5 / entreprise
+   *  10 (+2 monde virtuel prioritaire) — figée à la création ; les files de
+   *  dispatch trient par priorité DESCENDANTE puis ancienneté (FIFO intra-
+   *  priorité). Absente (= ancien job) → traitée comme 0. */
+  priority: z.number().int().min(0).max(20).optional(),
   /** Progression RÉELLE rapportée par le fournisseur — jamais calculée/simulée. */
   progressPercent: z.number().int().min(0).max(100).nullish(),
   currentStep: z.string().nullish(),

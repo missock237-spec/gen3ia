@@ -1,17 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * CRÉDITS D'UTILISATION (demande utilisateur : « des crédits pour limiter le
- * compte et une recharge automatique une fois les crédits à 0 ») — contrat :
+ * CRÉDITS D'UTILISATION — QUOTAS JOURNALIERS (demande utilisateur) :
  *
- *  1. Pot inclus mensuel selon le plan (Pro 2 000 F, Entreprise 20 000 F, Gratuit 0) ;
- *  2. Réservation directe quand le pot suffit (encours traçable) ;
- *  3. RECHARGE AUTOMATIQUE : pot insuffisant → achat d'un nouveau pot depuis
- *     le portefeuille (réservoir exclusif de la clé API gen3) puis réservation ;
- *  4. Portefeuille à sec → InsufficientCreditsError (→ 402 côté routes) ;
- *  5. Règlement au réel plafonné au pot, libération sur échec, période de
- *     30 jours réinitialisée automatiquement ;
- *  6. MODE LIBRE : tout est no-op.
+ *  1. Quotas par jour : 200 gratuit, 1 500 pro, 5 000 entreprise (env prime) ;
+ *  2. Chaque requête consomme selon son EFFORT (consumeCredits) ;
+ *  3. Reset automatique au changement de jour UTC ;
+ *  4. À épuisement → RECHARGE AUTOMATIQUE : achat d'un pot d'unités depuis le
+ *     portefeuille (1 000 F, débit idempotent) puis consommation ;
+ *  5. Portefeuille à sec → InsufficientCreditsError (402 côté routes) ;
+ *  6. Réservation/règlement/libération idempotents (flux asynchrones) ;
+ *  7. MODE LIBRE : tout est no-op.
  */
 
 const fake = vi.hoisted(() => {
@@ -72,12 +71,16 @@ vi.mock("./wallet", () => ({
 import { activateAtelierFromSale } from "./atelier";
 import {
   InsufficientCreditsError,
-  autoRechargePotMinor,
+  dailyCreditsForPlan,
+  dayKeyFor,
   getCreditState,
-  includedCreditsMinorForPlan,
   releaseCredits,
   reserveCredits,
   settleCredits,
+  consumeCredits,
+  rechargePotUnits,
+  rechargePriceMinor,
+  remainingUnits,
 } from "./credits";
 import { debitWalletForCredits } from "./wallet";
 
@@ -85,6 +88,11 @@ const mockedDebit = vi.mocked(debitWalletForCredits);
 
 beforeEach(() => {
   fake.reset();
+  delete process.env.GEN3IA_CREDITS_DAILY_GRATUIT;
+  delete process.env.GEN3IA_CREDITS_DAILY_PRO;
+  delete process.env.GEN3IA_CREDITS_DAILY_ENTREPRISE;
+  delete process.env.GEN3IA_CREDITS_RECHARGE_PRICE_MINOR;
+  delete process.env.GEN3IA_CREDITS_RECHARGE_UNITS;
   mockedDebit.mockReset();
   mockedDebit.mockResolvedValue({} as never);
 });
@@ -93,143 +101,162 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe("pots inclus et recharge automatique (grille)", () => {
-  it("pot inclus : Pro 2 000 F, Entreprise 20 000 F, Gratuit 0 (les clés API sont Pro+)", () => {
-    delete process.env.GEN3IA_CREDITS_PRO_MINOR;
-    delete process.env.GEN3IA_CREDITS_ENTREPRISE_MINOR;
-    expect(includedCreditsMinorForPlan("pro")).toBe(200_000);
-    expect(includedCreditsMinorForPlan("entreprise")).toBe(2_000_000);
-    expect(includedCreditsMinorForPlan("gratuit")).toBe(0);
+describe("quotas journaliers par palier (200 / 1 500 / 5 000)", () => {
+  it("200/jour gratuit, 1 500/jour pro, 5 000/jour entreprise", () => {
+    expect(dailyCreditsForPlan("gratuit")).toBe(200);
+    expect(dailyCreditsForPlan("pro")).toBe(1500);
+    expect(dailyCreditsForPlan("entreprise")).toBe(5000);
   });
 
-  it("l'env prime sur les défauts de pot inclus", () => {
-    process.env.GEN3IA_CREDITS_PRO_MINOR = "400000";
+  it("l'env prime sur les défauts de quota journalier", () => {
+    process.env.GEN3IA_CREDITS_DAILY_PRO = "3000";
     try {
-      expect(includedCreditsMinorForPlan("pro")).toBe(400_000);
+      expect(dailyCreditsForPlan("pro")).toBe(3000);
     } finally {
-      delete process.env.GEN3IA_CREDITS_PRO_MINOR;
+      delete process.env.GEN3IA_CREDITS_DAILY_PRO;
     }
   });
 
-  it("pot de recharge automatique : taille du pot inclus, sinon 5 000 F (défaut)", () => {
-    delete process.env.GEN3IA_CREDITS_AUTO_RECHARGE_MINOR;
-    expect(autoRechargePotMinor("pro")).toBe(200_000);
-    expect(autoRechargePotMinor("gratuit")).toBe(500_000);
+  it("pot de recharge : taille du quota du plan, prix 1 000 F (défaut)", () => {
+    expect(rechargePotUnits("pro")).toBe(1500);
+    expect(rechargePotUnits("entreprise")).toBe(5000);
+    expect(rechargePriceMinor()).toBe(100_000); // 1 000 FCFA en minor ×100
   });
 });
 
-describe("getCreditState — ouverture paresseuse et période de 30 jours", () => {
-  it("ouvre une période avec le pot inclus du plan (Pro → 2 000 F)", async () => {
+describe("getCreditState — ouverture et reset quotidien", () => {
+  it("ouvre le jour avec le quota du plan (pro → 1 500 unités)", async () => {
     const state = await getCreditState("u1");
     expect(state.planId).toBe("pro");
-    expect(state.potMinor).toBe(200_000);
-    expect(state.usedMinor).toBe(0);
-    expect(state.periodEndMs - state.periodStartMs).toBe(30 * 24 * 60 * 60 * 1000);
+    expect(state.includedUnits).toBe(1500);
+    expect(state.dayKey).toBe(dayKeyFor());
     expect(state.autoRechargeEnabled).toBe(true);
+    expect(remainingUnits(state)).toBe(1500);
   });
 
-  it("réinitialise automatiquement la période expirée (nouveau pot, compteurs à zéro)", async () => {
+  it("réinitialise automatiquement au changement de jour (bonus et compteurs à zéro)", async () => {
     const first = await getCreditState("u1");
-    fake.store.set("userCredits/u1", { ...first, usedMinor: 199_999, periodEndMs: Date.now() - 1 });
+    fake.store.set("userCredits/u1", {
+      ...first,
+      usedUnits: 1200,
+      bonusUnits: 1500,
+      rechargesToday: 1,
+      dayKey: "2020-01-01",
+    });
     const next = await getCreditState("u1");
-    expect(next.potMinor).toBe(200_000);
-    expect(next.usedMinor).toBe(0);
-    expect(next.periodEndMs).toBeGreaterThan(Date.now());
+    expect(next.dayKey).toBe(dayKeyFor());
+    expect(next.usedUnits).toBe(0);
+    expect(next.bonusUnits).toBe(0);
+    expect(next.rechargesToday).toBe(0);
+    expect(remainingUnits(next)).toBe(1500);
   });
 });
 
-describe("reserveCredits — réservation et RECHARGE AUTOMATIQUE", () => {
-  it("réserve directement quand le pot suffit (encours traçable)", async () => {
-    const result = await reserveCredits({ userId: "u1", amountMinor: 100, reference: "api_x1" });
-    expect(result.kind).toBe("reserved");
+describe("consumeCredits — chaque requête selon son effort", () => {
+  it("débite directement quand le reste suffit (journal d'effort)", async () => {
+    const result = await consumeCredits({ userId: "u1", units: 10, reference: "req_1", metadata: { effort: "agent_run" } });
+    expect(result.kind).toBe("consumed");
     const state = await getCreditState("u1");
-    expect(state.reservedMinor).toBe(100);
-    expect(fake.store.has("creditsJournal/credits_res_api_x1")).toBe(true);
+    expect(state.usedUnits).toBe(10);
+    expect(fake.store.has("creditsJournal/credits_conso_req_1")).toBe(true);
     expect(mockedDebit).not.toHaveBeenCalled();
   });
 
-  it("pot insuffisant → RECHARGE AUTOMATIQUE depuis le portefeuille puis réservation", async () => {
-    // Consomme presque tout le pot inclus (reste 1 minor).
-    await reserveCredits({ userId: "u1", amountMinor: 199_999, reference: "api_drain" });
-    await settleCredits({ userId: "u1", reference: "api_drain", reservedMinor: 199_999, actualChargeMinor: 199_999 });
-
-    const result = await reserveCredits({ userId: "u1", amountMinor: 500, reference: "api_next" });
-    expect(result.kind).toBe("recharged_and_reserved");
-    expect(mockedDebit).toHaveBeenCalledTimes(1);
-    expect(mockedDebit).toHaveBeenCalledWith(
-      expect.objectContaining({ userId: "u1", amountMinor: 200_000 }),
-    );
-    const state = await getCreditState("u1");
-    // Pot rechargé au-dessus de la consommation déjà réalisée : reste = 200 000.
-    expect(state.potMinor - state.usedMinor - state.reservedMinor).toBe(200_000 - 500);
-    expect(state.rechargesThisPeriod).toBe(1);
-  });
-
-  it("portefeuille à sec → InsufficientCreditsError (402 côté routes)", async () => {
-    await reserveCredits({ userId: "u1", amountMinor: 200_000, reference: "api_all" });
-    await settleCredits({ userId: "u1", reference: "api_all", reservedMinor: 200_000, actualChargeMinor: 200_000 });
-    mockedDebit.mockRejectedValue(new Error("Insufficient wallet balance for credits auto-recharge: 0 XAF available."));
-    await expect(
-      reserveCredits({ userId: "u1", amountMinor: 100, reference: "api_denied" }),
-    ).rejects.toBeInstanceOf(InsufficientCreditsError);
-    const state = await getCreditState("u1");
-    expect(state.rechargesThisPeriod).toBe(0);
-  });
-
-  it("crash entre débit et augmentation de pot → la tentative suivante rejoue la MÊME référence (débit no-op, pot augmenté une fois)", async () => {
-    // Vide le pot.
-    await reserveCredits({ userId: "u1", amountMinor: 200_000, reference: "api_all2" });
-    await settleCredits({ userId: "u1", reference: "api_all2", reservedMinor: 200_000, actualChargeMinor: 200_000 });
-
-    mockedDebit.mockResolvedValue({} as never);
-    const result = await reserveCredits({ userId: "u1", amountMinor: 300, reference: "api_retry" });
-    expect(result.kind).toBe("recharged_and_reserved");
-    // Un seul débit réel malgré la référence rejouée.
-    expect(mockedDebit).toHaveBeenCalledTimes(1);
-    const state = await getCreditState("u1");
-    expect(state.rechargesThisPeriod).toBe(1);
-    // Le journal du pot existe : une seconde tentative ne re-augmente pas.
-    expect(fake.store.has(`creditsJournal/credits_pot_credits_recharge_u1_1_${state.periodStartMs}`)).toBe(true);
+  it("reste insuffisant → aucune consommation directe", async () => {
+    const result = await consumeCredits({ userId: "u1", units: 1501, reference: "req_too_big" });
+    expect(result.kind).not.toBe("consumed");
   });
 });
 
-describe("settleCredits / releaseCredits — règlement au réel et libération", () => {
-  it("règle au réel plafonné au pot et libère l'encours (une seule fois par référence)", async () => {
-    await reserveCredits({ userId: "u1", amountMinor: 500, reference: "api_s1" });
-    await settleCredits({ userId: "u1", reference: "api_s1", reservedMinor: 500, actualChargeMinor: 120 });
+describe("RECHARGE AUTOMATIQUE à épuisement du jour", () => {
+  it("quota épuisé → achat d'un pot depuis le portefeuille puis consommation", async () => {
+    // Consomme tout le quota (1 500 × 1 unité par chats).
+    await consumeCredits({ userId: "u1", units: 1500, reference: "req_drain" });
+    const afterDrain = await getCreditState("u1");
+    expect(remainingUnits(afterDrain)).toBe(0);
+
+    const result = await consumeCredits({ userId: "u1", units: 5, reference: "req_next" });
+    expect(result.kind).toBe("recharged_and_consumed");
+    if (result.kind !== "recharged_and_consumed") return;
+    expect(result.rechargeUnits).toBe(1500);
+    expect(mockedDebit).toHaveBeenCalledTimes(1);
+    expect(mockedDebit).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: "u1", amountMinor: 100_000 }),
+    );
     const state = await getCreditState("u1");
-    expect(state.usedMinor).toBe(120);
-    expect(state.reservedMinor).toBe(0);
-    // Second appel de la même référence : idempotent (aucun double débit).
-    await settleCredits({ userId: "u1", reference: "api_s1", reservedMinor: 500, actualChargeMinor: 120 });
-    const state2 = await getCreditState("u1");
-    expect(state2.usedMinor).toBe(120);
+    expect(state.rechargesToday).toBe(1);
+    expect(remainingUnits(state)).toBe(1500 - 5);
   });
 
-  it("règlement au-delà de la réservation → rejet (plafond de réservation)", async () => {
-    await reserveCredits({ userId: "u1", amountMinor: 100, reference: "api_s2" });
+  it("portefeuille à sec → InsufficientCreditsError (402 côté routes)", async () => {
+    await consumeCredits({ userId: "u1", units: 1500, reference: "req_all" });
+    mockedDebit.mockRejectedValue(new Error("Insufficient wallet balance for credits auto-recharge: 0 XAF available."));
     await expect(
-      settleCredits({ userId: "u1", reference: "api_s2", reservedMinor: 100, actualChargeMinor: 200 }),
-    ).rejects.toThrow(/exceeds the reserved credits/i);
-    await releaseCredits({ userId: "u1", reference: "api_s2", reservedMinor: 100 });
+      consumeCredits({ userId: "u1", units: 10, reference: "req_denied" }),
+    ).rejects.toBeInstanceOf(InsufficientCreditsError);
     const state = await getCreditState("u1");
-    expect(state.reservedMinor).toBe(0);
-    expect(state.usedMinor).toBe(0);
+    expect(state.rechargesToday).toBe(0);
+  });
+
+  it("crash entre débit et augmentation → la tentative suivante rejoue la MÊME référence (débit no-op, bonus augmenté une fois)", async () => {
+    await consumeCredits({ userId: "u1", units: 1500, reference: "req_all2" });
+    const stateBefore = await getCreditState("u1");
+
+    const result = await consumeCredits({ userId: "u1", units: 3, reference: "req_retry" });
+    expect(result.kind).toBe("recharged_and_consumed");
+    // Un seul débit réel malgré le rejeu de référence.
+    expect(mockedDebit).toHaveBeenCalledTimes(1);
+    const state = await getCreditState("u1");
+    expect(state.rechargesToday).toBe(1);
+    expect(fake.store.has(`creditsJournal/credits_pot_credits_recharge_u1_${stateBefore.dayKey}_1`)).toBe(true);
+    // Une recharge déjà jouée ne double pas le bonus : une nouvelle consommation
+    // après épuisement du bonus re-augmente via une référence SUIVANTE.
+    await consumeCredits({ userId: "u1", units: 1500, reference: "req_bonus_drain" });
+    await consumeCredits({ userId: "u1", units: 10, reference: "req_next2" });
+    expect(mockedDebit).toHaveBeenCalledTimes(2);
+    const final = await getCreditState("u1");
+    expect(final.rechargesToday).toBe(2);
+  });
+});
+
+describe("reserveCredits / settleCredits / releaseCredits — flux à réservation", () => {
+  it("réserve puis règle au réel plafonné (une seule fois par référence)", async () => {
+    const reservation = await reserveCredits({ userId: "u1", units: 20, reference: "api_1" });
+    expect(reservation.kind).toBe("reserved");
+    const mid = await getCreditState("u1");
+    expect(mid.reservedUnits).toBe(20);
+
+    await settleCredits({ userId: "u1", reference: "api_1", reservedUnits: 20, actualUnits: 12 });
+    const settled = await getCreditState("u1");
+    expect(settled.reservedUnits).toBe(0);
+    expect(settled.usedUnits).toBe(12);
+    // Idempotent : un second règlement de la même référence ne double rien.
+    await settleCredits({ userId: "u1", reference: "api_1", reservedUnits: 20, actualUnits: 12 });
+    const again = await getCreditState("u1");
+    expect(again.usedUnits).toBe(12);
+  });
+
+  it("règlement au-delà de la réservation → rejet ; échec → libération", async () => {
+    await reserveCredits({ userId: "u1", units: 10, reference: "api_2" });
+    await expect(
+      settleCredits({ userId: "u1", reference: "api_2", reservedUnits: 10, actualUnits: 50 }),
+    ).rejects.toThrow(/exceeds the reserved credits/i);
+    await releaseCredits({ userId: "u1", reference: "api_2", reservedUnits: 10 });
+    const state = await getCreditState("u1");
+    expect(state.reservedUnits).toBe(0);
+    expect(state.usedUnits).toBe(0);
   });
 });
 
 describe("MODE LIBRE (GEN3IA_BILLING_ENABLED=false)", () => {
-  it("aucune réservation, aucun débit, aucun blocage", async () => {
+  it("aucun débit, aucun blocage", async () => {
     vi.stubEnv("GEN3IA_BILLING_ENABLED", "false");
     vi.resetModules();
     try {
       const creditsModule = await import("./credits");
-      const result = await creditsModule.reserveCredits({ userId: "u1", amountMinor: 999_999, reference: "api_free" });
+      const result = await creditsModule.consumeCredits({ userId: "u1", units: 999_999, reference: "req_free" });
       expect(result.kind).toBe("free_mode");
       expect(fake.store.has("userCredits/u1")).toBe(false);
-      await expect(
-        creditsModule.settleCredits({ userId: "u1", reference: "api_free", reservedMinor: 0, actualChargeMinor: 0 }),
-      ).resolves.toBeUndefined();
     } finally {
       vi.unstubAllEnvs();
       vi.resetModules();
@@ -237,18 +264,13 @@ describe("MODE LIBRE (GEN3IA_BILLING_ENABLED=false)", () => {
   });
 });
 
-describe("garde-fous du module (entrées invalides)", () => {
-  it("rejette un montant invalide et une référence vide", async () => {
-    await expect(
-      reserveCredits({ userId: "u1", amountMinor: 0, reference: "api_zero" }),
-    ).rejects.toThrow(/positive integer/i);
-    await expect(
-      reserveCredits({ userId: "u1", amountMinor: 100, reference: "  " }),
-    ).rejects.toThrow(/reference is required/i);
+describe("garde-fous", () => {
+  it("rejette des unités invalides et une référence vide", async () => {
+    await expect(consumeCredits({ userId: "u1", units: 0, reference: "req_zero" })).rejects.toThrow(/positive integer/i);
+    await expect(consumeCredits({ userId: "u1", units: 1, reference: "  " })).rejects.toThrow(/reference is required/i);
   });
 
-  it("l'activation Atelier reste indépendante du module crédits (import croisé sans cycle bloquant)", async () => {
-    // Smoke test d'import : le module atelier est importable sans effet de bord crédit.
+  it("l'activation Atelier reste indépendante du module crédits (import sans cycle bloquant)", async () => {
     expect(typeof activateAtelierFromSale).toBe("function");
   });
 });
