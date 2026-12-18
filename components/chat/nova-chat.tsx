@@ -2,6 +2,8 @@
 
 import { CarteImageGen3 } from "./image-gen3";
 
+import { extraireUrlsMessage, urlNavigateur } from "@/lib/navigateur/lien";
+
 /**
  * NOVA CHAT — LA surface de l'IA Gen3ia (accueil /, /chat, /dashboard).
  *
@@ -428,10 +430,13 @@ function inline(s: string): string {
   return s
     .replace(/`([^`\n]+)`/g, "<code>$1</code>")
     // Liens markdown [texte](url) — AVANT les URLs nues (demande 2026-12-12 :
-    // « quand gen3 envoie un lien, l'utilisateur doit pouvoir cliquer »)
+    // « quand gen3 envoie un lien, l'utilisateur doit pouvoir cliquer » ;
+    // demande 2026-12-17 : le clic ouvre la page VIA LE NAVIGATEUR GEN3
+    // intégré — urlNavigateur réécrit les liens externes vers /navigateur,
+    // les chemins internes passent inchangés)
     .replace(/\[([^\]]+)\]\(((?:https?:\/\/|\/)[^\s)]+)\)/g,
       (_m, texte: string, url: string) =>
-        `<a href="${url}" target="_blank" rel="noopener noreferrer">${texte}</a>`)
+        `<a href="${urlNavigateur(url)}" target="_blank" rel="noopener noreferrer">${texte}</a>`)
     // URLs nues → lien cliquable ; on exclut ce qui vient d'être converti
     // (href="…" ou texte de lien "…) et on détache la ponctuation finale
     .replace(/(?<!href=")(?<!">)(https?:\/\/[^\s<]+)/g, (m) => {
@@ -441,7 +446,7 @@ function inline(s: string): string {
         suite = lien.slice(-1) + suite;
         lien = lien.slice(0, -1);
       }
-      return `<a href="${lien}" target="_blank" rel="noopener noreferrer">${lien}</a>${suite}`;
+      return `<a href="${urlNavigateur(lien)}" target="_blank" rel="noopener noreferrer">${lien}</a>${suite}`;
     })
     // Chemins internes nus (/api/…, liens médias durables…) → cliquables
     .replace(/(?<!href=")(?<!">)((?:\/api\/)[^\s<)"']+)/g, (_m, chemin: string) =>
@@ -649,9 +654,22 @@ function surlignerPhrase(conteneur: HTMLElement, phrase: string): void {
   }
 }
 
+/** Hôte lisible d'un lien pour l'étiquette du bouton navigateur. */
+function hoteLisible(lien: string): string {
+  try {
+    return new URL(lien).hostname;
+  } catch {
+    return lien.slice(0, 40);
+  }
+}
+
 const MessageView = React.memo(function MessageView({ m, dernierBot, dernierUser, phase, libelleFlux, onCopier, onRegenerer, onModifier, onFeedback, lectureActive, onEcouter, onArreterLecture }: MessageViewProps) {
   const bot = m.role === "assistant";
   const blocs = React.useMemo(() => (bot ? blocsMarkdown(m.content || "") : []), [bot, m.content]);
+  /* NAVIGATEUR EN UN CLIC (demande 2026-12-17) : les liens envoyés par
+   * l'utilisateur reçoivent un bouton « Ouvrir dans le navigateur gen3 » —
+   * un seul clic active le navigateur intégré (/navigateur). */
+  const liensUtilisateur = React.useMemo(() => (bot ? [] : extraireUrlsMessage(m.content || "")), [bot, m.content]);
   const [debugOuvert, setDebugOuvert] = React.useState(false);
   /* VOIX SYNCHRONISÉE : la bulle en lecture reçoit la phrase active — chaque
    * occurrence dans le texte affiché est entourée d'un <mark> via un parcours
@@ -711,6 +729,26 @@ const MessageView = React.memo(function MessageView({ m, dernierBot, dernierUser
             m.content
           )}
         </div>
+
+        {/* NAVIGATEUR EN UN CLIC (demande 2026-12-17) : quand l'utilisateur
+         * envoie un lien à gen3 et veut l'ouvrir, le navigateur web gen3
+         * s'active en UN clic — la page s'ouvre en vue lecture intégrée
+         * (/navigateur?url=…), sans quitter gen3. */}
+        {!bot && liensUtilisateur.length > 0 ? (
+          <div className="nova-liens-navigateur">
+            {liensUtilisateur.map((lien) => (
+              <button
+                key={lien}
+                type="button"
+                className="nova-bouton-navigateur"
+                aria-label={`Ouvrir ${lien} dans le navigateur gen3`}
+                onClick={() => window.open(urlNavigateur(lien), "_blank", "noopener")}
+              >
+                🌐 Ouvrir dans le navigateur gen3 · {hoteLisible(lien)}
+              </button>
+            ))}
+          </div>
+        ) : null}
 
         {!m.enCours ? (
           <div className="nova-meta">
