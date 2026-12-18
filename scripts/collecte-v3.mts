@@ -150,13 +150,13 @@ async function collecterStackExchange(): Promise<void> {
     // Un lot par site : 100 questions actives avec corps, puis leurs réponses acceptées.
     try {
       const questions = (await json(
-        `https://api.stackexchange.com/2.3/questions?order=desc&sort=activity&site=${site}&pagesize=100&filter=!nNPvSNdWme&page=1`,
+        `https://api.stackexchange.com/2.3/questions?order=desc&sort=activity&site=${site}&pagesize=100&filter=withbody&page=1`,
       )) as { items?: { question_id: number; title: string; body: string; link: string; tags?: string[] }[] };
       const items = questions.items ?? [];
       if (items.length > 0) {
         const ids = items.map((q) => q.question_id).join(";");
         const reponses = (await json(
-          `https://api.stackexchange.com/2.3/questions/${ids}/answers?order=desc&sort=activity&site=${site}&pagesize=100&filter=!nNPvSNVzJS&page=1`,
+          `https://api.stackexchange.com/2.3/questions/${ids}/answers?order=desc&sort=activity&site=${site}&pagesize=100&filter=withbody&page=1`,
         )) as { items?: { question_id: number; body: string; is_accepted?: boolean; score: number }[] };
         const parQuestion = new Map<number, string>();
         for (const r of reponses.items ?? []) {
@@ -190,13 +190,13 @@ async function collecterStackExchange(): Promise<void> {
     for (const { site, domaine } of SITES_SE) {
       try {
         const questions = (await json(
-          `https://api.stackexchange.com/2.3/questions?order=desc&sort=activity&site=${site}&pagesize=100&filter=!nNPvSNdWme&page=${page}`,
+          `https://api.stackexchange.com/2.3/questions?order=desc&sort=activity&site=${site}&pagesize=100&filter=withbody&page=${page}`,
         )) as { items?: { question_id: number; title: string; body: string; link: string }[] };
         const items = questions.items ?? [];
         if (items.length === 0) continue;
         const ids = items.map((q) => q.question_id).join(";");
         const reponses = (await json(
-          `https://api.stackexchange.com/2.3/questions/${ids}/answers?order=desc&sort=activity&site=${site}&pagesize=100&filter=!nNPvSNVzJS&page=1`,
+          `https://api.stackexchange.com/2.3/questions/${ids}/answers?order=desc&sort=activity&site=${site}&pagesize=100&filter=withbody&page=1`,
         )) as { items?: { question_id: number; body: string; is_accepted?: boolean; score: number }[] };
         const parQuestion = new Map<number, string>();
         for (const r of reponses.items ?? []) {
@@ -257,7 +257,7 @@ async function collecterSemanticScholar(): Promise<void> {
         await sleep(5);
       }
       viderTampon(true);
-      await sleep(CONFIG.sleepEntreDocsSec["semantic-scholar"]);
+      await sleep(6); // 429 sans clé : backoff obligatoire
     }
     checkpoints["semantic-scholar"] = { page: 0, curseur: r + 1 };
     persisteProgression();
@@ -274,10 +274,12 @@ const REQUETES_EPMC = [
 async function collecterEuropePmc(): Promise<void> {
   const cp = checkpoints["europe-pmc"] ?? { page: 0, curseur: 0 };
   for (let r = cp.curseur ?? 0; r < REQUETES_EPMC.length; r += 1) {
+    let dernierePage = 1;
     for (let page = 1; page <= 3; page += 1) {
+      dernierePage = page;
       try {
         const resultat = (await json(
-          `https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=${encodeURIComponent(REQUETES_EPMC[r])}%20AND%20OPEN_ACCESS:y&format=json&pageSize=100&page=${page}`,
+          `https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=${encodeURIComponent(REQUETES_EPMC[r])}%20AND%20OPEN_ACCESS:y%20AND%20HAS_ABSTRACT:y&format=json&pageSize=100&page=${page}&resultType=core`,
         )) as { resultList?: { result?: { title?: string; abstractText?: string; doi?: string; journalTitle?: string }[] } };
         for (const article of resultat.resultList?.result ?? []) {
           if (!article.abstractText || !article.title) continue;
@@ -295,7 +297,7 @@ async function collecterEuropePmc(): Promise<void> {
       viderTampon(true);
       await sleep(CONFIG.sleepEntreDocsSec["europe-pmc"]);
     }
-    checkpoints["europe-pmc"] = { page, curseur: r + 1 };
+    checkpoints["europe-pmc"] = { page: dernierePage, curseur: r + 1 };
     persisteProgression();
   }
 }
@@ -317,14 +319,14 @@ async function collecterBiorxiv(): Promise<void> {
       try {
         const resultat = (await json(
           `https://api.biorxiv.org/details/biorxiv/${debut}/${fin}/${cursor}`,
-        )) as { collection?: { rel_doi?: string; rel_title?: string; rel_abs?: string; rel_site?: string }[] };
+        )) as { collection?: { doi?: string; title?: string; abstract?: string; category?: string }[] };
         for (const p of resultat.collection ?? []) {
-          if (!p.rel_abs || !p.rel_title) continue;
+          if (!p.abstract || !p.title) continue;
           pousser({
-            titre: p.rel_title,
-            url: p.rel_doi ? `https://doi.org/${p.rel_doi}` : "https://www.biorxiv.org",
-            texte: `${p.rel_title}. ${p.rel_abs}`,
-            domaine: "biologie",
+            titre: p.title,
+            url: p.doi ? `https://doi.org/${p.doi}` : "https://www.biorxiv.org",
+            texte: `${p.title}. ${p.abstract}`,
+            domaine: p.category ?? "biologie",
             source: "biorxiv",
           });
         }
@@ -350,6 +352,7 @@ const REQUETES_DOAJ = [
 async function collecterDoaj(): Promise<void> {
   const cp = checkpoints["doaj"] ?? { page: 0, curseur: 0 };
   for (let r = cp.curseur ?? 0; r < REQUETES_DOAJ.length; r += 1) {
+    let dernierePage = 1;
     for (let page = 1; page <= 2; page += 1) {
       try {
         const resultat = (await json(
@@ -372,7 +375,7 @@ async function collecterDoaj(): Promise<void> {
       viderTampon(true);
       await sleep(CONFIG.sleepEntreDocsSec["doaj"]);
     }
-    checkpoints["doaj"] = { page, curseur: r + 1 };
+    checkpoints["doaj"] = { page: dernierePage, curseur: r + 1 };
     persisteProgression();
   }
 }
@@ -497,13 +500,12 @@ async function main(): Promise<void> {
 
   const cycleFournisseurs: (() => Promise<void>)[] = [
     collecterStackExchange,
-    collecterDbpedia,
     collecterEuropePmc,
-    collecterSemanticScholar,
     collecterBiorxiv,
     collecterDoaj,
     collecterDevto,
-    collecterArchiveOrg,
+    collecterSemanticScholar,
+    // DBpedia et Internet Archive écartés après test direct (endpoints vides).
   ];
 
   const dechaines = new Set<number>();
