@@ -322,7 +322,13 @@ export function epreuveAbbreviations(cortex: CortexLangagierGen3, documents: Rea
     const degrade = DEGRADATIONS[i % DEGRADATIONS.length](doc.titre);
     const reponse = resoudre(degrade, cortex, documents, { autoriserWeb: false });
     if (!reponse.refus && reponse.outil === "corpus") reussies += 1;
-    else if (exemplesEchecs.length < 3) exemplesEchecs.push(`dégradé="${degrade.slice(0, 80)}" ← titre="${doc.titre.slice(0, 60)}" outil=${reponse.outil}`);
+    else if (exemplesEchecs.length < 3) {
+      const repCortex = cortex.repondre(degrade);
+      const diagnostic = repCortex
+        ? `s=${repCortex.score} th=${repCortex.theme === `doc:${doc.id}` ? "BON" : "FAUX"} motif="${(repCortex.motifGagnant ?? "?").slice(0, 70)}"`
+        : "NULL";
+      exemplesEchecs.push(`dégradé="${degrade.slice(0, 80)}" ← titre="${doc.titre.slice(0, 60)}" outil=${reponse.outil} | cortex=${diagnostic}`);
+    }
   }
   const score = (reussies / nombre) * 100;
   return {

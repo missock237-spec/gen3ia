@@ -300,6 +300,8 @@ export interface ReponseLangage {
   source: "corpus" | "personnalisee" | "contexte";
   /** Clé de motif de la paire gagnante — sert à la plasticité par feedback. */
   cle?: string;
+  /** Motif gagnant verbatim (diagnostic épreuves : identifier le détournement). */
+  motifGagnant?: string;
 }
 
 /**
@@ -642,11 +644,30 @@ export class CortexLangagierGen3 {
     // en cas d'égalité parfaite, la paire la plus ancienne gagne).
     let meilleurIndice = -1;
     let meilleurScore = 0;
+    // it.échelle — la COUVERTURE DU SUJET RARE est le critère PRIMAIRE :
+    // une candidate qui couvre le sujet plus complètement gagne, même si
+    // son score normalisé (effondré par l'IDF à grande échelle) est plus
+    // faible. Le score ne départage qu'à couverture égale (zéro rare :
+    // comportement historique inchangé).
+    let meilleureCouvertureRare = -1;
     const requeteSet = new Set(tokensRequete);
     // it.86 — clé de motif de la requête (une fois par question) : détecte
     // le reposé TEXTUEL d'une paire apprise (bonus dominant, voir
     // BONUS_MOTIF_EXACT).
     const cleRequete = cleMotif(requete);
+    // GARDE DE RARETÉ (échelle massive) — précalcul des tokens RARES de la
+    // requête : présents dans 1 à 5 paires du vocabulaire indexé (noms
+    // propres, sujets précis, hors nombres). À l'échelle (centaines de
+    // milliers de paires web), le score IDF accumulé des motifs génériques
+    // des inédites détourne les requêtes à sujet précis (mesuré : A4
+    // sources 12 %, A6 abréviations 30 % sur 104k docs). Le sujet rare
+    // DÉSIGNE la paire : une candidate qui ne couvre AUCUN token rare est
+    // disqualifiée (voir la garde dans la boucle de sélection).
+    const nonNumérique = (t: string): boolean => !/^\d+([.,]\d+)?$/.test(t);
+    const tokensRaresRequete = tokensRequete.filter((t) => {
+      const df = this.indexTokens.get(t)?.length ?? 0;
+      return df >= 1 && df <= 5 && nonNumérique(t);
+    });
     // Tokens ACTIFS = requête + contexte (reprises) : la couverture d'une
     // paire s'évalue contre tout ce qui a nourri son score.
     const tokensActifs = new Set([...requeteSet, ...tokensContexte]);
@@ -673,7 +694,8 @@ export class CortexLangagierGen3 {
       // motif posé intégralement. Les NOMBRES PURS (« 38 ») ne comptent PAS
       // dans la couverture : un chiffre isolé d'un calcul n'est jamais un
       // sujet. Bug réel : une paire commerciale matchée sur « 38 ».
-      const nonNumérique = (t: string): boolean => !/^\d+([.,]\d+)?$/.test(t);
+      // (nonNumérique est précalculé au-dessus de la boucle pour la garde
+      // de rareté — une seule définition.)
       const partagés = [...paire.tokens].filter(
         (t) => tokensActifs.has(t) && nonNumérique(t),
       ).length;
@@ -751,7 +773,12 @@ export class CortexLangagierGen3 {
       // GARDE DE LANGUE — une paire d'une autre langue que la requête ne
       // répond QUE si son motif est posé intégralement (sous-ensemble exact) :
       // jamais de réponse hors-sujet héritée d'un corpus d'une autre langue.
-      if (!sousEnsemble) {
+      // EXCEPTION (échelle massive, mesurée) : quand la requête porte un
+      // SUJET RARE (tokens df ≤ 5 couverts par la candidate), le sujet
+      // précis EST l'identification — un titre anglais posé via un cadre
+      // français (« qu'est-ce que self-induced livelock ») doit trouver son
+      // document anglais, pas être disqualifié par la langue de la réponse.
+      if (!sousEnsemble && tokensRaresRequete.length === 0) {
         const langueRequête = détecterLangue(requete);
         const langueRéponse = détecterLangue(paire.reponse);
         if (
@@ -766,17 +793,50 @@ export class CortexLangagierGen3 {
       // les opérandes ne figurent pas dans la requête est ignorée — la
       // méthode de famille ou la réponse instanciée prend alors la main.
       if (!equationCoherente(requete, paire.reponse)) continue;
+      // GARDE DE RARETÉ (échelle massive) — si la requête porte des tokens
+      // rares (df ≤ 5 : noms propres, sujets précis), la candidate doit en
+      // couvrir la MAJORITÉ (≥ 1/2 ; mesuré au diagnostic : couvrir UN seul
+      // rare sur trois laissait une paire voisine « pixel game » détourner
+      // « evolving pixel-based game » — score 2,98, thème FAUX). Le score
+      // arbitre ensuite entre les paires qui couvrent le sujet.
+      if (tokensRaresRequete.length > 0) {
+        const requis = Math.max(1, Math.ceil(tokensRaresRequete.length / 2));
+        const couverts = tokensRaresRequete.filter((t) => paire.tokens.has(t)).length;
+        if (couverts < requis) continue;
+      }
       // La plasticité d'usage NE SECOURS PAS une correspondance médiocre :
       // le multiplicateur ne s'applique que si la paire passe déjà la barre
       // de base en score normalisé (sinon poids 1 — zéro inflation).
       const usageQualifié = normalise >= BARRE_BASE_USAGE ? paire.poidsUsage : 1;
+      // BONUS DE COUVERTURE RARE — l'IDF s'effondre à l'échelle (un token
+      // partagé par 30k paires pèse presque rien) et des paires qui
+      // couvrent ENTIÈREMENT le sujet rare de la requête tombaient sous le
+      // seuil (refus = faux refus ; mesuré A5 29/60, A6 33/60 à 9k docs).
+      // La rareté EST l'identification : une paire qui couvre le sujet
+      // rare est bonifiée proportionnellement à sa couverture du sujet
+      // (×1,35 max — la barre anti-hallucination reste en vigueur : une
+      // paire à 0,30 normalisé n'est pas sauvée).
+      const couvertureRare =
+        tokensRaresRequete.length > 0
+          ? tokensRaresRequete.filter((t) => paire.tokens.has(t)).length /
+            tokensRaresRequete.length
+          : 0;
+      // Plancher MAJORITAIRE : seule une couverture ≥ 2/3 du sujet rare
+      // mérite la bonification — un token rare isolé partagé par hasard
+      // (inédite échantillonnée sur le même mot) ne doit pas faire gagner
+      // une paire hors-sujet (mesuré : bonus à 1/3 → A4 valides 91→61).
       const final =
         bonifie *
         usageQualifié *
         (sousEnsemble ? BONUS_SOUS_ENSEMBLE : 1) *
-        (paire.cle === cleRequete ? BONUS_MOTIF_EXACT : 1);
-      if (final > meilleurScore) {
+        (paire.cle === cleRequete ? BONUS_MOTIF_EXACT : 1) *
+        (couvertureRare >= 0.67 ? 1 + 0.6 * couvertureRare : 1);
+      if (
+        couvertureRare > meilleureCouvertureRare ||
+        (couvertureRare === meilleureCouvertureRare && final > meilleurScore)
+      ) {
         meilleurScore = final;
+        meilleureCouvertureRare = couvertureRare;
         meilleurIndice = indice;
       }
     }
@@ -807,6 +867,7 @@ export class CortexLangagierGen3 {
       texte: gagnante.reponse,
       theme: gagnante.theme,
       score: Number(meilleurScore.toFixed(4)),
+      motifGagnant: gagnante.motif,
       source,
       cle: cleMotif(gagnante.motif),
     };

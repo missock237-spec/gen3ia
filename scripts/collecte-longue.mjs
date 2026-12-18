@@ -11,8 +11,10 @@
 /* ------------------------------------------------------------------ */
 import { appendFileSync, writeFileSync, existsSync, readFileSync, mkdirSync, statfsSync } from "node:fs";
 
+const args = process.argv.slice(2);
+const argumentDuree = args.includes("--duree-min") ? Number(args[args.indexOf("--duree-min") + 1]) : null;
 const CONFIG = {
-  dureeMs: 2 * 60 * 60 * 1000, // 2 heures réelles
+  dureeMs: (argumentDuree && argumentDuree > 0 ? argumentDuree : 120) * 60 * 1000, // minutes réelles (--duree-min, défaut 120)
   repertoire: "/home/z/my-project/work/collecte",
   maxTexte: 1800,
   gardeDisqueGo: 1.5,

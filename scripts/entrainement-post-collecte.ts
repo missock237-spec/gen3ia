@@ -20,7 +20,7 @@ import { createInterface } from "node:readline";
 import { createReadStream, mkdirSync, appendFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { CortexLangagierGen3 } from "@/lib/neural/generation/language";
+import { CortexLangagierGen3, racineLegere } from "@/lib/neural/generation/language";
 import { evaluerQualite } from "@/data/curator/quality";
 
 import { genererPairesExercices } from "@/lib/entrainement-masse/gabarits-problemes";
@@ -103,6 +103,9 @@ async function main(): Promise<void> {
 
   const cortex = new CortexLangagierGen3();
   const metas = new Map<string, DocumentSource>();
+  // Mots porteurs (racinisés) des TITRES réellement ingérés — sert à
+  // l'anti-collision des inédites (voir la section inédites).
+  const motsTitres = new Set<string>();
 
   // ÉTAT PERSISTANT des itérations : chaque tour ingère la TRANCHE SUIVANTE
   // du JSONL (streaming, RAM constante) — aucun re-telechargement.
@@ -145,6 +148,10 @@ async function main(): Promise<void> {
           const verdict = evaluerQualite(brut.id, brut.texte, { minMots: 60 });
           if (!verdict.accepte) { sautés += 1; continue; }
           const doc: DocumentSource = { id: brut.id, titre: brut.titre, url: brut.url, texte: brut.texte.slice(0, 1_800), domaine: brut.domaine, source: brut.source };
+          for (const mot of brut.titre.toLowerCase().split(/\s+/)) {
+            const nettoye = mot.replace(/\W/g, "");
+            if (nettoye.length >= 4) motsTitres.add(racineLegere(nettoye));
+          }
           // Méta de vérification : le RÉSUMÉ (ce que la réponse cite) —
           // suffisant pour l'appui citation↔document, RAM ~150 o/doc.
           const resumeMeta = brut.texte.split(/[.!?]/).slice(0, 3).join(". ").slice(0, 700);
@@ -167,7 +174,17 @@ async function main(): Promise<void> {
     console.info("Exercices + inédites…");
     const exercices = genererPairesExercices(args.exercicesParClasse, 90_000 + iteration * 7919);
     const inedites = genererInedites(args.ineditesParIteration, 3112_18 + iteration);
-    const echantillon = inedites.paires.slice(0, Math.min(args.echantillonInedites, inedites.paires.length));
+    // ANTI-COLLISION (diagnostic A6 à l'échelle, mesuré) : une inédite dont
+    // le motif repose ≥ 2 mots porteurs d'un TITRE réel du corpus n'est
+    // plus inédite — sa clé quasi identique à la paire du document attire
+    // BONUS_MOTIF_EXACT sur un imposteur. On ne retient que les inédites
+    // étrangères aux titres ingérés.
+    const echantillonBrut = inedites.paires.slice(0, Math.min(args.echantillonInedites, inedites.paires.length));
+    const echantillon = echantillonBrut.filter((paire) => {
+      const porteurs = [...new Set(paire.motif.toLowerCase().split(/\s+/).map((m) => m.replace(/\W/g, "")).filter((m) => m.length >= 4).map((m) => racineLegere(m)))];
+      const recouvrement = porteurs.filter((m) => motsTitres.has(m)).length;
+      return recouvrement < 2;
+    });
     const statsAbbr = cortex.apprendre([...exercices, ...PAIRES_ABBREVIATIONS], { personnalisees: true });
     totalCortex = statsAbbr.totalPaires;
     // Ingestion des inédites par lots (l'échantillon est borné pour la RAM).
