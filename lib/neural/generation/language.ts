@@ -194,7 +194,7 @@ const STOPWORDS = new Set([
 ]);
 
 /** Filtre les tokens informatifs (hors stopwords). */
-function tokensInformatifs(tokens: string[]): string[] {
+export function tokensInformatifs(tokens: string[]): string[] {
   return tokens.filter((t) => !STOPWORDS.has(t));
 }
 
@@ -393,6 +393,20 @@ export class CortexLangagierGen3 {
   private readonly indexTrigrammes = new Map<string, Set<string>>();
   /** Rapprochement morphologique activé (désactivable pour la mesure A/B). */
   private modeFlou = true;
+  /** EMBEDDINGS DISTRIBUTIONNELS (route structurale) : pour chaque token
+   *  racinisé, son vecteur creux de cooccurrence — les tokens de motifs qui
+   *  co-occurrent avec lui, pondérés puis normalisés L2. Construit
+   *  PARESSEUSEMENT depuis les paires apprises, invalidé à chaque
+   *  apprentissage. Zéro dépendance externe : le modèle distributionnel est
+   *  entraîné SUR le corpus de l'instance. */
+  private readonly cooccurrence = new Map<string, Map<string, number>>();
+  private vecteursValides = false;
+  /** Nombre de cooccurrents conservés par token (vecteur creux). */
+  private static readonly TAILLE_VECTEUR = 32;
+  /** ALPHA du re-scoring sémantique top-k : scoreFinal = lexical × (1 + α·sem). */
+  private static readonly ALPHA_SEMANTIQUE = 0.25;
+  /** TOP-K : candidats finaux (après gardes) re-scorés sémantiquement. */
+  private static readonly TAILLE_TOP_K = 12;
 
   /**
    * Apprend des paires conversationnelles. Idempotent (les doublons de motif
@@ -490,6 +504,9 @@ export class CortexLangagierGen3 {
       ajoutees += 1;
       this.versionCorpus += 1;
     }
+    // Route structurale : toute nouvelle paire invalide les vecteurs de
+    // cooccurrence (reconstruction paresseuse au prochain rappel).
+    if (ajoutees > 0) this.vecteursValides = false;
 
     return {
       pairesAjoutees: ajoutees,
@@ -543,6 +560,77 @@ export class CortexLangagierGen3 {
    *  - les paires personnalisées reçoivent BONUS_PERSONNALISEE ;
    *  - le poids d'usage (plasticité) multiplie le score final (plafonné).
    */
+  /**
+   * EMBEDDINGS DISTRIBUTIONNELS — reconstruction paresseuse des vecteurs
+   * creux de cooccurrence depuis les motifs appris. Pour chaque paire de
+   * tokens co-présents dans un motif, le poids de cooccurrence est
+   * incrémenté ; chaque vecteur est ensuite élagué aux N cooccurrents les
+   * plus fréquents et normalisé L2 (racines carrées adoucissent la
+   * dominance des bigrammes ultra-fréquents). O(paires × tokens²) une fois.
+   */
+  private construireVecteurs(): void {
+    if (this.vecteursValides) return;
+    this.cooccurrence.clear();
+    for (const paire of this.paires) {
+      const tokensPaire = [...paire.tokens];
+      if (tokensPaire.length < 2) continue;
+      for (let i = 0; i < tokensPaire.length; i += 1) {
+        for (let j = i + 1; j < tokensPaire.length; j += 1) {
+          const a = tokensPaire[i];
+          const b = tokensPaire[j];
+          let ligneA = this.cooccurrence.get(a);
+          if (!ligneA) { ligneA = new Map(); this.cooccurrence.set(a, ligneA); }
+          ligneA.set(b, (ligneA.get(b) ?? 0) + 1);
+          let ligneB = this.cooccurrence.get(b);
+          if (!ligneB) { ligneB = new Map(); this.cooccurrence.set(b, ligneB); }
+          ligneB.set(a, (ligneB.get(a) ?? 0) + 1);
+        }
+      }
+    }
+    // Élagage top-N + normalisation L2 (les vecteurs stockés sont unitaires).
+    for (const [token, ligne] of this.cooccurrence) {
+      if (ligne.size <= CortexLangagierGen3.TAILLE_VECTEUR) {
+        let norme = 0;
+        for (const p of ligne.values()) norme += p * p;
+        norme = Math.sqrt(norme) || 1;
+        for (const [v, p] of ligne) ligne.set(v, p / norme);
+        continue;
+      }
+      const trie = [...ligne.entries()].sort((x, y) => y[1] - x[1]).slice(0, CortexLangagierGen3.TAILLE_VECTEUR);
+      let norme = 0;
+      for (const [, p] of trie) norme += p * p;
+      norme = Math.sqrt(norme) || 1;
+      this.cooccurrence.set(token, new Map(trie.map(([v, p]) => [v, p / norme])));
+    }
+    this.vecteursValides = true;
+  }
+
+  /**
+   * SIMILARITÉ SÉMANTIQUE DISTRIBUTIONNELLE entre deux ensembles de tokens :
+   * pour chaque token de la requête, meilleur cosinus creux avec les tokens
+   * de la paire candidate, puis moyenne des maxima (style BERTScore creux).
+   * Retour ∈ [0,1] — 1 quand les tokens coïncident exactement.
+   */
+  private similariteDistributionnelle(requeteTokens: readonly string[], paireTokens: ReadonlySet<string>): number {
+    if (requeteTokens.length === 0 || paireTokens.size === 0) return 0;
+    let somme = 0;
+    for (const token of requeteTokens) {
+      const vecteurRequete = this.cooccurrence.get(token);
+      // Token sans vecteur (jamais co-apparu) : il ne porte un signal
+      // sémantique que s'il matche exactement un token de la paire.
+      if (!vecteurRequete) { somme += paireTokens.has(token) ? 1 : 0; continue; }
+      let meilleur = paireTokens.has(token) ? 1 : 0;
+      for (const b of paireTokens) {
+        const vecteurPaire = this.cooccurrence.get(b);
+        if (!vecteurPaire) continue;
+        const cos = vecteurPaire.get(token) ?? 0;
+        if (cos > meilleur) meilleur = cos;
+      }
+      somme += meilleur;
+    }
+    return somme / requeteTokens.length;
+  }
+
   repondre(
     requete: string,
     contexte: ContexteLangage = {},
@@ -640,16 +728,9 @@ export class CortexLangagierGen3 {
 
     if (scores.size === 0) return null;
 
-    // Normalisation + bonus + plasticité ; sélection du meilleur (déterministe :
-    // en cas d'égalité parfaite, la paire la plus ancienne gagne).
-    let meilleurIndice = -1;
-    let meilleurScore = 0;
-    // it.échelle — la COUVERTURE DU SUJET RARE est le critère PRIMAIRE :
-    // une candidate qui couvre le sujet plus complètement gagne, même si
-    // son score normalisé (effondré par l'IDF à grande échelle) est plus
-    // faible. Le score ne départage qu'à couverture égale (zéro rare :
-    // comportement historique inchangé).
-    let meilleureCouvertureRare = -1;
+    // Normalisation + bonus + plasticité ; sélection TOP-K puis re-scoring
+    // sémantique (déterministe : tri par score final, tie-break sur l'indice
+    // d'insertion — la paire la plus ancienne gagne à égalité parfaite).
     const requeteSet = new Set(tokensRequete);
     // it.86 — clé de motif de la requête (une fois par question) : détecte
     // le reposé TEXTUEL d'une paire apprise (bonus dominant, voir
@@ -672,10 +753,74 @@ export class CortexLangagierGen3 {
       const df = this.indexTokens.get(t)?.length ?? 0;
       return df >= 1 && df <= 5 && nonNumérique(t);
     });
+    // FIX A5 (échelle, mesuré) — question canonique « à propos de {sujet} » :
+    // les marqueurs interrogatifs (« que dit le corpus ») sont du bruit ; le
+    // SUJET est l'identification. Une paire de document couvrant ≥ 50 % du
+    // sujet passe la couverture même si la requête est « riche » (le motif
+    // canonique appris est court pour un titre à 1-2 porteurs : « Van
+    // Cutsem » — rejeté par la garde anti-trivial, un inédite prenait la
+    // main et la citation était invérifiable → faux refus A5).
+    const matchSujet = requete.match(/à propos de\s+(.+?)\s*\?*\s*$/i);
+    const sujetNonNumériques = matchSujet
+      ? [...new Set(tokensInformatifs(tokenize(matchSujet[1])).map(racineLegere))].filter(nonNumérique)
+      : [];
+    const sujetCouvert = (tokens: ReadonlySet<string>): boolean => {
+      if (sujetNonNumériques.length === 0) return false;
+      const couverts = sujetNonNumériques.filter((t) => tokens.has(t)).length;
+      return couverts / sujetNonNumériques.length >= 0.5;
+    };
+    // TOP-K (route structurale) : les meilleures candidates post-gardes,
+    // re-scorées sémantiquement après la boucle (voir plus bas).
+    const topK: { indice: number; final: number; couvertureRare: number }[] = [];
+    // FIX A5 (pièges à l'échelle, mesuré 22/100 percants) — TOKEN PORTEUR
+    // INCONNU : une requête riche contenant un mot informatif absent du
+    // vocabulaire (df = 0, ≥ 4 caractères, hors nombres — sujet fantôme
+    // « qwezan52 » ou hors corpus) exige un signal DISCRIMINANT partagé :
+    // au moins un token connu couvert de df ≤ 50. Sinon la candidate ne
+    // repose que sur des gabarits (« explique », « protocol » — df en
+    // milliers) et hallucine une réponse pour un sujet qui n'existe pas.
+    const porteurInconnu = tokensRequete.some(
+      (t) => nonNumérique(t) && t.length >= 4 && !this.indexTokens.has(t),
+    );
+    const discriminantPartagé = (tokens: ReadonlySet<string>, dfMax: number): boolean => {
+      for (const t of tokensRequete) {
+        if (!tokensActifs.has(t) || !nonNumérique(t)) continue;
+        const df = this.indexTokens.get(t)?.length ?? 0;
+        if (df > 0 && df <= dfMax && tokens.has(t)) return true;
+      }
+      return false;
+    };
     // Tokens ACTIFS = requête + contexte (reprises) : la couverture d'une
     // paire s'évalue contre tout ce qui a nourri son score.
     const tokensActifs = new Set([...requeteSet, ...tokensContexte]);
     for (const token of poidsHistorique.keys()) tokensActifs.add(token);
+    // FIX A6 (cas « canada c koi ca », diagnostiqué au debug 1 question) —
+    // les GABARITS de dégradation (« c », « koi » : df ~12 000) gonflent la
+    // richesse perçue : 4 actifs « riches » pour UN seul sujet réel
+    // (df(canada) = 15). La couverture se juge alors aussi sur les tokens
+    // PURS (df < 1000) : une candidate couvrant ≥ 50 % du sujet pur passe,
+    // sinon une inédite générique portant seulement c+koi détournait les
+    // requêtes dégradées (s=1,45 th=FAUX) tandis que le bon document était
+    // rejeté pour couverture insuffisante.
+    const sujetsPurs = [...tokensActifs].filter((t) => {
+      if (!nonNumérique(t)) return false;
+      const df = this.indexTokens.get(t)?.length ?? 0;
+      return df >= 1 && df < 1000;
+    });
+    // La branche ne s'ouvre que si la requête porte AUSSI un token gabarit
+    // (df ≥ 1000) : c'est une requête dégradée/gabaritée. Sur un petit
+    // corpus de test, tout token est « pur » (df < 1000) — sans ce
+    // verrou, une question naturelle hors-sujet avec UN token rare partagé
+    // passait la couverture (régression mesurée : memoire-domaines).
+    const gabaritsPrésents = [...tokensActifs].some((t) => {
+      if (!nonNumérique(t)) return false;
+      const df = this.indexTokens.get(t)?.length ?? 0;
+      return df >= 1000;
+    });
+    const sujetPurCouvert = (tokens: ReadonlySet<string>): boolean =>
+      gabaritsPrésents &&
+      sujetsPurs.length > 0 &&
+      sujetsPurs.filter((t) => tokens.has(t)).length / sujetsPurs.length >= 0.5;
     for (const [indice, brut] of scores) {
       const paire = this.paires[indice];
       // GARDE DE PROVENANCE — les paires « mesure » (matière hub de
@@ -772,8 +917,16 @@ export class CortexLangagierGen3 {
         // la voie mémorisée reprend la main).
         (requêteCourte &&
           (partagés >= 1 ||
-            (flouPaire >= 1 && flouPaire * 2 >= tokensPaireNonNumériques.length)));
+            (flouPaire >= 1 && flouPaire * 2 >= tokensPaireNonNumériques.length))) ||
+        // FIX A5 : la paire couvre la majorité du SUJET de « à propos de X »
+        // — c'est l'identification du document, pas un match trivial.
+        (sujetNonNumériques.length > 0 && sujetCouvert(paire.tokens)) ||
+        // FIX A6 : la paire couvre la majorité du sujet PUR de la requête
+        // (hors gabarits de dégradation — voir le précalcul ci-dessus).
+        sujetPurCouvert(paire.tokens);
       if (!couvertureOK) continue;
+      // FIX A5 : garde du porteur inconnu (voir le précalcul ci-dessus).
+      if (porteurInconnu && requêteRiche && !discriminantPartagé(paire.tokens, 50)) continue;
       // GARDE DE LANGUE — une paire d'une autre langue que la requête ne
       // répond QUE si son motif est posé intégralement (sous-ensemble exact) :
       // jamais de réponse hors-sujet héritée d'un corpus d'une autre langue.
@@ -782,7 +935,22 @@ export class CortexLangagierGen3 {
       // précis EST l'identification — un titre anglais posé via un cadre
       // français (« qu'est-ce que self-induced livelock ») doit trouver son
       // document anglais, pas être disqualifié par la langue de la réponse.
-      if (!sousEnsemble && tokensRaresRequete.length === 0) {
+      // EXCEPTION 2 (A/B mesuré, cas « canada c koi ca ») : idem quand la
+      // candidate porte un DISCRIMINANT partagé (df ≤ 50) ou couvre le
+      // sujet d'une question « à propos de » — sinon la paire du document
+      // (réponse EN) est disqualifiée par un cadre FR et une inédite
+      // générique FR détournait la requête (s=1,37 contre 2,9 : le bon
+      // document sortait de la course pour la seule langue).
+      if (
+        !sousEnsemble &&
+        tokensRaresRequete.length === 0 &&
+        // Seuil 2000 : tout token NON-GABARIT partagé identifie le sujet
+        // (« canada » df ~250-400 à 50k paires) ; les gabarits (df en
+        // milliers : « explique », « protocol ») ne suffisent pas seuls.
+        // Les fantômes restent coupés par la garde porteur-inconnu.
+        !discriminantPartagé(paire.tokens, 2000) &&
+        !sujetCouvert(paire.tokens)
+      ) {
         const langueRequête = détecterLangue(requete);
         const langueRéponse = détecterLangue(paire.reponse);
         if (
@@ -835,17 +1003,50 @@ export class CortexLangagierGen3 {
         (sousEnsemble ? BONUS_SOUS_ENSEMBLE : 1) *
         (paire.cle === cleRequete ? BONUS_MOTIF_EXACT : 1) *
         (couvertureRare >= 0.67 ? 1 + 0.6 * couvertureRare : 1);
-      if (
-        couvertureRare > meilleureCouvertureRare ||
-        (couvertureRare === meilleureCouvertureRare && final > meilleurScore)
-      ) {
-        meilleurScore = final;
-        meilleureCouvertureRare = couvertureRare;
-        meilleurIndice = indice;
+      // TOP-K : collecte des candidates survivantes (score lexical final
+      // ≥ seuil), plafonnée aux TAILLE_TOP_K meilleures par final.
+      if (final >= SEUIL_APPARIEMENT) {
+        if (topK.length < CortexLangagierGen3.TAILLE_TOP_K) {
+          topK.push({ indice, final, couvertureRare });
+          topK.sort((a, b) => b.final - a.final);
+        } else if (final > topK[topK.length - 1].final) {
+          topK.pop();
+          topK.push({ indice, final, couvertureRare });
+          topK.sort((a, b) => b.final - a.final);
+        }
       }
     }
 
-    if (meilleurIndice < 0 || meilleurScore < SEUIL_APPARIEMENT) return null;
+    if (topK.length === 0) return null;
+    // RE-SCORING SÉMANTIQUE DISTRIBUTIONNEL (route structurale) : chaque
+    // candidate est re-score par son épouse distributionnelle avec la
+    // requête — similarité cosinus creuse entre les vecteurs de
+    // cooccurrence appris sur les motifs du corpus. Le bon document arrivé
+    // 2e au lexique (voisin lexical très proche) peut gagner si son
+    // contexte distributionnel correspond mieux (mesuré : détourneurs
+    // « c koi espace pour stp » sur « canada c koi ca »). La priorité SUJET
+    // RARE est conservée : une candidate couvrant majoritairement le sujet
+    // rare prime sur tout score d'un imposteur (calibrage it.échelle).
+    this.construireVecteurs();
+    let meilleurIndice = -1;
+    let meilleurScore = 0;
+    let meilleureCouvertureRare = -1;
+    for (const candidat of topK) {
+      const paire = this.paires[candidat.indice];
+      const sem = this.similariteDistributionnelle(tokensRequete, paire.tokens);
+      const scoreFinal = candidat.final * (1 + CortexLangagierGen3.ALPHA_SEMANTIQUE * sem);
+      const prioritaire = candidat.couvertureRare >= 0.67;
+      const selectionPrioritaire = meilleureCouvertureRare >= 0.67;
+      const gagne = prioritaire
+        ? (!selectionPrioritaire || scoreFinal > meilleurScore + 1e-9)
+        : (!selectionPrioritaire && scoreFinal > meilleurScore + 1e-9);
+      if (gagne) {
+        meilleurIndice = candidat.indice;
+        meilleurScore = scoreFinal;
+        meilleureCouvertureRare = candidat.couvertureRare;
+      }
+    }
+    if (meilleurIndice < 0) return null;
 
     const gagnante = this.paires[meilleurIndice];
 
