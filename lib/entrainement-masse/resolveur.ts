@@ -36,6 +36,11 @@ const GENERIQUES_ANTIHALLU = new Set([
   "definition", "explication", "origine", "fondements", "usages", "usage",
   "corpus", "document", "documents", "source", "sources", "parle", "resume",
   "definis", "explique", "question", "sujet", "veut", "signifie", "reponse",
+  // FIX A4 (cas « Big Fool of the Year », diagnostiqué) — les MARQUEURS de
+  // cadrage des gabarits FR ne sont jamais des entités identifiantes :
+  // « propos » (de « à propos de ») sur un document EN n'est dans NI la
+  // réponse NI le texte du doc → tous manquants → refus à tort.
+  "propos", "rapport", "concerne", "evocation", "mentionne", "dit", "dire",
 ]);
 
 export interface ReponseResolveur {
@@ -190,7 +195,13 @@ export function resoudre(
   const { texte, corrections } = normaliserRequete(requete);
 
   // 2) ROUTAGE AUTOMATIQUE.
-  const physique = INDICES_PHYSIQUE.some((indice) => texte.toLowerCase().includes(indice));
+  // FIX A4 (cas « à propos de … circuit … PNP/NPN », diagnostiqué) — le
+  // cadrage factuel « à propos de {sujet} » désigne le CORPUS : les mots
+  // du SUJET cité (« circuit », « fréquence », « oscillation »…) ne
+  // doivent pas déclencher le monde virtuel/solveur qui répond SANS
+  // source vérifiable (l'axe A4 exige une source verifiée).
+  const cadrageCorpus = /à propos de\s+\S/i.test(texte);
+  const physique = !cadrageCorpus && INDICES_PHYSIQUE.some((indice) => texte.toLowerCase().includes(indice));
   if (physique) {
     const interpretation = interpreter(texte);
     if (interpretation) {
@@ -208,7 +219,7 @@ export function resoudre(
     // on retombe dans le routage normal (solveur/corpus) au lieu d'échouer.
   }
 
-  const detection = detecterClasse(texte);
+  const detection = !cadrageCorpus ? detecterClasse(texte) : null;
   if (detection && detection.score >= 1) {
     // 3) CALCUL : méthode apprise + extraction + solveur exact.
     const parametres = extraireParametres(detection.classe.id, texte);

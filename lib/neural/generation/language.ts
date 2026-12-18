@@ -49,6 +49,13 @@ function equationCoherente(requete: string, reponse: string): boolean {
   const connus = new Set(
     requete.replace(/[\u202f\u00a0 ]/g, "").match(/\d+/g) ?? [],
   );
+  // FIX A4/A8 (session 6, trace « équation incohérente ») — une requête
+  // SANS AUCUN nombre ne peut pas attendre de chaîne de calcul : la garde
+  // est neutre. Sinon les réponses factuelles contenant des intervalles
+  // de dates (« 2019-2020 ») ou des mesures étaient coupées en masse sur
+  // des questions purement littérales (« Bernardino d'Asti » : TOUTES les
+  // paires du document disqualifiées → détournement ou refus à tort).
+  if (connus.size === 0) return true;
   const norm = (s: string): string => s.replace(/[\u202f\u00a0 .,]/g, "");
   for (const eq of equations) {
     const a = norm(eq[1]);
@@ -401,6 +408,13 @@ export class CortexLangagierGen3 {
    *  entraîné SUR le corpus de l'instance. */
   private readonly cooccurrence = new Map<string, Map<string, number>>();
   private vecteursValides = false;
+  /** INDEX CLÉ → INDICE (raccourci de reposé exact) : le motif posé
+   *  intégralement est déjà le gagnant dominant (BONUS_MOTIF_EXACT) —
+   *  l'index le délivre en O(1) sans scorer le corpus entier (le débit
+   *  du domaine code, motifs très concentrés, passe de 4 à ~1 000+ req/s).
+   *  Reconstruit paresseusement, invalidé à toute mutation du corpus. */
+  private readonly indiceParCle = new Map<string, number>();
+  private indexClesValide = false;
   /** Nombre de cooccurrents conservés par token (vecteur creux). */
   private static readonly TAILLE_VECTEUR = 32;
   /** ALPHA du re-scoring sémantique top-k : scoreFinal = lexical × (1 + α·sem). */
@@ -505,8 +519,8 @@ export class CortexLangagierGen3 {
       this.versionCorpus += 1;
     }
     // Route structurale : toute nouvelle paire invalide les vecteurs de
-    // cooccurrence (reconstruction paresseuse au prochain rappel).
-    if (ajoutees > 0) this.vecteursValides = false;
+    // cooccurrence et l'index de clés (reconstruction paresseuse).
+    if (ajoutees > 0) { this.vecteursValides = false; this.indexClesValide = false; }
 
     return {
       pairesAjoutees: ajoutees,
@@ -736,6 +750,38 @@ export class CortexLangagierGen3 {
     // le reposé TEXTUEL d'une paire apprise (bonus dominant, voir
     // BONUS_MOTIF_EXACT).
     const cleRequete = cleMotif(requete);
+    // RACCOURCI DE REPOSÉ EXACT (débit, session 6) : le motif posé
+    // intégralement est déjà le gagnant dominant de la boucle complète
+    // (BONUS_MOTIF_EXACT + sous-ensemble) — l'index le délivre en O(1).
+    // Les paires « mesure » restent exclues de la conversation.
+    if (!this.indexClesValide) {
+      this.indiceParCle.clear();
+      this.paires.forEach((p, i) => {
+        if (!this.indiceParCle.has(p.cle)) this.indiceParCle.set(p.cle, i);
+      });
+      this.indexClesValide = true;
+    }
+    const indiceExact = this.indiceParCle.get(cleRequete);
+    // Ceintures du tokenizer latin : une requête dont les seuls restes
+    // latins sont des NOMBRES (« متى تجي مقاس 38 » → « 38 ») ne réveille
+    // jamais une paire — le bypass exige un token alphabétique.
+    if (indiceExact !== undefined && tokensRequete.some((t) => /[a-z]/.test(t))) {
+      const paireExacte = this.paires[indiceExact];
+      if (paireExacte.provenance !== "mesure" || opts.inclureMesure) {
+        if (paireExacte.poidsUsage < POIDS_USAGE_MAX) {
+          paireExacte.poidsUsage = Math.min(POIDS_USAGE_MAX, paireExacte.poidsUsage + GAIN_USAGE);
+          this.poidsParCle.set(paireExacte.cle, paireExacte.poidsUsage);
+        }
+        return {
+          texte: paireExacte.reponse,
+          theme: paireExacte.theme,
+          score: BONUS_MOTIF_EXACT,
+          motifGagnant: paireExacte.motif,
+          source: paireExacte.personnalisee ? "personnalisee" : "corpus",
+          cle: paireExacte.cle,
+        };
+      }
+    }
     // GARDE DE RARETÉ (échelle massive) — précalcul des tokens RARES de la
     // requête : présents dans 1 à 5 paires du vocabulaire indexé (noms
     // propres, sujets précis, hors nombres). À l'échelle (centaines de
@@ -779,9 +825,18 @@ export class CortexLangagierGen3 {
     // au moins un token connu couvert de df ≤ 50. Sinon la candidate ne
     // repose que sur des gabarits (« explique », « protocol » — df en
     // milliers) et hallucine une réponse pour un sujet qui n'existe pas.
-    const porteurInconnu = tokensRequete.some(
-      (t) => nonNumérique(t) && t.length >= 4 && !this.indexTokens.has(t),
-    );
+    // FIX A6 (session 6, mesuré) — la garde ne vise que le porteur
+    // ORPHELIN : sans voisin morphologique. Une dégradation du mal écrit a
+    // TOUJOURS un voisin trigramme dans le vocabulaire (« explik » →
+    // « explique », « reasoni » → « reasoning ») ; un fantôme n'en a
+    // aucun. Sans cette distinction, « explik moi core agentic stp » était
+    // coupé par la garde (porteur « explik » df=0) alors que la paire
+    // dégradée du document couvrait le sujet pur [core, agentic] —
+    // cortex=NULL, faux refus A6.
+    const porteurOrphelin = tokensRequete.some((t) => {
+      if (!nonNumérique(t) || t.length < 4 || this.indexTokens.has(t)) return false;
+      return this.voisinMorphologique(t) === null;
+    });
     const discriminantPartagé = (tokens: ReadonlySet<string>, dfMax: number): boolean => {
       for (const t of tokensRequete) {
         if (!tokensActifs.has(t) || !nonNumérique(t)) continue;
@@ -823,10 +878,19 @@ export class CortexLangagierGen3 {
       sujetsPurs.filter((t) => tokens.has(t)).length / sujetsPurs.length >= 0.5;
     for (const [indice, brut] of scores) {
       const paire = this.paires[indice];
+      // TRACE DE DIAGNOSTIC (inerte par défaut : GEN3_TRACE_TOKEN=mot) —
+      // décompresse les gardes pour UNE paire donnée (debug-1q). Jamais
+      // activé en production (variable d'environnement explicite).
+      const trace =
+        process.env.GEN3_TRACE_TOKEN !== undefined &&
+        paire.motif.toLowerCase().includes(process.env.GEN3_TRACE_TOKEN);
+      const couper = (garde: string): void => {
+        if (trace) console.info(`[TRACE] "${paire.motif.slice(0, 50)}" Coupé par : ${garde}`);
+      };
       // GARDE DE PROVENANCE — les paires « mesure » (matière hub de
       // l'auto-apprentissage) servent UNIQUEMENT à la mesure de rétention du
       // Studio : elles ne répondent JAMAIS dans la conversation.
-      if (paire.provenance === "mesure" && !opts.inclureMesure) continue;
+      if (paire.provenance === "mesure" && !opts.inclureMesure) { couper("provenance=mesure"); continue; }
       const cumul = cumulLongueur.get(indice)!;
       const longueurEffective = Math.max(
         1,
@@ -924,9 +988,9 @@ export class CortexLangagierGen3 {
         // FIX A6 : la paire couvre la majorité du sujet PUR de la requête
         // (hors gabarits de dégradation — voir le précalcul ci-dessus).
         sujetPurCouvert(paire.tokens);
-      if (!couvertureOK) continue;
+      if (!couvertureOK) { couper(`couverture (partagés=${partagésEffectifs} paire=${couverturePaire.toFixed(2)} requête=${couvertureRequete.toFixed(2)} riche=${requêteRiche} courte=${requêteCourte} sousEns=${sousEnsemble} sujetPur=${sujetsPurs.length})`); continue; }
       // FIX A5 : garde du porteur inconnu (voir le précalcul ci-dessus).
-      if (porteurInconnu && requêteRiche && !discriminantPartagé(paire.tokens, 50)) continue;
+      if (porteurOrphelin && requêteRiche && !discriminantPartagé(paire.tokens, 50)) { couper("porteur orphelin sans discriminant"); continue; }
       // GARDE DE LANGUE — une paire d'une autre langue que la requête ne
       // répond QUE si son motif est posé intégralement (sous-ensemble exact) :
       // jamais de réponse hors-sujet héritée d'un corpus d'une autre langue.
@@ -951,6 +1015,7 @@ export class CortexLangagierGen3 {
         !discriminantPartagé(paire.tokens, 2000) &&
         !sujetCouvert(paire.tokens)
       ) {
+        couper(`langue req=${détecterLangue(requete)} rep=${détecterLangue(paire.reponse.slice(0, 200))}`);
         const langueRequête = détecterLangue(requete);
         const langueRéponse = détecterLangue(paire.reponse);
         if (
@@ -964,7 +1029,7 @@ export class CortexLangagierGen3 {
       // it.86-b — GARDE DE COHÉRENCE NUMÉRIQUE : une paire de calcul dont
       // les opérandes ne figurent pas dans la requête est ignorée — la
       // méthode de famille ou la réponse instanciée prend alors la main.
-      if (!equationCoherente(requete, paire.reponse)) continue;
+      if (!equationCoherente(requete, paire.reponse)) { couper("équation incohérente"); continue; }
       // GARDE DE RARETÉ (échelle massive) — si la requête porte des tokens
       // rares (df ≤ 5 : noms propres, sujets précis), la candidate doit en
       // couvrir la MAJORITÉ (≥ 1/2 ; mesuré au diagnostic : couvrir UN seul
@@ -974,7 +1039,7 @@ export class CortexLangagierGen3 {
       if (tokensRaresRequete.length > 0) {
         const requis = Math.max(1, Math.ceil(tokensRaresRequete.length / 2));
         const couverts = tokensRaresRequete.filter((t) => paire.tokens.has(t)).length;
-        if (couverts < requis) continue;
+        if (couverts < requis) { couper(`rareté ${couverts}/${tokensRaresRequete.length} < ${requis}`); continue; }
       }
       // La plasticité d'usage NE SECOURS PAS une correspondance médiocre :
       // le multiplicateur ne s'applique que si la paire passe déjà la barre
@@ -1261,6 +1326,8 @@ export class CortexLangagierGen3 {
       }
     }
     this.versionCorpus += 1;
+    this.indexClesValide = false;
+    this.vecteursValides = false;
     return indicesASupprimer.size;
   }
 
@@ -1297,6 +1364,8 @@ export class CortexLangagierGen3 {
       }
     }
     this.versionCorpus += 1;
+    this.indexClesValide = false;
+    this.vecteursValides = false;
     return indicesASupprimer.size;
   }
 

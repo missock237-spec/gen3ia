@@ -62,7 +62,15 @@ function lireArguments(): Arguments {
  * titre canonique, variantes d'intention, versions dégradées apprises). */
 function pairesDuDocument(doc: DocumentSource): { motif: string; reponse: string; theme: string }[] {
   const resume = doc.texte.split(/[.!?]/).slice(0, 3).join(". ").slice(0, 700);
-  const titreCanonique = doc.titre.replace(/\s*—\s*(partie|section)\s*\d+$/i, "");
+  // FIX « évincés par dédoublonnage » (session 6, diagnostiqué via A8) :
+  // les titres en série (« Don Quichotte — partie 2 ») partageaient leur
+  // CANONIQUE — la première partie apprise capturait les 4 motifs, toutes
+  // les autres parties restaient SANS paire propre et le moteur répondait
+  // avec le contenu de la mauvaise partie (thème doc:partie-1 pour une
+  // question sur la partie 2 : réponse fausse à contenu vérifiable). Le
+  // motif canonique porte désormais le TITRE COMPLET (suffixe inclus) :
+  // chaque partie a ses paires, chaque question sert le bon document.
+  const titreCanonique = doc.titre;
   const paires: { motif: string; reponse: string; theme: string }[] = [
     { motif: `Que dit le corpus à propos de ${titreCanonique} ?`, reponse: `${resume}.`, theme: `doc:${doc.id}` },
     { motif: `Résume ${titreCanonique}`, reponse: `${resume}. (Source : ${doc.url})`, theme: `doc:${doc.id}` },
@@ -127,6 +135,13 @@ async function main(): Promise<void> {
     let ingerees = 0;
     let doublons = 0;
     let totalCortex = 0;
+    let acceptés = 0;
+    // PARTITION RÉSERVOIR WEB (axe A8 « synthèse fusion », session 6) :
+    // ~1 document accepté sur 10 est RÉSERVÉ — jamais ingéré dans le
+    // cortex ni le méta — et simule le web pour l'épreuve de fusion
+    // (la connaissance du corpus n'inclut PAS ces documents : la fusion
+    // est mesurée sur des sujets réellement hors-corpus).
+    const reservoir: DocumentSource[] = [];
     const TAILLE_LOT = 2_000;
     const ingérer = async () => {
       if (deque.length === 0) return;
@@ -154,6 +169,11 @@ async function main(): Promise<void> {
           const verdict = evaluerQualite(brut.id, brut.texte, { minMots: 60 });
           if (!verdict.accepte) { sautés += 1; continue; }
           const doc: DocumentSource = { id: brut.id, titre: brut.titre, url: brut.url, texte: brut.texte.slice(0, 1_800), domaine: brut.domaine, source: brut.source };
+          acceptés += 1;
+          if (acceptés % 10 === 9) {
+            reservoir.push({ ...doc, texte: brut.texte.split(/[.!?]/).slice(0, 6).join(". ").slice(0, 1_200) });
+            continue;
+          }
           for (const mot of brut.titre.toLowerCase().split(/\s+/)) {
             const nettoye = mot.replace(/\W/g, "");
             if (nettoye.length >= 4) motsTitres.add(racineLegere(nettoye));
@@ -203,7 +223,7 @@ async function main(): Promise<void> {
 
     // ÉTAPES 5-6-7 : épreuves réelles (7 axes) + comparaison aux géants.
     console.info("Épreuves réelles (7 axes, seuil 98,59 %)…");
-    const epreuves = executerEpreuves(cortex, metas);
+    const epreuves = executerEpreuves(cortex, metas, reservoir);
     const debit = mesurerDebitRestitution(cortex);
     const scores = Object.fromEntries(epreuves.axes.map((a) => [a.axe, a.score]));
     const comparaison = comparerAuxGeants(scores);

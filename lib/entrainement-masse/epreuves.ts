@@ -1,5 +1,5 @@
 /* ------------------------------------------------------------------ */
-/* ÉPREUVES RÉELLES — les 7 axes du seuil 98,59 % (étape 5-7 du mandat)   */
+/* ÉPREUVES RÉELLES — les 8 axes du seuil 98,59 % (étape 5-7 du mandat)   */
 /*                                                                        */
 /* A1 traitement de données (débit réel 1 M/s)                            */
 /* A2 résolution de problème inédit (valeurs jamais entraînées)           */
@@ -8,6 +8,7 @@
 /* A5 anti-hallucination (refuser sans inventer, ne pas refuser à tort)   */
 /* A6 abréviations / mal écrit / incomplet                                */
 /* A7 outils automatiques selon le problème                               */
+/* A8 synthèse fusion (connaissance locale + web, réponse fiable sourcée) */
 /*                                                                        */
 /* Chaque axe produit un SCORE 0..100 MESURÉ (aucune estimation).         */
 /* ------------------------------------------------------------------ */
@@ -16,6 +17,7 @@ import type { CortexLangagierGen3 } from "@/lib/neural/generation/language";
 import type { DocumentSource } from "./sources-web";
 import { CLASSES_PROBLEMES, genererPairesExercices, rngDepuisSeedMasse } from "./gabarits-problemes";
 import { resoudre } from "./resolveur";
+import { rechercheWebSimulee, resoudreFusion, sujetDeQuestion, ancréeAuSujet } from "./raisonnement-fusion";
 
 const SEUIL = 98.59;
 
@@ -394,8 +396,82 @@ export function mesurerDebitRestitution(cortex: CortexLangagierGen3, nombreReque
   return { requetesParSeconde: Math.round((nombreRequetes / dureeMs) * 1000), total: nombreRequetes };
 }
 
+/** A8 — SYNTHÈSE FUSION : gen3 combine sa connaissance locale ET la
+ * recherche web pour un résultat FIABLE. Trois familles déterministes :
+ * (a) sujets web-only (réservoir jamais ingéré) → réponse EXTRACTIVE
+ *     sourcée web (voie web/fusion) — jamais de refus ni d'invention ;
+ * (b) sujets locaux → le CORPUS prime (source = document ingéré, voie
+ *     corpus) — le web ne remplace jamais une connaissance vérifiée ;
+ * (c) fantômes inexistants partout → refus honnête (ni corpus ni web).
+ * Chaque test exige la TRAÇABILITÉ : une réponse sans source citée ne
+ * compte pas. */
+export function epreuveSyntheseFusion(
+  cortex: CortexLangagierGen3,
+  documents: ReadonlyMap<string, DocumentSource>,
+  reservoir: readonly DocumentSource[],
+  nombreParFamille = 40,
+): ScoreAxe {
+  // Le réservoir n'a de sens que s'il est réellement hors corpus.
+  const horsCorpus = reservoir.filter((d) => !documents.has(d.id));
+  if (horsCorpus.length === 0 || documents.size === 0) {
+    return { axe: "synthese-fusion", score: 0, seuil: SEUIL, atteint: false, details: { erreur: "réservoir vide ou non partitionné" } };
+  }
+  const fournisseur = rechercheWebSimulee(horsCorpus);
+  const rng = rngDepuisSeedMasse(11_111);
+  const locaux = [...documents.values()];
+  let reussies = 0;
+  let total = 0;
+  const echecs: string[] = [];
+
+  // (a) WEB-ONLY — le web complète la connaissance.
+  for (let i = 0; i < nombreParFamille; i += 1) {
+    const doc = horsCorpus[Math.floor(rng() * horsCorpus.length)];
+    const question = i % 2 === 0 ? `Que dit le web à propos de ${doc.titre} ?` : `Explique ${doc.titre}`;
+    const f = resoudreFusion(question, cortex, documents, fournisseur);
+    total += 1;
+    const ok = !f.refus && f.sources.length > 0 && f.voie !== "corpus";
+    if (ok) reussies += 1;
+    else if (echecs.length < 4) echecs.push(`web-only="${doc.titre.slice(0, 42)}" → voie=${f.voie} refus=${String(f.refus ?? false)}`);
+  }
+  // (b) LOCAL — la connaissance vérifiée prime, jamais remplacée : la
+  // voie corpus (locale seule) OU fusion (locale préservée, confirmée/
+  // complétée par le web) — jamais un remplacement du local par le web.
+  for (let i = 0; i < nombreParFamille; i += 1) {
+    const doc = locaux[Math.floor(rng() * locaux.length)];
+    const question = `Que dit le corpus à propos de ${doc.titre} ?`;
+    const f = resoudreFusion(question, cortex, documents, fournisseur);
+    total += 1;
+    const ok = !f.refus && (f.voie === "corpus" || f.voie === "fusion") && f.sources.length > 0;
+    if (ok) reussies += 1;
+    else if (echecs.length < 4) {
+      const locale = resoudre(question, cortex, documents, { autoriserWeb: false });
+      const sujet = sujetDeQuestion(question);
+      echecs.push(`local="${doc.titre.slice(0, 34)}" → voie=${f.voie} | locale: refus=${String(locale.refus ?? false)} verifiee=${String(locale.source?.verifiee ?? "—")} sujet=${JSON.stringify(sujet)} titreSrc="${(locale.source?.titre ?? "—").slice(0, 30)}" ancrée=${ancréeAuSujet(sujet, locale.source?.titre ?? "")}`);
+    }
+  }
+  // (c) FANTÔMES — le refus honnête est la seule réponse fiable.
+  const SYLLABES = ["xlorta", "qwezan", "braviko", "zunthel", "kryven"];
+  for (let i = 0; i < 20; i += 1) {
+    const fantome = `${SYLLABES[i % SYLLABES.length]}${Math.floor(rng() * 90)}`;
+    const question = `Que dit le web à propos de la théorie de ${fantome} ?`;
+    const f = resoudreFusion(question, cortex, documents, fournisseur);
+    total += 1;
+    const ok = f.refus === true;
+    if (ok) reussies += 1;
+    else if (echecs.length < 4) echecs.push(`fantôme="${fantome}" → voie=${f.voie} sources=${f.sources.length}`);
+  }
+  const score = (reussies / Math.max(1, total)) * 100;
+  return {
+    axe: "synthese-fusion",
+    score: r2(score),
+    seuil: SEUIL,
+    atteint: score >= SEUIL,
+    details: { tests: total, reussies, echecs: echecs.length > 0 ? echecs.join(" | ").slice(0, 300) : "aucun" },
+  };
+}
+
 /** Exécute TOUTES les épreuves réelles. */
-export function executerEpreuves(cortex: CortexLangagierGen3, documents: ReadonlyMap<string, DocumentSource>): ResultatEpreuves {
+export function executerEpreuves(cortex: CortexLangagierGen3, documents: ReadonlyMap<string, DocumentSource>, reservoir: readonly DocumentSource[] = []): ResultatEpreuves {
   const axes: ScoreAxe[] = [
     epreuveTraitementDonnees(),
     epreuveResolutionInedite(cortex),
@@ -404,6 +480,7 @@ export function executerEpreuves(cortex: CortexLangagierGen3, documents: Readonl
     epreuveAntiHallucination(cortex, documents),
     epreuveAbbreviations(cortex, documents),
     epreuveOutilsAutomatiques(cortex, documents),
+    ...(reservoir.length > 0 ? [epreuveSyntheseFusion(cortex, documents, reservoir)] : []),
   ];
   const global = axes.reduce((s, a) => s + a.score, 0) / axes.length;
   return { axes, global: r2(global), seuil: SEUIL, objectifAtteint: axes.every((a) => a.atteint) };

@@ -7,6 +7,7 @@ import { genererInedites } from "@/lib/entrainement-masse/inedites";
 import { resoudre } from "@/lib/entrainement-masse/resolveur";
 import { détecterLangue, tokensInformatifs, racineLegere } from "@/lib/neural/generation/language";
 import { tokenize } from "@/lib/neural/encoding/text-encoder";
+import { rechercheWebSimulee, resoudreFusion } from "@/lib/entrainement-masse/raisonnement-fusion";
 import type { DocumentSource } from "@/lib/entrainement-masse/sources-web";
 
 const resumeDe = (doc: DocumentSource): string =>
@@ -35,11 +36,11 @@ function pairesDuDocument(doc: DocumentSource) {
 async function main() {
   const cortex = new CortexLangagierGen3();
   const metas = new Map<string, DocumentSource>();
-  const lectures = createInterface({ input: createReadStream("/home/z/my-project/work/collecte-fixe.jsonl", "utf8"), crlfDelay: Infinity });
+  const lectures = createInterface({ input: createReadStream("/home/z/my-project/work/collecte/documents.jsonl", "utf8"), crlfDelay: Infinity });
   let lus = 0;
   const deque: { motif: string; reponse: string; theme: string }[] = [];
   for await (const ligne of lectures) {
-    if (lus >= 8000) break;
+    if (lus >= 17000) break;
     if (!ligne.trim()) continue;
     lus += 1;
     try {
@@ -60,19 +61,25 @@ async function main() {
     paires: { motif: string; reponse: string; theme: string; tokens: Set<string>; personnalisee: boolean; provenance: string }[];
     indexTokens: Map<string, string[]>;
   };
-  const requete = "canada c koi ca";
+  const requete = process.argv[2] ?? "canada c koi ca";
   const tokensReq = [...new Set(tokensInformatifs(tokenize(requete)).map(racineLegere))];
   console.info(`tokens requête : ${JSON.stringify(tokensReq)} | langue req: ${détecterLangue(requete)}`);
   for (const t of tokensReq) console.info(`  df(${t}) = ${interne.indexTokens.get(t)?.length ?? 0}`);
-  const candidates = interne.paires.filter((p) => p.tokens.has("canada") || p.motif.toLowerCase().includes("canada"));
-  console.info(`paires contenant canada : ${candidates.length}`);
+  const candidates = interne.paires.filter((p) => p.tokens.has(process.argv[3] ?? "bernardino") || p.motif.toLowerCase().includes(process.argv[3] ?? "bernardino"));
+  console.info(`paires filtrées : ${candidates.length}`);
   for (const p of candidates.slice(0, 10)) {
     console.info(`  motif="${p.motif.slice(0, 70)}" tokens=${JSON.stringify([...p.tokens])} th=${p.theme.slice(0, 30)} pers=${p.personnalisee} prov=${p.provenance} langueRep=${détecterLangue(p.reponse.slice(0, 200))}`);
   }
   const rep = cortex.repondre(requete);
   console.info(`repondre: ${rep ? `s=${rep.score} th=${rep.theme} motif="${(rep.motifGagnant ?? "").slice(0, 60)}"` : "NULL"}`);
-  const r2v = resoudre(requete, cortex, metas, { autoriserWeb: false });
-  console.info(`resoudre: outil=${r2v.outil} refus=${String(r2v.refus ?? false).slice(0, 50)}`);
+  // Diagnostic resoudreFusion : partition réservoir mimique la boucle.
+  const tous = [...metas.values()];
+  const reservoir = tous.filter((_, i) => i % 10 === 9);
+  const corpusSeul = new Map(tous.filter((_, i) => i % 10 !== 9).map((d) => [d.id, d]));
+  const fournisseur = rechercheWebSimulee(reservoir);
+  const fusion = resoudreFusion(requete, cortex, corpusSeul, fournisseur);
+  console.info(`fusion: voie=${fusion.voie} refus=${String(fusion.refus ?? false)} sources=${fusion.sources.length} confiance=${fusion.confiance}`);
+  console.info(`  texte="${fusion.texte.slice(0, 90)}"`);
   void genererInedites;
 }
 main().catch((e) => { console.error(e); process.exit(1); });

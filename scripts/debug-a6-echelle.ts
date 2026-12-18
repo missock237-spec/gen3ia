@@ -70,13 +70,13 @@ async function main() {
     totalAjoutees += s.pairesAjoutees;
     totalDoublons += s.pairesDoublons;
   }
-  console.info(`docs lus=${lus} acceptés=${docsAcceptes} paires générées=${pairesGenerees} ajoutées=${totalAjoutees} doublons=${totalDoublons} moteur=${cortex.paires.length} — écart perdu=${pairesGenerees - totalAjoutees - totalDoublons}`);
+  console.info(`docs lus=${lus} acceptés=${docsAcceptes} paires générées=${pairesGenerees} ajoutées=${totalAjoutees} doublons=${totalDoublons} moteur=${(cortex as unknown as { paires: { length: number } }).paires.length} — écart perdu=${pairesGenerees - totalAjoutees - totalDoublons}`);
 
   // Les inédites avalent-elles quelque chose ?
   const inedites = genererInedites(5000, 777);
-  const avant = cortex.paires.length;
+  const avant = (cortex as unknown as { paires: { length: number } }).paires.length;
   const s2 = cortex.apprendre(inedites.paires.slice(0, 2000), { personnalisees: true });
-  console.info(`inédites : 2000 soumises → ajoutées=${s2.pairesAjoutees} doublons=${s2.pairesDoublons} moteur ${avant}→${cortex.paires.length}`);
+  console.info(`inédites : 2000 soumises → ajoutées=${s2.pairesAjoutees} doublons=${s2.pairesDoublons} moteur ${avant}→${(cortex as unknown as { paires: { length: number } }).paires.length}`);
 
   // Épreuves A6 simulées sur les 30 premiers docs : où casse la chaîne ?
   const DEGRADATIONS = [
@@ -96,7 +96,7 @@ async function main() {
     if (bon) reussies += 1;
     else if (diagnostics.length < 6) {
       const rep = cortex.repondre(degrade);
-      diagnostics.push(`req="${degrade.slice(0, 60)}" → outil=${reponse.outil} refus=${reponse.refus ?? false} | cortex=${rep ? `score=${rep.score} theme=${rep.theme === `doc:${doc.id}` ? "BON" : "MAUVAIS"} cleMatch=${rep.cle.length > 0}` : "NULL"}`);
+      diagnostics.push(`req="${degrade.slice(0, 60)}" → outil=${reponse.outil} refus=${reponse.refus ?? false} | cortex=${rep ? `score=${rep.score} theme=${rep.theme === `doc:${doc.id}` ? "BON" : "MAUVAIS"} cleMatch=${(rep.cle ?? "").length > 0}` : "NULL"}`);
     }
   }
   console.info(`A6 mini : ${reussies}/30 réussies`);
