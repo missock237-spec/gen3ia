@@ -664,6 +664,10 @@ export class CortexLangagierGen3 {
     // DÉSIGNE la paire : une candidate qui ne couvre AUCUN token rare est
     // disqualifiée (voir la garde dans la boucle de sélection).
     const nonNumérique = (t: string): boolean => !/^\d+([.,]\d+)?$/.test(t);
+    // Seuil de rareté ABSOLU df ≤ 5 (A/B mesuré : l'élargissement relatif
+    // df ≤ totalPaires/2000 régressait A6 — des tokens moyens (df 6-23)
+    // devenaient « rares » et disqualifiaient les bonnes paires qui ne les
+    // couvrent pas ; retour au strict, calibré à la meilleure mesure).
     const tokensRaresRequete = tokensRequete.filter((t) => {
       const df = this.indexTokens.get(t)?.length ?? 0;
       return df >= 1 && df <= 5 && nonNumérique(t);

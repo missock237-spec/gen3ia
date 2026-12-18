@@ -130,7 +130,13 @@ async function main(): Promise<void> {
     const TAILLE_LOT = 2_000;
     const ingérer = async () => {
       if (deque.length === 0) return;
-      const stats = cortex.apprendre(deque, { personnalisees: true });
+      // MODE CORPUS (anomalie de rétention corrigée, mesurée) : l'ingestion
+      // web apprend SANS personnalisees — sinon le budget Studio
+      // MAX_PAIRES_PERSONNALISEES (20 000) fait break silencieux et jette
+      // 95 % des paires (mesuré : 388k générées → 20 223 retenues). Les
+      // paires corpus répondent normalement au chat, sans consommer le
+      // budget des enseignements utilisateur.
+      const stats = cortex.apprendre(deque);
       ingerees += stats.pairesAjoutees;
       doublons += stats.pairesDoublons;
       totalCortex = stats.totalPaires;
@@ -187,9 +193,10 @@ async function main(): Promise<void> {
     });
     const statsAbbr = cortex.apprendre([...exercices, ...PAIRES_ABBREVIATIONS], { personnalisees: true });
     totalCortex = statsAbbr.totalPaires;
-    // Ingestion des inédites par lots (l'échantillon est borné pour la RAM).
+    // Ingestion des inédites par lots (l'échantillon est borné pour la RAM)
+    // — MODE CORPUS : sinon le budget personnalisées bloque le surplus.
     for (let i = 0; i < echantillon.length; i += 5_000) {
-      const s = cortex.apprendre(echantillon.slice(i, i + 5_000), { personnalisees: true });
+      const s = cortex.apprendre(echantillon.slice(i, i + 5_000));
       totalCortex = s.totalPaires;
     }
     console.info(`  exercices=${exercices.length} inédites=${inedites.stats.totalPaires} générées (${Math.round(inedites.stats.pairesParSeconde)}/s), ${echantillon.length} ingérées — total moteur=${totalCortex}`);

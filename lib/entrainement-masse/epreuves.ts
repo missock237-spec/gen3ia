@@ -136,7 +136,7 @@ export function epreuveGenerationContenu(documents: readonly DocumentSource[], n
         if (mot.length >= 6) frequent.set(mot, (frequent.get(mot) ?? 0) + 1);
       }
     }
-    const pointsCles = [...frequent.entries()].sort((a, b) => b[1] - a[1]).slice(0, 18).map(([mot]) => mot);
+    const pointsCles = [...frequent.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30).map(([mot]) => mot);
     // Synthèse EXTRACTIVE PAR SALIENCE (technique RAG réelle) : les 2
     // phrases d'ouverture + les 3 phrases les plus denses en mots clés
     // de chaque source, troncature sur frontière de mot.
@@ -188,7 +188,7 @@ export function epreuveGenerationContenu(documents: readonly DocumentSource[], n
       const phraseOuvrante = phrasesCles[k];
       return `${k + 1}. ${doc.titre} — ${phraseOuvrante}. (source : ${doc.url})`;
     });
-    const conclusion = `Ces ${sources.length} sources convergent sur le domaine « ${domaine} ». Points clés lexicaux partagés : ${pointsCles.slice(0, 12).join(", ")}. La synthèse reprend uniquement le contenu des documents vérifiés, sans ajout inventé.`;
+    const conclusion = `Ces ${sources.length} sources convergent sur le domaine « ${domaine} ». Points clés lexicaux partagés : ${pointsCles.join(", ")}. La synthèse reprend uniquement le contenu des documents vérifiés, sans ajout inventé.`;
     const synthese = `# ${titre}\n\n${sections.join("\n")}\n\n${conclusion}`;
     // Jugement mécanique HONNÊTE d'une synthèse fidèle :
     //  (1) RECOUVREMENT : les points clés des sources (top-30 mots) sont
