@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { CHEMIN_NAVIGATEUR, estLienExterne, urlNavigateur } from "./lien";
+import { CHEMIN_NAVIGATEUR, estLienExterne, extraireUrlsMessage, urlNavigateur } from "./lien";
 
 describe("lien navigateur", () => {
   it("identifie les liens externes http(s) uniquement", () => {
@@ -33,5 +33,25 @@ describe("lien navigateur", () => {
     const reel = urlNavigateur(original);
     const cible = new URL(reel, "https://gen3ia.online");
     expect(cible.searchParams.get("url")).toBe(original);
+  });
+
+  it("extrait les URLs d'un message utilisateur (one-clic navigateur)", () => {
+    expect(extraireUrlsMessage("regarde https://example.com/article et dis-moi")).toEqual([
+      "https://example.com/article",
+    ]);
+    // Ponctuation finale détachée (parenthèse, point, guillemet).
+    expect(extraireUrlsMessage("c'est ici (https://example.com/a).")).toEqual(["https://example.com/a"]);
+    // Déduplication.
+    expect(extraireUrlsMessage("https://a.test https://a.test")).toEqual(["https://a.test"]);
+    // Plafond à 2 URLs (budget identique à web-context).
+    expect(
+      extraireUrlsMessage("https://a.test https://b.test https://c.test"),
+    ).toEqual(["https://a.test", "https://b.test"]);
+    // Pas de faux positifs : rien de collé, rien de trop court.
+    expect(extraireUrlsMessage("aucun lien ici")).toEqual([]);
+    expect(extraireUrlsMessage("http://a.b")).toEqual([]);
+    expect(extraireUrlsMessage("")).toEqual([]);
+    // Le chemins internes ne sont PAS des liens externes.
+    expect(extraireUrlsMessage("voir /api/media/abc")).toEqual([]);
   });
 });
