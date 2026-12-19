@@ -21,7 +21,7 @@
 /* ------------------------------------------------------------------ */
 import { evaluerQualite } from "@/data/curator/quality";
 import { resoudre, type ReponseResolveur } from "@/lib/entrainement-masse/resolveur";
-import { tokensInformatifs, racineLegere } from "@/lib/neural/generation/language";
+import { tokensInformatifs, racineLegere, GABARITS_SUJETS } from "@/lib/neural/generation/language";
 import { tokenize } from "@/lib/neural/encoding/text-encoder";
 import type { DocumentSource } from "@/lib/entrainement-masse/sources-web";
 import type { CortexLangagierGen3 } from "@/lib/neural/generation/language";
@@ -138,7 +138,12 @@ function meilleurPassage(doc: DocumentSource, tokensQuestion: readonly string[])
  *  pour les épreuves hors ligne. */
 export function rechercheWebSimulee(reservoir: readonly DocumentSource[]): FournisseurWeb {
   return (question: string): readonly DocumentSource[] => {
-    const tokensQuestion = tokensDe(question);
+    // Session 7 (cas « Vappodes ») : la pertinence se calcule SUR LE
+    // SUJET — les marqueurs et gabarits de question diluaient la fraction
+    // couverte (1/4 < 0,3) et éjectaient le document pourtant exact du
+    // réservoir → refus à tort ; les fantômes recevaient l'inverse.
+    const tokensQuestion = tokensDe(question)
+      .filter((t) => !MARQUEURS_FUSION.has(t) && !GABARITS_SUJETS.has(t));
     return [...reservoir]
       .map((doc) => ({ doc, p: pertinence(tokensQuestion, doc) }))
       .filter((e) => e.p >= 0.2)
@@ -162,7 +167,13 @@ export function resoudreFusion(
   options: { autoriserWeb?: boolean } = {},
 ): ReponseFusion {
   const locale: ReponseResolveur = resoudre(question, cortex, documents, { autoriserWeb: false });
-  const tokensQuestion = tokensDe(question);
+  // Marqueurs ET gabarits exclus (session 7) : la pertinence web et la
+  // divergence se jugent SUR LE SUJET (« dit », « web », « théorie »
+  // diluaient la fraction couverte — « Vappodes ») ; sans les gabarits,
+  // les fantômes recevaient une réponse web sur leur seul marqueur
+  // (« xlorta13 » sur « théorie »).
+  const tokensQuestion = tokensDe(question)
+    .filter((t) => !MARQUEURS_FUSION.has(t) && !GABARITS_SUJETS.has(t));
   const sujet = sujetDeQuestion(question);
 
   // 1) CONNAISSANCE LOCALE VÉRIFIÉE ET ANCRÉE AU SUJET → réponse retenue.

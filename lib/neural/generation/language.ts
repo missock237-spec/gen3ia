@@ -236,6 +236,27 @@ const STOPWORDS = new Set([
   "out", "up", "down", "off", "same", "own", "these", "those",
 ]);
 
+/** GABARITS hors sujet pur (A5 session 6, module-level session 7) :
+ *  « théorie », « méthode », « application »… sont les MARQUEURS des
+ *  questions (les fantômes les portent : « Explique la théorie de
+ *  vlorend ») — jamais des sujets. Partagée avec le raisonnement fusion
+ *  (la recherche web se juge sur le sujet HORS gabarits : sans ce filtre,
+ *  « xlorta13 » recevait une réponse web sur le seul mot « théorie »). */
+export const GABARITS_SUJETS = new Set([
+  "theorie", "theories", "method", "methode", "methodes", "methods",
+  "principe", "principes", "protocole", "protocoles", "protocol",
+  "model", "modele", "modeles", "models", "application", "applications",
+  "framework", "frameworks", "algorithm", "algorithme", "algorithms",
+  "approche", "approches", "systeme", "systemes", "science", "sciences",
+  "technique", "techniques", "concept", "concepts", "analyse", "etude",
+  "etudes", "notion", "notions", "definition", "definitions",
+  "explication", "explications", "corpu", "propo", "web", "question",
+  "questions", "probleme", "problemes", "element", "elements", "usage",
+  "usages", "domaine", "domaines", "cas", "effet", "effets", "proprietes",
+  "avantage", "avantages", "limite", "limites", "aspects", "cadrage",
+  "synthese", "resume", "resumer", "resume", "explication", "contribution",
+]);
+
 /** Filtre les tokens informatifs (hors stopwords). */
 export function tokensInformatifs(tokens: string[]): string[] {
   return tokens.filter((t) => !STOPWORDS.has(t));
@@ -323,6 +344,11 @@ interface PaireIndexee {
   tokens: Set<string>;
   /** Liste ordonnée (pour la normalisation). */
   tailleTokens: number;
+  /** Compte de tokens NON numériques (débit, session 7) : précalculé à
+   *  l'apprentissage — la couverture n'alloue plus un tableau par
+   *  candidate au rappel (l'ancien [...tokens].filter coûtait ~25 % du
+   *  temps de la boucle des candidats moyennes). */
+  tokensNonNumeriques: number;
   /** Paire enseignée par l'utilisateur (Studio d'entraînement). */
   personnalisee: boolean;
   /** Provenance réelle — les paires « mesure » ne répondent JAMAIS au chat. */
@@ -554,6 +580,7 @@ export class CortexLangagierGen3 {
         cle,
         tokens,
         tailleTokens: Math.max(1, tokens.size),
+        tokensNonNumeriques: [...tokens].filter((t) => !/^\d+([.,]\d+)?$/.test(t)).length,
         personnalisee: personnalisees && provenance !== "mesure",
         provenance,
         poidsUsage: this.poidsParCle.get(cle) ?? POIDS_USAGE_INITIAL,
@@ -774,6 +801,10 @@ export class CortexLangagierGen3 {
     ): void => {
       const candidats = this.indexTokens.get(token);
       if (!candidats) return;
+      // Session 7 : le saut des tokens à df géant (> 80k) a été TESTÉ puis
+      // RETIRÉ — débit inchangé (+1 req/s) mais A6 95 → 88,33 à l'échelle :
+      // les paires dégradées perdent leur contribution gabaritaire (« c »,
+      // « koi », « stp » à df ~150k) dans la course avec les inédites.
       const idf = Math.log(1 + totalPaires / candidats.length);
       for (const indice of candidats) {
         scores.set(indice, (scores.get(indice) ?? 0) + idf * poids);
@@ -932,19 +963,8 @@ export class CortexLangagierGen3 {
     // portent : « Explique la théorie de vlorend ») — jamais des sujets.
     // Sans ce filtre, un détournement couvrant le seul gabarit passait
     // l'exemption « sujet pur » et la garde fantôme était neutralisée.
-    const GABARITS_SUJETS = new Set([
-      "theorie", "theories", "method", "methode", "methodes", "methods",
-      "principe", "principes", "protocole", "protocoles", "protocol",
-      "model", "modele", "modeles", "models", "application", "applications",
-      "framework", "frameworks", "algorithm", "algorithme", "algorithms",
-      "approche", "approches", "systeme", "systemes", "science", "sciences",
-      "technique", "techniques", "concept", "concepts", "analyse", "etude",
-      "etudes", "notion", "notions", "definition", "definitions",
-      "explication", "explications", "corpu", "propo", "web", "question",
-      "questions", "probleme", "problemes", "element", "elements", "usage",
-      "usages", "domaine", "domaines", "cas", "effet", "effets", "proprietes",
-      "avantage", "avantages", "limite", "limites", "aspects",
-    ]);
+    // (La liste GABARITS_SUJETS vit au niveau module, partagée avec le
+    // raisonnement fusion — voir sous STOPWORDS.)
     const sujetsPursHorsGabarits = sujetsPurs.filter((t) => !GABARITS_SUJETS.has(t));
     // La branche ne s'ouvre que si la requête porte AUSSI un token gabarit
     // (df ≥ 1000) : c'est une requête dégradée/gabaritée. Sur un petit
@@ -960,16 +980,19 @@ export class CortexLangagierGen3 {
       gabaritsPrésents &&
       sujetsPurs.length > 0 &&
       sujetsPurs.filter((t) => tokens.has(t)).length / sujetsPurs.length >= 0.5;
-    // ÉLAGAGE DE SÉCURITÉ (débit à l'échelle, corpus arXiv) : les
-    // multiplicateurs cumulés maximaux d'une candidate (motif-exact ×3,5 ×
-    // sous-ensemble ×1,6 × couverture-rare ×1,6 × usage ×1,35 × sémantique
-    // ×1,25 ≈ 15×) ne rattrapent jamais un brut sous 5 % du leader — la
-    // queue longue (des milliers de paires à un token générique partagé)
-    // sort du calcul des gardes sans changer aucun verdict (mesuré :
-    // mêmes 8 axes sur 70k).
+    // ÉLAGAGE DE SÉCURITÉ (débit à l'échelle, corpus arXiv) — session 7 :
+    // plancher 20 % du leader pour les requêtes RICHES (leader ≥ 10 : les
+    // MILLIERS de paires à un token générique partagé sortent du calcul
+    // des gardes) ; conservateur (5 %) pour les requêtes pauvres dont le
+    // leader est bas — l'élagage ne doit jamais décider une course serrée.
+    // Mesuré session 6 à 5 % uniforme : verdicts strictement identiques.
     let brutLeader = 0;
     for (const brut of scores.values()) if (brut > brutLeader) brutLeader = brut;
-    const plancherBrut = brutLeader * 0.05;
+    // Trois régimes (session 7) : riches → 20 %, pauvres → 5 % (l'élagage
+    // ne décide jamais une course serrée). Le régime 35 % était TROP
+    // agressif : les inédites à 5+ tokens rares dominaient le brut et
+    // élaguaient des réponses correctes plus courtes (A8 98 → 79, mesuré).
+    const plancherBrut = brutLeader * (brutLeader >= 10 ? 0.2 : 0.05);
     // Les nombres de la requête (chaîne de calcul) : précalculés UNE fois
     // par rappel, partagés par toutes les candidates (les équations de la
     // RÉPONSE sont mémoïsées par indice — voir equationsDe).
@@ -1039,10 +1062,13 @@ export class CortexLangagierGen3 {
       // quasi-totalité passe (~1,0) ; un token isolé sur une paire de 8
       // tokens (0,12) est rejeté — la méthode de famille ou le pont
       // vocation prend alors la main. Requêtes courtes exemptées.
-      const tokensPaireNonNumériques = [...paire.tokens].filter(nonNumérique);
+      // Compte précalculé à l'apprentissage ; les cerveaux persistés sans
+      // ce champ retombent sur le calcul (défense en profondeur).
+      const nombreTokensPaire =
+        paire.tokensNonNumeriques ?? [...paire.tokens].filter(nonNumérique).length;
       const couverturePaire =
-        tokensPaireNonNumériques.length > 0
-          ? partagés / tokensPaireNonNumériques.length
+        nombreTokensPaire > 0
+          ? partagés / nombreTokensPaire
           : 0;
       // it.85-r (2e itération de calibrage) : une paire COURTE est facile à
       // « couvrir » côté paire (2 tokens sur 3 = 0,67) — le faux match
@@ -1064,8 +1090,8 @@ export class CortexLangagierGen3 {
         // par un chiffre isolé d'un calcul (les nombres sont exclus de
         // `partagés`, ils ne sauvent pas le sous-ensemble non plus).
         (sousEnsemble &&
-          (tokensPaireNonNumériques.length >= 3 ||
-            (requêteCourte && tokensPaireNonNumériques.length >= 1))) ||
+          (nombreTokensPaire >= 3 ||
+            (requêteCourte && nombreTokensPaire >= 1))) ||
         (partagésEffectifs >= 2 &&
           (!requêteRiche ||
             (couverturePaire >= COUVERTURE_PAIRE_MIN &&
@@ -1082,7 +1108,7 @@ export class CortexLangagierGen3 {
         // la voie mémorisée reprend la main).
         (requêteCourte &&
           (partagés >= 1 ||
-            (flouPaire >= 1 && flouPaire * 2 >= tokensPaireNonNumériques.length))) ||
+            (flouPaire >= 1 && flouPaire * 2 >= nombreTokensPaire))) ||
         // FIX A5 : la paire couvre la majorité du SUJET de « à propos de X »
         // — c'est l'identification du document, pas un match trivial.
         (sujetNonNumériques.length > 0 && sujetCouvert(paire.tokens)) ||
