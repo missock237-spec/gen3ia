@@ -59,6 +59,15 @@ export interface TacheArrierePlan {
   /** Raison d'échec/annulation (sanitisée, jamais le payload). */
   erreur: string | null;
   livreeA: string | null;
+  /**
+   * NUMÉRO D'ORDRE D'ENVOI (session 12 — file d'orchestre) : compteur
+   * monotone PAR UTILISATEUR, assigné à la création. La livraison dans la
+   * conversation suit STRICTEMENT cet ordre : une tâche terminée attend
+   * son tour tant qu'une tâche d'ordre inférieur n'est pas terminale.
+   * Les tâches antérieures à la session 12 (sans séquence) sont traitées
+   * comme passées (Number.MAX_SAFE_INTEGER dans la comparaison d'ordre).
+   */
+  sequence?: number;
 }
 
 /** Transitions autorisées de la machine à états (tout le reste est refusé). */
@@ -80,6 +89,15 @@ export const INTERVALLE_LOCATION_MS = 15_000;
 export const TAILLE_QUESTION_MAX = 20_000;
 /** Plafond de tâches non terminales par utilisateur (anti-abus). */
 export const TACHES_ACTIVES_MAX = 20;
+/**
+ * SIMULTANÉITÉ (session 12) : les tâches d'un utilisateur S'EXÉCUTENT en
+ * parallèle — chaque tâche active est conduite indépendamment (bail
+ * appareil propre, repli VPS propre). Le plafond ci-dessus borne cette
+ * concurrence ; en revanche la LIVRAISON au fil reste STRICTEMENT ordonnée
+ * par numéro d'envoi (voir `sequence`) : le résultat de la 3ᵉ demande
+ * n'apparaît jamais avant celui de la 2ᵉ, même si elle finit avant.
+ */
+export const CONCURRENCE_EXECUTION_MAX = TACHES_ACTIVES_MAX;
 /** TTL de secours du VPS : un résultat non livré est purgé après ce délai. */
 export const TTL_RESULTAT_VPS_MS = 24 * 60 * 60_000;
 /** Fenêtre d'acceptation d'une enveloppe signée (anti-rejeu temporel). */

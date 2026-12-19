@@ -38,6 +38,8 @@ import {
 
 const PREFIXE_TACHES = ["arriere-plan", "taches"];
 const PREFIXE_IDEM = ["arriere-plan", "idem"];
+/** Compteur d'ordres d'envoi (session 12) : `compteur-sequence/valeur.json`. */
+const PREFIXE_COMPTEUR = ["arriere-plan", "compteur-sequence"];
 
 /** États ne comptant pas dans le plafond d'activité (terminaux). */
 const ETATS_TERMINAUX: ReadonlySet<string> = new Set(["livree", "annulee", "echec"]);
@@ -48,6 +50,31 @@ function cleTache(uid: string, tacheId: string): string {
 
 function cleIdem(uid: string, idempotenceHash: string): string {
   return userKey(uid, ...PREFIXE_IDEM, `${idempotenceHash}.json`);
+}
+
+function cleCompteur(uid: string): string {
+  return userKey(uid, ...PREFIXE_COMPTEUR, "valeur.json");
+}
+
+/**
+ * PROCHAIN NUMÉRO D'ORDRE (session 12) : compteur monotone PAR UTILISATEUR.
+ * Garde anti-repli : on repart jamais sous le max des séquences déjà
+ * distribuées (un compteur périmé ne peut pas réattribuer un ordre déjà
+ * tenu — la livraison FIFO reste correcte même après une restauration).
+ */
+export async function prochainSequence(uid: string): Promise<number> {
+  let valeur = 0;
+  const compteur = await readJsonIfExists<{ valeur: number }>(cleCompteur(uid));
+  if (typeof compteur?.valeur === "number" && compteur.valeur > valeur) valeur = compteur.valeur;
+  const existantes = await listJson<TacheArrierePlan>(userDir(uid, ...PREFIXE_TACHES), { limit: 500 }).catch(
+    () => [] as TacheArrierePlan[],
+  );
+  for (const t of existantes) {
+    if (typeof t.sequence === "number" && t.sequence > valeur) valeur = t.sequence;
+  }
+  const suivant = valeur + 1;
+  await writeJson(cleCompteur(uid), { valeur: suivant }).catch(() => undefined);
+  return suivant;
 }
 
 function transitionValide(de: EtatTache, vers: EtatTache): boolean {
@@ -109,6 +136,9 @@ export async function soumettreTache(soumission: SoumissionTache): Promise<Resul
     return { ok: false, raison: "plafond_taches" };
   }
   const maintenant = new Date();
+  // NUMÉRO D'ORDRE D'ENVOI (session 12) : assigné À LA CRÉATION — c'est lui
+  // qui garantit la livraison dans l'ordre des demandes (file d'orchestre).
+  const sequence = await prochainSequence(uid);
   const tache: TacheArrierePlan = {
     id: randomUUID(),
     conversationId,
@@ -125,6 +155,7 @@ export async function soumettreTache(soumission: SoumissionTache): Promise<Resul
     dureeMs: null,
     erreur: null,
     livreeA: null,
+    sequence,
   };
   await writeJson(cleTache(uid, tache.id), tache);
   await writeJson(cleIdem(uid, empreinte), { taskId: tache.id });

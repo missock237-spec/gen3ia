@@ -71,6 +71,46 @@ beforeEach(() => {
   r2State.store.clear();
 });
 
+describe("entrepôt — numéros d'ordre d'envoi (session 12, file d'orchestre)", () => {
+  it("séquences MONOTONES par utilisateur : 3 soumissions → 1, 2, 3", async () => {
+    const a = await soumettre("cle-seq-1");
+    const b = await soumettre("cle-seq-2");
+    const c = await soumettre("cle-seq-3");
+    expect(a.ok && b.ok && c.ok).toBe(true);
+    if (a.ok && b.ok && c.ok) {
+      expect(a.tache.sequence).toBe(1);
+      expect(b.tache.sequence).toBe(2);
+      expect(c.tache.sequence).toBe(3);
+    }
+  });
+
+  it("l'IDEMPOTENCE ne consomme PAS de numéro (re-soumission = même séquence)", async () => {
+    const premier = await soumettre("cle-seq-idem");
+    const second = await soumettre("cle-seq-idem"); // même clé
+    const suivant = await soumettre("cle-seq-apres");
+    expect(premier.ok && second.ok && suivant.ok).toBe(true);
+    if (premier.ok && second.ok && suivant.ok) {
+      expect(second.tache.sequence).toBe(premier.tache.sequence);
+      expect(suivant.tache.sequence).toBe(premier.tache.sequence + 1);
+    }
+  });
+
+  it("ISOLATION : un autre utilisateur repart à la séquence 1 (compteurs indépendants)", async () => {
+    const premier = await soumettre("cle-iso-1");
+    const autre = await soumettreTache({
+      uid: UID_AUTRE,
+      conversationId: CONV,
+      question: "Tâche d'un autre compte.",
+      idempotenceKey: "cle-iso-autre-1",
+    });
+    expect(premier.ok && autre.ok).toBe(true);
+    if (premier.ok && autre.ok) {
+      expect(premier.tache.sequence).toBe(1);
+      expect(autre.tache.sequence).toBe(1); // compteur propre à l'utilisateur
+    }
+  });
+});
+
 describe("entrepôt — soumission et idempotence", () => {
   it("soumission : la tâche est persistée et relisible (ownership)", async () => {
     const resultat = await soumettre("cle-soumission-1");

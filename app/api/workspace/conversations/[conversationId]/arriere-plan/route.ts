@@ -16,6 +16,7 @@ import { rateLimitDistributed } from "@/lib/cache/redis";
 
 import { balayerConversation, configVps, creerClientVpsHttp } from "@/lib/arriere-plan/orchestrateur";
 import { listerTaches, soumettreTache, transitionnerTache } from "@/lib/arriere-plan/entrepot";
+import { etatFile, rangLivraison } from "@/lib/arriere-plan/file";
 import { livrerTerminees } from "@/lib/arriere-plan/livraison";
 import { DELAI_LOCATION_MS, TAILLE_QUESTION_MAX } from "@/lib/arriere-plan/types";
 
@@ -115,6 +116,9 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
     const fraiches = await listerTaches(user.uid, conversationId);
     const livraison = await livrerTerminees(user.uid, conversationId, fraiches);
     const finales = await listerTaches(user.uid, conversationId);
+    // OBSERVABILITÉ DE FILE (session 12) : numéro d'envoi + rang d'attente
+    // de livraison par tâche, résumé global pour une UI professionnelle.
+    const resume = etatFile(finales);
     return NextResponse.json({
       taches: finales.map((t) => ({
         id: t.id,
@@ -122,9 +126,13 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
         executeur: t.executeur,
         createdAt: t.createdAt,
         erreur: t.erreur,
+        sequence: typeof t.sequence === "number" ? t.sequence : null,
+        rangLivraison: rangLivraison(t, finales),
       })),
+      file: resume,
       livrees: livraison.livrees,
       idsLivrees: livraison.ids,
+      teteBloquante: livraison.teteBloquante,
     });
   } catch (error) {
     return NextResponse.json(errorBody(error, "Le balayage d'arrière-plan a échoué."), {
