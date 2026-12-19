@@ -20,7 +20,7 @@ import { createInterface } from "node:readline";
 import { createReadStream, mkdirSync, appendFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { CortexLangagierGen3, racineLegere } from "@/lib/neural/generation/language";
+import { CortexLangagierGen3, racineLegere, tokensInformatifs } from "@/lib/neural/generation/language";
 import { evaluerQualite } from "@/data/curator/quality";
 
 import { genererPairesExercices } from "@/lib/entrainement-masse/gabarits-problemes";
@@ -87,6 +87,14 @@ function pairesDuDocument(doc: DocumentSource): { motif: string; reponse: string
     paires.push({ motif: `c koi ${motsTitre.join(" ")} stp`, reponse: `${resume}.`, theme: `doc:${doc.id}` });
     paires.push({ motif: `c koi ${motsTitre.slice(0, -1).concat(ampute).join(" ")} stp`, reponse: `${resume}.`, theme: `doc:${doc.id}` });
     paires.push({ motif: `parle moi de ${motsTitre.slice(0, 2).join(" ")}`, reponse: `${resume}.`, theme: `doc:${doc.id}` });
+    // Session 8 (verrou A6) : la dégradée à TROIS porteurs — les questions
+    // réelles citent souvent 3 porteurs ; sans paire propre, la 2-porteurs
+    // perdait la course contre un imposteur couvrant le 3e porteur
+    // (« parle moi de audio llms hear » : « more, hear » gagnait à 7,66
+    // contre 5,43 — le podium mesuré du verrou A6 à 342k paires).
+    if (motsTitre.length >= 3) {
+      paires.push({ motif: `parle moi de ${motsTitre.slice(0, 3).join(" ")}`, reponse: `${resume}.`, theme: `doc:${doc.id}` });
+    }
   }
   return paires;
 }
@@ -207,9 +215,19 @@ async function main(): Promise<void> {
     // étrangères aux titres ingérés.
     const echantillonBrut = inedites.paires.slice(0, Math.min(args.echantillonInedites, inedites.paires.length));
     const echantillon = echantillonBrut.filter((paire) => {
-      const porteurs = [...new Set(paire.motif.toLowerCase().split(/\s+/).map((m) => m.replace(/\W/g, "")).filter((m) => m.length >= 4).map((m) => racineLegere(m)))];
+      // Session 8 (verrou A6) : les STOPWORDS et mots vides ne comptent pas
+      // comme sujet inédit — « parle moi de what specification » (what =
+      // stopword, specification = porteur de titre réel) passait le filtre
+      // « < 2 » et détournait « …Latent Specifications… ». Une inédite dont
+      // TOUT le sujet effectif vient de titres réels est un imposteur.
+      const porteurs = [...new Set(
+        tokensInformatifs(
+          paire.motif.toLowerCase().split(/\s+/).map((m) => m.replace(/\W/g, "")).filter((m) => m.length >= 4),
+        ).map((m) => racineLegere(m)),
+      )];
+      if (porteurs.length === 0) return true; // sans sujet effectif : pas de collision possible
       const recouvrement = porteurs.filter((m) => motsTitres.has(m)).length;
-      return recouvrement < 2;
+      return recouvrement < Math.min(2, porteurs.length);
     });
     const statsAbbr = cortex.apprendre([...exercices, ...PAIRES_ABBREVIATIONS], { personnalisees: true });
     totalCortex = statsAbbr.totalPaires;
