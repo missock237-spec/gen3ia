@@ -752,6 +752,42 @@ export class CortexLangagierGen3 {
     ];
     if (tokensRequete.length === 0) return null;
 
+    // RACCOURCI DE REPOSÉ EXACT (débit, session 7) — AVANT l'accumulation :
+    // le motif posé intégralement est déjà le gagnant dominant de la boucle
+    // complète (BONUS_MOTIF_EXACT + sous-ensemble) ; l'index le délivre en
+    // O(1) sans pousser Σdf(tokens) dans les scores (l'accumulation d'une
+    // requête de code coûtait ~60 ms : 15 req/s → plusieurs centaines).
+    // Ceintures : token alphabétique exigé (une requête arabe vidée par le
+    // tokenizer latin ne réveille rien) et paires « mesure » exclues.
+    {
+      const cleRequeteBypass = cleMotif(requete);
+      if (!this.indexClesValide) {
+        this.indiceParCle.clear();
+        this.paires.forEach((p, i) => {
+          if (!this.indiceParCle.has(p.cle)) this.indiceParCle.set(p.cle, i);
+        });
+        this.indexClesValide = true;
+      }
+      const indiceExact = this.indiceParCle.get(cleRequeteBypass);
+      if (indiceExact !== undefined && tokensRequete.some((t) => /[a-z]/.test(t))) {
+        const paireExacte = this.paires[indiceExact];
+        if (paireExacte.provenance !== "mesure" || opts.inclureMesure) {
+          if (paireExacte.poidsUsage < POIDS_USAGE_MAX) {
+            paireExacte.poidsUsage = Math.min(POIDS_USAGE_MAX, paireExacte.poidsUsage + GAIN_USAGE);
+            this.poidsParCle.set(paireExacte.cle, paireExacte.poidsUsage);
+          }
+          return {
+            texte: paireExacte.reponse,
+            theme: paireExacte.theme,
+            score: BONUS_MOTIF_EXACT,
+            motifGagnant: paireExacte.motif,
+            source: paireExacte.personnalisee ? "personnalisee" : "corpus",
+            cle: paireExacte.cle,
+          };
+        }
+      }
+    }
+
     // Tokens de contexte (reprises) : uniquement ceux absents de la requête.
     const tokensContexte = contexte.messagePrecedent
       ? [
@@ -846,38 +882,6 @@ export class CortexLangagierGen3 {
     // le reposé TEXTUEL d'une paire apprise (bonus dominant, voir
     // BONUS_MOTIF_EXACT).
     const cleRequete = cleMotif(requete);
-    // RACCOURCI DE REPOSÉ EXACT (débit, session 6) : le motif posé
-    // intégralement est déjà le gagnant dominant de la boucle complète
-    // (BONUS_MOTIF_EXACT + sous-ensemble) — l'index le délivre en O(1).
-    // Les paires « mesure » restent exclues de la conversation.
-    if (!this.indexClesValide) {
-      this.indiceParCle.clear();
-      this.paires.forEach((p, i) => {
-        if (!this.indiceParCle.has(p.cle)) this.indiceParCle.set(p.cle, i);
-      });
-      this.indexClesValide = true;
-    }
-    const indiceExact = this.indiceParCle.get(cleRequete);
-    // Ceintures du tokenizer latin : une requête dont les seuls restes
-    // latins sont des NOMBRES (« متى تجي مقاس 38 » → « 38 ») ne réveille
-    // jamais une paire — le bypass exige un token alphabétique.
-    if (indiceExact !== undefined && tokensRequete.some((t) => /[a-z]/.test(t))) {
-      const paireExacte = this.paires[indiceExact];
-      if (paireExacte.provenance !== "mesure" || opts.inclureMesure) {
-        if (paireExacte.poidsUsage < POIDS_USAGE_MAX) {
-          paireExacte.poidsUsage = Math.min(POIDS_USAGE_MAX, paireExacte.poidsUsage + GAIN_USAGE);
-          this.poidsParCle.set(paireExacte.cle, paireExacte.poidsUsage);
-        }
-        return {
-          texte: paireExacte.reponse,
-          theme: paireExacte.theme,
-          score: BONUS_MOTIF_EXACT,
-          motifGagnant: paireExacte.motif,
-          source: paireExacte.personnalisee ? "personnalisee" : "corpus",
-          cle: paireExacte.cle,
-        };
-      }
-    }
     // GARDE DE RARETÉ (échelle massive) — précalcul des tokens RARES de la
     // requête : présents dans 1 à 5 paires du vocabulaire indexé (noms
     // propres, sujets précis, hors nombres). À l'échelle (centaines de
