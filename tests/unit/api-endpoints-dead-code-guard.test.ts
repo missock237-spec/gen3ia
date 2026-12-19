@@ -287,8 +287,9 @@ const BASELINE_ORPHELINS: Record<string, string[]> = {
     "/queue/dispatch-tick",
     "/queue/mission-tick",
     "/training/worker",
-    "/video/worker/production-tick",
-    "/video/worker/tick",
+    // Sonde d'état du stockage SeaweedFS — consommée par l'exploitation
+    // (curl ops / monitoring), jamais par le navigateur.
+    "/storage/seaweedfs-status",
     "/webhooks/chariow",
     "/workflows/triggers/webhook/[token]",
   ],
@@ -319,7 +320,9 @@ const BASELINE_ORPHELINS: Record<string, string[]> = {
     "/ondes/rpia",
     "/ondes/signaling",
     "/storage/permanent/commit",
+    "/storage/permanent/part",
     "/storage/permanent/session",
+    "/storage/s3-proxy",
   ],
   /** Consommés par des clients hors dépôt app : SDK public, extension
    *  navigateur, bridge d'entraînement, scripts d'exploitation souverains. */
@@ -545,6 +548,10 @@ const BASELINE_ORPHELINS: Record<string, string[]> = {
     "/storage/r2-diagnostic",
     "/media/professeur-statut",
     "/monde/stats",
+    // /neural/eleve : GET = dernier rapport d'entraînement de l'IA élève
+    // (l'outil eleve.entrainer opère par lib direct) — la porte sert la
+    // console de suivi d'exploitation, aucune UI navigateur requise.
+    "/neural/eleve",
     // /admin/entrainement/webdev : déclencheur d'entraînement web-dev
     // (pack gen3-webdev-pack, 2,5 M lignes) appelé en POST par les
     // administrateurs et scripts d'exploitation — GET rend le dernier
@@ -592,6 +599,7 @@ const BASELINE_ORPHELINS: Record<string, string[]> = {
     "/tools/execute",
     "/business/pulse",
     "/provisioning/intent",
+    "/vision/analyse",
   ],
   /** VIDÉ à l'it.45 : les 10 entrées du 6e lot ont été auditées 4 canaux
    *  et reclassées avec motif (conserver-motive ×2, candidat-ui-documente

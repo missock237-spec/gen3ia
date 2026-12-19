@@ -438,6 +438,8 @@ export const outilCodeInspect: ToolDefinition<z.infer<typeof EntreeCodeInspect>,
     "Ne remplace PAS un parseur complet ni un linter : erreurs STRUCTURELLES certaines seulement, aucun diagnostic de type. Aucune exécution de code, aucun réseau.",
   category: "code",
   risk: "low",
+  // GARDE D'ENDURANCE (session 11) : déterministe pur → cache TTL + single-flight.
+  cacheable: true,
   inputSchema: EntreeCodeInspect,
   async execute(input) {
     const contenu = input.contenu;

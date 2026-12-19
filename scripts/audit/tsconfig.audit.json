@@ -1,0 +1,11 @@
+{
+  "extends": "/home/z/my-project/work/gen3ia-app/tsconfig.json",
+  "compilerOptions": {
+    "baseUrl": "/home/z/my-project/work/gen3ia-app",
+    "paths": {
+      "server-only": ["scripts/audit/stub-server-only.ts"],
+      "@/*": ["./*"]
+    }
+  },
+  "include": ["scripts/audit/**/*.ts", "lib/**/*.ts"]
+}

@@ -3,6 +3,15 @@ import { recordToolAudit } from "./audit";
 import { ToolRegistry } from "./registry";
 import { createDefaultToolRegistry } from "./default-registry";
 import type { ToolCall, ToolContext, ToolResult } from "./types";
+// GARDE D'ENDURANCE (session 11 — audit outils) : timeout universel,
+// annulation forcée, plafond de sortie, métriques, single-flight, cache
+// TTL des déterministes, limite de débit — pour TOUS les outils d'un coup.
+import {
+  CacheEndurance,
+  LimiteDebit,
+  executerSousGarde,
+  metriquesEndurance,
+} from "./endurance";
 import { DEFAULT_EXECUTION_POLICY, type ExecutionPolicy } from "@/lib/security/execution-policy";
 import { authorizeTool } from "@/lib/security/tool-permissions";
 import { decideConsent, getToolConsents } from "@/lib/security/tool-consents";
@@ -25,6 +34,12 @@ export interface ExecuteToolRequest {
 }
 
 const toolRegistry = createDefaultToolRegistry();
+/** Garde d'endurance partagée du process (cache/métriques/débit). */
+const endurance = {
+  cache: new CacheEndurance(),
+  limites: new LimiteDebit(),
+  metriques: metriquesEndurance,
+};
 const DEFAULT_SANDBOX_LIMITS: SandboxLimits = {
   timeoutMs: 30_000,
   memoryMb: 512,
@@ -151,23 +166,47 @@ export async function executeTool(request: ExecuteToolRequest) {
       return { success: false, error: `Unknown tool: ${request.toolName}` };
     }
     const parsedInput = tool.inputSchema.parse(request.input);
-    const output = await tool.execute(parsedInput, {
-      userId: request.userId,
-      executionId: request.executionId,
-      projectId: request.projectId,
-      signal: request.signal,
-    });
+    // GARDE D'ENDURANCE : timeout universel (statut « timeout » réel),
+    // annulation forcée même si l'outil ignore le signal, plafond de
+    // sortie tronqué honnêtement, single-flight, cache des déterministes,
+    // limite de débit par outil, métriques p50/p95.
+    const garde = await executerSousGarde(
+      tool,
+      parsedInput,
+      {
+        userId: request.userId,
+        executionId: request.executionId,
+        projectId: request.projectId,
+        signal: request.signal,
+      },
+      endurance,
+      (entree, contexte) => tool.execute(entree as never, contexte),
+    );
+    const latence = Date.now() - startedAt;
+    if (garde.statut === "success") {
+      await auditToolExecutionSafe({
+        userId: request.userId,
+        executionId: request.executionId,
+        projectId: request.projectId,
+        toolName: request.toolName,
+        input: request.input,
+        status: "success",
+        output: "[tool output]",
+        latencyMs: latence,
+      });
+      return { success: true, output: garde.output };
+    }
     await auditToolExecutionSafe({
       userId: request.userId,
       executionId: request.executionId,
       projectId: request.projectId,
       toolName: request.toolName,
       input: request.input,
-      status: "success",
-      output: "[tool output]",
-      latencyMs: Date.now() - startedAt,
+      status: garde.statut,
+      error: garde.error,
+      latencyMs: latence,
     });
-    return { success: true, output };
+    return { success: false, error: garde.error };
   } catch (error) {
     const message = error instanceof Error ? error.message : "Tool execution failed";
     await auditToolExecutionSafe({
