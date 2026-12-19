@@ -9,6 +9,10 @@ import {
 } from "@/lib/server/session-cookie";
 
 import {
+  sessionRevoquee,
+} from "@/lib/server/session-revocation";
+
+import {
   validateRequest,
 } from "./request-security";
 
@@ -137,6 +141,13 @@ export async function requireUser(
     );
 
   if (session) {
+    // H4 (audit 20/12/2026) : le registre de révocation fait foi — un
+    // cookie émis AVANT une révocation (logout, mot de passe changé, vol
+    // suspecté) est refusé même s'il reste HMAC-valide. Best-effort
+    // fail-open (voir lib/server/session-revocation.ts).
+    if (await sessionRevoquee(session.uid, session.iat)) {
+      throw unauthorized();
+    }
     await enforceGlobalUserQuota(session.uid);
     return {
       uid: session.uid,

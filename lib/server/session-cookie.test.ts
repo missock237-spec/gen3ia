@@ -36,27 +36,42 @@ describe("domaineSessionDepuisHote — attribut Domain pour les liens inter-hôt
 
   it("production + apex gen3ia.online → Domain=.gen3ia.online", () => {
     vi.stubEnv("NODE_ENV", "production");
+    // H4 : la simulation de production DOIT fournir un SESSION_SECRET
+    // (fail-closed — la fabrication de session est impossible sans lui).
+    vi.stubEnv("SESSION_SECRET", "test-session-secret-simule-production-0123456789abcdef");
     expect(domaineSessionDepuisHote("gen3ia.online")).toBe(".gen3ia.online");
   });
 
   it("production + www.gen3ia.online → Domain=.gen3ia.online", () => {
     vi.stubEnv("NODE_ENV", "production");
+    // H4 : la simulation de production DOIT fournir un SESSION_SECRET
+    // (fail-closed — la fabrication de session est impossible sans lui).
+    vi.stubEnv("SESSION_SECRET", "test-session-secret-simule-production-0123456789abcdef");
     expect(domaineSessionDepuisHote("www.gen3ia.online")).toBe(".gen3ia.online");
   });
 
   it("production + hôte avec port → le port est nettoyé avant décision", () => {
     vi.stubEnv("NODE_ENV", "production");
+    // H4 : la simulation de production DOIT fournir un SESSION_SECRET
+    // (fail-closed — la fabrication de session est impossible sans lui).
+    vi.stubEnv("SESSION_SECRET", "test-session-secret-simule-production-0123456789abcdef");
     expect(domaineSessionDepuisHote("www.gen3ia.online:443")).toBe(".gen3ia.online");
   });
 
   it("production + hôte étranger (vercel.app preview) → AUCUN Domain (jamais de joker partagé)", () => {
     vi.stubEnv("NODE_ENV", "production");
+    // H4 : la simulation de production DOIT fournir un SESSION_SECRET
+    // (fail-closed — la fabrication de session est impossible sans lui).
+    vi.stubEnv("SESSION_SECRET", "test-session-secret-simule-production-0123456789abcdef");
     expect(domaineSessionDepuisHote("gen3ia.vercel.app")).toBeUndefined();
     expect(domaineSessionDepuisHote("evil.example.com")).toBeUndefined();
   });
 
   it("production + localhost → jamais d'attribut Domain", () => {
     vi.stubEnv("NODE_ENV", "production");
+    // H4 : la simulation de production DOIT fournir un SESSION_SECRET
+    // (fail-closed — la fabrication de session est impossible sans lui).
+    vi.stubEnv("SESSION_SECRET", "test-session-secret-simule-production-0123456789abcdef");
     expect(domaineSessionDepuisHote("localhost")).toBeUndefined();
     expect(domaineSessionDepuisHote("127.0.0.1")).toBeUndefined();
   });
@@ -70,6 +85,9 @@ describe("domaineSessionDepuisHote — attribut Domain pour les liens inter-hôt
 
   it("hôte absent/vide → undefined", () => {
     vi.stubEnv("NODE_ENV", "production");
+    // H4 : la simulation de production DOIT fournir un SESSION_SECRET
+    // (fail-closed — la fabrication de session est impossible sans lui).
+    vi.stubEnv("SESSION_SECRET", "test-session-secret-simule-production-0123456789abcdef");
     expect(domaineSessionDepuisHote(null)).toBeUndefined();
     expect(domaineSessionDepuisHote("")).toBeUndefined();
     expect(domaineSessionDepuisHote(undefined)).toBeUndefined();
@@ -83,6 +101,9 @@ describe("sessionCookieHeader — l'attribut Domain est posé avec l'hôte de la
 
   it("production gen3ia.online → Set-Cookie contient Domain=.gen3ia.online et reste vérifiable", () => {
     vi.stubEnv("NODE_ENV", "production");
+    // H4 : la simulation de production DOIT fournir un SESSION_SECRET
+    // (fail-closed — la fabrication de session est impossible sans lui).
+    vi.stubEnv("SESSION_SECRET", "test-session-secret-simule-production-0123456789abcdef");
     const header = sessionCookieHeader(PAYLOAD, "gen3ia.online");
     expect(header).toContain("Domain=.gen3ia.online");
     expect(header).toContain("HttpOnly");
@@ -94,11 +115,17 @@ describe("sessionCookieHeader — l'attribut Domain est posé avec l'hôte de la
 
   it("production www + x-forwarded-host avec port → Domain posé (port nettoyé)", () => {
     vi.stubEnv("NODE_ENV", "production");
+    // H4 : la simulation de production DOIT fournir un SESSION_SECRET
+    // (fail-closed — la fabrication de session est impossible sans lui).
+    vi.stubEnv("SESSION_SECRET", "test-session-secret-simule-production-0123456789abcdef");
     expect(sessionCookieHeader(PAYLOAD, "www.gen3ia.online:443")).toContain("Domain=.gen3ia.online");
   });
 
   it("sans hôte (appel historique) → header inchangé, sans Domain", () => {
     vi.stubEnv("NODE_ENV", "production");
+    // H4 : la simulation de production DOIT fournir un SESSION_SECRET
+    // (fail-closed — la fabrication de session est impossible sans lui).
+    vi.stubEnv("SESSION_SECRET", "test-session-secret-simule-production-0123456789abcdef");
     expect(sessionCookieHeader(PAYLOAD)).not.toContain("Domain=");
     vi.stubEnv("NODE_ENV", "development");
     expect(sessionCookieHeader(PAYLOAD, "gen3ia.online")).not.toContain("Domain=");
@@ -106,6 +133,9 @@ describe("sessionCookieHeader — l'attribut Domain est posé avec l'hôte de la
 
   it("clearSessionCookieHeader avec hôte production → efface AUSSI la variante à Domain", () => {
     vi.stubEnv("NODE_ENV", "production");
+    // H4 : la simulation de production DOIT fournir un SESSION_SECRET
+    // (fail-closed — la fabrication de session est impossible sans lui).
+    vi.stubEnv("SESSION_SECRET", "test-session-secret-simule-production-0123456789abcdef");
     const header = clearSessionCookieHeader("www.gen3ia.online");
     expect(header).toContain(`${SESSION_COOKIE_NAME}=`);
     expect(header).toContain("Max-Age=0");
@@ -114,6 +144,9 @@ describe("sessionCookieHeader — l'attribut Domain est posé avec l'hôte de la
 
   it("le cookie signé avec/sans Domain reste lisible par readSessionCookie (même secret)", () => {
     vi.stubEnv("NODE_ENV", "production");
+    // H4 : la simulation de production DOIT fournir un SESSION_SECRET
+    // (fail-closed — la fabrication de session est impossible sans lui).
+    vi.stubEnv("SESSION_SECRET", "test-session-secret-simule-production-0123456789abcdef");
     const header = sessionCookieHeader(PAYLOAD, "gen3ia.online");
     const cookiePair = header.split(";")[0] ?? "";
     expect(cookiePair.startsWith(`${SESSION_COOKIE_NAME}=`)).toBe(true);

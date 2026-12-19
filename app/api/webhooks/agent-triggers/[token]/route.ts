@@ -89,6 +89,18 @@ export async function POST(request: NextRequest, context: RouteContext) {
   // Signature AVANT le compteur de débit : une requête non signée ne
   // consomme pas le quota du webhook légitime (20 déclenchements/heure).
   const hmac = verifierSignatureHmac(rawBody, request.headers.get("x-gen3ia-signature"));
+  // M1 (audit 20/12/2026) : FAIL-CLOSED — sans secret configuré, le webhook
+  // est REFUSÉ (503) au lieu de retomber sur le token d'URL seul (M1 : le
+  // token fuite par logs/referrer → déclenchements facturés non autorisés).
+  if (!hmac.exigee) {
+    return NextResponse.json(
+      {
+        error:
+          "Webhook agent non configuré côté serveur (AGENT_TRIGGER_WEBHOOK_SECRET absente) : déclenchement refusé.",
+      },
+      { status: 503, headers: { "retry-after": "3600" } },
+    );
+  }
   if (hmac.exigee && !hmac.valide) {
     return NextResponse.json(
       {

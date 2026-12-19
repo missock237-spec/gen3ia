@@ -13,7 +13,7 @@
  *  - commercialClientChats: conversations des clients (transcript + leads)
  */
 
-import { randomUUID } from "crypto";
+import { randomBytes, randomUUID } from "crypto";
 
 import { FieldValue, Timestamp } from "@/lib/r2fs";
 
@@ -58,9 +58,14 @@ const SLUG_ALPHABET = "abcdefghijkmnopqrstuvwxyz23456789";
 
 /** Slug court, non devinable : 12 caractères base32 (évite les collisions). */
 function generateClientSlug(): string {
+  // M2 (audit 20/12/2026) : le slug EST l'unique credential du portail
+  // client public — il doit venir d'un PRNG cryptographique (Math.random
+  // est prévisible → énumération de portails tiers). 256 % 32 = 0 : chaque
+  // octet se mappe uniformément sur l'alphabet (aucun biais).
   let slug = "";
+  const octets = randomBytes(12);
   for (let index = 0; index < 12; index += 1) {
-    slug += SLUG_ALPHABET[Math.floor(Math.random() * SLUG_ALPHABET.length)];
+    slug += SLUG_ALPHABET[octets[index] % SLUG_ALPHABET.length];
   }
   return slug;
 }

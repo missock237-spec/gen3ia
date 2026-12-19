@@ -37,3 +37,34 @@ export async function assertPublicHttpUrl(value: string): Promise<URL> {
   if (!addresses.length || addresses.some((entry) => isPrivateIp(entry.address))) throw new Error("Target host resolves to a private or reserved IP address.");
   return url;
 }
+
+/**
+ * FETCH SERVEUR BLINDÉ (session 13 — remédiation H2/H3 de l'audit du
+ * 20/12/2026) : chaque URL — initiale ET chaque redirection — repasse par
+ * `assertPublicHttpUrl` (DNS re-résolu à chaque saut : une redirection
+ * vers 127.0.0.1 / 169.254.169.254 / un hôte interne est REFUSÉE). Les
+ * `redirect: "follow"` aveugles étaient le vecteur SSRF ; ici le suivi est
+ * manuel et revalidé, borné à 3 sauts.
+ */
+export const REDIRECTIONS_FETCH_PUBLIC_MAX = 3;
+
+export async function fetchPublicHttp(
+  url: string,
+  init?: { headers?: Record<string, string>; signal?: AbortSignal },
+): Promise<Response> {
+  let courante: URL = await assertPublicHttpUrl(url);
+  for (let saut = 0; saut <= REDIRECTIONS_FETCH_PUBLIC_MAX; saut += 1) {
+    const reponse = await fetch(courante, {
+      redirect: "manual",
+      signal: init?.signal,
+      headers: init?.headers,
+    });
+    if (reponse.status < 300 || reponse.status >= 400) return reponse;
+    const location = reponse.headers.get("location");
+    if (!location) return reponse; // 3xx sans destination : rendu tel quel
+    try { await reponse.body?.cancel(); } catch { /* corps déjà fermé */ }
+    // Résolution relative par rapport à l'URL courante, puis revalidation.
+    courante = await assertPublicHttpUrl(new URL(location, courante).toString());
+  }
+  throw new Error(`Trop de redirections (max ${REDIRECTIONS_FETCH_PUBLIC_MAX}).`);
+}

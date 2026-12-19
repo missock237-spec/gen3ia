@@ -56,6 +56,34 @@ export interface ResultatSandbox {
 }
 
 const BALISE_DEBUT = "__GEN3IA_RESULTAT__";
+
+/**
+ * ALLOW-LIST D'ENVIRONNEMENT DU MODE « PROCESSUS » (session 13 — remédiation
+ * C1 de l'audit du 20/12/2026) : le script enfant est du code NON FIABLE —
+ * il ne reçoit JAMAIS `process.env` complet (la clé privée Firebase Admin,
+ * SESSION_SECRET, les secrets R2/VPS/Ads y vivent). Seules des variables
+ * d'exploitation banales traversent ; toute variable d'application doit être
+ * passée explicitement via `donnees` (le canal prévu pour les données).
+ */
+const ENV_PERMISE_PROCESSUS: readonly string[] = [
+  "PATH",
+  "NODE_ENV",
+  "HOME",
+  "TMPDIR",
+  "TEMP",
+  "TMP",
+  "LANG",
+  "LC_ALL",
+];
+
+function envProcessus(): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { NODE_ENV: "production" };
+  for (const cle of ENV_PERMISE_PROCESSUS) {
+    const valeur = process.env[cle];
+    if (valeur !== undefined && valeur.length < 4_096) env[cle] = valeur;
+  }
+  return env;
+}
 const PLAFOND_SORTIE = 64_000;
 
 export class ExecuteurSandbox {
@@ -120,10 +148,15 @@ export class ExecuteurSandbox {
       // Typage explicite ChildProcess : l'inférence sur l'overload spawn +
       // stdio tuple produit une intersection `never` sous TS 6 (stdin
       // incompatibles) et des paramètres implicites any sur « close ».
+      const envEnfant: NodeJS.ProcessEnv =
+        mode === "docker"
+          ? { PATH: "/usr/local/bin:/usr/bin:/bin", NODE_ENV: "production" }
+          : // C1 (audit 20/12/2026) : allow-list stricte — JAMAIS {...process.env}.
+            envProcessus();
       const enfant: ChildProcess = spawn(argv[0], argv.slice(1), {
         cwd: os.tmpdir(),
         stdio: ["ignore", "pipe", "pipe"],
-        env: mode === "docker" ? { PATH: "/usr/local/bin:/usr/bin:/bin", NODE_ENV: "production" } : { ...process.env, NODE_ENV: "production" },
+        env: envEnfant,
       });
 
       let stdout = "";

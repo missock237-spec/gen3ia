@@ -63,7 +63,15 @@ export async function POST(request: Request, context: RouteContext) {
 
     const corpsBrut = await request.text();
     const secret = process.env.WEBHOOK_TRIGGER_SECRET?.trim();
-    if (secret && !verifierSignatureCorps(corpsBrut, secret, request.headers.get("x-gen3ia-trigger-signature"))) {
+    // M1 (audit 20/12/2026) : FAIL-CLOSED — sans secret configuré, le
+    // webhook est REFUSÉ (503) au lieu d'accepter le token d'URL seul.
+    if (!secret) {
+      return NextResponse.json(
+        { error: "Webhook workflow non configuré côté serveur (WEBHOOK_TRIGGER_SECRET absente) : déclenchement refusé.", requestId },
+        { status: 503, headers: { "retry-after": "3600" } },
+      );
+    }
+    if (!verifierSignatureCorps(corpsBrut, secret, request.headers.get("x-gen3ia-trigger-signature"))) {
       return NextResponse.json({ error: "Signature de webhook invalide.", requestId }, { status: 401 });
     }
 

@@ -8,6 +8,7 @@ import {
   readSessionCookie,
   sessionCookieHeader,
 } from "@/lib/server/session-cookie";
+import { revoquerSessionsAvant } from "@/lib/server/session-revocation";
 import { logger } from "@/lib/observability/logger";
 import { mfaStatusFromToken } from "@/lib/security/mfa";
 
@@ -195,6 +196,18 @@ export async function GET(request: NextRequest) {
 
 export async function DELETE(request: Request | NextRequest) {
   const hoteSession = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() || ("nextUrl" in request ? request.nextUrl?.hostname : undefined);
+  // H4 (audit 20/12/2026) : le logout est une VRAIE révocation — tout
+  // cookie émis avant maintenant devient invalide côté serveur, pas
+  // seulement dans ce navigateur (un cookie copié/volé meurt aussi).
+  // Best-effort : jamais de blocage du logout si le registre est indisponible.
+  try {
+    const session = readSessionCookie(request.headers.get("cookie"));
+    if (session?.uid) {
+      await revoquerSessionsAvant(session.uid, Math.floor(Date.now() / 1000));
+    }
+  } catch {
+    // registre indisponible : le clear du cookie reste effectif
+  }
   return new NextResponse(null, {
     status: 204,
     headers: { "Set-Cookie": clearSessionCookieHeader(hoteSession) },
