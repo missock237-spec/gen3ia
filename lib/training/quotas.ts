@@ -51,6 +51,24 @@ export function trainingQuotas(): TrainingQuotas {
   };
 }
 
+/**
+ * Quotas d'entraînement PAR UTILISATEUR : les plafonds de l'Atelier Gen3
+ * (abonnement individuel d'entraînement — lib/billing/atelier.ts) remplacent
+ * les défauts globaux selon le niveau souscrit (decouverte = défauts actuels,
+ * standard/performance/complet les étendent). Panne d'infrastructure → repli
+ * sur les quotas env globaux (jamais de blocage pour une panne de lecture).
+ */
+export async function trainingQuotasForUser(uid: string): Promise<TrainingQuotas> {
+  const base = trainingQuotas();
+  try {
+    const { getAtelierState, atelierTrainingQuotas } = await import("@/lib/billing/atelier");
+    const state = await getAtelierState(uid);
+    return { ...base, ...atelierTrainingQuotas(state) };
+  } catch {
+    return base;
+  }
+}
+
 /** Stockage total du Training Studio consommé par l'utilisateur (octets). */
 export async function trainingStorageBytes(uid: string): Promise<number> {
   const { listKeys } = await import("@/lib/storage/user-data-store");

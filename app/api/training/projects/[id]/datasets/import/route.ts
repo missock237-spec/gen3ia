@@ -17,7 +17,8 @@ import {
 } from "@/lib/training/hub";
 import { ipFromRequest, recordTrainingAudit } from "@/lib/training/audit";
 import { getProject, listDatasets, saveDataset } from "@/lib/training/repository";
-import { assertAssetQuota, assertStorageQuota, assertUploadSize, trainingQuotas } from "@/lib/training/quotas";
+import { assertAssetQuota, assertStorageQuota, assertUploadSize, trainingQuotasForUser } from "@/lib/training/quotas";
+import { requiertCreditsOu402 } from "@/lib/billing/effort";
 import { validateDatasetFile } from "@/lib/training/validation/dataset-files";
 import { datasetAssetSchema, datasetSplitSchema } from "@/lib/training/types";
 
@@ -85,7 +86,16 @@ export async function POST(
     const { provider, ref, split } = parsedBody.data;
 
     await assertAssetQuota("datasets", user.uid, id);
-    const quotas = trainingQuotas();
+    // EFFORT DE REQUÊTE (demande utilisateur) : 5 crédits/jour par import de
+    // dataset — utilisable dès le niveau Atelier Standard (datasets du projet).
+    const gardeDatasets = await requiertCreditsOu402({
+      userId: user.uid,
+      effort: "dataset_import",
+      reference: `dataset_import_${user.uid}_${id}_${requestId}`,
+    });
+    if (gardeDatasets) return gardeDatasets;
+    // Quotas PAR UTILISATEUR (Atelier Gen3 : le niveau souscrit étend les plafonds).
+    const quotas = await trainingQuotasForUser(user.uid);
     const existing = await listDatasets(user.uid, id);
     const roomLeft = Math.max(0, quotas.maxDatasetsPerProject - existing.length);
     if (roomLeft === 0) {

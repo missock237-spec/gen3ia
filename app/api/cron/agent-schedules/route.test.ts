@@ -3,15 +3,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 /**
- * Task 107-a — étape « video-sweep » du dispatcher quotidien : les files
- * vidéo (production autopilote + rendu) sont balayées à CHAQUE passage du
- * cron /api/cron/agent-schedules — les jobs orphelins (bail expiré, worker
- * tué, tick perdu) sont ré-enfilés même quand le chat est fermé (mode
- * sondage). L'étape est BEST-EFFORT : un incident alimente `partialFailures`
- * sans jamais faire échouer la route (contrat des autres étapes).
+ * Task 107-a — dispatcher quotidien du cron /api/cron/agent-schedules :
+ * dispatch des planifications d'agents, renouvellement automatique des
+ * abonnements d'extensions (Task 80), sentinelle de résurrection de la boucle
+ * de dispatch (Task 62), purge des escrows de mission expirés (Task 114-a)
+ * puis rattrapage des ticks dus (Task 124, en DERNIER).
  *
- * Toutes les dépendances sont simulées : on teste uniquement le câblage de
- * l'étape (invocation, forme de la réponse, propagation des incidents).
+ * it.153 : la génération vidéo a été RETIRÉE du produit — l'étape
+ * « video-sweep » (production + rendu) n'existe plus dans la route.
+ *
+ * Toutes les étapes secondaires sont BEST-EFFORT : un incident alimente
+ * `partialFailures` sans jamais faire échouer la route (contrat commun).
+ * Dépendances simulées : on teste uniquement le câblage (invocation, forme
+ * de la réponse, propagation des incidents, garde CRON_SECRET).
  */
 
 vi.mock("@/lib/agents/scheduler", () => ({
@@ -34,16 +38,13 @@ vi.mock("@/lib/queue/tick-queue", () => ({
   pumpDueTicks: vi.fn(async () => ({ scanned: 0, delivered: 0, retried: 0, deadLettered: 0, purged: 0 })),
 }));
 
-vi.mock("@/lib/video/production-queue", () => ({
-  sweepStaleProductionJobs: vi.fn(async () => ({ scanned: 2, requeued: 1, failed: 0 })),
+vi.mock("@/lib/billing/mission-escrow", () => ({
+  releaseExpiredEscrows: vi.fn(async () => 3),
 }));
 
-vi.mock("@/lib/video/render-queue", () => ({
-  sweepStaleRenderJobs: vi.fn(async () => ({ scanned: 3, requeued: 2, failed: 0 })),
-}));
-
-import { sweepStaleProductionJobs } from "@/lib/video/production-queue";
-import { sweepStaleRenderJobs } from "@/lib/video/render-queue";
+import { dispatchSchedules } from "@/lib/agents/scheduler";
+import { renewDueExtensionSubscriptions } from "@/lib/extensions/subscriptions";
+import { releaseExpiredEscrows } from "@/lib/billing/mission-escrow";
 import { GET } from "./route";
 
 function authorizedRequest(): NextRequest {
@@ -62,44 +63,47 @@ afterEach(() => {
   delete process.env.CRON_SECRET;
 });
 
-describe("GET /api/cron/agent-schedules — étape video-sweep (Task 107-a)", () => {
-  it("invoque les DEUX sweeps vidéo (production + rendu) et les expose dans videoSweep", async () => {
+describe("GET /api/cron/agent-schedules — dispatcher quotidien (contrat actuel)", () => {
+  it("exécute toutes les étapes (schedules, extensions, boucle, escrows, pump) et les expose", async () => {
     const response = await GET(authorizedRequest());
 
     expect(response.status).toBe(200);
-    expect(sweepStaleProductionJobs).toHaveBeenCalledTimes(1);
-    expect(sweepStaleRenderJobs).toHaveBeenCalledTimes(1);
+    expect(dispatchSchedules).toHaveBeenCalledTimes(1);
+    expect(renewDueExtensionSubscriptions).toHaveBeenCalledTimes(1);
+    expect(releaseExpiredEscrows).toHaveBeenCalledTimes(1);
     const body = await response.json();
     expect(body.ok).toBe(true);
-    expect(body.videoSweep).toEqual({
-      production: { scanned: 2, requeued: 1, failed: 0 },
-      render: { scanned: 3, requeued: 2, failed: 0 },
-    });
+    expect(body.dispatchLoop).toEqual({ scheduled: true });
+    expect(body.queuePump).toEqual({ scanned: 0, delivered: 0, retried: 0, deadLettered: 0, purged: 0 });
+    expect(body.escrowSweep).toEqual({ released: 3 });
+    expect(body.extensionRenewals).toEqual({ renewed: 0 });
     // Aucun incident → pas de clé partialFailures (contrat existant).
     expect(body.partialFailures).toBeUndefined();
+    // it.153 : génération vidéo retirée — plus aucune étape video-sweep.
+    expect(body.videoSweep).toBeUndefined();
   });
 
-  it("un échec du sweep apparaît dans partialFailures SANS faire échouer la route", async () => {
-    vi.mocked(sweepStaleProductionJobs).mockRejectedValueOnce(new Error("Firestore indisponible"));
+  it("un échec d'une étape best-effort apparaît dans partialFailures SANS faire échouer la route", async () => {
+    vi.mocked(releaseExpiredEscrows).mockRejectedValueOnce(new Error("Firestore indisponible"));
 
     const response = await GET(authorizedRequest());
 
     expect(response.status).toBe(200);
     const body = await response.json();
     expect(body.ok).toBe(true);
-    expect(body.videoSweep).toBeNull();
-    expect(body.partialFailures).toEqual([expect.stringMatching(/^video-sweep: Firestore indisponible$/)]);
+    expect(body.escrowSweep).toBeNull();
+    expect(body.partialFailures).toEqual([expect.stringMatching(/^escrow-sweep: Firestore indisponible$/)]);
     // Les étapes précédentes continuent de tourner (contrat failures[]).
     expect(body.dispatchLoop).toEqual({ scheduled: true });
   });
 
-  it("sans autorisation → 401 et AUCUN sweep (même garde CRON_SECRET)", async () => {
+  it("sans autorisation → 401 et AUCUNE étape exécutée (même garde CRON_SECRET)", async () => {
     const unauthorized = new NextRequest("https://gen3ia.local/api/cron/agent-schedules", { method: "GET" });
 
     const response = await GET(unauthorized);
 
     expect(response.status).toBe(401);
-    expect(sweepStaleProductionJobs).not.toHaveBeenCalled();
-    expect(sweepStaleRenderJobs).not.toHaveBeenCalled();
+    expect(dispatchSchedules).not.toHaveBeenCalled();
+    expect(releaseExpiredEscrows).not.toHaveBeenCalled();
   });
 });

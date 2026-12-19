@@ -11,28 +11,37 @@
 /** Boutique Chariow officielle Gen3ia (data-store-domain du code d'embed). */
 export const CHARIOW_STORE_DOMAIN = "xdaagetk.mychariow.shop";
 
-/** Les 3 produits payants de la grille, prêts pour le paiement direct. */
+/** Produits payants publiés, prêts pour le paiement direct (NOUVEAU SYSTÈME). */
 export interface ChariowPlanWidget {
   productId: string;
   label: string;
   note: string;
 }
 
+/**
+ * NOUVEAU SYSTÈME D'ABONNEMENT : seuls les produits réellement publiés au bon
+ * prix figurent ici.
+ *  - Pro 9 750 FCFA (prd_svqonju7) — INCHANGÉ ;
+ *  - Atelier Complet 995 000 FCFA (prd_646qpmge, ex-« Modèle Sur-Mesure ») ;
+ *  - Entreprise 65 000 FCFA : produit à créer dans le dashboard Chariow —
+ *    l'ANCIEN produit prd_v76f5kjl (325 000 FCFA) ne doit PAS être affiché
+ *    sous le nouveau prix (le checkout facture le prix boutique) ; le widget
+ *    apparaîtra quand le nouveau produit sera publié, et la route
+ *    /api/billing/plans/checkout (body {planId:"entreprise"}) reste la voie
+ *    de paiement dès configuration (env CHARIOW_PLAN_ENTREPRISE_PRODUCT_ID).
+ *  - Atelier Standard 15 000 F / Performance 35 000 F : mêmes voie et règle
+ *    (env CHARIOW_ATELIER_STANDARD_PRODUCT_ID / CHARIOW_ATELIER_PERFORMANCE_PRODUCT_ID).
+ */
 export const CHARIOW_PLAN_WIDGETS: readonly ChariowPlanWidget[] = [
   {
     productId: "prd_svqonju7",
     label: "Plan Pro — 9 750 FCFA",
-    note: "Agent Master, priorité P2P, RAG chiffré, API datasets",
-  },
-  {
-    productId: "prd_v76f5kjl",
-    label: "Plan Entreprise — 325 000 FCFA",
-    note: "Private Mesh, confidentialité totale, multi-postes",
+    note: "Agent Master, priorité P2P, RAG chiffré, clés API — 2 000 F de crédits inclus, 5 € offerts au premier abonnement",
   },
   {
     productId: "prd_646qpmge",
-    label: "Modèle Sur-Mesure — 995 000 FCFA",
-    note: "Arène d'Ondes, modèle dédié livré en paquet d'ondes",
+    label: "Atelier Complet (clé en main) — 995 000 FCFA",
+    note: "Entraînement complet de votre IA dans l'Arène d'Ondes, paquet d'ondes autonome livré (abonnement individuel Atelier)",
   },
 ] as const;
 

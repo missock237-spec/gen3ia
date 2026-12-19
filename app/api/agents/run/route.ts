@@ -26,6 +26,7 @@ import { OutcomeContractSchema } from "@/lib/agents/outcome-contract";
 import { applyOutcomeCredit, shouldCreditOutcomeFailure } from "@/lib/billing/outcome-credits";
 import { captureMissionEscrow, reserveMissionEscrow } from "@/lib/billing/mission-escrow";
 import { recordFailureClusters } from "@/lib/agents/evolution";
+import { requiertCreditsOu402 } from "@/lib/billing/effort";
 
 /**
  * Exécution d'un agent (API développeur + interne).
@@ -111,6 +112,17 @@ export async function POST(request: NextRequest) {
 
     const executionId = randomUUID();
     const executionLog = log.child({ executionId, userId: user.uid, projectId: parsed.data.projectId, ...(parsed.data.orgId ? { orgId: parsed.data.orgId } : {}) });
+
+    // EFFORT DE REQUÊTE (demande utilisateur) : 10 crédits/jour par run
+    // d'agent — débit AVANT l'exécution (le séquestre wallet des missions
+    // reste séparé : argent réel ≠ crédits journaliers).
+    const garde = await requiertCreditsOu402({
+      userId: user.uid,
+      effort: "agent_run",
+      reference: `agent_run_${user.uid}_${executionId}`,
+      metadata: { requestId },
+    });
+    if (garde) return garde;
 
     const plan = parsed.data.plan ?? {
       steps: [

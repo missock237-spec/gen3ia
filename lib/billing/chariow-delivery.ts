@@ -7,6 +7,7 @@ import { settleChariowExtensionPurchase } from "@/lib/extensions/entitlements";
 import { getChariowTopupProductId } from "./chariow";
 import { applyTopup, WALLET_CURRENCY, type WalletSnapshot } from "./wallet";
 import { activatePlanFromSale } from "./abonnements";
+import { activateAtelierFromSale, activateAtelierMinutesFromSale } from "./atelier";
 import { resolveStorageLicenceForProduct, grantStorageLicence, type StorageLicenceDefinition } from "@/lib/storage/licences";
 
 /**
@@ -69,6 +70,8 @@ export type ChariowWebhookPayload = {
 export type ChariowProcessResult =
   | { kind: "extension_purchase"; granted: boolean }
   | { kind: "plan_subscription"; planId: string; userId: string; activated: boolean }
+  | { kind: "atelier_subscription"; offerId: string; userId: string; activated: boolean }
+  | { kind: "atelier_topup"; userId: string; activated: boolean }
   | { kind: "storage_licence"; userId: string; licence: string; granted: boolean }
   | { kind: "ignored" }
   | { kind: "user_not_found" }
@@ -201,6 +204,36 @@ function planSaleMetadata(payload: ChariowWebhookPayload) {
   return {
     product: String(metadata.gen3ia_product ?? ""),
     planId: String(metadata.plan_id ?? ""),
+    userId: String(metadata.user_id ?? ""),
+  };
+}
+
+/**
+ * Ventes d'abonnement à l'ATELIER GEN3 (entraînement d'IA individuel —
+ * lib/billing/atelier.ts) : le checkout de la plateforme tague la vente avec
+ * gen3ia_product = atelier_subscription, offer_id et user_id — le webhook
+ * ouvre l'accès au niveau acheté (decouverte/standard/performance/complet)
+ * sans intervention manuelle.
+ */
+function atelierSaleMetadata(payload: ChariowWebhookPayload) {
+  const metadata: Record<string, unknown> = payload?.sale?.custom_metadata ?? {};
+  return {
+    product: String(metadata.gen3ia_product ?? ""),
+    offerId: String(metadata.offer_id ?? ""),
+    userId: String(metadata.user_id ?? ""),
+  };
+}
+
+/**
+ * Ventes d'ACHAT ADDITIONNEL de minutes d'entraînement (50 € = +1 000 min/mois
+ * — lib/billing/atelier.ts → activateAtelierMinutesFromSale) : le checkout de
+ * la plateforme tague la vente avec gen3ia_product = atelier_topup.
+ */
+function atelierTopupMetadata(payload: ChariowWebhookPayload) {
+  const metadata: Record<string, unknown> = payload?.sale?.custom_metadata ?? {};
+  return {
+    product: String(metadata.gen3ia_product ?? ""),
+    addonId: String(metadata.addon_id ?? ""),
     userId: String(metadata.user_id ?? ""),
   };
 }
@@ -421,6 +454,107 @@ export async function processChariowSale(
         userId,
         activated: result.kind === "activated",
       };
+    }
+
+    const atelierMeta = atelierSaleMetadata(payload);
+    if (atelierMeta.product === "atelier_subscription") {
+      const saleId = String(payload?.sale?.id ?? "");
+      const saleStatus = String(payload?.sale?.status ?? "completed").toLowerCase();
+      const customerEmail = String(payload.customer?.email ?? "").trim().toLowerCase();
+
+      if (!atelierMeta.offerId || !saleId) {
+        throw new Error("Atelier subscription payload is missing offer or sale reference.");
+      }
+      if (!CREDITABLE_STATUSES.has(saleStatus)) {
+        throw new Error(`Sale status ${saleStatus} is not creditable.`);
+      }
+
+      // Résolution utilisateur : user_id tagué au checkout par la plateforme,
+      // sinon e-mail du client Chariow (achat storefront réconcilié au webhook).
+      let userId = atelierMeta.userId;
+      if (!userId) {
+        if (!customerEmail) throw new Error("Atelier subscription payload is missing user reference.");
+        try {
+          const user = await getAuth(getApps()[0]!).getUserByEmail(customerEmail);
+          userId = user.uid;
+        } catch {
+          await deliveryRef.update({
+            status: "failed",
+            reason: "firebase_user_not_found",
+            customerEmail,
+            saleId,
+            failedAt: new Date(),
+          });
+          return { kind: "user_not_found" };
+        }
+      }
+
+      const result = await activateAtelierFromSale({
+        userId,
+        offerId: atelierMeta.offerId,
+        saleId,
+        source: "checkout",
+      });
+      if (result.kind === "ignored") throw new Error(`Unknown atelier offer id ${atelierMeta.offerId}.`);
+
+      await deliveryRef.update({
+        status: "processed",
+        kind: "atelier_subscription",
+        offerId: atelierMeta.offerId,
+        userId,
+        saleId,
+        activated: result.kind === "activated",
+        processedAt: new Date(),
+      });
+      return {
+        kind: "atelier_subscription",
+        offerId: atelierMeta.offerId,
+        userId,
+        activated: result.kind === "activated",
+      };
+    }
+
+    const topupMeta = atelierTopupMetadata(payload);
+    if (topupMeta.product === "atelier_topup") {
+      const saleId = String(payload?.sale?.id ?? "");
+      const saleStatus = String(payload?.sale?.status ?? "completed").toLowerCase();
+      const customerEmail = String(payload.customer?.email ?? "").trim().toLowerCase();
+
+      if (!saleId) throw new Error("Atelier top-up payload is missing sale reference.");
+      if (!CREDITABLE_STATUSES.has(saleStatus)) {
+        throw new Error(`Sale status ${saleStatus} is not creditable.`);
+      }
+
+      let userId = topupMeta.userId;
+      if (!userId) {
+        if (!customerEmail) throw new Error("Atelier top-up payload is missing user reference.");
+        try {
+          const user = await getAuth(getApps()[0]!).getUserByEmail(customerEmail);
+          userId = user.uid;
+        } catch {
+          await deliveryRef.update({
+            status: "failed",
+            reason: "firebase_user_not_found",
+            customerEmail,
+            saleId,
+            failedAt: new Date(),
+          });
+          return { kind: "user_not_found" };
+        }
+      }
+
+      const result = await activateAtelierMinutesFromSale({ userId, saleId });
+      if (result.kind === "ignored") throw new Error("Atelier top-up is not activatable.");
+
+      await deliveryRef.update({
+        status: "processed",
+        kind: "atelier_topup",
+        userId,
+        saleId,
+        activated: result.kind === "activated",
+        processedAt: new Date(),
+      });
+      return { kind: "atelier_topup", userId, activated: result.kind === "activated" };
     }
 
     // Licences d'espace (100/600 Go permanents) : reconnues par identifiant

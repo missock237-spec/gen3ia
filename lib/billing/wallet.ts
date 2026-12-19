@@ -3,13 +3,29 @@ import { z } from "zod";
 import { adminDb } from "@/lib/firebase/admin";
 import { cooldownElapsed, fireLowBalanceAlert, isLowBalance, markLowBalanceNotified } from "./low-balance";
 import { BILLING_ENABLED } from "./billing-mode";
+import { eurToXaf } from "./plans";
 
+/**
+ * PORTEFEUILLE GEN3IA — réservoir EXCLUSIF de la clé API gen3 (demande
+ * utilisateur) : recharges Chariow, gains de plateforme et achat de pots de
+ * crédits d'utilisation (lib/billing/credits.ts). Les tokens API g3a_ sont
+ * facturés 5,00 € par milliard de tokens entrant ET sortant
+ * (lib/billing/api-usage.ts). Aucun autre usage ne débite ce solde.
+ */
 export const WALLET_CURRENCY = (process.env.GEN3IA_WALLET_CURRENCY ?? "XAF").toUpperCase();
 const WALLET_COLLECTION = "userWallets";
 const LEDGER_COLLECTION = "walletLedger";
 // Must match the Chariow store currency (XAF). Amounts are stored in minor
-// units (value x 100) across the billing stack, so 300000 = 3 000 FCFA.
-const WELCOME_AMOUNT_MINOR = 300000;
+// units (value x 100) across the billing stack, so 328000 = 3 280 FCFA.
+
+/**
+ * CRÉDIT DE BIENVENUE (demande utilisateur) : 5 € crédités UNIQUEMENT au
+ * premier abonnement au plan Pro ou Entreprise (grantWelcomeCreditForProPlan,
+ * appelé par lib/billing/abonnements.ts). Sans abonnement payant, le
+ * portefeuille est créé à 0. Converti en XAF à parité fixe (5 × 655,957 →
+ * arrondi aux dizaines = 3 280 F), en unités mineures × 100.
+ */
+export const WELCOME_PRO_MINOR = eurToXaf(5) * 100;
 
 export const WalletTransactionTypeSchema = z.enum([
   "topup",
@@ -74,31 +90,23 @@ class InsufficientFundsError extends Error {
 
 async function ensureWallet(userId: string): Promise<void> {
   const wallet = walletRef(userId);
-  const welcomeLedger = adminDb.collection(LEDGER_COLLECTION).doc(`welcome_${userId}`);
 
   await adminDb.runTransaction(async (tx) => {
-    const [walletSnap, welcomeSnap] = await Promise.all([tx.get(wallet), tx.get(welcomeLedger)]);
+    const walletSnap = await tx.get(wallet);
     if (walletSnap.exists) return;
-    if (welcomeSnap.exists) throw new Error("Wallet initialization is inconsistent.");
 
+    // Création à ZÉRO (demande utilisateur) : le portefeuille n'est crédité
+    // que par une recharge Chariow, un gain de plateforme, ou le crédit de
+    // bienvenue de 5 € du premier abonnement Pro/Entreprise
+    // (grantWelcomeCreditForProPlan — jamais à la création).
     tx.create(wallet, {
       userId,
       currency: WALLET_CURRENCY,
-      balanceMinor: WELCOME_AMOUNT_MINOR,
+      balanceMinor: 0,
       reservedMinor: 0,
-      welcomeGranted: true,
-      welcomeAmountMinor: WELCOME_AMOUNT_MINOR,
+      welcomeGranted: false,
+      welcomeAmountMinor: 0,
       updatedAt: FieldValue.serverTimestamp(),
-    });
-    tx.create(welcomeLedger, {
-      userId,
-      type: "welcome_grant",
-      amountMinor: WELCOME_AMOUNT_MINOR,
-      currency: WALLET_CURRENCY,
-      provider: "gen3ia",
-      reference: `welcome_${userId}`,
-      metadata: { reason: "one-time welcome balance" },
-      createdAt: FieldValue.serverTimestamp(),
     });
   });
 }
@@ -118,7 +126,7 @@ export async function getWallet(userId: string): Promise<WalletSnapshot> {
     availableMinor: Math.max(0, balanceMinor - reservedMinor),
     updatedAt: toMillis(data.updatedAt),
     welcomeGranted: Boolean(data.welcomeGranted),
-    welcomeAmountMinor: Number(data.welcomeAmountMinor ?? WELCOME_AMOUNT_MINOR),
+    welcomeAmountMinor: Number(data.welcomeAmountMinor ?? 0),
   };
 }
 
@@ -223,6 +231,104 @@ export async function applyEarning(params: {
       currency: WALLET_CURRENCY,
       reference: params.reference,
       metadata: params.metadata ?? {},
+      createdAt: FieldValue.serverTimestamp(),
+    });
+  });
+
+  return getWallet(params.userId);
+}
+
+/**
+ * CRÉDIT DE BIENVENUE « PREMIER ABONNEMENT PRO OU ENTREPRISE » (demande
+ * utilisateur) : 5 € crédités UNE SEULE FOIS, à la première activation d'un
+ * plan payant. Sans abonnement payant, le portefeuille reste à 0.
+ *
+ * Idempotent par le marqueur `welcome_{userId}` : un compte qui avait reçu
+ * l'ancien crédit de bienvenue à la création ne reçoit pas le nouveau, et un
+ * renouvellement Pro/Entreprise ne re-crédite jamais. Appelé par
+ * lib/billing/abonnements.ts (activatePlan) — fail-soft côté appelant.
+ */
+export async function grantWelcomeCreditForProPlan(userId: string): Promise<WalletSnapshot> {
+  const wallet = walletRef(userId);
+  const welcomeLedger = adminDb.collection(LEDGER_COLLECTION).doc(`welcome_${userId}`);
+
+  await adminDb.runTransaction(async (tx) => {
+    const [walletSnap, welcomeSnap] = await Promise.all([tx.get(wallet), tx.get(welcomeLedger)]);
+    if (welcomeSnap.exists) return;
+    const exists = walletSnap.exists;
+    const balance = exists ? Number(walletSnap.get("balanceMinor") ?? 0) : 0;
+    tx.set(wallet, {
+      userId,
+      currency: WALLET_CURRENCY,
+      balanceMinor: balance + WELCOME_PRO_MINOR,
+      reservedMinor: exists ? Number(walletSnap.get("reservedMinor") ?? 0) : 0,
+      welcomeGranted: true,
+      welcomeAmountMinor: WELCOME_PRO_MINOR,
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+    tx.create(welcomeLedger, {
+      userId,
+      type: "welcome_grant",
+      amountMinor: WELCOME_PRO_MINOR,
+      currency: WALLET_CURRENCY,
+      provider: "gen3ia",
+      reference: `welcome_${userId}`,
+      metadata: { reason: "premier_abonnement_pro_ou_entreprise", amountEur: "5" },
+      createdAt: FieldValue.serverTimestamp(),
+    });
+  });
+
+  return getWallet(userId);
+}
+
+/**
+ * DÉBIT DE RECHARGE AUTOMATIQUE DES CRÉDITS (demande utilisateur : « une
+ * recharge automatique une fois les crédits à 0 ») : achète un pot de crédits
+ * depuis le portefeuille quand l'included est épuisé
+ * (lib/billing/credits.ts → reserveCredits). Débit SIMPLE (sans réservation),
+ * idempotent par référence (`credits_purchase_<reference>`) : un crash entre
+ * le débit et l'augmentation du pot se répare seul — la tentative suivante
+ * rejoue la même référence, le débit est no-op.
+ */
+export async function debitWalletForCredits(params: {
+  userId: string;
+  amountMinor: number;
+  reference: string;
+  metadata?: Record<string, string>;
+}): Promise<WalletSnapshot> {
+  // Mode libre : aucun débit — les crédits d'utilisation ne sont pas armés.
+  if (!BILLING_ENABLED) return freeWalletSnapshot(params.userId);
+  assertMinorAmount(params.amountMinor);
+  if (!params.reference.trim()) throw new Error("Credits debit reference is required.");
+
+  const wallet = walletRef(params.userId);
+  const ledger = adminDb.collection(LEDGER_COLLECTION).doc(`credits_purchase_${params.reference}`);
+
+  await adminDb.runTransaction(async (tx) => {
+    const [walletSnap, ledgerSnap] = await Promise.all([tx.get(wallet), tx.get(ledger)]);
+    if (ledgerSnap.exists) return;
+    if (!walletSnap.exists) {
+      throw new Error(`Insufficient wallet balance for credits auto-recharge: wallet not initialized.`);
+    }
+    const balance = Number(walletSnap.get("balanceMinor") ?? 0);
+    const reserved = Number(walletSnap.get("reservedMinor") ?? 0);
+    const available = balance - reserved;
+    if (available < params.amountMinor) {
+      throw new Error(
+        `Insufficient wallet balance for credits auto-recharge: ${(Math.max(0, available) / 100).toLocaleString("fr-FR")} ${WALLET_CURRENCY} available, ${(params.amountMinor / 100).toLocaleString("fr-FR")} required.`,
+      );
+    }
+    tx.update(wallet, {
+      balanceMinor: balance - params.amountMinor,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    tx.create(ledger, {
+      userId: params.userId,
+      type: "charge",
+      amountMinor: params.amountMinor,
+      currency: WALLET_CURRENCY,
+      reference: params.reference,
+      metadata: { ...(params.metadata ?? {}), source: "credits_auto_recharge" },
       createdAt: FieldValue.serverTimestamp(),
     });
   });

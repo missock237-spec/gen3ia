@@ -16,11 +16,8 @@ vi.mock("@/lib/training/repository", () => ({
   listDatasets: vi.fn().mockResolvedValue([]),
   saveDataset: vi.fn().mockResolvedValue(undefined),
 }));
-vi.mock("@/lib/training/quotas", () => ({
-  assertAssetQuota: vi.fn().mockResolvedValue(undefined),
-  assertStorageQuota: vi.fn().mockResolvedValue(undefined),
-  assertUploadSize: vi.fn(),
-  trainingQuotas: vi.fn(() => ({
+vi.mock("@/lib/training/quotas", () => {
+  const quotasDecouverte = () => ({
     maxProjects: 10,
     maxConcurrentJobs: 1,
     maxUploadBytes: 200 * 1024 * 1024,
@@ -29,8 +26,16 @@ vi.mock("@/lib/training/quotas", () => ({
     maxStorageBytes: 2048 * 1024 * 1024,
     maxTrainingMinutesPerMonth: 60,
     maxHubImportBytes: 500 * 1024 * 1024,
-  })),
-}));
+  });
+  return {
+    assertAssetQuota: vi.fn().mockResolvedValue(undefined),
+    assertStorageQuota: vi.fn().mockResolvedValue(undefined),
+    assertUploadSize: vi.fn(),
+    trainingQuotas: vi.fn(quotasDecouverte),
+    // Atelier Gen3 : niveau decouverte implicite = mêmes plafonds que les défauts.
+    trainingQuotasForUser: vi.fn(async () => quotasDecouverte()),
+  };
+});
 vi.mock("@/lib/training/audit", () => ({
   recordTrainingAudit: vi.fn().mockResolvedValue(undefined),
   ipFromRequest: vi.fn(() => "203.0.113.9"),

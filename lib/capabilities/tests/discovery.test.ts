@@ -34,7 +34,9 @@ describe("découverte universelle", () => {
   it("SOURCES_DISPONIBLES couvre plusieurs catégories (mission §2.B)", () => {
     expect(SOURCES_DISPONIBLES.length).toBeGreaterThanOrEqual(5);
     expect(SOURCES_DISPONIBLES).toContain("npm");
-    expect(SOURCES_DISPONIBLES).toContain("huggingface");
+    expect(SOURCES_DISPONIBLES).toContain("pypi");
+    // Hugging Face a été RETIRÉ du projet (retrait 2026-12-11) : aucune source.
+    expect(SOURCES_DISPONIBLES).not.toContain("huggingface");
   });
 
   it("normalise une découverte npm en fiche complète et crée une capacité « decouverte »", async () => {

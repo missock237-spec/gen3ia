@@ -22,6 +22,17 @@ vi.mock("@/lib/training/quotas", () => ({
     maxTrainingMinutesPerMonth: 60,
     maxHubImportBytes: 500 * 1024 * 1024,
   })),
+  // Atelier Gen3 : niveau decouverte implicite = mêmes plafonds que les défauts.
+  trainingQuotasForUser: vi.fn(async () => ({
+    maxProjects: 10,
+    maxConcurrentJobs: 1,
+    maxUploadBytes: 200 * 1024 * 1024,
+    maxDatasetsPerProject: 50,
+    maxModelsPerProject: 20,
+    maxStorageBytes: 2048 * 1024 * 1024,
+    maxTrainingMinutesPerMonth: 60,
+    maxHubImportBytes: 500 * 1024 * 1024,
+  })),
 }));
 
 import { requireUser } from "@/lib/security/authenticated-request";

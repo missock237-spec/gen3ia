@@ -4,6 +4,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/security/authenticated-request";
 import { errorStatus } from "@/lib/security/http-errors";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
+import { requiertCreditsOu402 } from "@/lib/billing/effort";
 
 import {
   genererVisuelNeuralEtPersister,
@@ -48,6 +49,15 @@ export async function POST(request: NextRequest) {
         { status: 429, headers: { "retry-after": String(Math.ceil((limit.retryAfterMs ?? 60_000) / 1000)) } },
       );
     }
+
+    // EFFORT DE REQUÊTE (demande utilisateur) : 20 crédits/jour par visuel,
+    // 40 par vidéo/animation — débit AVANT la génération.
+    const garde = await requiertCreditsOu402({
+      userId: user.uid,
+      effort: "media_image",
+      reference: `neural_media_${user.uid}_${Date.now()}`,
+    });
+    if (garde) return garde;
 
     const body = MediaBodySchema.parse(await request.json());
 

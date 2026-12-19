@@ -10,6 +10,7 @@ import { requireUser } from "@/lib/security/authenticated-request";
 import { errorStatus } from "@/lib/security/http-errors";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
 import { professeurVoix } from "@/lib/neural/professeur-media";
+import { requiertCreditsOu402 } from "@/lib/billing/effort";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,6 +25,13 @@ export async function POST(request: NextRequest) {
         { status: 429, headers: { "retry-after": String(Math.ceil((limit.retryAfterMs ?? 60_000) / 1000)) } },
       );
     }
+    // EFFORT DE REQUÊTE (demande utilisateur) : 15 crédits/jour par synthèse.
+    const garde = await requiertCreditsOu402({
+      userId: user.uid,
+      effort: "media_voix",
+      reference: `media_voix_${user.uid}_${Date.now()}`,
+    });
+    if (garde) return garde;
     const body = (await request.json()) as { texte?: string; vitesse?: number };
     const texte = (body.texte ?? "").trim();
     if (texte.length < 2) {

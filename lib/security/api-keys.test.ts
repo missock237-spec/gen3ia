@@ -71,7 +71,7 @@ import {
 import { HttpError } from "./http-errors";
 
 /** Sème un abonnement actif sans expiration (état consultable userPlans/{uid}). */
-function grantPlan(userId: string, planId: "pro" | "entreprise" | "modele-sur-mesure"): void {
+function grantPlan(userId: string, planId: "pro" | "entreprise"): void {
   docs.set(`userPlans/${userId}`, {
     userId,
     planId,
@@ -116,10 +116,10 @@ describe("GATE PLAN PRO — création de clé API (demande utilisateur n°8)", (
     expect(docs.has(`apiKeys/${hashApiKey(issued.key)}`)).toBe(true);
   });
 
-  it("accepte les plans supérieurs (entreprise, modele-sur-mesure)", async () => {
+  it("accepte les plans supérieurs (pro, entreprise)", async () => {
     grantPlan("ent-user", "entreprise");
     await expect(createApiKey({ ownerId: "ent-user", name: "k", scopes: ["read"] })).resolves.toBeTruthy();
-    grantPlan("sm-user", "modele-sur-mesure");
+    grantPlan("sm-user", "pro");
     await expect(createApiKey({ ownerId: "sm-user", name: "k", scopes: ["read"] })).resolves.toBeTruthy();
   });
 

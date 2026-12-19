@@ -33,17 +33,21 @@ describe("produits de paiement direct (données pures exportées)", () => {
     expect(CHARIOW_STORE_DOMAIN).toBe("xdaagetk.mychariow.shop");
   });
 
-  it("expose exactement les 3 produits payants publiés (Pro / Entreprise / Sur-Mesure)", () => {
+  it("expose exactement les produits payants PUBLIÉS au bon prix (Pro / Atelier Complet)", () => {
+    // NOUVEAU SYSTÈME : le widget Entreprise 325 000 F (prd_v76f5kjl) est
+    // retiré tant que le nouveau produit 65 000 F n'est pas publié (le
+    // checkout facture le prix boutique — jamais l'affichage) ; le produit
+    // prd_646qpmge devient l'Atelier Complet (clé en main).
     expect(CHARIOW_PLAN_WIDGETS.map((w) => w.productId)).toEqual([
       "prd_svqonju7",
-      "prd_v76f5kjl",
       "prd_646qpmge",
     ]);
-    expect(CHARIOW_PLAN_WIDGETS).toHaveLength(3);
+    expect(CHARIOW_PLAN_WIDGETS).toHaveLength(2);
     for (const widget of CHARIOW_PLAN_WIDGETS) {
       expect(widget.label.length).toBeGreaterThan(0);
       expect(widget.note.length).toBeGreaterThan(0);
     }
+    expect(CHARIOW_PLAN_WIDGETS.some((w) => w.productId === "prd_v76f5kjl")).toBe(false);
   });
 
   it("charge le loader officiel depuis js.chariowcdn.com (script + style)", () => {
@@ -53,12 +57,13 @@ describe("produits de paiement direct (données pures exportées)", () => {
 
   it("cohérence avec la grille serveur (lib/billing/plans.ts = source de vérité)", async () => {
     const plans = await import("@/lib/billing/plans");
+    const atelier = await import("@/lib/billing/atelier");
     delete process.env.CHARIOW_PLAN_PRO_PRODUCT_ID;
     delete process.env.CHARIOW_PLAN_ENTREPRISE_PRODUCT_ID;
-    delete process.env.CHARIOW_PLAN_SUR_MESURE_PRODUCT_ID;
     expect(plans.resolvePlanProductId("pro")).toBe("prd_svqonju7");
-    expect(plans.resolvePlanProductId("entreprise")).toBe("prd_v76f5kjl");
-    expect(plans.resolvePlanProductId("modele-sur-mesure")).toBe("prd_646qpmge");
+    expect(plans.resolvePlanProductId("entreprise")).toBeNull();
+    // Le prix complet de l'Atelier (995 000 F) reste le produit prd_646qpmge.
+    expect(atelier.resolveAtelierProductId("complet")).toBe("prd_646qpmge");
   });
 });
 

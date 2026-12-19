@@ -2,6 +2,7 @@ import { FieldValue } from "@/lib/r2fs";
 import { adminDb } from "@/lib/firebase/admin";
 
 import { PLANS, isKnownPlanId, type PlanDefinition, type PlanEntitlement, type PlanId } from "./plans";
+import { grantWelcomeCreditForProPlan } from "./wallet";
 
 /**
  * Abonnements aux offres Gen3ia (grille tarifaire Chariow).
@@ -186,6 +187,21 @@ async function activatePlan(
     tx.set(planRef, { ...next, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
     return { state: next, created: true };
   });
+
+  // CRÉDIT DE BIENVENUE (demande utilisateur) : 5 € au PREMIER abonnement au
+  // plan Pro ou Entreprise (jamais au gratuit, jamais au renouvellement —
+  // idempotence portée par le marqueur welcome_{userId} côté wallet).
+  // Fail-soft : une panne de crédit ne bloque jamais l'activation du plan.
+  if (outcome.created && (definition.id === "pro" || definition.id === "entreprise")) {
+    try {
+      await grantWelcomeCreditForProPlan(userId);
+    } catch (error) {
+      console.error(
+        "[abonnements] crédit de bienvenue impossible (fail-soft) :",
+        error instanceof Error ? error.message : error,
+      );
+    }
+  }
 
   return outcome.created ? { kind: "activated", state: outcome.state } : { kind: "duplicate", state: outcome.state };
 }

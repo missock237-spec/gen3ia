@@ -9,6 +9,7 @@ import { requireUser } from "@/lib/security/authenticated-request";
 import { errorBody, errorStatus } from "@/lib/security/http-errors";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
 import { analyserImageAvancee, resumeVision } from "@/lib/neural/multimodal/vision-avancee";
+import { requiertCreditsOu402 } from "@/lib/billing/effort";
 
 export async function POST(request: NextRequest) {
   const requestId = request.headers.get("x-request-id")?.trim() || randomUUID();
@@ -18,6 +19,13 @@ export async function POST(request: NextRequest) {
     if (!limit.allowed) {
       return NextResponse.json({ error: "Limite d'analyses vision atteinte (10/h), réessayez plus tard.", requestId }, { status: 429 });
     }
+    // EFFORT DE REQUÊTE (demande utilisateur) : 5 crédits/jour par analyse.
+    const garde = await requiertCreditsOu402({
+      userId: user.uid,
+      effort: "vision",
+      reference: `vision_${user.uid}_${requestId}`,
+    });
+    if (garde) return garde;
     const demande = (await request.json()) as {
       url?: string;
       image_base64?: string;

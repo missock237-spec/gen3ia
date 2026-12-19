@@ -1,17 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * FACTURATION DE L'USAGE API PAR CLÉ `g3a_` (demande utilisateur n°9) —
- * contrat de la couche tarification + cycle financier :
+ * FACTURATION DE L'USAGE API PAR CLÉ `g3a_` (NOUVEAU SYSTÈME — demande
+ * utilisateur) — contrat de la couche tarification + cycle PORTEFEUILLE :
  *
- *  1. Formule EXACTE en entiers (nano-euros → micro-euros → minor wallet) :
- *     0 token, 1 token, 1M tokens, arrondis déterministes ;
- *  2. Cycle réservation (estimation, 402 si solde insuffisant) → exécution →
+ *  1. Formule EXACTE en entiers : 5,00 € par MILLIARD de tokens, tarif
+ *     IDENTIQUE entrant et sortant (5 nano€/token) — 0 token, 1 token,
+ *     1 milliard de tokens, arrondis déterministes ;
+ *  2. Cycle de PORTEFEUILLE (argent réel, réservoir exclusif de la clé API) :
+ *     réservation (estimation, 402 si solde insuffisant) → exécution →
  *     règlement au RÉEL mesuré → libération sur échec ;
  *  3. Transparence : tokens mesurés + montants exacts dans le résultat.
  *
- * Les primitives wallet sont simulées ici (le cycle FINANCIER RÉEL avec
- * ledger Firestore est couvert dans api-usage.wallet.test.ts).
+ * Les crédits JOURNALIERS (unités, requêtes plateforme) vivent à part :
+ * lib/billing/credits.ts + lib/billing/effort.ts. Les primitives wallet sont
+ * simulées ici (le cycle RÉEL wallet au-dessus d'un adminDb factice est
+ * couvert dans api-usage.wallet.test.ts).
  */
 
 vi.mock("./wallet", () => ({
@@ -25,15 +29,14 @@ vi.mock("./wallet", () => ({
 import {
   API_INPUT_NANO_EUR_PER_TOKEN,
   API_OUTPUT_NANO_EUR_PER_TOKEN,
-  API_TOKEN_INPUT_EUR_PER_MILLION,
-  API_TOKEN_OUTPUT_EUR_PER_MILLION,
+  API_TOKEN_EUR_PER_BILLION,
   computeApiTokenCharge,
   estimateApiRunReserveMinor,
   estimateTokensFromText,
   microEurToWalletMinor,
   runWithApiTokenBilling,
 } from "./api-usage";
-import { reserveFunds, settleReservation, releaseReservation } from "./wallet";
+import { releaseReservation, reserveFunds, settleReservation } from "./wallet";
 import { HttpError } from "@/lib/security/http-errors";
 
 const mockedReserve = vi.mocked(reserveFunds);
@@ -52,11 +55,10 @@ afterEach(() => {
 });
 
 describe("computeApiTokenCharge — formule exacte (entiers)", () => {
-  it("tarifs officiels exposés : 1,00 €/1M entrant, 1,50 €/1M sortant", () => {
-    expect(API_TOKEN_INPUT_EUR_PER_MILLION).toBe(1);
-    expect(API_TOKEN_OUTPUT_EUR_PER_MILLION).toBe(1.5);
-    expect(API_INPUT_NANO_EUR_PER_TOKEN).toBe(1000);
-    expect(API_OUTPUT_NANO_EUR_PER_TOKEN).toBe(1500);
+  it("tarifs officiels exposés : 5,00 € / 1 milliard de tokens, entrant ET sortant", () => {
+    expect(API_TOKEN_EUR_PER_BILLION).toBe(5);
+    expect(API_INPUT_NANO_EUR_PER_TOKEN).toBe(5);
+    expect(API_OUTPUT_NANO_EUR_PER_TOKEN).toBe(5);
   });
 
   it("0 token → charge nulle (aucun débit possible)", () => {
@@ -66,42 +68,46 @@ describe("computeApiTokenCharge — formule exacte (entiers)", () => {
     expect(charge.chargeMinor).toBe(0);
   });
 
-  it("1 token entrant = 1000 nano€ = 1 micro€ (proratisation exacte par token)", () => {
+  it("1 token entrant = 5 nano€ → 1 micro€ (arrondi supérieur, proratisation exacte)", () => {
     const charge = computeApiTokenCharge({ inputTokens: 1, outputTokens: 0 });
-    expect(charge.inputNanoEur).toBe(1000);
+    expect(charge.inputNanoEur).toBe(5);
     expect(charge.chargeMicroEur).toBe(1);
-    // 1 micro€ = 655 957 nano-XAF → 0.0656 minor → arrondi supérieur = 1 minor.
+    // 1 micro€ = 655 957 nano-XAF → 0,0656 minor → arrondi supérieur = 1 minor.
     expect(charge.chargeMinor).toBe(1);
   });
 
-  it("1 token sortant = 1500 nano€ = 2 micro€ (ceil de 1,5)", () => {
+  it("1 token sortant = 5 nano€ (MÊME tarif que l'entrant — demande utilisateur)", () => {
     const charge = computeApiTokenCharge({ inputTokens: 0, outputTokens: 1 });
-    expect(charge.outputNanoEur).toBe(1500);
-    expect(charge.chargeMicroEur).toBe(2);
+    expect(charge.outputNanoEur).toBe(5);
+    expect(charge.chargeMicroEur).toBe(1);
+    expect(charge.chargeMinor).toBe(1);
   });
 
-  it("1M tokens entrants = exactement 1,00 € → 65 596 minor XAF (ceil de 65 595,7)", () => {
+  it("1 million de tokens entrants = 0,005 € → 328 minor XAF (ceil de 327,98)", () => {
     const charge = computeApiTokenCharge({ inputTokens: 1_000_000, outputTokens: 0 });
-    expect(charge.chargeMicroEur).toBe(1_000_000);
-    expect(charge.chargeMinor).toBe(65_596);
+    expect(charge.chargeMicroEur).toBe(5_000);
+    expect(charge.chargeMinor).toBe(328);
   });
 
-  it("1M tokens sortants = exactement 1,50 € → 98 394 minor XAF (ceil de 98 393,55)", () => {
-    const charge = computeApiTokenCharge({ inputTokens: 0, outputTokens: 1_000_000 });
-    expect(charge.chargeMicroEur).toBe(1_500_000);
-    expect(charge.chargeMinor).toBe(98_394);
+  it("1 MILLIARD de tokens (entrant ou sortant) = exactement 5,00 € → 327 979 minor", () => {
+    const charge = computeApiTokenCharge({ inputTokens: 1_000_000_000, outputTokens: 0 });
+    expect(charge.totalNanoEur).toBe(5_000_000_000);
+    expect(charge.chargeMicroEur).toBe(5_000_000);
+    expect(charge.chargeMinor).toBe(327_979); // 5 € en XAF minor (parité fixe)
+    const chargeOut = computeApiTokenCharge({ inputTokens: 0, outputTokens: 1_000_000_000 });
+    expect(chargeOut.chargeMinor).toBe(327_979);
   });
 
-  it("arrondi déterministe : 3 entrants + 1 sortant = 4500 nano€ → ceil(4,5) = 5 micro€", () => {
+  it("arrondi déterministe : 3 entrants + 1 sortant = 20 nano€ → 1 micro€", () => {
     const charge = computeApiTokenCharge({ inputTokens: 3, outputTokens: 1 });
-    expect(charge.totalNanoEur).toBe(4500);
-    expect(charge.chargeMicroEur).toBe(5);
+    expect(charge.totalNanoEur).toBe(20);
+    expect(charge.chargeMicroEur).toBe(1);
   });
 
-  it("500k entrants + 500k sortants = 1,25 € → 1 250 000 micro€ (division exacte)", () => {
-    const charge = computeApiTokenCharge({ inputTokens: 500_000, outputTokens: 500_000 });
-    expect(charge.chargeMicroEur).toBe(1_250_000);
-    expect(charge.chargeMinor).toBe(81_995); // ceil(81 994,625)
+  it("500M entrants + 500M sortants = 5,00 € (total combiné au même tarif)", () => {
+    const charge = computeApiTokenCharge({ inputTokens: 500_000_000, outputTokens: 500_000_000 });
+    expect(charge.chargeMicroEur).toBe(5_000_000);
+    expect(charge.chargeMinor).toBe(327_979);
   });
 
   it("normalise les entrées invalides (négatif, NaN) à zéro — jamais de charge négative", () => {
@@ -140,16 +146,14 @@ describe("estimateTokensFromText / estimateApiRunReserveMinor — ESTIMATIONS do
   });
 });
 
-describe("runWithApiTokenBilling — cycle réservation/règlement", () => {
-  it("réserve AVANT l'exécution puis règle au RÉEL mesuré (plafonné à la réservation)", async () => {
+describe("runWithApiTokenBilling — cycle réservation/règlement PORTEFEUILLE", () => {
+  it("réserve le portefeuille AVANT l'exécution puis règle au RÉEL mesuré (plafonné)", async () => {
     const order: string[] = [];
     mockedReserve.mockImplementation(async () => {
       order.push("reserve");
-      return {} as never;
     });
     mockedSettle.mockImplementation(async () => {
       order.push("settle");
-      return {} as never;
     });
 
     const { result, usage } = await runWithApiTokenBilling({
@@ -168,33 +172,34 @@ describe("runWithApiTokenBilling — cycle réservation/règlement", () => {
 
     expect(order).toEqual(["reserve", "run", "settle"]);
     expect(result).toEqual({ status: "completed" });
-    // Réservation = tarifs officiels appliqués à l'estimation (12 000 in + 24 576 out attendus).
+    // Réservation = estimation planchée : (12 000 + 24 576) × 5 nano€ =
+    // 182 880 nano€ → 183 micro€ → 13 minor XAF → PLANCHER 100 minor.
     expect(mockedReserve).toHaveBeenCalledWith(
       expect.objectContaining({
         userId: "u1",
         reference: "api_exec-1",
-        amountMinor: 3206, // 48 864 micro€ → 3206 minor XAF
+        amountMinor: 100,
         metadata: expect.objectContaining({ source: "api_usage", apiKeyPrefix: "g3a_Ab12Cd" }),
       }),
     );
-    // Règlement au réel mesuré (mêmes tokens ici → même montant, sans clamp).
+    // Règlement au réel mesuré (mêmes tokens ici → même tarif, sans clamp).
     expect(mockedSettle).toHaveBeenCalledWith(
       expect.objectContaining({
         userId: "u1",
         reference: "api_exec-1",
-        reservedMinor: 3206,
-        actualChargeMinor: 3206,
+        reservedMinor: 100,
+        actualChargeMinor: 13,
         metadata: expect.objectContaining({
           inputTokens: "12000",
           outputTokens: "24576",
-          chargeMicroEur: "48864",
-          tariff: "1EUR_per_1M_input_1.5EUR_per_1M_output",
+          chargeMicroEur: "183",
+          tariff: "5EUR_per_1B_tokens_input_and_output",
         }),
       }),
     );
     expect(usage.billed).toBe(true);
-    expect(usage.debitedMinor).toBe(3206);
-    expect(usage.charge.chargeMicroEur).toBe(48_864);
+    expect(usage.debitedMinor).toBe(13);
+    expect(usage.charge.chargeMicroEur).toBe(183);
     expect(usage.measuredTokens).toEqual({ inputTokens: 12_000, outputTokens: 24_576 });
   });
 
@@ -207,18 +212,20 @@ describe("runWithApiTokenBilling — cycle réservation/règlement", () => {
       objective: "x",
       executionId: "exec-2",
       fn: async () => ({}),
-      // 1M in + 1M out = 2 500 000 micro€ = 163 990 minor ≫ réservation estimée.
+      // 1M in + 1M out = 10 000 micro€ = 656 minor > réservation planchée (100).
       measure: () => ({ inputTokens: 1_000_000, outputTokens: 1_000_000 }),
     });
-    expect(usage.charge.chargeMinor).toBe(163_990);
-    expect(usage.debitedMinor).toBe(3206);
-    expect(usage.platformAbsorbedMinor).toBe(163_990 - 3206);
+    expect(usage.charge.chargeMinor).toBe(656);
+    expect(usage.debitedMinor).toBe(100);
+    expect(usage.platformAbsorbedMinor).toBe(556);
     // Transparence : les tokens RÉELS restent rapportés.
     expect(usage.measuredTokens).toEqual({ inputTokens: 1_000_000, outputTokens: 1_000_000 });
   });
 
-  it("solde insuffisant à la réservation → HttpError 402 AVANT l'exécution", async () => {
-    mockedReserve.mockRejectedValue(new Error("Insufficient wallet balance for this execution."));
+  it("solde du portefeuille insuffisant → 402 AVANT l'exécution", async () => {
+    mockedReserve.mockRejectedValue(
+      new Error("Insufficient wallet balance: 0 XAF available, 1 XAF required."),
+    );
     const fn = vi.fn(async () => ({ status: "completed" }));
     await expect(
       runWithApiTokenBilling({
@@ -295,8 +302,9 @@ describe("runWithApiTokenBilling — cycle réservation/règlement", () => {
       expect(usage.billed).toBe(false);
       expect(usage.debitedMinor).toBe(0);
       expect(usage.reservedMinor).toBe(0);
-      // Le comptage réel continue (transparence) même sans débit.
-      expect(usage.charge.chargeMicroEur).toBe(2_500_000);
+      // Le comptage réel continue (transparence) même sans débit :
+      // 2M tokens × 5 nano€ = 10 000 micro€ (0,01 €).
+      expect(usage.charge.chargeMicroEur).toBe(10_000);
     } finally {
       vi.unstubAllEnvs();
       vi.resetModules();

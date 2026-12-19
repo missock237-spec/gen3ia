@@ -128,12 +128,23 @@ export async function createJobFromPlan(
   }
 
   const stamp = nowIso();
+  // PRIORITÉ DU PLAN (demande utilisateur) : figée à la création du job —
+  // gratuit 0 / pro 5 / entreprise 10 (+2 monde virtuel prioritaire). Une
+  // panne de lecture → champ absent, le job est traité à priorité standard.
+  let jobPriority: number | undefined;
+  try {
+    const { userRequestPriority } = await import("@/lib/billing/priorite");
+    jobPriority = await userRequestPriority(uid);
+  } catch {
+    jobPriority = undefined;
+  }
   let job = trainingJobSchema.parse({
     id: newUlid(),
     projectId: plan.projectId,
     planId: plan.id,
     ownerId: uid,
     status: "queued",
+    priority: jobPriority,
     progressPercent: null,
     epochsTotal: typeof plan.parameters.epochs === "number" ? plan.parameters.epochs : null,
     simulated: false,
@@ -397,7 +408,15 @@ export async function sweepUserJobs(uid: string): Promise<{ dispatched: number; 
   let dispatched = 0;
   let refreshed = 0;
   const active = await listActiveJobsForUser(uid);
-  for (const job of active.slice(0, 10)) {
+  // PRIORITÉ (demande utilisateur) : les jobs des plans supérieurs partent en
+  // premier ; à priorité égale, l'ancienneté tranche (FIFO intra-priorité).
+  const ordonnes = [...active].sort((a, b) => {
+    const pa = a.priority ?? 0;
+    const pb = b.priority ?? 0;
+    if (pa !== pb) return pb - pa;
+    return Date.parse(a.createdAt) - Date.parse(b.createdAt);
+  });
+  for (const job of ordonnes.slice(0, 10)) {
     try {
       if (job.status === "queued") {
         const plan = await getPlan(uid, job.projectId, job.planId);

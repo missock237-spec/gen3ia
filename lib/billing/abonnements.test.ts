@@ -20,7 +20,16 @@ vi.mock("@/lib/firebase/admin", () => ({
   },
 }));
 
+import { activateAtelierFromSale } from "./atelier";
 import { activatePlanFromLicense, activatePlanFromSale, GRACE_PERIOD_DAYS } from "./abonnements";
+import { grantWelcomeCreditForProPlan } from "./wallet";
+
+vi.mock("./wallet", () => ({
+  grantWelcomeCreditForProPlan: vi.fn(),
+  WALLET_CURRENCY: "XAF",
+}));
+
+const mockedWelcome = vi.mocked(grantWelcomeCreditForProPlan);
 
 function inTransaction() {
   runTransaction.mockImplementation(async (fn: (tx: unknown) => Promise<unknown>) =>
@@ -114,16 +123,42 @@ describe("activatePlanFromSale (webhook Pulse plan_subscription)", () => {
     expect(renewed.state.expiresAt! - before).toBeGreaterThan(29 * DAY_MS);
   });
 
-  it("accorde le plan sur-mesure sans expiration (achat unitaire)", async () => {
-    const result = await activatePlanFromSale({ userId: "user-9", planId: "modele-sur-mesure", saleId: "sal_msm", source: "checkout" });
+  it("crédite la bienvenue de 5 € au PREMIER abonnement Pro (demande utilisateur)", async () => {
+    await activatePlanFromSale({ userId: "user-1", planId: "pro", saleId: "sal_welcome", source: "checkout" });
+    expect(mockedWelcome).toHaveBeenCalledTimes(1);
+    expect(mockedWelcome).toHaveBeenCalledWith("user-1");
+  });
+
+  it("crédite la bienvenue au premier abonnement Entreprise aussi", async () => {
+    await activatePlanFromSale({ userId: "user-2", planId: "entreprise", saleId: "sal_welcome_ent", source: "checkout" });
+    expect(mockedWelcome).toHaveBeenCalledWith("user-2");
+  });
+
+  it("ne crédite PAS la bienvenue sur un doublon (renouvellement/réémission)", async () => {
+    activationDoc.get.mockResolvedValue({ exists: true, data: () => ({ userId: "user-1", planId: "pro" }) });
+    planDoc.get.mockResolvedValue({
+      exists: true,
+      data: () => ({ planId: "pro", expiresAt: Date.now() + DAY_MS, activatedAt: Date.now(), source: "checkout" }),
+    });
+    const second = await activatePlanFromSale({ userId: "user-1", planId: "pro", saleId: "sal_abc", source: "checkout" });
+    expect(second.kind).toBe("duplicate");
+    expect(mockedWelcome).not.toHaveBeenCalled();
+  });
+
+  it("accorde l'Atelier Complet sans expiration (achat unitaire — axe séparé, lib/billing/atelier.ts)", async () => {
+    const result = await activateAtelierFromSale({ userId: "user-9", offerId: "complet", saleId: "sal_atelier", source: "checkout" });
     expect(result.kind).toBe("activated");
     if (result.kind !== "activated") return;
+    expect(result.state.level).toBe("complet");
     expect(result.state.expiresAt).toBeNull();
   });
 
-  it("ignore un identifiant de plan inconnu (pas d'écriture)", async () => {
-    const result = await activatePlanFromSale({ userId: "user-1", planId: "diamond", saleId: "sal_x", source: "checkout" });
+  it("ignore un identifiant de plan inconnu (pas d'écriture) — le sur-mesure a quitté la grille", async () => {
+    const result = await activatePlanFromSale({ userId: "user-1", planId: "modele-sur-mesure", saleId: "sal_msm", source: "checkout" });
     expect(result.kind).toBe("ignored");
+    expect(planDoc.set).not.toHaveBeenCalled();
+    const result2 = await activatePlanFromSale({ userId: "user-1", planId: "diamond", saleId: "sal_x", source: "checkout" });
+    expect(result2.kind).toBe("ignored");
     expect(planDoc.set).not.toHaveBeenCalled();
   });
 });

@@ -33,6 +33,39 @@ interface PlanStateInfo {
   expiresAt: number | null;
 }
 
+/** Niveau de l'ATELIER GEN3 (entraînement d'IA individuel — axe séparé des paliers). */
+interface AtelierOfferView {
+  id: string;
+  name: string;
+  priceLabel: string;
+  cycle: string;
+  audience: string;
+  features: string[];
+  highlight: boolean;
+  purchasable: boolean;
+  current: boolean;
+  quotas: {
+    maxTrainingMinutesPerMonth: number;
+    maxProjects: number;
+    maxStorageBytes: number;
+    maxConcurrentJobs: number;
+  };
+}
+
+/** Crédits d'utilisation du compte (QUOTA JOURNALIER par palier + recharge automatique). */
+interface CreditStateView {
+  planId: string;
+  dayKey: string;
+  includedUnits: number;
+  usedUnits: number;
+  reservedUnits: number;
+  bonusUnits: number;
+  remainingUnits: number;
+  autoRechargeEnabled: boolean;
+  rechargePotUnits: number;
+  rechargesToday: number;
+}
+
 /** Mode libre (GEN3IA_BILLING_ENABLED=false) : la plateforme ne facture plus l'usage (R2 porte tout). */
 const FREE_MODE_BANNER = "Accès libre : Gen3ia ne débite plus de crédits. Toutes les exécutions d'agents, missions et générations sont gratuites tant que ce mode est actif.";
 
@@ -54,7 +87,10 @@ const PLAN_LABELS: Record<string, string> = {
   gratuit: "Plan Gratuit",
   pro: "Plan Pro",
   entreprise: "Plan Entreprise",
-  "modele-sur-mesure": "Modèle Sur-Mesure",
+  decouverte: "Atelier Découverte",
+  standard: "Atelier Standard",
+  performance: "Atelier Performance",
+  complet: "Atelier Complet (clé en main)",
 };
 
 interface WalletTransaction {
@@ -90,19 +126,34 @@ export default function BillingPage() {
   // Repli boutique (CHARIOW_TOPUP_STORE_URL renvoyé par /api/billing/wallet) :
   // lien secondaire affiché sous le widget de recharge rapide.
   const [storeUrl, setStoreUrl] = useState<string | null>(null);
+  // ATELIER GEN3 (entraînement d'IA individuel) + CRÉDITS D'UTILISATION.
+  const [atelierOffers, setAtelierOffers] = useState<AtelierOfferView[]>([]);
+  const [credits, setCredits] = useState<CreditStateView | null>(null);
+  // Axe en attente de saisie téléphone (plan plateforme ou niveau Atelier).
+  const [pendingAxis, setPendingAxis] = useState<"plan" | "atelier">("plan");
   const sessionDisponible = useSessionAvailable();
 
   const loadPlans = useCallback(async () => {
     try {
       const response = await authFetch("/api/billing/plans", { cache: "no-store" });
-      const data = (await readJsonSafely<{ plans?: PublicPlan[]; activePlan?: string }>(response)) ?? {};
+      const data = (await readJsonSafely<{ plans?: PublicPlan[]; activePlan?: string; atelier?: AtelierOfferView[]; activeAtelier?: string }>(response)) ?? {};
       if (response.ok) {
         setPlans(data.plans ?? []);
+        setAtelierOffers(data.atelier ?? []);
         if (data.activePlan) {
           setPlanState({ planId: data.activePlan, active: true, expiresAt: null });
         }
       }
     } catch { /* grille indisponible : cartes masquées */ }
+  }, []);
+
+  const loadCredits = useCallback(async () => {
+    try {
+      const response = await authFetch("/api/billing/credits", { cache: "no-store" });
+      if (!response.ok) return;
+      const data = (await readJsonSafely<{ credits?: CreditStateView }>(response)) ?? {};
+      if (data.credits) setCredits(data.credits);
+    } catch { /* crédits indisponibles : panneau masqué */ }
   }, []);
 
   const loadWallet = useCallback(async () => {
@@ -131,7 +182,7 @@ export default function BillingPage() {
     // L'etat Firebase client peut etre perdu (webviews mobiles) : on charge
     // quand meme le solde via le cookie de session serveur.
     if (!current) {
-      try { await loadWallet(); await loadTransactions(); await loadPlans(); } catch { /* aucune session : page de connexion affichee */ }
+      try { await loadWallet(); await loadTransactions(); await loadPlans(); await loadCredits(); } catch { /* aucune session : page de connexion affichee */ }
       finally { setLoading(false); }
       return;
     }
@@ -139,10 +190,11 @@ export default function BillingPage() {
       await loadWallet();
       await loadTransactions();
       await loadPlans();
+      await loadCredits();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Impossible de charger le solde.");
     } finally { setLoading(false); }
-  }), [loadWallet, loadTransactions, loadPlans]);
+  }), [loadWallet, loadTransactions, loadPlans, loadCredits]);
 
   // Retour de paiement Chariow : ?topup=success&sale=sal_xxx. Si Chariow
   // n'ajoute pas le saleId à l'URL de retour, on le retrouve via le
@@ -216,7 +268,7 @@ export default function BillingPage() {
     const params = new URLSearchParams(window.location.search);
     if (params.get("plan") !== "success") return;
 
-    const planId = params.get("planId") ?? "";
+    const planId = params.get("target") ?? params.get("planId") ?? "";
     window.history.replaceState({}, "", "/billing");
     const label = PLAN_LABELS[planId] ?? "Votre offre";
     const timer = setTimeout(() => setNotice(`Paiement reçu pour ${label}. L'abonnement s'active dès la confirmation Chariow (quelques secondes).`), 0);
@@ -242,6 +294,67 @@ export default function BillingPage() {
       if (!response.ok) throw new Error(data.error ?? "Impossible d'ouvrir le paiement Chariow.");
       if (data.requiresDetails) {
         setPendingPlan(planId);
+        setPendingAxis("plan");
+        setPhase("phone");
+        setPlanPhase("idle");
+        return;
+      }
+      if (!data.checkoutUrl) throw new Error("Chariow n'a pas renvoyé de page de paiement.");
+      setPlanPhase("redirecting");
+      window.location.href = data.checkoutUrl;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Impossible d'ouvrir le paiement.");
+      setPlanPhase("idle");
+    }
+  };
+
+  // Abonnement à un NIVEAU DE L'ATELIER (entraînement d'IA individuel) —
+  // même flux téléphones que les plans, body {offerId} sur la même route.
+  const startAtelierCheckout = async (offerId: string, phone?: { number: string; country_code: string }) => {
+    if (sessionDisponible === false) return;
+    setPlanPhase(phone ? "redirecting" : "creating");
+    setError(""); setNotice(""); setSuccess("");
+    try {
+      const response = await authFetch("/api/billing/plans/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(phone ? { offerId, phone } : { offerId }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Impossible d'ouvrir le paiement Chariow.");
+      if (data.requiresDetails) {
+        setPendingPlan(offerId);
+        setPendingAxis("atelier");
+        setPhase("phone");
+        setPlanPhase("idle");
+        return;
+      }
+      if (!data.checkoutUrl) throw new Error("Chariow n'a pas renvoyé de page de paiement.");
+      setPlanPhase("redirecting");
+      window.location.href = data.checkoutUrl;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Impossible d'ouvrir le paiement.");
+      setPlanPhase("idle");
+    }
+  };
+
+  // ACHAT ADDITIONNEL DE MINUTES (50 € = +1 000 min/mois au plan actuel) —
+  // même flux que les niveaux Atelier, body {addonId} sur la même route.
+  const startMinutesTopup = async (phone?: { number: string; country_code: string }) => {
+    if (sessionDisponible === false) return;
+    setPlanPhase(phone ? "redirecting" : "creating");
+    setError(""); setNotice(""); setSuccess("");
+    try {
+      const response = await authFetch("/api/billing/plans/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(phone ? { addonId: "atelier-minutes", phone } : { addonId: "atelier-minutes" }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Impossible d'ouvrir le paiement Chariow.");
+      if (data.requiresDetails) {
+        setPendingPlan("atelier-minutes");
+        setPendingAxis("atelier");
         setPhase("phone");
         setPlanPhase("idle");
         return;
@@ -320,8 +433,13 @@ export default function BillingPage() {
     const digits = phoneNumber.replace(/\D/g, "");
     if (!digits) { setError("Saisissez votre numéro de téléphone Mobile Money."); return; }
     // Le formulaire téléphone est partagé : une offre en attente route vers le
-    // checkout d'abonnement, sinon vers la recharge du portefeuille.
-    if (pendingPlan) { void startPlanCheckout(pendingPlan, { number: digits, country_code: countryCode }); return; }
+    // checkout d'abonnement (plan plateforme ou niveau Atelier), sinon vers la
+    // recharge du portefeuille.
+    if (pendingPlan) {
+      if (pendingAxis === "atelier") { void startAtelierCheckout(pendingPlan, { number: digits, country_code: countryCode }); return; }
+      void startPlanCheckout(pendingPlan, { number: digits, country_code: countryCode });
+      return;
+    }
     startTopup({ number: digits, country_code: countryCode });
   };
 
@@ -365,6 +483,19 @@ export default function BillingPage() {
       {wallet?.welcomeGranted && !free && <div style={styles.welcome}>Solde de démonstration : {welcome} {currency} offerts une seule fois à l&apos;ouverture du compte.</div>}
       <div style={styles.balance}>{loading ? "…" : `${amount} ${currency}`}</div>
       <p style={styles.muted}>Disponible : {available} {currency} · Réservé : {reserved} {currency}</p>
+      {/* CRÉDITS D'UTILISATION (QUOTA JOURNALIER par palier — demande
+          utilisateur : 200/jour gratuit, 1 500/jour pro, 5 000/jour entreprise ;
+          chaque requête consomme selon son EFFORT ; à épuisement, RECHARGE
+          AUTOMATIQUE depuis le portefeuille — réservé à la clé API gen3). */}
+      {credits && !free && (
+        <p style={styles.muted}>
+          Crédits d&apos;utilisation : {credits.remainingUnits.toLocaleString("fr-FR")} restants aujourd&apos;hui
+          {" "}sur {(credits.includedUnits + credits.bonusUnits).toLocaleString("fr-FR")} (plan {credits.planId} : {credits.includedUnits}/jour)
+          {" "}· consommés {credits.usedUnits.toLocaleString("fr-FR")}
+          {" "}· recharge automatique {credits.autoRechargeEnabled ? "active" : "désactivée"}
+          {credits.rechargesToday > 0 ? ` · ${credits.rechargesToday} recharge(s) aujourd'hui (+${(credits.rechargesToday * credits.rechargePotUnits).toLocaleString("fr-FR")} crédits)` : ""}
+        </p>
+      )}
       {empty && !free && <div style={styles.locked}><strong>Agents IA arrêtés</strong><br />Votre solde disponible est à 0. Rechargez votre portefeuille pour reprendre les exécutions.</div>}
 
       {!free && (phase === "phone"
@@ -419,7 +550,7 @@ export default function BillingPage() {
       {error && <p style={styles.error}>{error}</p>}
     </section>
 
-    {/* Grille tarifaire officielle Chariow : 4 offres, paiement Mobile Money/carte */}
+    {/* Grille tarifaire (3 paliers plateforme + Atelier Gen3) : paiement Mobile Money/carte */}
     <section style={styles.card}>
       <div style={styles.eyebrow}>OFFRES GEN3IA</div>
       <h2 className="font-serif" style={{ fontSize: 24, margin: "4px 0 6px" }}>Choisissez votre offre</h2>
@@ -458,7 +589,66 @@ export default function BillingPage() {
       </div>
       {plans.length === 0 && <p style={styles.note}>Chargement de la grille tarifaire…</p>}
 
-      {/* Paiement DIRECT boutique : les 3 widgets officiels Chariow (style tap).
+      {/* ATELIER GEN3 : abonnement INDIVIDUEL d'entraînement d'IA (axe séparé —
+          il s'achète seul, quel que soit le palier plateforme). Quotas réels du
+          Training Studio par niveau ; standard/performance s'achètent via le
+          checkout plateforme dès publication des produits, le complet est déjà
+          en boutique (prd_646qpmge). */}
+      {atelierOffers.length > 0 && (
+        <>
+          <h2 className="font-serif" style={{ fontSize: 24, margin: "4px 0 6px" }}>Atelier Gen3 — entraînez votre propre IA</h2>
+          <p style={styles.note}>Abonnement individuel indépendant des paliers : minutes d&apos;entraînement dans l&apos;Arène d&apos;Ondes, projets, stockage et exports de paquets d&apos;ondes. Le prix complet (clé en main) est l&apos;entraînement intégralement pris en charge par l&apos;équipe gen3.</p>
+          <div style={styles.plansGrid}>
+            {atelierOffers.map((offer) => (
+              <div key={offer.id} style={{ ...styles.planCard, ...(offer.highlight ? styles.planHighlight : {}) }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+                  <h3 style={{ margin: 0, fontSize: 17 }}>{offer.name}</h3>
+                  {offer.current && <span style={styles.planBadge}>Active</span>}
+                </div>
+                <div style={styles.planPrice}>{offer.priceLabel}</div>
+                <div style={styles.planAudience}>{offer.audience}</div>
+                <ul style={styles.planFeatures}>
+                  <li>{offer.quotas.maxTrainingMinutesPerMonth} minutes d&apos;entraînement / mois</li>
+                  <li>{offer.quotas.maxProjects} projets · {Math.round(offer.quotas.maxStorageBytes / (1024 * 1024))} Go · {offer.quotas.maxConcurrentJobs} job(s) simultané(s)</li>
+                  {offer.features.slice(0, 2).map((feature) => <li key={feature}>{feature}</li>)}
+                </ul>
+                {offer.id === "decouverte" || !offer.purchasable ? (
+                  <span style={styles.planNote}>{offer.id === "decouverte" ? "Inclus par défaut" : "Bientôt disponible"}</span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => { setPendingPlan(null); void startAtelierCheckout(offer.id); }}
+                    disabled={planPhase !== "idle"}
+                    style={styles.button}
+                  >
+                    {planPhase !== "idle" ? "Ouverture du paiement…" : offer.current ? "Renouveler" : "Souscrire"}
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {/* ACHAT ADDITIONNEL DE MINUTES (demande utilisateur) : 50 € par
+              achat = +1 000 minutes / mois supplémentaires AU PLAN ACTUEL
+              (bloc de 30 jours, empilable ; produit Chariow à créer). */}
+          <div style={{ ...styles.planCard, marginTop: 14, maxWidth: 420 }}>
+            <h3 style={{ margin: 0, fontSize: 17 }}>Minutes supplémentaires (+1 000 min/mois)</h3>
+            <div style={styles.planPrice}>32 800 FCFA (50,00 €) / bloc de 30 jours</div>
+            <div style={styles.planAudience}>Empilez autant de blocs que nécessaire : chaque achat ajoute +1 000 minutes par mois au niveau de votre Atelier actuel.</div>
+            <button
+              type="button"
+              onClick={() => { setPendingPlan(null); void startMinutesTopup(); }}
+              disabled={planPhase !== "idle"}
+              style={styles.button}
+            >
+              {planPhase !== "idle" ? "Ouverture du paiement…" : "Acheter +1 000 min/mois (50 €)"}
+            </button>
+            <span style={styles.planNote}> Produit disponible dès sa publication en boutique.</span>
+          </div>
+        </>
+      )}
+
+      {/* Paiement DIRECT boutique : les widgets officiels Chariow (style tap).
           La licence reçue après paiement s'active dans le formulaire ci-dessous. */}
       <div style={styles.widgetsBlock}>
         <div style={styles.widgetsTitle}>Paiement direct sur la boutique Chariow</div>

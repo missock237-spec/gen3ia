@@ -10,17 +10,26 @@ import { releaseReservation, reserveFunds, settleReservation, WALLET_CURRENCY } 
 
 /**
  * FACTURATION DE L'USAGE API PAR CLÉ `g3a_` (clés API entreprise) —
- * demande utilisateur n°9 : chaque appel API authentifié PAR CLÉ API est
- * facturé à son propriétaire :
+ * chaque appel API authentifié PAR CLÉ API est FACTURÉ AU TOKEN EXACT sur le
+ * PORTEFEUILLE (réservoir exclusif de la clé API gen3, argent réel) :
  *
- *   - 1,00 €  par million de tokens ENTRANTS (prompt) ;
- *   - 1,50 €  par million de tokens SORTANTS (génération).
+ *   - 5,00 € par MILLIARD de tokens ENTRANTS (prompt) ;
+ *   - 5,00 € par MILLIARD de tokens SORTANTS (génération) — même tarif.
+ *
+ * Séparation des deux compteurs (demandes utilisateur) :
+ *   - PORTEFEUILLE (argent) : les tokens API g3a_ — recharges Chariow,
+ *     bienvenue 5 € au premier abonnement Pro/Entreprise ;
+ *   - CRÉDITS D'UTILISATION (unités/jour) : les requêtes PLATEFORME selon
+ *     leur effort — lib/billing/credits.ts + lib/billing/effort.ts (200/jour
+ *     gratuit, 1 500/jour pro, 5 000/jour entreprise, recharge automatique).
+ * Un appel API par clé ne consomme PAS les crédits journaliers ; une requête
+ * plateforme ne débite PAS le portefeuille.
  *
  * FORMULE EXACTE (entiers, déterministe, aucune perte d'arrondi flottant) :
  *
- *   1. nano-euros (1 € = 1 000 000 000 nano€) — tarifs exacts en entiers :
- *        entrant  = tokens_in  × 1000 nano€   (1,00 € / 1 000 000 tokens)
- *        sortant  = tokens_out × 1500 nano€   (1,50 € / 1 000 000 tokens)
+ *   1. nano-euros (1 € = 1 000 000 000 nano€) — tarif exact en entiers :
+ *        entrant  = tokens_in  × 5 nano€   (5,00 € / 1 000 000 000 tokens)
+ *        sortant  = tokens_out × 5 nano€   (5,00 € / 1 000 000 000 tokens)
  *   2. micro-euros : chargeMicroEur = ceil((entrant + sortant) / 1000)
  *      (arrondi AU micro-euro SUPÉRIEUR — déterministe, favorable plateforme,
  *      la proratisation par token reste exacte en nano€) ;
@@ -39,15 +48,14 @@ import { releaseReservation, reserveFunds, settleReservation, WALLET_CURRENCY } 
  *     estimateTokensFromText (≈ caractères / 4) : elle est TOUJOURS
  *     présentée comme estimation, jamais comme mesure.
  *
- * CYCLE FINANCIER (politique existante du wallet, identique au portillon
+ * CYCLE FINANCIER (politique du wallet, identique au portillon
  * d'exécution lib/billing/execution-gate.ts) :
  *   1. RÉSERVATION de l'estimation AVANT l'exécution — solde insuffisant →
  *      HttpError 402 AVANT qu'aucun token ne soit consommé ;
  *   2. EXÉCUTION ;
  *   3. RÈGLEMENT au RÉEL mesuré (plafonné à la réservation — au-delà, la
- *      différence est absorbée par la plateforme, contrat de réservation
- *      identique au portillon ; le sous-débord éventuel reste traçable :
- *      tokens mesurés + montants sont journalisés dans le ledger) ;
+ *      différence est absorbée par la plateforme ; le sous-débord éventuel
+ *      reste traçable : tokens mesurés + montants journalisés au ledger) ;
  *   4. ÉCHEC de l'exécution → LIBÉRATION (jamais payé pour un crash).
  *
  * MODE LIBRE (GEN3IA_BILLING_ENABLED absent ou ≠ « true », défaut de
@@ -56,20 +64,21 @@ import { releaseReservation, reserveFunds, settleReservation, WALLET_CURRENCY } 
  * dans la réponse API (transparence), mais le wallet n'est jamais touché.
  */
 
-/** Tarif officiel : 1,00 € par million de tokens ENTRANTS. */
-export const API_TOKEN_INPUT_EUR_PER_MILLION = 1;
-/** Tarif officiel : 1,50 € par million de tokens SORTANTS. */
-export const API_TOKEN_OUTPUT_EUR_PER_MILLION = 1.5;
+/** Tarif officiel (demande utilisateur) : 5,00 € par MILLIARD de tokens. */
+export const API_TOKEN_EUR_PER_BILLION = 5;
 
-/** Tarifs en nano-euros PAR TOKEN (entiers exacts : 1 €/1M = 1000 nano€/token). */
-export const API_INPUT_NANO_EUR_PER_TOKEN = 1000;
-export const API_OUTPUT_NANO_EUR_PER_TOKEN = 1500;
+/**
+ * Tarifs en nano-euros PAR TOKEN (entiers exacts) : 5 € / 1 000 000 000 tokens
+ * = 5 nano€ par token, IDENTIQUE en entrée et en sortie.
+ */
+export const API_INPUT_NANO_EUR_PER_TOKEN = 5;
+export const API_OUTPUT_NANO_EUR_PER_TOKEN = 5;
 
 /** Formule documentée, exposée telle quelle dans les réponses API. */
 export const API_USAGE_FORMULA =
-  "micro€ = ceil((tokens_in × 1000 + tokens_out × 1500) / 1000) ; " +
+  "micro€ = ceil((tokens_in × 5 + tokens_out × 5) / 1000) ; " +
   "minor(XAF×100) = ceil(micro€ × GEN3IA_EUR_TO_XAF / 10000) ; " +
-  "tarifs : 1,00 €/1M tokens entrant, 1,50 €/1M tokens sortant";
+  "tarifs : 5,00 € / 1 milliard de tokens entrant, 5,00 € / 1 milliard de tokens sortant";
 
 /** Note de mesure honnête, exposée dans les réponses API. */
 export const API_USAGE_MEASUREMENT_NOTE =
@@ -113,7 +122,7 @@ export interface ApiTokenCharge {
   currency: string;
 }
 
-/** Calcule la charge EXACTE d'un usage tokens (tarifs officiels 1 €/1M in, 1,50 €/1M out). */
+/** Calcule la charge EXACTE d'un usage tokens (tarifs officiels 5 €/1Md in et out). */
 export function computeApiTokenCharge(input: { inputTokens: number; outputTokens: number }): ApiTokenCharge {
   const inputTokens = normalizeTokenCount(input?.inputTokens);
   const outputTokens = normalizeTokenCount(input?.outputTokens);
@@ -214,10 +223,10 @@ export async function runWithApiTokenBilling<T>(params: {
     executionId,
   };
 
-  // ── 1. RÉSERVATION estimée (402 AVANT toute consommation) ──────────────
-  // Fail-closed sur SOLDE INSUFFISANT, fail-open sur panne d'infrastructure
-  // wallet (même philosophie que le portillon : une indisponibilité ne
-  // bloque pas l'exécution, la perte éventuelle est journalisée).
+  // ── 1. RÉSERVATION estimée sur le PORTEFEUILLE (402 AVANT toute
+  // consommation) — Fail-closed sur SOLDE INSUFFISANT, fail-open sur panne
+  // d'infrastructure wallet (une indisponibilité ne bloque pas l'exécution,
+  // la perte éventuelle est journalisée).
   let reserved = false;
   let reservedMinor = 0;
   if (BILLING_ENABLED) {
@@ -229,7 +238,7 @@ export async function runWithApiTokenBilling<T>(params: {
       const message = error instanceof Error ? error.message : String(error ?? "");
       if (/insufficient|wallet balance is 0/i.test(message)) {
         throw paymentRequired(
-          `Solde insuffisant pour l'appel API : environ ${(reservedMinor / 100).toLocaleString("fr-FR")} ${WALLET_CURRENCY} requis (ESTIMATION de réservation, réglé au réel ensuite), solde insuffisant. Rechargez votre portefeuille Gen3ia (tarifs API : 1,00 €/1M tokens entrant, 1,50 €/1M sortant).`,
+          `Solde du portefeuille insuffisant pour l'appel API : environ ${(reservedMinor / 100).toLocaleString("fr-FR")} ${WALLET_CURRENCY} requis (ESTIMATION de réservation, réglé au réel ensuite). Rechargez votre portefeuille Gen3ia (page /billing) — tarifs API : 5,00 € / 1 milliard de tokens entrant et sortant.`,
         );
       }
       console.error(
@@ -265,7 +274,7 @@ export async function runWithApiTokenBilling<T>(params: {
             chargeMicroEur: String(charge.chargeMicroEur),
             chargeNanoEur: String(charge.totalNanoEur),
             platformAbsorbedMinor: String(platformAbsorbedMinor),
-            tariff: "1EUR_per_1M_input_1.5EUR_per_1M_output",
+            tariff: "5EUR_per_1B_tokens_input_and_output",
           },
         });
       } catch (settleError) {

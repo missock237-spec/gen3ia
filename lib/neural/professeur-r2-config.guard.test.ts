@@ -163,8 +163,8 @@ describe("VERROUS STRUCTURELS (balayage des sources)", () => {
   });
 });
 
-describe("ÉCHELLE D'IMAGES — passerelle puis Hugging Face (réseau réel it.144)", () => {
-  it("hfToken/hfModel traversent le normalisateur", async () => {
+describe("ÉCHELLE D'IMAGES — passerelle puis moteur INTERNE structurel (retrait Hugging Face 2026-12-11)", () => {
+  it("hfToken/hfModel ne traversent PLUS le normalisateur (Hugging Face retiré)", async () => {
     const { mod } = await moduleFraisAvecR2("erreur");
     const config = mod.normaliserConfigurationProfesseur({
       baseUrl: "https://passerelle.exemple",
@@ -172,11 +172,14 @@ describe("ÉCHELLE D'IMAGES — passerelle puis Hugging Face (réseau réel it.1
       hfToken: "hf_test_fictif",
       hfModel: "org/modele",
     });
-    expect(config?.hfToken).toBe("hf_test_fictif");
-    expect(config?.hfModel).toBe("org/modele");
+    expect(config?.baseUrl).toBe("https://passerelle.exemple");
+    expect(config?.apiKey).toBe("cle");
+    // Aucun champ Hugging Face ne subsiste dans la configuration normalisée.
+    expect((config as Record<string, unknown> | null)?.hfToken).toBeUndefined();
+    expect((config as Record<string, unknown> | null)?.hfModel).toBeUndefined();
   });
 
-  it("professeurImage : passerelle injoignable + hfToken → moteur HF (POST router.huggingface.co, image RAW)", async () => {
+  it("professeurImage : passerelle injoignable → moteur INTERNE structurel (réel, jamais de média faux, aucun appel HF)", async () => {
     vi.stubEnv("ZAI_CONFIG_JSON", JSON.stringify({
       baseUrl: "https://passerelle.exemple",
       apiKey: "cle",
@@ -184,51 +187,29 @@ describe("ÉCHELLE D'IMAGES — passerelle puis Hugging Face (réseau réel it.1
     }));
     vi.stubEnv("GEN3_PROFESSEUR_MEDIA", "");
     vi.stubEnv("GEN3_PROFESSEUR_FICHIERS_LOCALS", "0");
-    let corpsHf: Record<string, unknown> | null = null;
-    let urlHf = "";
-    // passerelle : toujours injoignable (sonde → fetch failed)
-    // HF : répond une image RAW > 1 Ko
-    vi.stubGlobal("fetch", (async (url: string | URL, init?: RequestInit) => {
-      const cible = String(url);
-      if (cible === "https://passerelle.exemple") throw new TypeError("fetch failed");
-      if (cible.startsWith("https://router.huggingface.co/")) {
-        urlHf = cible;
-        corpsHf = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
-        return new Response(Buffer.alloc(4096, 9), {
-          status: 200,
-          headers: { "Content-Type": "image/jpeg" },
-        });
-      }
-      throw new Error(`URL inattendue : ${cible}`);
-    }) as unknown as typeof fetch);
-    vi.resetModules();
-    const { professeurImage } = await import("@/lib/neural/professeur-media");
-    const œuvre = await professeurImage({ prompt: "un homme sur un arbre", ratio: "4:3" });
-    expect(œuvre.meta["moteur"]).toBe("professeur-image-hf");
-    expect(urlHf).toBe("https://router.huggingface.co/hf-inference/models/stabilityai/stable-diffusion-3-medium-diffusers");
-    expect(String(corpsHf!["inputs"])).toContain("un homme sur un arbre");
-    expect((corpsHf!["parameters"] as Record<string, number>)).toEqual({ width: 1152, height: 864 });
-    expect(œuvre.buffer.length).toBeGreaterThan(1024);
-  });
-
-  it("professeurImage : aucun moteur → erreur honnête CITANT les deux échecs (jamais de média faux)", async () => {
-    vi.stubEnv("ZAI_CONFIG_JSON", JSON.stringify({ baseUrl: "https://passerelle.exemple", apiKey: "cle" }));
-    vi.stubEnv("GEN3_PROFESSEUR_MEDIA", "");
-    vi.stubEnv("GEN3_PROFESSEUR_FICHIERS_LOCALS", "0");
-    vi.stubGlobal("fetch", (async () => {
+    const urlsAppelees: string[] = [];
+    // passerelle : toujours injoignable (sonde → fetch failed) — le moteur
+    // INTERNE n'utilise pas le réseau : aucune URL ne doit être contactée.
+    vi.stubGlobal("fetch", (async (url: string | URL) => {
+      urlsAppelees.push(String(url));
       throw new TypeError("fetch failed");
     }) as unknown as typeof fetch);
     vi.resetModules();
     const { professeurImage } = await import("@/lib/neural/professeur-media");
-    await expect(professeurImage({ prompt: "test" })).rejects.toThrow(/Aucun moteur d'image disponible.*injoignable/s);
+    const œuvre = await professeurImage({ prompt: "un homme sur un arbre", ratio: "4:3" });
+    expect(œuvre.meta["moteur"]).toBe("gen3-interne-structurel");
+    expect(œuvre.buffer.length).toBeGreaterThan(1024);
+    // Retrait Hugging Face : aucune requête sortante, y compris avec hfToken.
+    expect(urlsAppelees.filter((url) => url.includes("huggingface"))).toEqual([]);
   });
 
-  it("source : l'échelle est codée (passerelle → hfToken → erreur honnête) et la sonde cache 10 min", () => {
+  it("source : l'échelle actuelle est codée (sonde passerelle → moteur interne structurel), sans Hugging Face", () => {
     const source = lire("neural/professeur-media.ts");
     expect(source).toContain("professeurGatewayAtteignable");
-    expect(source).toContain("router.huggingface.co/hf-inference/models/");
-    expect(source).toContain("Aucun moteur d'image disponible");
     expect(source).toContain("professeurImageDisponibleAsync");
-    expect(source).toContain("hfToken");
+    expect(source).toContain("gen3-interne-structurel");
+    // Le moteur HF historique n'est plus un chemin d'exécution : le prompt
+    // conservé dans la source est un commentaire d'héritage, jamais un appel.
+    expect(source).not.toContain('fetch("https://router.huggingface.co');
   });
 });
