@@ -206,6 +206,8 @@ export const outilDevRegex: ToolDefinition<z.infer<typeof EntreeDevRegex>, Sorti
     "Sécurité ReDoS : bornes dures d'entrée (pattern 2 000, chaîne 10 000, total 100 000 caractères), exécution découpage par fenêtres avec chevauchement + échéance murale (partiel=true si atteinte), avis heuristique sur les quantificateurs imbriqués — un avis n'est PAS une garantie d'absence de ReDoS, un appel de fenêtre unique ne peut pas être interrompu.",
   category: "code",
   risk: "low",
+  // GARDE D'ENDURANCE (session 11) : déterministe pur → cache TTL + single-flight.
+  cacheable: true,
   inputSchema: EntreeDevRegex,
   async execute(input) {
     const debut = Date.now();

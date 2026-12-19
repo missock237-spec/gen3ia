@@ -56,6 +56,9 @@ export interface AgentEvaluateOutput {
   score: number;
   /** Recommandations FR déterministes (registre à corriger, par outil). */
   recommandations: string[];
+  /** GARDE D'ENDURANCE (session 11) : santé observable des outils demandés
+   *  (appels, timeouts, p50/p95, taux de réussite) — vide avant tout trafic. */
+  endurance?: Record<string, { appels: number; succes: number; echecs: number; timeouts: number; denis: number; cacheHits: number; singleFlights: number; refusDebit: number; p50Ms: number; p95Ms: number; tauxReussite: number }>;
 }
 
 export const agentEvaluateTool: ToolDefinition<AgentEvaluateInputType, AgentEvaluateOutput> = {
@@ -125,6 +128,16 @@ export const agentEvaluateTool: ToolDefinition<AgentEvaluateInputType, AgentEval
       .filter((o) => o.statut !== "fonctionnel")
       .map((o) => `« ${o.outil} » (${o.statut}) : ${o.cause ?? "conformité incomplète"} — corriger le(s) registre(s) concerné(s).`);
 
-    return { outils, score: Number(score.toFixed(4)), recommandations };
+    // GARDE D'ENDURANCE (session 11) : la santé d'exécution réelle des
+    // outils demandés complète la conformité statique (métriques p50/p95,
+    // timeouts, refus de débit) — l'audit « agent.evaluate » voit le VIVANT.
+    const { metriquesEndurance } = await import("../endurance");
+    const instantane = metriquesEndurance.instantane();
+    const endurance: AgentEvaluateOutput["endurance"] = {};
+    for (const o of outils) {
+      const m = instantane[o.outil];
+      if (m) endurance[o.outil] = m;
+    }
+    return { outils, score: Number(score.toFixed(4)), recommandations, endurance };
   },
 };

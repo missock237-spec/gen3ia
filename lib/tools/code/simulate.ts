@@ -61,6 +61,8 @@ export const codeSimulateTool: ToolDefinition<z.infer<typeof SimulateInput>, Sor
     "(Docker → serverless → simulation annoncée) ou code.exec (worker + vm durcie).",
   category: "code",
   risk: "low",
+  // GARDE D'ENDURANCE (session 11) : déterministe pur → cache TTL + single-flight.
+  cacheable: true,
   inputSchema: SimulateInput,
   async execute(input, context): Promise<SortieCodeSimulate> {
     const job: SandboxJob = {

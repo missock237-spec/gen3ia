@@ -21,6 +21,15 @@ export interface ToolDefinition<TInput = unknown, TOutput = unknown> {
   risk: ToolRisk;
   inputSchema: z.ZodType<TInput>;
   execute(input: TInput, context: ToolContext): Promise<TOutput>;
+  /** Garde d'endurance (session 11) — options PAR OUTIL : */
+  /** Durée maximale d'exécution (ms) — sinon politique par risque. */
+  timeoutMs?: number;
+  /** Sortie bornée à cette taille (octets JSON) — sinon politique par risque. */
+  plafondSortieOctets?: number;
+  /** Plafond d'appels par minute — sinon politique par risque. */
+  appelsParMinute?: number;
+  /** Déterministe : résultats mis en cache TTL (garde d'endurance). */
+  cacheable?: boolean;
 }
 
 export interface ToolCall {

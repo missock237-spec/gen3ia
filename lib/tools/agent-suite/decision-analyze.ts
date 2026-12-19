@@ -353,6 +353,8 @@ export const decisionAnalyzeTool: ToolDefinition<z.infer<typeof DecisionAnalyzeI
     "Deterministic probabilistic decision engine (no LLM, reproducible numbers): expected value, variance, seeded Monte-Carlo simulation, P5/CVaR5/P95, probability of loss, ±10 % sensitivity analysis and a French recommendation ranked by your risk tolerance.",
   category: "system",
   risk: "low",
+  // GARDE D'ENDURANCE (session 11) : déterministe pur → cache TTL + single-flight.
+  cacheable: true,
   inputSchema: DecisionAnalyzeInput,
   async execute(input) {
     const parsed = DecisionAnalyzeInput.parse(input);
