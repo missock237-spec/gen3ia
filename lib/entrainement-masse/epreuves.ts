@@ -446,7 +446,7 @@ export function epreuveSyntheseFusion(
     else if (echecs.length < 4) {
       const locale = resoudre(question, cortex, documents, { autoriserWeb: false });
       const sujet = sujetDeQuestion(question);
-      echecs.push(`local="${doc.titre.slice(0, 34)}" → voie=${f.voie} | locale: refus=${String(locale.refus ?? false)} verifiee=${String(locale.source?.verifiee ?? "—")} sujet=${JSON.stringify(sujet)} titreSrc="${(locale.source?.titre ?? "—").slice(0, 30)}" ancrée=${ancréeAuSujet(sujet, locale.source?.titre ?? "")}`);
+      echecs.push(`local="${doc.titre.slice(0, 34)}" → voie=${f.voie} | locale: refus=${String(locale.refus ?? false)} verifiee=${String(locale.source?.verifiee ?? "—")} sujet=${JSON.stringify(sujet)} titreSrc="${(locale.source?.titre ?? "—").slice(0, 30)}" ancrée=${ancréeAuSujet(sujet, locale.source?.titre ?? "", (t) => cortex.dfDe(t))}`);
     }
   }
   // (c) FANTÔMES — le refus honnête est la seule réponse fiable.

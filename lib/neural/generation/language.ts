@@ -39,16 +39,29 @@ import type { PaireLangage } from "./corpus";
  * « Somme : 3 + 2 = 5 » d'une paire consolidée lexicalement voisine à
  * petites valeurs. Une réponse sans équation explicite est neutre.
  */
-function equationCoherente(requete: string, reponse: string): boolean {
-  const equations = [
-    ...reponse.matchAll(
-      /(\d[\d\u202f\u00a0 .,]*)\s*([+\-×*x/−])\s*(\d[\d\u202f\u00a0 .,]*)\s*(?:=\s*(\d[\d\u202f\u00a0 .,]*))?/g,
-    ),
-  ];
+/** Pré-extraction des équations d'une RÉPONSE (invariant par paire) :
+ *  mémoïsée par indice — le regex lourd ne tourne plus par candidate
+ *  au rappel (débit des candidats moyennes, session 7). */
+interface EquationReponse {
+  readonly a: string;
+  readonly b: string;
+  readonly c: string | null;
+}
+
+const normNombre = (s: string): string => s.replace(/[\u202f\u00a0 .,]/g, "");
+
+function extraireEquations(reponse: string): EquationReponse[] {
+  return [...reponse.matchAll(
+    /(\d[\d\u202f\u00a0 .,]*)\s*([+\-×*x/−])\s*(\d[\d\u202f\u00a0 .,]*)\s*(?:=\s*(\d[\d\u202f\u00a0 .,]*))?/g,
+  )].map((eq) => ({
+    a: normNombre(eq[1]),
+    b: normNombre(eq[3]),
+    c: eq[4] ? normNombre(eq[4]) : null,
+  }));
+}
+
+function equationCoherente(connus: ReadonlySet<string>, equations: readonly EquationReponse[]): boolean {
   if (equations.length === 0) return true; // pas de calcul explicite → neutre
-  const connus = new Set(
-    requete.replace(/[\u202f\u00a0 ]/g, "").match(/\d+/g) ?? [],
-  );
   // FIX A4/A8 (session 6, trace « équation incohérente ») — une requête
   // SANS AUCUN nombre ne peut pas attendre de chaîne de calcul : la garde
   // est neutre. Sinon les réponses factuelles contenant des intervalles
@@ -56,17 +69,14 @@ function equationCoherente(requete: string, reponse: string): boolean {
   // des questions purement littérales (« Bernardino d'Asti » : TOUTES les
   // paires du document disqualifiées → détournement ou refus à tort).
   if (connus.size === 0) return true;
-  const norm = (s: string): string => s.replace(/[\u202f\u00a0 .,]/g, "");
+  const workset = new Set(connus);
   for (const eq of equations) {
-    const a = norm(eq[1]);
-    const b = norm(eq[3]);
     // RÈGLE DU PAS-À-PAS LÉGITIME : chaque équation consomme au moins un
     // nombre DE LA QUESTION ou un RÉSULTAT PRÉCÉDENT de la même réponse
     // (valeurs intermédiaires : « 3 × 24 = 72 » puis « 72 × 400 = 28 800 »).
     // Deux opérandes inconnus = calcul hors-sol = paire d'une autre question.
-    if (!connus.has(a) && !connus.has(b)) return false;
-    const c = eq[4] ? norm(eq[4]) : null;
-    if (c) connus.add(c); // le résultat alimente la chaîne
+    if (!workset.has(eq.a) && !workset.has(eq.b)) return false;
+    if (eq.c) workset.add(eq.c); // le résultat alimente la chaîne
   }
   return true;
 }
@@ -196,8 +206,34 @@ const STOPWORDS = new Set([
   "nous", "vous", "je", "me", "te", "ils", "elles", "on",
   "mais", "comme", "tout", "tous", "toute", "toutes", "bien",
   "peut", "veux", "vais", "va", "fait", "fais", "est", "sont",
+  // Interrogatifs et connecteurs FR (session 7) : « que/quoi » étaient
+  // porteurs (df en dizaines de milliers) et noyaient le vrai sujet.
+  // « qui » reste INFORMATIF : le filtrer réduisait « qui es tu » à 2
+  // tokens (couverture 100 %) qui battait « tu es la » en course.
+  // Les pronoms et formes de être restent INFORMATIFS : les motifs
+  // conversationnels (« tu es qui », « et moi ») les utilisent.
+  "que", "quoi", "quand", "comment", "pourquoi", "combien",
+  "quel", "quelle", "quels", "quelles", "aussi", "alors", "chez",
+  "entre", "vers", "sans", "sous", "encore", "toujours", "jamais",
+  "donc", "si", "car", "ni",
+  // Anglais (titres arXiv dominants) — session 7, fix A6 : « when »,
+  // « does », « from »… devenaient PORTEURS des dégradations
+  // (« parle moi de when does small ») avec un df en dizaines de
+  // milliers : le vrai sujet (« small », « vla ») se noyait et le bon
+  // document perdait la course contre une inédite générique.
   "the", "an", "of", "to", "and", "or", "in", "on", "for", "with",
   "is", "are", "be", "do", "you", "your", "it", "at", "this", "that",
+  "when", "does", "did", "what", "why", "how", "who", "whom", "whose",
+  "which", "where", "while", "will", "would", "can", "could", "should",
+  "shall", "may", "might", "must", "was", "were", "been", "being",
+  "have", "has", "had", "having", "get", "gets", "from", "into",
+  "onto", "about", "after", "before", "during", "between", "among",
+  "across", "over", "under", "upon", "via", "per", "than", "then",
+  "so", "not", "no", "nor", "also", "such", "other", "others",
+  "more", "most", "some", "any", "each", "both", "all", "only",
+  "very", "much", "many", "there", "here", "they", "them", "their",
+  "our", "we", "he", "she", "his", "her", "him", "us", "its", "if",
+  "out", "up", "down", "off", "same", "own", "these", "those",
 ]);
 
 /** Filtre les tokens informatifs (hors stopwords). */
@@ -415,6 +451,35 @@ export class CortexLangagierGen3 {
    *  Reconstruit paresseusement, invalidé à toute mutation du corpus. */
   private readonly indiceParCle = new Map<string, number>();
   private indexClesValide = false;
+  /** CACHES DÉRIVÉS PAR INDICE (débit, session 7) : les équations et la
+   *  langue d'une RÉPONSE sont invariants — extraits une fois, jamais
+   *  recalculés par candidate. Invalidés aux réindexations (oublis). */
+  private readonly equationsParIndice = new Map<number, EquationReponse[]>();
+  private readonly langueParIndice = new Map<number, string | null>();
+
+  /** Fréquence documentaire d'un token (public : l'ancrage de la fusion
+   *  exige les tokens rares du sujet — « octahedral », « bondage »). */
+  dfDe(token: string): number {
+    return this.indexTokens.get(token)?.length ?? 0;
+  }
+
+  private equationsDe(indice: number, reponse: string): EquationReponse[] {
+    let eqs = this.equationsParIndice.get(indice);
+    if (eqs === undefined) {
+      eqs = extraireEquations(reponse);
+      this.equationsParIndice.set(indice, eqs);
+    }
+    return eqs;
+  }
+
+  private langueDe(indice: number, reponse: string): string | null {
+    let langue = this.langueParIndice.get(indice);
+    if (langue === undefined) {
+      langue = détecterLangue(reponse);
+      this.langueParIndice.set(indice, langue);
+    }
+    return langue;
+  }
   /** Nombre de cooccurrents conservés par token (vecteur creux). */
   private static readonly TAILLE_VECTEUR = 32;
   /** ALPHA du re-scoring sémantique top-k : scoreFinal = lexical × (1 + α·sem). */
@@ -818,24 +883,24 @@ export class CortexLangagierGen3 {
     // TOP-K (route structurale) : les meilleures candidates post-gardes,
     // re-scorées sémantiquement après la boucle (voir plus bas).
     const topK: { indice: number; final: number; couvertureRare: number }[] = [];
-    // FIX A5 (pièges à l'échelle, mesuré 22/100 percants) — TOKEN PORTEUR
-    // INCONNU : une requête riche contenant un mot informatif absent du
-    // vocabulaire (df = 0, ≥ 4 caractères, hors nombres — sujet fantôme
-    // « qwezan52 » ou hors corpus) exige un signal DISCRIMINANT partagé :
-    // au moins un token connu couvert de df ≤ 50. Sinon la candidate ne
-    // repose que sur des gabarits (« explique », « protocol » — df en
-    // milliers) et hallucine une réponse pour un sujet qui n'existe pas.
-    // FIX A6 (session 6, mesuré) — la garde ne vise que le porteur
-    // ORPHELIN : sans voisin morphologique. Une dégradation du mal écrit a
-    // TOUJOURS un voisin trigramme dans le vocabulaire (« explik » →
-    // « explique », « reasoni » → « reasoning ») ; un fantôme n'en a
-    // aucun. Sans cette distinction, « explik moi core agentic stp » était
-    // coupé par la garde (porteur « explik » df=0) alors que la paire
-    // dégradée du document couvrait le sujet pur [core, agentic] —
-    // cortex=NULL, faux refus A6.
-    const porteurOrphelin = tokensRequete.some((t) => {
+    // FIX A5 (pièges à l'échelle, mesuré 22/100 percants session 5 puis
+    // 7/100 session 6 sur corpus arXiv) — PORTEUR FANTÔME DE SUJET : une
+    // requête riche contenant un mot informatif absent du vocabulaire
+    // exige un signal DISCRIMINANT partagé. Le distinguo fin (session 6,
+    // mesuré) : une DÉGRADATION abîme un mot de CADRAGE (« explik » →
+    // « explique » : le voisin morphologique est un marqueur connu) ;
+    // un FANTÔME est un SUJET sans voisin de cadrage (« qwezan52 »,
+    // « vlorend » — voisin trigramme fortuit mais jamais un cadrage).
+    const CADRAGES_CONNUS = new Set([
+      "explique", "expliquer", "parle", "resume", "resumer", "defini", "definir",
+      "ecris", "ecrit", "code", "montre", "decris", "calcule", "fais", "dire",
+      "dit", "veut", "cherche", "connais", "sais", "existe", "signifie", "raconte",
+    ]);
+    const porteurFantomeSujet = tokensRequete.some((t) => {
       if (!nonNumérique(t) || t.length < 4 || this.indexTokens.has(t)) return false;
-      return this.voisinMorphologique(t) === null;
+      const voisin = this.voisinMorphologique(t);
+      if (voisin === null) return true; // orphelin pur : fantôme certain
+      return !CADRAGES_CONNUS.has(voisin); // voisin fortuit ≠ cadrage → fantôme
     });
     const discriminantPartagé = (tokens: ReadonlySet<string>, dfMax: number): boolean => {
       for (const t of tokensRequete) {
@@ -862,6 +927,25 @@ export class CortexLangagierGen3 {
       const df = this.indexTokens.get(t)?.length ?? 0;
       return df >= 1 && df < 1000;
     });
+    // GABARITS hors sujet pur (A5 session 6) : « théorie », « méthode »,
+    // « application »… sont les MARQUEURS des questions (les fantômes les
+    // portent : « Explique la théorie de vlorend ») — jamais des sujets.
+    // Sans ce filtre, un détournement couvrant le seul gabarit passait
+    // l'exemption « sujet pur » et la garde fantôme était neutralisée.
+    const GABARITS_SUJETS = new Set([
+      "theorie", "theories", "method", "methode", "methodes", "methods",
+      "principe", "principes", "protocole", "protocoles", "protocol",
+      "model", "modele", "modeles", "models", "application", "applications",
+      "framework", "frameworks", "algorithm", "algorithme", "algorithms",
+      "approche", "approches", "systeme", "systemes", "science", "sciences",
+      "technique", "techniques", "concept", "concepts", "analyse", "etude",
+      "etudes", "notion", "notions", "definition", "definitions",
+      "explication", "explications", "corpu", "propo", "web", "question",
+      "questions", "probleme", "problemes", "element", "elements", "usage",
+      "usages", "domaine", "domaines", "cas", "effet", "effets", "proprietes",
+      "avantage", "avantages", "limite", "limites", "aspects",
+    ]);
+    const sujetsPursHorsGabarits = sujetsPurs.filter((t) => !GABARITS_SUJETS.has(t));
     // La branche ne s'ouvre que si la requête porte AUSSI un token gabarit
     // (df ≥ 1000) : c'est une requête dégradée/gabaritée. Sur un petit
     // corpus de test, tout token est « pur » (df < 1000) — sans ce
@@ -876,7 +960,24 @@ export class CortexLangagierGen3 {
       gabaritsPrésents &&
       sujetsPurs.length > 0 &&
       sujetsPurs.filter((t) => tokens.has(t)).length / sujetsPurs.length >= 0.5;
+    // ÉLAGAGE DE SÉCURITÉ (débit à l'échelle, corpus arXiv) : les
+    // multiplicateurs cumulés maximaux d'une candidate (motif-exact ×3,5 ×
+    // sous-ensemble ×1,6 × couverture-rare ×1,6 × usage ×1,35 × sémantique
+    // ×1,25 ≈ 15×) ne rattrapent jamais un brut sous 5 % du leader — la
+    // queue longue (des milliers de paires à un token générique partagé)
+    // sort du calcul des gardes sans changer aucun verdict (mesuré :
+    // mêmes 8 axes sur 70k).
+    let brutLeader = 0;
+    for (const brut of scores.values()) if (brut > brutLeader) brutLeader = brut;
+    const plancherBrut = brutLeader * 0.05;
+    // Les nombres de la requête (chaîne de calcul) : précalculés UNE fois
+    // par rappel, partagés par toutes les candidates (les équations de la
+    // RÉPONSE sont mémoïsées par indice — voir equationsDe).
+    const connusCalcul = new Set(
+      requete.replace(/[\u202f\u00a0 ]/g, "").match(/\d+/g) ?? [],
+    );
     for (const [indice, brut] of scores) {
+      if (brut < plancherBrut) continue;
       const paire = this.paires[indice];
       // TRACE DE DIAGNOSTIC (inerte par défaut : GEN3_TRACE_TOKEN=mot) —
       // décompresse les gardes pour UNE paire donnée (debug-1q). Jamais
@@ -990,7 +1091,16 @@ export class CortexLangagierGen3 {
         sujetPurCouvert(paire.tokens);
       if (!couvertureOK) { couper(`couverture (partagés=${partagésEffectifs} paire=${couverturePaire.toFixed(2)} requête=${couvertureRequete.toFixed(2)} riche=${requêteRiche} courte=${requêteCourte} sousEns=${sousEnsemble} sujetPur=${sujetsPurs.length})`); continue; }
       // FIX A5 : garde du porteur inconnu (voir le précalcul ci-dessus).
-      if (porteurOrphelin && requêteRiche && !discriminantPartagé(paire.tokens, 50)) { couper("porteur orphelin sans discriminant"); continue; }
+      // FIX A5 : garde du porteur fantôme de sujet (voir le précalcul).
+      // L'exemption « sujet pur couvert » ne sauve que les candidates qui
+      // couvrent un VRAI sujet pur — hors gabarits (théorie/méthode/...)
+      // qui sont des marqueurs, jamais des sujets.
+      if (
+        porteurFantomeSujet &&
+        requêteRiche &&
+        !discriminantPartagé(paire.tokens, 50) &&
+        !sujetsPursHorsGabarits.some((t) => paire.tokens.has(t))
+      ) { couper("porteur fantôme de sujet"); continue; }
       // GARDE DE LANGUE — une paire d'une autre langue que la requête ne
       // répond QUE si son motif est posé intégralement (sous-ensemble exact) :
       // jamais de réponse hors-sujet héritée d'un corpus d'une autre langue.
@@ -1015,21 +1125,21 @@ export class CortexLangagierGen3 {
         !discriminantPartagé(paire.tokens, 2000) &&
         !sujetCouvert(paire.tokens)
       ) {
-        couper(`langue req=${détecterLangue(requete)} rep=${détecterLangue(paire.reponse.slice(0, 200))}`);
         const langueRequête = détecterLangue(requete);
-        const langueRéponse = détecterLangue(paire.reponse);
+        const langueRéponse = this.langueDe(indice, paire.reponse);
         if (
           langueRequête !== null &&
           langueRéponse !== null &&
           langueRequête !== langueRéponse
         ) {
+          couper(`langue req=${langueRequête} rep=${langueRéponse}`);
           continue;
         }
       }
       // it.86-b — GARDE DE COHÉRENCE NUMÉRIQUE : une paire de calcul dont
       // les opérandes ne figurent pas dans la requête est ignorée — la
       // méthode de famille ou la réponse instanciée prend alors la main.
-      if (!equationCoherente(requete, paire.reponse)) { couper("équation incohérente"); continue; }
+      if (!equationCoherente(connusCalcul, this.equationsDe(indice, paire.reponse))) { couper("équation incohérente"); continue; }
       // GARDE DE RARETÉ (échelle massive) — si la requête porte des tokens
       // rares (df ≤ 5 : noms propres, sujets précis), la candidate doit en
       // couvrir la MAJORITÉ (≥ 1/2 ; mesuré au diagnostic : couvrir UN seul
@@ -1328,6 +1438,9 @@ export class CortexLangagierGen3 {
     this.versionCorpus += 1;
     this.indexClesValide = false;
     this.vecteursValides = false;
+    // Réindexation : les indices ont bougé → caches dérivés obsolètes.
+    this.equationsParIndice.clear();
+    this.langueParIndice.clear();
     return indicesASupprimer.size;
   }
 
@@ -1366,6 +1479,9 @@ export class CortexLangagierGen3 {
     this.versionCorpus += 1;
     this.indexClesValide = false;
     this.vecteursValides = false;
+    // Réindexation : les indices ont bougé → caches dérivés obsolètes.
+    this.equationsParIndice.clear();
+    this.langueParIndice.clear();
     return indicesASupprimer.size;
   }
 

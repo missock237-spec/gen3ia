@@ -81,13 +81,24 @@ const tokensDeTitre = (titre: string): Set<string> =>
  *  (2) un sujet court (≤ 3 porteurs) exige un recouvrement ≥ 3/4 — les
  *      prénoms/génériques partagés (« charles » sur « John Charles Doe »)
  *      ne suffisent pas à ancrer un sujet qui en cite deux. */
-export const ancréeAuSujet = (sujet: readonly string[], titreSource: string): boolean => {
+export const ancréeAuSujet = (
+  sujet: readonly string[],
+  titreSource: string,
+  dfDe: (token: string) => number,
+): boolean => {
   if (sujet.length === 0) return true;
   const tokensTitre = tokensDeTitre(titreSource);
   const nombres = sujet.filter((t) => /^\d/.test(t));
   if (nombres.some((n) => !tokensTitre.has(n))) return false;
   const porteurs = sujet.filter((t) => !/^\d/.test(t));
   if (porteurs.length === 0) return true;
+  // (2) session 7 — les TOKENS RARES du sujet (df ≤ 50 : « octahedral »,
+  // « bondage ») sont OBLIGATOIRES dans le titre source : un lexique EN
+  // générique partagé (« graph », « study ») ne peut plus ancrer un sujet
+  // du réservoir vers un voisin du corpus (web-only « …Graph Has Bondage »
+  // recevait la réponse d'un autre doc, voie=corpus à tort).
+  const rares = porteurs.filter((t) => dfDe(t) <= 50);
+  if (rares.some((r) => !tokensTitre.has(r))) return false;
   const couverts = porteurs.filter((t) => tokensTitre.has(t)).length;
   const requis = porteurs.length <= 3 ? 0.75 : 0.5;
   return couverts / porteurs.length >= requis;
@@ -155,8 +166,9 @@ export function resoudreFusion(
   const sujet = sujetDeQuestion(question);
 
   // 1) CONNAISSANCE LOCALE VÉRIFIÉE ET ANCRÉE AU SUJET → réponse retenue.
+  const dfSujet = (t: string): number => cortex.dfDe(t);
   const localeFiable =
-    !locale.refus && locale.source?.verifiee === true && ancréeAuSujet(sujet, locale.source.titre);
+    !locale.refus && locale.source?.verifiee === true && ancréeAuSujet(sujet, locale.source.titre, dfSujet);
   if (localeFiable && locale.source) {
     // Le web est quand même consulté (si autorisé) pour annoter une
     // divergence éventuelle : la fiabilité impose la transparence.
@@ -214,7 +226,7 @@ export function resoudreFusion(
       if (
         !locale.refus &&
         locale.outil === "corpus" &&
-        (!locale.source || ancréeAuSujet(sujet, locale.source.titre))
+        (!locale.source || ancréeAuSujet(sujet, locale.source.titre, dfSujet))
       ) {
         const tokensLocale = new Set(tokensDe(locale.texte));
         const tokensWebMeilleur = new Set(tokensDe(`${meilleur.doc.titre} ${meilleur.doc.texte}`));
