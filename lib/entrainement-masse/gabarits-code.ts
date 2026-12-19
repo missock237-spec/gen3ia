@@ -102,7 +102,13 @@ const FAMILLES: readonly FamilleCode[] = [
     instance: (r) => {
       const moitie = r.mot();
       const palindrome = r.entier(0, 1) === 0;
-      const s = palindrome ? moitie + [...moitie].reverse().join("") : moitie + "x" + [...moitie].reverse().join("");
+      // FIX C1 (session 9, mesuré) : la branche « non-palindrome »
+      // construisait mot + "x" + miroir(mot) — le "x" est le centre exact
+      // d'une chaîne symétrique : TOUTES ces instances ÉTAIENT des
+      // palindromes réels étiquetés attendu=false (le moteur répondait
+      // true, correctement — 3 échecs C1 à l'échelle). Le couple central
+      // asymétrique « xy » garantit le non-palindrome quel que soit le mot.
+      const s = palindrome ? moitie + [...moitie].reverse().join("") : moitie + "xy" + [...moitie].reverse().join("");
       return { code: `function estPalindrome(s) { const r = s.split("").reverse().join(""); return s === r; }`, assertion: `console.log(estPalindrome("${s}"));`, attendu: palindrome };
     },
   },

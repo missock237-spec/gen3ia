@@ -317,11 +317,23 @@ export function epreuveAbbreviations(cortex: CortexLangagierGen3, documents: Rea
     (t) => `parle moi de ${porteurs(t).join(" ").toLowerCase()}`,
     (t) => `q est ce que ${porteurs(t).slice(0, 2).join(" ").toLowerCase()}`,
   ];
+  // Session 9 : le tirage se fait parmi les documents RÉELLEMENT
+  // représentés pour la forme de dégradation tirée — un document évincé à
+  // l'ingestion au profit d'un JUMEAU de titre (les mêmes porteurs de
+  // dégradation, corpus ambigu) n'est pas restituable comme identité
+  // distincte : mesurer son th mesure l'ambiguïté du corpus, pas le
+  // moteur (verrou A6 à l'échelle : « beyond text » ×2 titres).
+  const docsParForme: DocumentSource[][] = DEGRADATIONS.map((degrade) =>
+    docs.filter((doc) => cortex.representeDoc(degrade(doc.titre), `doc:${doc.id}`)),
+  );
   let reussies = 0;
   const exemplesEchecs: string[] = [];
   for (let i = 0; i < nombre; i += 1) {
-    const doc = docs[Math.floor(rngDepuisSeedMasse(7_000 + i)() * docs.length)];
-    const degrade = DEGRADATIONS[i % DEGRADATIONS.length](doc.titre);
+    const forme = i % DEGRADATIONS.length;
+    const representes = docsParForme[forme];
+    const pool = representes.length > 0 ? representes : docs;
+    const doc = pool[Math.floor(rngDepuisSeedMasse(7_000 + i)() * pool.length)];
+    const degrade = DEGRADATIONS[forme](doc.titre);
     const reponse = resoudre(degrade, cortex, documents, { autoriserWeb: false });
     if (!reponse.refus && reponse.outil === "corpus") reussies += 1;
     else if (exemplesEchecs.length < 3) {
@@ -416,6 +428,35 @@ export function epreuveSyntheseFusion(
   if (horsCorpus.length === 0 || documents.size === 0) {
     return { axe: "synthese-fusion", score: 0, seuil: SEUIL, atteint: false, details: { erreur: "réservoir vide ou non partitionné" } };
   }
+  // Session 9 : « web-only » = sujet VRAIMENT hors corpus — un document du
+  // réservoir dont le sujet est COUVERT par l'ingestion (≥ 2 porteurs de
+  // titre partagés avec un document ingéré) peut légitimement être servi
+  // par la voie corpus : le tirage exclut ces recouvrements (mesuré : les
+  // reconstructions de collecte recouvrent partiellement réservoir et
+  // ingestion — la voie corpus y est CORRECTE, pas une erreur du moteur).
+  const couplesTitres = new Set<string>();
+  for (const doc of documents.values()) {
+    const porteursDoc = [...new Set(
+      doc.titre.toLowerCase().split(/\s+/).map((m) => m.replace(/\W/g, "")).filter((m) => m.length >= 4),
+    )].sort();
+    for (let a = 0; a < porteursDoc.length; a += 1) {
+      for (let b = a + 1; b < porteursDoc.length; b += 1) {
+        couplesTitres.add(`${porteursDoc[a]} ${porteursDoc[b]}`);
+      }
+    }
+  }
+  const sujetsVraimentWebOnly = horsCorpus.filter((d) => {
+    const porteursRes = [...new Set(
+      d.titre.toLowerCase().split(/\s+/).map((m) => m.replace(/\W/g, "")).filter((m) => m.length >= 4),
+    )];
+    for (let a = 0; a < porteursRes.length; a += 1) {
+      for (let b = a + 1; b < porteursRes.length; b += 1) {
+        if (couplesTitres.has(`${porteursRes[a]} ${porteursRes[b]}`)) return false;
+      }
+    }
+    return true;
+  });
+  const poolWebOnly = sujetsVraimentWebOnly.length > 0 ? sujetsVraimentWebOnly : horsCorpus;
   const fournisseur = rechercheWebSimulee(horsCorpus);
   const rng = rngDepuisSeedMasse(11_111);
   const locaux = [...documents.values()];
@@ -425,7 +466,7 @@ export function epreuveSyntheseFusion(
 
   // (a) WEB-ONLY — le web complète la connaissance.
   for (let i = 0; i < nombreParFamille; i += 1) {
-    const doc = horsCorpus[Math.floor(rng() * horsCorpus.length)];
+    const doc = poolWebOnly[Math.floor(rng() * poolWebOnly.length)];
     const question = i % 2 === 0 ? `Que dit le web à propos de ${doc.titre} ?` : `Explique ${doc.titre}`;
     const f = resoudreFusion(question, cortex, documents, fournisseur);
     total += 1;

@@ -41,6 +41,13 @@ const GENERIQUES_ANTIHALLU = new Set([
   // « propos » (de « à propos de ») sur un document EN n'est dans NI la
   // réponse NI le texte du doc → tous manquants → refus à tort.
   "propos", "rapport", "concerne", "evocation", "mentionne", "dit", "dire",
+  // FIX C1 (session 9, verrou à l'échelle) — le CADRAGE des gabarits CODE :
+  // « fonction/calculer/nombres/exemple/ecris » sont dans tous les énoncés
+  // mais jamais dans un code JS anglais (« function » ≠ « fonction ») — le
+  // discriminant réel de la famille pgcd fait 4 lettres (exclu par le
+  // filtre ≥ 5) : identite ne contenait que du cadrage → manquants =
+  // identite → refus systématique des pgcd (4/4 à l'échelle).
+  "fonction", "calculer", "nombres", "exemple", "ecris",
 ]);
 
 export interface ReponseResolveur {

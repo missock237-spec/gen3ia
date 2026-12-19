@@ -433,9 +433,14 @@ export interface EtatLangage {
   poidsUsage: Record<string, number>;
 }
 
-/** Motif normalisé servant de clé (tokens triés + joints). */
+/** Motif normalisé servant de clé (tokens dédupliqués, ORDRE CONSERVÉ).
+ *  Session 9 (verrou C1, mesuré) : le TRI créait des collisions entre
+ *  instances distinctes du domaine code — « pgcd(43, 17) » et
+ *  « pgcd(17, 43) » partageaient leur clé triée, la seconde était rejetée
+ *  comme doublon (84 079 rejets sur 154 161) et le bypass renvoyait le
+ *  test de l'autre instance. L'ordre du motif fait partie de l'identité. */
 export function cleMotif(motif: string): string {
-  return [...new Set(tokenize(motif))].sort().join(" ");
+  return [...new Set(tokenize(motif))].join(" ");
 }
 
 /**
@@ -495,7 +500,10 @@ export class CortexLangagierGen3 {
   private tamponCumulCtx: Uint16Array | null = null;
   private tamponFlou: Uint16Array | null = null;
   private tamponGeneration: Uint32Array | null = null;
+  private tamponExactReq: Uint16Array | null = null;
+  private tamponExactCtx: Uint16Array | null = null;
   private generationAccumulation = 0;
+
 
   private colonnesAccumulation(totalPaires: number): {
     scoreDe: Float64Array;
@@ -503,6 +511,8 @@ export class CortexLangagierGen3 {
     cumulCtxDe: Uint16Array;
     flouDe: Uint16Array;
     generationDe: Uint32Array;
+    exactReqDe: Uint16Array;
+    exactCtxDe: Uint16Array;
     genCourant: number;
   } {
     // Watermark saturé (4,29 M rappels) : réallocation fraîche (zéros ≠
@@ -520,27 +530,39 @@ export class CortexLangagierGen3 {
       const cumulCtxDe = new Uint16Array(capacite);
       const flouDe = new Uint16Array(capacite);
       const generationDe = new Uint32Array(capacite);
+      // ÉTAGE 3 (session 9) : compteurs de touches EXACTES (hors flou) —
+      // l'arithmétique de couverture (pré-filtre, sousEnsemble, partagés)
+      // doit compter les tokens exacts seuls ; les cumuls complets restent
+      // le dénominateur de la longueurEffective (comportement inchangé).
+      const exactReqDe = new Uint16Array(capacite);
+      const exactCtxDe = new Uint16Array(capacite);
       this.tamponScores = scoreDe;
       this.tamponCumulReq = cumulReqDe;
       this.tamponCumulCtx = cumulCtxDe;
       this.tamponFlou = flouDe;
       this.tamponGeneration = generationDe;
+      this.tamponExactReq = exactReqDe;
+      this.tamponExactCtx = exactCtxDe;
       return {
         scoreDe,
         cumulReqDe,
         cumulCtxDe,
         flouDe,
         generationDe,
+        exactReqDe,
+        exactCtxDe,
         genCourant: this.generationAccumulation,
       };
     }
-    // Réutilisation : les cinq tampons sont alloués ensemble (invariant).
+    // Réutilisation : les tampons sont alloués ensemble (invariant).
     return {
       scoreDe,
       cumulReqDe: this.tamponCumulReq!,
       cumulCtxDe: this.tamponCumulCtx!,
       flouDe: this.tamponFlou!,
       generationDe: this.tamponGeneration!,
+      exactReqDe: this.tamponExactReq!,
+      exactCtxDe: this.tamponExactCtx!,
       genCourant: this.generationAccumulation,
     };
   }
@@ -823,13 +845,7 @@ export class CortexLangagierGen3 {
     // tokenizer latin ne réveille rien) et paires « mesure » exclues.
     {
       const cleRequeteBypass = cleMotif(requete);
-      if (!this.indexClesValide) {
-        this.indiceParCle.clear();
-        this.paires.forEach((p, i) => {
-          if (!this.indiceParCle.has(p.cle)) this.indiceParCle.set(p.cle, i);
-        });
-        this.indexClesValide = true;
-      }
+      this.assurerIndexCles();
       const indiceExact = this.indiceParCle.get(cleRequeteBypass);
       if (indiceExact !== undefined && tokensRequete.some((t) => /[a-z]/.test(t))) {
         const paireExacte = this.paires[indiceExact];
@@ -884,9 +900,10 @@ export class CortexLangagierGen3 {
 
     const totalPaires = this.paires.length;
 
+
     // Accumulateurs colonnes (voir colonnesAccumulation) : écriture directe
     // par indice, première touche = initialisation + inscription aux touches.
-    const { scoreDe, cumulReqDe, cumulCtxDe, flouDe, generationDe, genCourant } =
+    const { scoreDe, cumulReqDe, cumulCtxDe, flouDe, generationDe, exactReqDe, exactCtxDe, genCourant } =
       this.colonnesAccumulation(totalPaires);
     const touches: number[] = [];
 
@@ -914,12 +931,22 @@ export class CortexLangagierGen3 {
           cumulReqDe[indice] = 0;
           cumulCtxDe[indice] = 0;
           flouDe[indice] = 0;
+          exactReqDe[indice] = 0;
+          exactCtxDe[indice] = 0;
           touches.push(indice);
         }
         scoreDe[indice] += idf * poids;
-        if (contexteTour) cumulCtxDe[indice] += 1;
-        else cumulReqDe[indice] += 1;
+        // Les cumuls complets (dénominateur de la longueurEffective) comptent
+        // toutes les touches ; les compteurs EXACTS ignorent le flou —
+        // l'arithmétique de couverture (étage 3) ne juge que les exacts.
         if (flou) flouDe[indice] += 1;
+        else if (contexteTour) {
+          cumulCtxDe[indice] += 1;
+          exactCtxDe[indice] += 1;
+        } else {
+          cumulReqDe[indice] += 1;
+          exactReqDe[indice] += 1;
+        }
       }
     };
 
@@ -1083,13 +1110,10 @@ export class CortexLangagierGen3 {
     const requêteCourte = tokensRequete.length <= 3;
     const actifsNonNumériques = [...tokensActifs].filter(nonNumérique).length;
     const requêteRiche = actifsNonNumériques >= 4;
-    // Le pré-filtre arithmétique ne connaît que les tokens de la REQUÊTE
-    // (cumulReq) : une candidate réveillée par le CONTEXTE a des tokens
-    // partagés hors cumulReq (« et toi ? » + identité) — il ne s'applique
-    // donc qu'aux rappels sans contexte ni historique (le bench de débit,
-    // les épreuves : requêtes isolées). Les reprises gardent les gardes
-    // complètes.
-    const sansContexte = tokensContexte.length === 0 && poidsHistorique.size === 0;
+    // ÉTAGE 3 (session 9) : les tokens NUMÉRIQUES actifs (0-3) — sert à
+    // déduire `partagés` de la borne arithmétique sans itérer paire.tokens
+    // par candidat (voir la garde de couverture).
+    const nombresActifs = [...tokensActifs].filter((t) => !nonNumérique(t));
     // HOIST (session 8) : le flag de trace de diagnostic est calculé UNE
     // fois par rappel (il servait intra-boucle ; le trace du podium lexical
     // après topK le réutilise hors de la portée de la boucle).
@@ -1103,44 +1127,53 @@ export class CortexLangagierGen3 {
       // activé en production (variable d'environnement explicite).
       const trace =
         traceActif && paire.motif.toLowerCase().includes(process.env.GEN3_TRACE_TOKEN as string);
-      const couper = (garde: string): void => {
-        if (trace) console.info(`[TRACE] "${paire.motif.slice(0, 50)}" Coupé par : ${garde}`);
+      // COUPER PARESSEUX (session 9) : l'argument est une fabrique — les
+      // templates (toFixed + interpolation) ne sont évalués QUE si la trace
+      // est active. Sans cela, chaque candidat coupé construisait une
+      // chaîne inutilement (mesuré : le couper de couverture dominait le
+      // coût des gardes sur les reprises).
+      const couper = (garde: () => string): void => {
+        if (trace) console.info(`[TRACE] "${paire.motif.slice(0, 50)}" Coupé par : ${garde()}`);
       };
       // GARDE DE PROVENANCE — les paires « mesure » (matière hub de
       // l'auto-apprentissage) servent UNIQUEMENT à la mesure de rétention du
       // Studio : elles ne répondent JAMAIS dans la conversation.
-      if (paire.provenance === "mesure" && !opts.inclureMesure) { couper("provenance=mesure"); continue; }
+      if (paire.provenance === "mesure" && !opts.inclureMesure) { couper(() => "provenance=mesure"); continue; }
       // PRÉ-FILTRE ARITHMÉTIQUE DE COUVERTURE (index hiérarchique, étage 2
-      // — session 8) : réplique la garde de couverture SANS une seule op
-      // Map/Set ni allocation quand le rejet est CERTAIN. Fondements :
-      //  · cumulReq = |tokensRequete ∩ paire.tokens| (dédup des deux côtés)
-      //    — `partagés` est cumulReq privé des nombres : cumulReq est une
-      //    BORNE HAUTE de partagés, tout échec de seuil avec cumulReq vaut
+      // — session 8 ; étendu au CONTEXTE — session 9, étage 3) : réplique
+      // la garde de couverture SANS une seule op Map/Set ni allocation
+      // quand le rejet est CERTAIN. Fondements :
+      //  · cumulReq + cumulCtx = borne HAUTE de `partagés` (les tokens de
+      //    la requête ET du contexte touchés ; `partagés` est cette somme
+      //    privée des nombres) — tout échec de seuil avec la borne vaut
       //    échec réel (aucun faux refus possible) ;
-      //  · sousEnsemble ⟺ cumulReq === paire.tokens.size (exact) ;
+      //  · sousEnsemble ⟺ cumulReq (requête SEULE) === paire.tokens.size
+      //    (exact : requeteSet ne contient pas le contexte) ;
       //  · les branches « requête courte » sont mortes par constante sur
-      //    requête riche ; les exemptions sujet (1-4 has) sont re-testées
-      //    avant de déclarer le rejet certain.
-      const cumulReqArith = cumulReqDe[indice];
+      //    requête riche NON courte (requêteCourte épargnée : partagés ≥ 1
+      //    reste possible dès cumulArith ≥ 1) ; les exemptions sujet (1-4
+      //    has) sont re-testées avant de déclarer le rejet certain.
+      const cumulReqSeul = exactReqDe[indice];
+      const cumulArith = cumulReqSeul + exactCtxDe[indice];
       const flouArith = flouDe[indice];
       const taillePaireArith = paire.tokens.size;
       const nombreTokensPaireArith =
         paire.tokensNonNumeriques ?? [...paire.tokens].filter(nonNumérique).length;
       const couverturePaireArith =
-        nombreTokensPaireArith > 0 ? cumulReqArith / nombreTokensPaireArith : 0;
+        nombreTokensPaireArith > 0 ? cumulArith / nombreTokensPaireArith : 0;
       const couvertureRequeteArith =
-        actifsNonNumériques > 0 ? cumulReqArith / actifsNonNumériques : 0;
-      const partageArith = cumulReqArith + flouArith;
+        actifsNonNumériques > 0 ? cumulArith / actifsNonNumériques : 0;
+      const partageArith = cumulArith + flouArith;
       if (
         requêteRiche &&
-        sansContexte &&
+        !requêteCourte &&
         (partageArith < 2 ||
           couverturePaireArith < COUVERTURE_PAIRE_MIN ||
           couvertureRequeteArith < COUVERTURE_REQUETE_MIN)
       ) {
         let rejetCertain = true;
         if (
-          cumulReqArith === taillePaireArith &&
+          cumulReqSeul === taillePaireArith &&
           (taillePaireArith >= 3 || requêteCourte)
         ) {
           rejetCertain = false; // sous-ensemble exact possible → gardes
@@ -1151,7 +1184,7 @@ export class CortexLangagierGen3 {
         if (rejetCertain && sujetPurCouvert(paire.tokens)) {
           rejetCertain = false;
         }
-        if (rejetCertain) { couper("pré-filtre de couverture (arithmétique)"); continue; }
+        if (rejetCertain) { couper(() => "pré-filtre de couverture (arithmétique)"); continue; }
       }
       const longueurEffective = Math.max(
         1,
@@ -1160,8 +1193,11 @@ export class CortexLangagierGen3 {
       const normalise =
         brut / Math.sqrt(longueurEffective * paire.tailleTokens);
       const bonifie = normalise * (paire.personnalisee ? BONUS_PERSONNALISEE : 1);
-      // Sous-ensemble exact : le motif entier est posé dans la requête.
-      const sousEnsemble = [...paire.tokens].every((t) => requeteSet.has(t));
+      // Sous-ensemble exact : le motif entier est posé dans la requête —
+      // ⟺ cumulReq (requête SEULE, dédup des deux côtés) === paire.tokens
+      // .size (étage 2 : requeteSet ne contient ni contexte ni historique)
+      // : zéro allocation ni itération par candidat (session 9).
+      const sousEnsemble = cumulReqSeul === taillePaireArith;
       // GARDE DE COUVERTURE — un verbe générique partagé (« écris ») ne suffit
       // plus à faire répondre une paire sur une demande riche : il faut ≥ 2
       // tokens partagés, OU une requête courte (suivi conversationnel), OU le
@@ -1170,9 +1206,12 @@ export class CortexLangagierGen3 {
       // sujet. Bug réel : une paire commerciale matchée sur « 38 ».
       // (nonNumérique est précalculé au-dessus de la boucle pour la garde
       // de rareté — une seule définition.)
-      const partagés = [...paire.tokens].filter(
-        (t) => tokensActifs.has(t) && nonNumérique(t),
-      ).length;
+      // Session 9 (étage 3) : `partagés` déduit de la borne arithmétique —
+      // cumulArith = |tokensActifs ∩ paire.tokens| (dédup des deux côtés),
+      // partagés = cette somme privée des NOMBRES (0-3 has au lieu d'une
+      // allocation + itération de paire.tokens par candidat).
+      const partagés =
+        cumulArith - nombresActifs.filter((t) => paire.tokens.has(t)).length;
       // Couverture EFFECTIVE = tokens exacts + tokens rapprochés par
       // trigrammes (généralisation morphologique). Les ratios stricts de
       // couverture (couverturePaire / couvertureRequete) restent mesurés
@@ -1193,8 +1232,9 @@ export class CortexLangagierGen3 {
       // vocation prend alors la main. Requêtes courtes exemptées.
       // Compte précalculé à l'apprentissage ; les cerveaux persistés sans
       // ce champ retombent sur le calcul (défense en profondeur).
-      const nombreTokensPaire =
-        paire.tokensNonNumeriques ?? [...paire.tokens].filter(nonNumérique).length;
+      // Session 9 : une SEULE évaluation par candidat (le doublon avec le
+      // pré-filtre arithmétique a été supprimé).
+      const nombreTokensPaire = nombreTokensPaireArith;
       const couverturePaire =
         nombreTokensPaire > 0
           ? partagés / nombreTokensPaire
@@ -1244,7 +1284,7 @@ export class CortexLangagierGen3 {
         // FIX A6 : la paire couvre la majorité du sujet PUR de la requête
         // (hors gabarits de dégradation — voir le précalcul ci-dessus).
         sujetPurCouvert(paire.tokens);
-      if (!couvertureOK) { couper(`couverture (partagés=${partagésEffectifs} paire=${couverturePaire.toFixed(2)} requête=${couvertureRequete.toFixed(2)} riche=${requêteRiche} courte=${requêteCourte} sousEns=${sousEnsemble} sujetPur=${sujetsPurs.length})`); continue; }
+      if (!couvertureOK) { couper(() => `couverture (partagés=${partagésEffectifs} paire=${couverturePaire.toFixed(2)} requête=${couvertureRequete.toFixed(2)} riche=${requêteRiche} courte=${requêteCourte} sousEns=${sousEnsemble} sujetPur=${sujetsPurs.length})`); continue; }
       // FIX A5 : garde du porteur inconnu (voir le précalcul ci-dessus).
       // FIX A5 : garde du porteur fantôme de sujet (voir le précalcul).
       // L'exemption « sujet pur couvert » ne sauve que les candidates qui
@@ -1255,7 +1295,7 @@ export class CortexLangagierGen3 {
         requêteRiche &&
         !discriminantPartagé(paire.tokens, 50) &&
         !sujetsPursHorsGabarits.some((t) => paire.tokens.has(t))
-      ) { couper("porteur fantôme de sujet"); continue; }
+      ) { couper(() => "porteur fantôme de sujet"); continue; }
       // GARDE DE LANGUE — une paire d'une autre langue que la requête ne
       // répond QUE si son motif est posé intégralement (sous-ensemble exact) :
       // jamais de réponse hors-sujet héritée d'un corpus d'une autre langue.
@@ -1287,14 +1327,14 @@ export class CortexLangagierGen3 {
           langueRéponse !== null &&
           langueRequête !== langueRéponse
         ) {
-          couper(`langue req=${langueRequête} rep=${langueRéponse}`);
+          couper(() => `langue req=${langueRequête} rep=${langueRéponse}`);
           continue;
         }
       }
       // it.86-b — GARDE DE COHÉRENCE NUMÉRIQUE : une paire de calcul dont
       // les opérandes ne figurent pas dans la requête est ignorée — la
       // méthode de famille ou la réponse instanciée prend alors la main.
-      if (!equationCoherente(connusCalcul, this.equationsDe(indice, paire.reponse))) { couper("équation incohérente"); continue; }
+      if (!equationCoherente(connusCalcul, this.equationsDe(indice, paire.reponse))) { couper(() => "équation incohérente"); continue; }
       // GARDE DE RARETÉ (échelle massive) — si la requête porte des tokens
       // rares (df ≤ 5 : noms propres, sujets précis), la candidate doit en
       // couvrir la MAJORITÉ (≥ 1/2 ; mesuré au diagnostic : couvrir UN seul
@@ -1304,7 +1344,7 @@ export class CortexLangagierGen3 {
       if (tokensRaresRequete.length > 0) {
         const requis = Math.max(1, Math.ceil(tokensRaresRequete.length / 2));
         const couverts = tokensRaresRequete.filter((t) => paire.tokens.has(t)).length;
-        if (couverts < requis) { couper(`rareté ${couverts}/${tokensRaresRequete.length} < ${requis}`); continue; }
+        if (couverts < requis) { couper(() => `rareté ${couverts}/${tokensRaresRequete.length} < ${requis}`); continue; }
       }
       // La plasticité d'usage NE SECOURS PAS une correspondance médiocre :
       // le multiplicateur ne s'applique que si la paire passe déjà la barre
@@ -1407,7 +1447,6 @@ export class CortexLangagierGen3 {
       : tokensContexte.length > 0 && tokensRequete.length <= 3
         ? "contexte"
         : "corpus";
-
     return {
       texte: gagnante.reponse,
       theme: gagnante.theme,
@@ -1456,6 +1495,28 @@ export class CortexLangagierGen3 {
   /** Nombre de paires personnalisées indexées. */
   compterPersonnalisees(): number {
     return this.paires.filter((p) => p.personnalisee).length;
+  }
+
+  /** Construit l'index clé → premier indice (bypass de reposé exact). */
+  private assurerIndexCles(): void {
+    if (this.indexClesValide) return;
+    this.indiceParCle.clear();
+    this.paires.forEach((p, i) => {
+      if (!this.indiceParCle.has(p.cle)) this.indiceParCle.set(p.cle, i);
+    });
+    this.indexClesValide = true;
+  }
+
+  /** DIAGNOSTIC (session 9) : la clé de ce motif est-elle apprise ET
+   *  pointe-t-elle vers ce thème ? Les épreuves tirent leurs cas parmi les
+   *  documents RÉELLEMENT représentés — un document évincé au profit d'un
+   *  jumeau de titre (les mêmes porteurs de dégradation) n'est pas
+   *  restituable comme identité distincte : le tirage ne doit jamais
+   *  reposer sur un cas indéterminé par construction du corpus. */
+  representeDoc(motif: string, theme: string): boolean {
+    this.assurerIndexCles();
+    const indice = this.indiceParCle.get(cleMotif(motif));
+    return indice !== undefined && this.paires[indice].theme === theme;
   }
 
   /**
