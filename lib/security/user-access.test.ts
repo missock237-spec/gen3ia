@@ -266,6 +266,7 @@ describe("Pages — PUBLICS", () => {
     "/signup",
     "/faq",
     "/privacy",
+    "/cgu",
     "/en",
     "/monitoring",
     "/robots.txt",
