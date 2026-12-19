@@ -198,6 +198,8 @@ export const transcriptRedactTool: ToolDefinition<z.infer<typeof TranscriptRedac
     "Mask sensitive data in a call transcript in real time: card numbers (Luhn-validated), CVV, IBAN, French social security numbers, spoken credentials, phone numbers and emails. Fully deterministic (no LLM).",
   category: "system",
   risk: "low",
+  // GARDE D'ENDURANCE (session 11) : déterministe pur → cache TTL + single-flight.
+  cacheable: true,
   inputSchema: TranscriptRedactInput,
   async execute(input) {
     const options = input.options;

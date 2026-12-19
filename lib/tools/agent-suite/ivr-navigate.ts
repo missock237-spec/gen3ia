@@ -314,6 +314,8 @@ export const ivrNavigateTool: ToolDefinition<z.infer<typeof IvrNavigateInput>, I
     "Analyze a phone IVR menu tree (from a heard-announcement transcript or a structured tree) and compute the optimal DTMF key path toward a goal such as reaching a human advisor or cancelling an order.",
   category: "system",
   risk: "low",
+  // GARDE D'ENDURANCE (session 11) : déterministe pur → cache TTL + single-flight.
+  cacheable: true,
   inputSchema: IvrNavigateInput,
   async execute(input, context) {
     // 1. Arbre source : menuTree prioritaire (déterministe), sinon LLM.

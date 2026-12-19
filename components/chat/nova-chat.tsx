@@ -3,6 +3,14 @@
 import { CarteImageGen3 } from "./image-gen3";
 
 import { extraireUrlsMessage, urlNavigateur } from "@/lib/navigateur/lien";
+// ARRIÈRE-PLAN GEN3 (session 10) : exécution hybride appareil → VPS —
+// la tâche survit à un quit/refresh/offline et le résultat est livré
+// DANS cette conversation (bail appareil + repli ouvrier VPS signé).
+import {
+  demarrerBoucleAppareil,
+  relayerResultats,
+  soumettreTacheArrierePlan,
+} from "@/lib/arriere-plan/client-appareil";
 
 /**
  * NOVA CHAT — LA surface de l'IA Gen3ia (accueil /, /chat, /dashboard).
@@ -2326,6 +2334,94 @@ export default function NovaChat() {
     [ajouterFichiers],
   );
 
+  /* ---- ARRIÈRE-PLAN (session 10) : soumission + relève des résultats ----
+   * Le résultat est écrit côté serveur dans le fil : le rattrapage existant
+   * (fusion par serverId au chargement) l'affiche au retour de l'utilisateur
+   * même après un quit / refresh / perte de réseau — la boucle appareil
+   * heartbeat pendant que l'onglet vit (priorité appareil), l'ouvrier VPS
+   * prend le relais à l'expiration du bail. */
+  const boucleArrierePlanRef = React.useRef<(() => void) | null>(null);
+  const boucleConvRef = React.useRef<string | null>(null);
+
+  const envoyerEnArrierePlan = React.useCallback(async () => {
+    const texte = saisie.trim();
+    if (!texte) {
+      afficherToast("Écrivez d'abord votre demande, puis lancez-la en arrière-plan.");
+      return;
+    }
+    const conv = conversationActive();
+    if (!conv?.serverId) {
+      afficherToast("Lancez d'abord un message normal pour créer la conversation.");
+      return;
+    }
+    const resultat = await soumettreTacheArrierePlan(conv.serverId, texte);
+    if (!resultat) {
+      afficherToast("Soumission impossible (hors ligne ?). Réessayez une fois reconnecté.");
+      return;
+    }
+    setSaisie("");
+    indexSaisieRef.current = -1;
+    if (boucleConvRef.current !== conv.serverId) {
+      boucleArrierePlanRef.current?.();
+      boucleArrierePlanRef.current = demarrerBoucleAppareil(conv.serverId);
+      boucleConvRef.current = conv.serverId;
+    }
+    afficherToast(
+      resultat.repliConfigure
+        ? "Tâche en arrière-plan : le résultat arrivera dans cette conversation, même si vous fermez la page."
+        : "Tâche en arrière-plan (appareil seul) : le résultat arrivera dans cette conversation tant que la page reste ouverte.",
+      3600,
+    );
+  }, [saisie, conversationActive, afficherToast]);
+
+  // RELÈVE : au changement de conversation et toutes les 30 s tant que la
+  // page est ouverte — le balayage serveur livre les résultats arrivés
+  // pendant l'absence et le fil se met à jour (fusion serverId).
+  React.useEffect(() => {
+    let annule = false;
+    const relever = async (): Promise<void> => {
+      const conv = convsRef.current.find((c) => c.id === activeIdRef.current);
+      const sid = conv?.serverId;
+      if (!sid) return;
+      const releve = await relayerResultats(sid);
+      if (annule || !releve || releve.livrees <= 0) return;
+      const reponse = await authFetch(`/api/workspace/conversations/${encodeURIComponent(sid)}`);
+      if (!reponse.ok) return;
+      const detail = (await reponse.json().catch(() => ({}))) as DetailConversationServeur;
+      const serveurs = messagesDepuisServeur(detail, Date.now(), idSuivant);
+      const idsLocaux = new Set(
+        (conv.messages as Array<{ serverId?: string }>)
+          .map((m) => m.serverId)
+          .filter((s): s is string => typeof s === "string" && s.length > 0),
+      );
+      const nouveaux = serveurs.filter((m) => !m.serverId || !idsLocaux.has(m.serverId));
+      if (nouveaux.length > 0) {
+        convsRef.current = convsRef.current.map((c) =>
+          c.id !== conv.id ? c : { ...c, messages: [...c.messages, ...nouveaux] },
+        );
+        setConvs(convsRef.current);
+        sauvegarder();
+        afficherToast("Résultat d'arrière-plan livré dans cette conversation.");
+      }
+    };
+    const minuteur = setInterval(() => void relever().catch(() => undefined), 30_000);
+    void relever().catch(() => undefined);
+    return () => {
+      annule = true;
+      clearInterval(minuteur);
+    };
+  }, [activeId, afficherToast]);
+
+  // Arrêt propre de la boucle appareil au démontage uniquement.
+  React.useEffect(() => {
+    return () => {
+      boucleArrierePlanRef.current?.();
+      boucleArrierePlanRef.current = null;
+      boucleConvRef.current = null;
+    };
+  }, []);
+
+
   const onDrop = React.useCallback(
     (e: React.DragEvent<HTMLDivElement>) => {
       e.preventDefault();
@@ -2808,6 +2904,20 @@ export default function NovaChat() {
                       }}
                     />
                   </label>
+
+                  {/* 2bis) ARRIÈRE-PLAN (session 10) : la demande est exécutée
+                   * par l'appareil tant qu'il vit, relayée au VPS sinon ; le
+                   * résultat revient DANS CE FIL même après quit/refresh/offline. */}
+                  <button
+                    type="button"
+                    className="nova-pill"
+                    aria-label="Exécuter en arrière-plan"
+                    title="Exécuter en arrière-plan — le résultat arrive dans cette conversation même si vous fermez la page ou perdez le réseau"
+                    onClick={() => void envoyerEnArrierePlan()}
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+                    <span className="txt-long">Arrière-plan</span>
+                  </button>
 
                   {/* 3) OUTILS (plugins) */}
                   <div className="nova-zone-relative">

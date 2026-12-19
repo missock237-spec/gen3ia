@@ -123,6 +123,8 @@ export const outilDevFmt: ToolDefinition<EntreeDevFmt, SortieDevFmt> = {
     "100 % déterministe, aucun réseau, aucune exécution de code ; un échec (JSON/base64/URL invalide) est restitué honnêtement avec position quand disponible.",
   category: "code",
   risk: "low",
+  // GARDE D'ENDURANCE (session 11) : déterministe pur → cache TTL + single-flight.
+  cacheable: true,
   inputSchema: EntreeDevFmt,
   async execute(input) {
     if (input.operation === "json") {

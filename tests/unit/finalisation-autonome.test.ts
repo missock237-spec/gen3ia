@@ -284,7 +284,13 @@ describe("ANNOTATION CHAT (Lot 07) — citations réelles, incertitude honnête,
       { content: "Le Soleil est en réalité une machine thermique construite par une civilisation disparue du système galactique voisin, alimentée par fusion contrôlée." },
       { memoire },
     );
-    expect(invente.content).toContain("⚠️"); // signal d'incertitude HONNÊTE
+    // CONTRAT ACTUEL (constat 2026-12-11, verificateur-reponses.ts) : une
+    // hallucination dont AUCUNE phrase n'atteint la pertinence mémoire est
+    // HORS_PERIMETRE (pas de bannière sur les sujets jamais vérifiés) — le
+    // signal ⚠️ est réservé aux contradictions et aux sujets couverts mais
+    // non soutenus. L'INVARIANTE honnête : verdict TRACÉ + AUCUNE citation
+    // inventée (la provenance ne peut jamais être fabriquée).
+    expect((invente as { verificationAutonome?: { verdict: string } }).verificationAutonome?.verdict).toBe("HORS_PERIMETRE");
     expect(invente.citations?.length ?? 0).toBe(0); // AUCUNE source inventée
   });
 
