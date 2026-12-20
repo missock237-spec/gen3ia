@@ -47,6 +47,15 @@ export async function GET(request: NextRequest) {
         },
       },
       cortexV2: runtime.cortexV2 ? etatCortexV2PourApi(runtime.cortexV2) : null,
+      // ÉTAPE B — superviseur central BRANCHÉ (session 16) : la boucle
+      // cognitive tourne à chaque échange ; son historique borné est exposé.
+      superviseur: {
+        toursMemorises: runtime.superviseur.hippocampus.getHistory().length,
+        dernierTour: (() => {
+          const tour = runtime.superviseur.hippocampus.getHistory().at(-1);
+          return tour ? { utilisateur: tour.user.slice(0, 120), reponse: tour.system.slice(0, 120) } : null;
+        })(),
+      },
       sante: { ...runtime.noyau.metriquesSante },
       horlogeVirtuelle: runtime.noyau.time,
       poolsSortie: Object.fromEntries(runtime.espace.outputPools),

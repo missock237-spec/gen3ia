@@ -352,7 +352,7 @@ const REQUETES_DOAJ = [
 async function collecterDoaj(): Promise<void> {
   const cp = checkpoints["doaj"] ?? { page: 0, curseur: 0 };
   for (let r = cp.curseur ?? 0; r < REQUETES_DOAJ.length; r += 1) {
-    let dernierePage = 1;
+    const dernierePage = 1;
     for (let page = 1; page <= 2; page += 1) {
       try {
         const resultat = (await json(
@@ -381,7 +381,7 @@ async function collecterDoaj(): Promise<void> {
 }
 
 /* ---------- 6. DBPEDIA SPARQL (abstracts encyclopédiques massifs) ---------- */
-async function collecterDbpedia(): Promise<void> {
+async function _collecterDbpedia(): Promise<void> {
   const cp = checkpoints["dbpedia"] ?? { page: 0, curseur: 0 };
   const deja = cp.curseur ?? 0;
   for (let offset = deja; offset < deja + 4 * 5000; offset += 5000) {
@@ -459,7 +459,7 @@ const REQUETES_IA = [
   "collection:americana AND subject:literature criticism", "collection:americana AND subject:physics",
 ];
 
-async function collecterArchiveOrg(): Promise<void> {
+async function _collecterArchiveOrg(): Promise<void> {
   const cp = checkpoints["archive-org"] ?? { page: 0, curseur: 0 };
   for (let r = cp.curseur ?? 0; r < REQUETES_IA.length; r += 1) {
     for (let page = 1; page <= 5; page += 1) {
@@ -492,7 +492,7 @@ async function collecterArchiveOrg(): Promise<void> {
 
 /* ---------- ORCHESTRATION ---------- */
 async function main(): Promise<void> {
-  const t = (min: number): string => `[t=${Math.floor((Date.now() - etat.debut) / 60000)} min]`;
+  const t = (_min: number): string => `[t=${Math.floor((Date.now() - etat.debut) / 60000)} min]`;
   const journal = (message: string): void => {
     console.info(`${t(0)} ${message} docs=${etat.documents} bruts=${etat.bruts} erreurs=${etat.erreurs} sources=${JSON.stringify(etat.parSource)}`);
     if (etat.documents % 5000 < 200) viderTampon(true);

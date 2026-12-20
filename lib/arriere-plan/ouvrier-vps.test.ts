@@ -4,7 +4,7 @@
 /* demande + TTL, durcissement (401/400/404/413), idempotence.          */
 /* ------------------------------------------------------------------ */
 import { createServer, type Server } from "node:http";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { creerOuvrierVps } from "./ouvrier-vps";
 import { signerPayload } from "./signature";

@@ -30,7 +30,7 @@ interface EtatTentatives {
 
 const etats = new Map<string, EtatTentatives>();
 
-function purge(maintenant: number): void {
+function purge(_maintenant: number): void {
   while (etats.size > MAX_ENTREES) {
     const plusAncienne = etats.keys().next().value;
     if (plusAncienne === undefined) break;

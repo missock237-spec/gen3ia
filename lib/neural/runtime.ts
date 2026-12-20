@@ -599,7 +599,7 @@ export function getNeuralRuntime(): NeuralRuntime {
   };
   const engine = new NeuralEngine(noyau, espace, cortex, hippocampe, evolution, () => {
     void sauvegarderCerveauRuntime().catch(() => undefined);
-  }, piloterPlateforme, coucheRPIA, compartiments, consulterMemoireUtilisateur, rechercheWebAuto, gestionnaireOndes, memoirePermanente, persisterMemoireHierarchisee);
+  }, piloterPlateforme, coucheRPIA, compartiments, consulterMemoireUtilisateur, rechercheWebAuto, gestionnaireOndes, memoirePermanente, persisterMemoireHierarchisee, superviseur);
   try {
     if (existsSync(fichierMemoireHierarchisee)) {
       const restaurees = engine.memoireHierarchisee.importerEtat(JSON.parse(readFileSync(fichierMemoireHierarchisee, "utf-8")));

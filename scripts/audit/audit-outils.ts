@@ -65,7 +65,6 @@ interface StatiqueAxes {
 }
 
 function analyserFichier(fichier: string | null): StatiqueAxes {
-  const axes: StatiqueAxes = { erreurs: 0, annulation: 0, limites: 0, securiteReseau: 0, portabilite: 10 };
   if (!fichier || !existsSync(fichier)) return { erreurs: 5, annulation: 5, limites: 5, securiteReseau: 5, portabilite: 5 };
   const code = readFileSync(fichier, "utf8");
   // GARDE D'ENDURANCE (session 11) : annulation FORCÉE, plafond de sortie
@@ -125,9 +124,8 @@ function fuzzUn(item: unknown): unknown[] {
   ];
 }
 
-async function fuzzOutil(outil: { id: string; execute: (i: never, c: never) => Promise<unknown> }, entrees: unknown): Promise<{ propres: number; crashes: number; pendards: number; latences: number[] }> {
+async function fuzzOutil(outil: { id: string; execute: (i: never, c: never) => Promise<unknown> }, entrees: unknown): Promise<{ propres: number; pendards: number; latences: number[] }> {
   let propres = 0;
-  let crashes = 0;
   let pendards = 0;
   const latences: number[] = [];
   for (const entree of fuzzUn(entrees)) {
@@ -149,7 +147,7 @@ async function fuzzOutil(outil: { id: string; execute: (i: never, c: never) => P
       latences.push(Date.now() - debut);
     }
   }
-  return { propres, crashes, pendards, latences };
+  return { propres, pendards, latences };
 }
 
 async function fuzzDynamique(registreListe: Array<{ id?: string; name: string; execute: (i: never, c: never) => Promise<unknown> }>) {

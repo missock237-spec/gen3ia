@@ -475,11 +475,7 @@ describe("hôte canonique — l'apex gen3ia.online est redirigé 308 vers www", 
 /* AUCUN impact sur les sources propres.                                 */
 /* -------------------------------------------------------------------- */
 
-import {
-  estInterdit,
-  noterInfraction,
-  reinitialiserInterdictions,
-} from "@/lib/security/bouclier/interdictions";
+import { reinitialiserInterdictions } from "@/lib/security/bouclier/interdictions";
 import { reinitialiserJournal } from "@/lib/security/bouclier/journal-securite";
 
 describe("bouclier de périmètre (middleware)", () => {

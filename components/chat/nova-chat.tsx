@@ -2410,7 +2410,7 @@ export default function NovaChat() {
       annule = true;
       clearInterval(minuteur);
     };
-  }, [activeId, afficherToast]);
+  }, [activeId, afficherToast, sauvegarder]); // sauvegarder : useCallback stable
 
   // Arrêt propre de la boucle appareil au démontage uniquement.
   React.useEffect(() => {

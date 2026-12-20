@@ -4,7 +4,6 @@ import { createReadStream } from "node:fs";
 import { CortexLangagierGen3 } from "@/lib/neural/generation/language";
 import { evaluerQualite } from "@/data/curator/quality";
 import { genererInedites } from "@/lib/entrainement-masse/inedites";
-import { resoudre } from "@/lib/entrainement-masse/resolveur";
 import { détecterLangue, tokensInformatifs, racineLegere } from "@/lib/neural/generation/language";
 import { tokenize } from "@/lib/neural/encoding/text-encoder";
 import { rechercheWebSimulee, resoudreFusion } from "@/lib/entrainement-masse/raisonnement-fusion";
