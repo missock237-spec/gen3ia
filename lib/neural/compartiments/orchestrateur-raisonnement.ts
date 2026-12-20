@@ -32,10 +32,10 @@ import {
 import type { CompartimentMondeGen3 } from "./monde-virtuel";
 import type { TerminalVirtuelGen3 } from "./terminal-virtuel";
 
-export type IntentionRequete = "calcul" | "simulation" | "execution" | "connaissance";
+export type IntentionRequete = "calcul" | "simulation" | "execution" | "connaissance" | "derivation";
 
 export interface CandidatRaisonnement {
-  readonly compartiment: "math" | "monde" | "terminal";
+  readonly compartiment: "math" | "monde" | "terminal" | "sciences";
   readonly servi: boolean;
   readonly texte: string;
   /** Score du candidat (0..1+) — exactitude du calcul, confiance, exit. */
@@ -63,7 +63,7 @@ export interface TraceRaisonnement {
 
 export interface ResultatOrchestration {
   readonly texte: string;
-  readonly source: "compartiment_math" | "compartiment_monde" | "compartiment_terminal";
+  readonly source: "compartiment_math" | "compartiment_monde" | "compartiment_terminal" | "compartiment_sciences";
   readonly trace: TraceRaisonnement;
 }
 
@@ -83,6 +83,10 @@ export interface ParametresOrchestrateur {
     resoudreProbleme(q: string): ResultatCalcul;
   };
   readonly monde?: Pick<CompartimentMondeGen3, "repondre">;
+  /** Session 20 — compartiment sciences (repli automatique : lois vérifiées
+   * dérivées + solveur d'inédits). Consulté pour chaque question non-exécution ;
+   * ne sert que s'il peut ÉTABLIR une réponse (jamais de « je ne sais pas »). */
+  readonly sciences?: { repondre(q: string): { texte: string; score: number } | null };
   readonly terminal?: Pick<TerminalVirtuelGen3, "executerCommande">;
   readonly memoireDomaines?: ContratMemoireRaisonnement;
 }
@@ -159,6 +163,22 @@ export class OrchestrateurRaisonnementGen3 {
       }
     }
 
+    // 3d. DÉRIVATION (session 20) — le compartiment sciences est consulté en
+    // repli automatique pour CHAQUE question non-exécution : lois d'étude
+    // vérifiées appliquées, solveur d'inédits, encadrement étiqueté estimation.
+    // Il ne sert que s'il peut ÉTABLIR quelque chose (sinon null → savoir appris).
+    if (this.params.sciences && !estExecution) {
+      const s = this.params.sciences.repondre(requetePropre);
+      if (s) {
+        candidats.push({
+          compartiment: "sciences",
+          servi: true,
+          texte: s.texte,
+          score: s.score,
+        });
+      }
+    }
+
     // 4. ÉVALUATION — le meilleur candidat servi.
     const elu = [...candidats]
       .filter((c) => c.servi)
@@ -172,7 +192,9 @@ export class OrchestrateurRaisonnementGen3 {
           ? "intention calcul détectée : le compartiment math a CALCULÉ la réponse exacte avec ses étapes (preuve, pas récitation)"
           : elu.compartiment === "monde"
             ? "intention simulation : le monde virtuel a reproduit le phénomène (solveur à caps, confiance de l'interprète suffisante)"
-            : "intention exécution : le terminal virtuel a exécuté la commande en sandbox (sortie vérifiée, exit 0)";
+            : elu.compartiment === "sciences"
+              ? "repli automatique sciences : aucun compartiment exact n'a servi — le compartiment sciences a DÉRIVÉ la réponse (loi d'étude vérifiée rejouable, ou encadrement étiqueté estimation ; gen3 ne dit jamais « je ne sais pas »)"
+              : "intention exécution : le terminal virtuel a exécuté la commande en sandbox (sortie vérifiée, exit 0)";
     } else if (candidats.length > 0) {
       raison = `compartiment(s) sollicité(s) (${candidats.map((c) => c.compartiment).join(", ")}) sans réponse servable : délégation au chemin de connaissances (corpus → vocation → cortex)`;
     } else {
@@ -186,7 +208,9 @@ export class OrchestrateurRaisonnementGen3 {
           ? "calcul"
           : elu.compartiment === "monde"
             ? "simulation"
-            : "execution"
+            : elu.compartiment === "sciences"
+              ? "derivation"
+              : "execution"
         : intention === "execution"
           ? "execution"
           : "connaissance",
@@ -210,7 +234,9 @@ export class OrchestrateurRaisonnementGen3 {
           ? "compartiment_math"
           : elu.compartiment === "monde"
             ? "compartiment_monde"
-            : "compartiment_terminal",
+            : elu.compartiment === "sciences"
+              ? "compartiment_sciences"
+              : "compartiment_terminal",
       trace,
     };
   }
@@ -242,6 +268,7 @@ export class OrchestrateurRaisonnementGen3 {
       simulation: 0,
       execution: 0,
       connaissance: 0,
+      derivation: 0,
     };
     let resolus = 0;
     for (const t of this.traces) {
