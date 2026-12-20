@@ -1,6 +1,7 @@
 import "server-only";
 
 import { downloadFromR2, isR2Configured } from "@/lib/storage/r2";
+import { fetchPublicHttp } from "@/lib/security/url-safety";
 
 /**
  * Résolution des sources d'images éditables (étape 8 du plan 20).
@@ -46,7 +47,9 @@ function dataUriFromBuffer(buffer: Buffer, contentType: string): string {
 }
 
 async function fetchAsDataUri(url: string): Promise<string> {
-  const response = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS), redirect: "follow" });
+  // H2 (audit 20/12/2026) : fetch serveur BLINDÉ — l'URL initiale ET chaque
+  // redirection sont revalidées contre les hôtes privés (SSRF fermé).
+  const response = await fetchPublicHttp(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
   if (!response.ok) throw new Error(`Récupération de l'image source impossible (HTTP ${response.status}).`);
   const contentType = (response.headers.get("content-type") || "").split(";")[0].trim();
   if (!contentType.startsWith("image/")) throw new Error("La source désignée n'est pas une image.");

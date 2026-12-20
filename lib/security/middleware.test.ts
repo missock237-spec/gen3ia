@@ -469,3 +469,53 @@ describe("hôte canonique — l'apex gen3ia.online est redirigé 308 vers www", 
     expect(response.headers.get("location")).toBeNull();
   });
 });
+
+/* -------------------------------------------------------------------- */
+/* BOUCLIER DE PÉRIMÈTRE (session 14) : ban → 403, attaque → 400, et     */
+/* AUCUN impact sur les sources propres.                                 */
+/* -------------------------------------------------------------------- */
+
+import {
+  estInterdit,
+  noterInfraction,
+  reinitialiserInterdictions,
+} from "@/lib/security/bouclier/interdictions";
+import { reinitialiserJournal } from "@/lib/security/bouclier/journal-securite";
+
+describe("bouclier de périmètre (middleware)", () => {
+  beforeEach(() => {
+    reinitialiserInterdictions();
+    reinitialiserJournal();
+  });
+
+  function requeteDepuis(ip: string, pathname: string): NextRequest {
+    return new NextRequest(`https://gen3ia.local${pathname}`, {
+      method: "GET",
+      headers: { "x-forwarded-for": ip },
+    });
+  }
+
+  it("signature d'attaque non ambiguë dans l'URL → 400 immédiat", async () => {
+    // NB : new URL normalise le ../ brut (comme tout client HTTP) — le vrai
+    // vecteur d'attaque arrive ENCODÉ, et c'est celui que le bouclier refuse.
+    const encodée = await middleware(requeteDepuis("203.0.113.66", "/api/%2e%2e%2fetc/passwd"));
+    expect(encodée.status).toBe(400);
+    const dansRequete = await middleware(requeteDepuis("203.0.113.66", "/api/fichier?p=..%2f..%2fsecret"));
+    expect(dansRequete.status).toBe(400);
+  });
+
+  it("après répétition d'attaques → 403 AVANT tout traitement (y compris hôte canonique)", async () => {
+    vi.stubEnv("NODE_ENV", "production"); // pour prouver la priorité sur la redirection 308
+    const ip = "198.51.100.77";
+    for (let i = 0; i < 3; i += 1) {
+      const attaque = await middleware(requeteDepuis(ip, "/api/%2e%2e%2fsonde"));
+      expect(attaque.status).toBe(400); // refus + strike poids 2
+    }
+    const bannie = await middleware(requeteDepuis(ip, "/"));
+    expect(bannie.status).toBe(403);
+    // Une source propre navigue toujours librement :
+    const propre = await middleware(requeteDepuis("203.0.113.99", "/faq"));
+    expect(propre.status).not.toBe(403);
+    expect(propre.status).not.toBe(400);
+  });
+});

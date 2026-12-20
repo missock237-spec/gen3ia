@@ -1,5 +1,7 @@
 import "server-only";
 
+import { fetchPublicHttp } from "@/lib/security/url-safety";
+
 /**
  * AGENTS-OS — REGISTRE DES TÂCHES INTERNES (Module 2 : dispatch zero-cloud).
  *
@@ -51,8 +53,10 @@ const tacheHttpScrape = async (data: Record<string, unknown>): Promise<unknown> 
   const limiteOctets = nombre(data.limiteOctets, 1_000_000);
   const timeoutMs = Math.min(30_000, nombre(data.timeoutMs, 10_000));
 
-  const reponse = await fetch(url, {
-    redirect: "follow",
+  // H3 (audit 20/12/2026) : fetch serveur BLINDÉ — hôtes privés internes
+  // (127.0.0.1, métadonnées cloud, plage interne) refusés, redirections
+  // revalidées à chaque saut. Le scrape NE DOIT PAS sonder le réseau interne.
+  const reponse = await fetchPublicHttp(url, {
     signal: AbortSignal.timeout(timeoutMs),
     headers: { "user-agent": "gen3ia-agents-os-dispatch/1.0 (souverain; +https://gen3ia.online)" },
   });

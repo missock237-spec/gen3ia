@@ -40,6 +40,11 @@ export function configVps(): ConfigVps | null {
   const url = process.env.GEN3_VPS_OUVRIER_URL?.trim() ?? "";
   const secret = process.env.GEN3_ARRIERE_PLAN_SECRET?.trim() ?? "";
   if (!url || !secret || secret.length < 16) return null;
+  // M4 (audit 20/12/2026) : la QUESTION et le RÉSULTAT de l'utilisateur
+  // traversent ce lien — du texte personnel en clair sur du HTTP est une
+  // fuite de confidentialité. HTTPS obligatoire, sauf localhost (dev).
+  const hoteLocal = /^(http:\/\/)(localhost|127\.0\.0\.1|\[::1\])(:|$)/i.test(url);
+  if (!hoteLocal && !/^https:\/\//i.test(url)) return null;
   return { url, secret };
 }
 

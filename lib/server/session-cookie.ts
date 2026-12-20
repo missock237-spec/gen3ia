@@ -27,6 +27,13 @@ export interface SessionPayload {
    * d'application reste côté lib/security/mfa.ts.
    */
   mfa?: boolean;
+  /**
+   * Émission du cookie (epoch secondes, session 13 — remédiation H4) :
+   * couplé au registre `lib/server/session-revocation.ts` (logout,
+   * changement de mot de passe, vol suspecté). Les cookies antérieurs à
+   * la session 13 (sans iat) restent valides mais hors du registre.
+   */
+  iat?: number;
   exp: number; // epoch seconds
 }
 
@@ -39,6 +46,17 @@ function signingSecret(): Buffer {
     return createHash("sha256").update(`gen3ia-session-secret|${explicit}`).digest();
   }
 
+  // H4 (audit 20/12/2026) : en PRODUCTION, le fallback ci-dessous repose sur
+  // FIREBASE_PRIVATE_KEY + des valeurs en partie PUBLIQUES (projectId,
+  // clientEmail) — tout secret fui permet de FORGER des sessions pour
+  // n'importe quel uid. La fabrication de session doit être impossible par
+  // construction : production = SESSION_SECRET OBLIGATOIRE (fail-closed).
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(
+      "SESSION_SECRET manquant : la fabrication de session doit être impossible (configurer SESSION_SECRET, >= 32 caractères).",
+    );
+  }
+
   const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, "\n") ?? "";
   const clientEmail = process.env.FIREBASE_CLIENT_EMAIL ?? "";
   const projectId =
@@ -46,8 +64,9 @@ function signingSecret(): Buffer {
     process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim() ||
     "demo-gen3ia";
 
-  // Cle derivee de variables d'environnement stables : identique sur toutes
-  // les instances serverless, sans nouvelle variable a configurer.
+  // Clé dérivée de variables d'environnement stables : identique sur toutes
+  // les instances serverless, sans nouvelle variable à configurer.
+  // (développement/test uniquement — voir garde fail-closed ci-dessus)
   return createHash("sha256")
     .update(`${projectId}|${clientEmail}|${privateKey}`)
     .digest();
@@ -62,11 +81,13 @@ function hmac(data: string): Buffer {
 }
 
 export function signSessionPayload(
-  payload: Omit<SessionPayload, "exp"> & { exp?: number },
+  payload: Omit<SessionPayload, "exp"> & { exp?: number; iat?: number },
 ): string {
+  const maintenant = Math.floor(Date.now() / 1000);
   const full: SessionPayload = {
     ...payload,
-    exp: payload.exp ?? Math.floor(Date.now() / 1000) + SESSION_MAX_AGE_SECONDS,
+    iat: payload.iat ?? maintenant,
+    exp: payload.exp ?? maintenant + SESSION_MAX_AGE_SECONDS,
   };
   const body = base64url(JSON.stringify(full));
   const signature = base64url(hmac(body));

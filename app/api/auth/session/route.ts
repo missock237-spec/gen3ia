@@ -8,6 +8,10 @@ import {
   readSessionCookie,
   sessionCookieHeader,
 } from "@/lib/server/session-cookie";
+import { revoquerSessionsAvant } from "@/lib/server/session-revocation";
+import { autoriserTentative, noterEchec, noterSucces } from "@/lib/security/bouclier/garde-bruteforce";
+import { journaliserEvenement } from "@/lib/security/bouclier/journal-securite";
+import { empreinteIp } from "@/lib/security/forteresse";
 import { logger } from "@/lib/observability/logger";
 import { mfaStatusFromToken } from "@/lib/security/mfa";
 
@@ -103,6 +107,17 @@ export async function POST(request: NextRequest) {
     // le limiteur ne doit jamais bloquer la connexion
   }
 
+  // BOUCLIER — anti-brute-force (session 14) : la dimension du RÉSULTAT.
+  // N échecs dans la fenêtre → verrouillage progressif AVANT d'atteindre la
+  // vérification cryptographique ; clé = empreinte IP hachée (sel tournant —
+  // jamais d'IP brute en mémoire). Un succès remet le compteur à zéro.
+  const cleBruteForce = empreinteIp(clientIp(request)) ?? "sans-empreinte";
+  const autorisation = autoriserTentative(cleBruteForce);
+  if (!autorisation.autorise) {
+    journaliserEvenement({ type: "bouclier.bruteforce_verrou", gravite: "avertissement", cle: cleBruteForce, chemin: "/api/auth/session", detail: `attenteMs=${autorisation.attenteMs}` });
+    return NextResponse.json({ authenticated: false, error: "Trop d'échecs d'authentification. Réessayez plus tard." }, { status: 429, headers: { "retry-after": String(Math.max(1, Math.ceil(autorisation.attenteMs / 1000))) } });
+  }
+
   try {
     const token = await verifyFirebaseToken(request.headers.get("authorization"));
     const provider = token.firebase?.sign_in_provider || "unknown";
@@ -134,6 +149,7 @@ export async function POST(request: NextRequest) {
     // médias durables persistés restent cliquables quel que soit l'hôte
     // d'origine du message.
     const hoteSession = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() || request.nextUrl?.hostname;
+    noterSucces(cleBruteForce); // succès authentique : compteur reparti à zéro
     return NextResponse.json(body, {
       headers: {
         "Set-Cookie": sessionCookieHeader(
@@ -151,7 +167,16 @@ export async function POST(request: NextRequest) {
     });
   } catch (error) {
     // Ici on ne passe que si le JETON Firebase lui-même est invalide :
-    // 401 est sémantiquement correct.
+    // 401 est sémantiquement correct. Le bouclier comptabilise l'échec :
+    // au seuil, la source est verrouillée (progressif — module 3).
+    const resultatEchec = noterEchec(cleBruteForce);
+    journaliserEvenement({
+      type: "bouclier.bruteforce_echec",
+      gravite: resultatEchec.verrouille ? "critique" : "info",
+      cle: cleBruteForce,
+      chemin: "/api/auth/session",
+      detail: resultatEchec.verrouille ? `verrouMs=${resultatEchec.verrouMs}` : `essaisRestants=${resultatEchec.essaisRestants}`,
+    });
     return NextResponse.json({ authenticated: false, error: error instanceof Error ? error.message : "Authentication failed." }, { status: 401 });
   }
 }
@@ -195,6 +220,18 @@ export async function GET(request: NextRequest) {
 
 export async function DELETE(request: Request | NextRequest) {
   const hoteSession = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() || ("nextUrl" in request ? request.nextUrl?.hostname : undefined);
+  // H4 (audit 20/12/2026) : le logout est une VRAIE révocation — tout
+  // cookie émis avant maintenant devient invalide côté serveur, pas
+  // seulement dans ce navigateur (un cookie copié/volé meurt aussi).
+  // Best-effort : jamais de blocage du logout si le registre est indisponible.
+  try {
+    const session = readSessionCookie(request.headers.get("cookie"));
+    if (session?.uid) {
+      await revoquerSessionsAvant(session.uid, Math.floor(Date.now() / 1000));
+    }
+  } catch {
+    // registre indisponible : le clear du cookie reste effectif
+  }
   return new NextResponse(null, {
     status: 204,
     headers: { "Set-Cookie": clearSessionCookieHeader(hoteSession) },

@@ -52,6 +52,20 @@ const MOTIFS_INTERDITS: Array<[string, RegExp]> = [
   ["DOM/navigateur", /\b(document|window|globalThis|self|top|parent|localStorage|sessionStorage|indexedDB|caches)\b/],
   ["processus", /\b(process|Worker|SharedWorker|postMessage)\b/],
   ["échappement de portée", /\b(__proto__|\.constructor\b|\.prototype\b|call\s*\(\s*this|apply\s*\(\s*this)\b/],
+  [
+    // H1 (audit 20/12/2026) : l'ancien motif exigeait un point — la notation
+    // CROCHET ({})["constructor"]["constructor"]("return process")()
+    // contournait le filtre jusqu'à Function et process. On bloque ici la
+    // notation crochet des clés d'escalade, l'accès direct au constructeur
+    // Function (chaîne d'échappement canonique) et l'API Reflect.
+    // LIMITATION HONNÊTE : une denylist regex reste contournable par
+    // construction — l'isolation réelle (Worker sans accès node:*) reste
+    // la correction de fond (cf. audit, §3 H1).
+    "échappement de portée (crochet)",
+    /\[\s*["'](?:constructor|__proto__|prototype)["']\s*\]/,
+  ],
+  ["constructeur Function", /\bFunction\s*\(/],
+  ["réflexivité", /\bReflect\b/],
   ["boucle non bornée", /while\s*\(\s*true\s*\)|for\s*\(\s*;\s*;\s*\)/],
   ["générateurs de temporisation", /\b(setTimeout|setInterval|requestAnimationFrame|queueMicrotask)\b/],
   ["récursivité profonde", /\barguments\.callee\b/],

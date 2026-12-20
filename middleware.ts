@@ -18,6 +18,9 @@ import {
   isAdminActor,
 } from "@/lib/security/user-access";
 import { deciderMutationApi } from "@/lib/security/api-gate";
+import { examinerBouclier } from "@/lib/security/bouclier/bouclier";
+import { empreinteIp } from "@/lib/security/forteresse";
+import { clientIp } from "@/lib/security/rate-limit";
 
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
@@ -439,6 +442,32 @@ export async function middleware(request: NextRequest) {
   // SLI : horodatage de début (performance.now() = précision sous-ms).
   const debutMs = performance.now();
   const pathname = request.nextUrl.pathname;
+
+  // ────────────────────────────────────────────────────────────────────────
+  // BOUCLIER DE PÉRIMÈTRE (session 14 — protection anti-attaque) : 1re
+  // barrière de la plateforme. Émetteur banni → 403 ; signature d'attaque
+  // NON AMBIGUË dans l'URL/en-têtes → strike poids 2 + 400 ; empreintes
+  // suspectes → strike poids 1 et la requête continue (les gardes
+  // applicatives répondent normalement) — la répétition mène au ban
+  // temporaire progressif. Clé = empreinte IP à sel tournant : aucune IP
+  // brute en mémoire ni en journal. O(1) sur le chemin chaud.
+  // ────────────────────────────────────────────────────────────────────────
+  const ipClient = clientIp(request);
+  const decisionBouclier = examinerBouclier(
+    empreinteIp(ipClient) ?? ipClient,
+    pathname,
+    request.nextUrl.search,
+    {
+      "user-agent": request.headers.get("user-agent") ?? undefined,
+      referer: request.headers.get("referer") ?? undefined,
+    },
+  );
+  if (decisionBouclier.refuser) {
+    const refusBouclier = NextResponse.json({ error: decisionBouclier.raison }, { status: decisionBouclier.statut });
+    applySecurityHeaders(refusBouclier, false);
+    noterRequeteSLI(pathname, refusBouclier.status, debutMs);
+    return refusBouclier;
+  }
 
   // ────────────────────────────────────────────────────────────────────────
   // HÔTE CANONIQUE (fix 2026-11-13 « gen3 construit la vidéo mais il ne
