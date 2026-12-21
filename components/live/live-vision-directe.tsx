@@ -292,6 +292,7 @@ export function LiveVisionDirecte({ sessionId, onFermer }: { sessionId: string; 
       {/* Flux d'écran de l'appareil contrôlé */}
       <div className="mt-3 overflow-hidden rounded-xl border border-[var(--g3-border)] bg-black/90">
         {frameSrc ? (
+          // eslint-disable-next-line @next/next/no-img-element -- flux live ~1 image/s (src éphémère, TTL 30 s) : next/image optimiserait des frames jetables et casserait la lecture du flux
           <img ref={imageRef} src={frameSrc} alt="Écran de l'appareil contrôlé par gen3 en direct" className="mx-auto max-h-[420px] w-auto max-w-full" />
         ) : (
           <div className="flex h-48 items-center justify-center text-xs text-neutral-400">

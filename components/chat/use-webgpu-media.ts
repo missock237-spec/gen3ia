@@ -224,7 +224,7 @@ export function useWebGpuMedia(options: {
         verrou.current.delete(job.jobId);
       }
     },
-    [compléter, lectureAutomatique, onProgress, onStatut, repli, sonder, suivreEssaim],
+    [compléter, lectureAutomatique, onStatut, repli, sonder, suivreEssaim],
   );
 
   /** Lecture vocale HUMAINE d'un texte (mode chat voix — remplace speakFr). */

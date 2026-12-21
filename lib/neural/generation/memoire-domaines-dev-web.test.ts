@@ -93,19 +93,19 @@ describe("domaine « developpement-web » — enregistrement et ingestion", () =
     expect(identifieDomaine("Écris une requête SQL avec une jointure")).toBe("databases");
   });
 
-  it("l'annexe indexe TOUT le corpus (2441 unités, sans éviction, idempotent)", () => {
+  it("l'annexe indexe TOUT le corpus (2442 unités, sans éviction, idempotent)", () => {
     const memoire = new MemoireDomainesGen3();
     const resume = memoire.ingereDevWebCorpus(TOUTES_LES_UNITES);
-    expect(resume.total).toBe(2441);
-    expect(resume.acceptees).toBe(2441);
+    expect(resume.total).toBe(2442);
+    expect(resume.acceptees).toBe(2442);
     expect(resume.doublons).toBe(0);
     expect(resume.octets).toBeGreaterThan(100_000);
     // ré-ingestion : déduplication complète, octets NON re-comptés
     const reprise = memoire.ingereDevWebCorpus(TOUTES_LES_UNITES);
     expect(reprise.acceptees).toBe(0);
-    expect(reprise.doublons).toBe(2441);
+    expect(reprise.doublons).toBe(2442);
     const inventaire = memoire.memoireDevWeb().inventaire();
-    expect(inventaire.total).toBe(2441);
+    expect(inventaire.total).toBe(2442);
     console.log(
       `ingestion annexe developpement-web : ${inventaire.total} unités, ${inventaire.octets} octets — par sous-thème : ${JSON.stringify(inventaire.parSousTheme)}`,
     );
@@ -114,11 +114,28 @@ describe("domaine « developpement-web » — enregistrement et ingestion", () =
     }
     // statistiques globales : le domaine expose son inventaire
     const stats = memoire.statistiques();
-    expect(stats.developpementWeb.total).toBe(2441);
+    expect(stats.developpementWeb.total).toBe(2442);
     // comptabilité du compartiment = octets acceptés (honnêteté)
     expect(memoire.etatCompartiment(DOMAINE_DEVELOPPEMENT_WEB, "texte").octetsInges).toBe(
       resume.octets,
     );
+  });
+
+  it("gardes 2026-12-21 — « qu'est-ce que le DNS ? » renvoie la DÉFINITION (pas un fait adjacent)", () => {
+    // Constat réel : aucune paire définitionnelle n'existait — l'annexe
+    // répondait sur les serveurs racine (thème proche, question différente).
+    const memoire = new MemoireDomainesGen3();
+    memoire.ingereDevWebCorpus(TOUTES_LES_UNITES);
+    const reponse = memoire.memoireDevWeb().consulteRiche("Qu'est-ce que le DNS ?");
+    expect(reponse, "la définition doit être rappelée").not.toBeNull();
+    expect(reponse!.toLowerCase()).toContain("domain name system");
+    expect(reponse!.toLowerCase()).toContain("annuaire");
+    // Contrôle hors-intention : la question sur la hiérarchie garde SA réponse
+    const hierarchie = memoire.memoireDevWeb().consulteRiche(
+      "Explique-moi la hiérarchie du DNS : racine, TLD, serveurs autoritaires et récursifs.",
+    );
+    expect(hierarchie).not.toBeNull();
+    expect(hierarchie!.toLowerCase()).toContain("arbre inversé");
   });
 
   it("ingestion déléguée à l'annexe ne comptabilise que les ACCEPTÉES", () => {

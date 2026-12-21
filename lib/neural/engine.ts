@@ -57,7 +57,7 @@ import { detecterMethodeRaisonnement } from "../gen3/familles-methodes";
 // plein — cf. profil-production.ts) ; chaque économie reste DÉCLARÉE et le
 // compteur de fenêtres (évitées / exécutées) mesure la réduction réelle.
 import { executerRoutes, planifierRoutes, resumeOrchestration, estDemandeGenerative, estDemandeCalcul } from "./orchestration/orchestrateur-cognitif";
-import { verifierSortieComplete } from "./construction/verificateur-sortie";
+import { verifierGrammatical, verifierSortieComplete } from "./construction/verificateur-sortie";
 import { PROFILS_ENERGIE } from "./core/v2/energie";
 import type { ProfilEnergie } from "./core/v2/energie";
 import { profilEnergieActif } from "./core/v2/profil-production";
@@ -1310,6 +1310,13 @@ export class NeuralEngine {
     // aval (vocation, cortex, décodeur de domaine) fournissent — la
     // construction SE RETIRE et laisse la cascade continuer.
     if (composition.texte.length < 60) return null;
+    // BARRIÈRE P1-5 APPLIQUÉE (constat 2026-12-21 : « Les neurones est des
+    // calmes » livré tel quel — le verdict final n'était que télémétrie).
+    // Une construction incohérente EN SURFACE (accords, trous de slot,
+    // répétitions) se retire : la cascade continue vers les organes
+    // honnêtes (vocation, décodeur) — jamais du non-sens à l'utilisateur.
+    const problemesSurface = verifierGrammatical(composition.texte);
+    if (problemesSurface.length > 0) return null;
     return {
       texte: composition.texte,
       source: "construction_graphe",
