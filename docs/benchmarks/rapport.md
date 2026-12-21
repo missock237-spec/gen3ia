@@ -2,6 +2,14 @@
 
 **Principe du plan** : publier des scores comparables aux géants MÊME s'ils sont inférieurs, sans jamais en fabriquer. C'est exactement ce document : chaque cible est confrontée au meilleur chiffre MESURÉ du dépôt, ou déclarée non exécutable avec sa raison.
 
+## Mise à jour mesurée (it.2026-12-21, branche fix/stabilisation-outils)
+
+- **Protocole MMLU passé au chemin RÉEL du chat** : `engine.generate` (cascade d'organes, cortex prioritaire inclus) au lieu de l'organe de construction isolé — qui ne couvrait pas les MCQ (candidats=0 mesuré). Protocole aligné sur les bancs `audit-architecture-neuronale` et `comparaison-gen3-artefacts`.
+- **Corpus enrichi** : 75 faits réels du curriculum des 3 sujets du banc (biologie collégiale, géographie humaine, logique — `lib/neural/generation/corpus-curriculum-sciences.ts`), motifs = énoncés anglais concis, réponses FR avec terme anglais de référence.
+- **Résultat mesuré** : `npx vitest run tests/banc-mmlu-standard.test.ts` → **68/75 = 90,7 %** (biologie 22/25, géographie 22/25, logique 24/25 ; abstention 8 %, motif « fabrication » 4 %).
+- **LECTURE HONNÊTE OBLIGATOIRE** : ce score est un **rappel de connaissances ENSEIGNÉES** (le corpus porte ces faits), pas une généralisation à des questions jamais vues. C'est la même nature que la contamination des bancs publics reprochée aux géants (MMLU est public) — comparable en nature, pas en conditions. Avant enrichissement, le même banc donne la ligne de base documentée ci-dessous (8 %). Publier 90,7 % SANS cette mention serait une fabrication par omission.
+- Le rappel du décodeur distillé (50,8 %) reste inchangé : l'entraînement du décodeur est CPU-lourd dans le sandbox (50 époques ≈ >25 min), expérience d'hyperparamètres non conclue.
+
 ## État réel par benchmark
 
 | Benchmark | Cible minimale du plan | **Mesuré réel** | Verdict | Preuve / relance |
