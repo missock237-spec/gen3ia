@@ -35,7 +35,7 @@ import { MemoireHierarchisee, representationSujet } from "./memory/memoire-hiera
 import { consolider } from "./apprentissage/consolidation";
 import { apprendreSecurise } from "./apprentissage/apprentissage-evalue";
 import { reponseInstantiee } from "../gen3/reponses-instantiees";
-import { HippocampusMemory } from "./memory/hippocampus";
+import { CentralSupervisor, HippocampusMemory } from "./memory/hippocampus";
 import { GestionnaireOndesUnifie } from "./fusion/gestionnaire-ondes";
 import type { ResonanceMemoire } from "./fusion/noeud-ondes-unifie";
 import type { ConsultationMemoirePermanente, SouvenirPermanent } from "./fusion/memoire-permanente";
@@ -95,6 +95,7 @@ export type SourceLangage =
   | "vocation"
   | "compartiment_math"
   | "compartiment_monde"
+  | "compartiment_sciences"
   | "compartiment_terminal"
   | "memoire_utilisateur"
   | "memoire_dev_web"
@@ -407,6 +408,14 @@ export class NeuralEngine {
      * moteur reste pur — aucune I/O ici). Absent (tests) → rien.
      */
     private readonly persisterMemoire?: () => void,
+    /**
+     * ÉTAPE B (audit 2026-11-29) — SUPERVISEUR CENTRAL BRANCHÉ : la boucle
+     * cognitive Capteurs → Hippocampe → Cortex → Action → Mémoire (portage
+     * Inportateur.pdf) tourne à CHAQUE échange, au lieu d'un objet instancié
+     * par le runtime mais jamais consulté par le chemin de requête.
+     * Absent (tests existants) → chaîne inchangée bit à bit.
+     */
+    private readonly superviseur?: CentralSupervisor,
   ) {}
 
   /**
@@ -1478,6 +1487,15 @@ export class NeuralEngine {
       } catch {
         // Télémétrie perdue, pas la conversation.
       }
+    }
+    // ÉTAPE B — SUPERVISEUR CENTRAL (boucle cognitive complète) : chaque
+    // échange passe par le superviseur (routage d'intention déterministe +
+    // mémorisation dans SON hippocampe, historique borné). Best-effort :
+    // une panne du superviseur ne casse jamais la conversation.
+    try {
+      this.superviseur?.processUserIntent(prompt, reponse);
+    } catch {
+      // télémétrie de superviseur perdue, pas le tour de chat
     }
     // P1-5 AUDIT — AUTO-APPRENTISSAGE : l'échange LUI-MÊME est miné (faits
     // typés des phrases libres, preuve littérale conservée). Silencieux :

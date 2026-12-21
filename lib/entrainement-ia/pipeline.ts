@@ -5,6 +5,7 @@ import { CORPUS_CODE_WEB_SOURCES_REELLES } from "@/lib/neural/generation/corpus-
 import { CORPUS_IMAGE_AUDIO_OPEN_SOURCE } from "@/lib/neural/generation/corpus-image-audio-it152";
 import { CORPUS_MULTIDOMAINE_IT153 } from "@/lib/neural/generation/corpus-multidomaine-it153";
 import { CORPUS_ML_EXTERNES_IT154 } from "@/lib/neural/generation/corpus-ml-externes-it154";
+import { CORPUS_CONSTRUCTEUR_AVANCE_IT156 } from "@/lib/neural/generation/corpus-constructeur-avance-it156";
 import { FOURNISSEURS_DATASETS } from "@/lib/training/fournisseurs-datasets";
 import { cleMotif } from "@/lib/neural/generation/language";
 
@@ -59,12 +60,13 @@ const SOURCES_CORPUS = [
   "corpus-image-audio-it152 (open source)",
   "corpus-multidomaine-it153 (multidomaine)",
   "corpus-ml-externes-it154 (9 dépôts ML)",
+  "corpus-constructeur-avance-it156 (IAs, sites complexes, apps, sécurité, maintenance, temps réel)",
 ] as const;
 
 /** Le SOCLE DE QUALITÉ : les corpus durables réels de gen3 (étiquetés,
  * dédupliqués) + la trace des 10 fournisseurs gratuits pour l'échelle. */
 export function socleDatasetsQualite(): PaireEntrainement[] {
-  const socle = [...CORPUS_CODE_WEB_SOURCES_REELLES, ...CORPUS_IMAGE_AUDIO_OPEN_SOURCE, ...CORPUS_MULTIDOMAINE_IT153, ...CORPUS_ML_EXTERNES_IT154];
+  const socle = [...CORPUS_CODE_WEB_SOURCES_REELLES, ...CORPUS_IMAGE_AUDIO_OPEN_SOURCE, ...CORPUS_MULTIDOMAINE_IT153, ...CORPUS_ML_EXTERNES_IT154, ...CORPUS_CONSTRUCTEUR_AVANCE_IT156];
   const vus = new Set<string>();
   const uniques: PaireEntrainement[] = [];
   for (const paire of socle) {

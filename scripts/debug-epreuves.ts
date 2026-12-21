@@ -3,7 +3,7 @@
 import { CLASSES_PROBLEMES, genererPairesExercices, rngDepuisSeedMasse } from "@/lib/entrainement-masse/gabarits-problemes";
 import { resoudre } from "@/lib/entrainement-masse/resolveur";
 import { genererInedites } from "@/lib/entrainement-masse/inedites";
-import type { CortexLangagierGen3 } from "@/lib/neural/generation/language";
+import { CortexLangagierGen3 } from "@/lib/neural/generation/language";
 
 const cortex = { repondre: () => null } as unknown as CortexLangagierGen3; // corpus vide : on isole solveur/routage
 
@@ -41,7 +41,7 @@ for (let i = 0; i < 40; i += 1) {
 console.info(`solveur raté : ${mauvaisSolveur}/40`);
 
 console.info("\n=== A6 : test de restitution avec corpus entraîné mini ===");
-const vraiCortex = new (require("@/lib/neural/generation/language").CortexLangagierGen3)() as CortexLangagierGen3;
+const vraiCortex = new CortexLangagierGen3();
 const docs = genererInedites(30, 5).paires.map((p, i) => ({ id: `d${i}`, titre: p.motif.slice(0, 60), url: `http://x/${i}`, texte: p.reponse, domaine: "test", source: "test" }));
 const paires = docs.map((d) => ({ motif: `Que dit le corpus à propos de ${d.titre} ?`, reponse: d.texte, theme: `doc:${d.id}` }));
 paires.push(...docs.map((d) => ({ motif: d.titre, reponse: d.texte, theme: `doc:${d.id}` })));

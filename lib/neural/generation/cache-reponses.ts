@@ -47,6 +47,7 @@ interface EntreeCache {
       | "compartiment_math"
       | "compartiment_monde"
       | "compartiment_terminal"
+  | "compartiment_sciences"
       | "memoire_utilisateur"
       | "memoire_dev_web"
       | "recherche_web"

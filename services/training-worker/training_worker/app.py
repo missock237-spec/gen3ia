@@ -87,8 +87,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url=None,
     )
 
-# OmniFlowRuntime (plan 2026-11) : inférence par poids locaux + auto-critique.
-app.include_router(routeur_omniflow)
+    # OmniFlowRuntime (plan 2026-11) : inférence par poids locaux + auto-critique.
+    app.include_router(routeur_omniflow)
     manager = JobManager(settings)
     app.state.settings = settings
     app.state.manager = manager

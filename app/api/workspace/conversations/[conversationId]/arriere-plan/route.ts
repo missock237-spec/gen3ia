@@ -11,7 +11,6 @@ import { z } from "zod";
 
 import { requireUser } from "@/lib/security/authenticated-request";
 import { errorBody, errorStatus } from "@/lib/security/http-errors";
-import { clientIp } from "@/lib/security/rate-limit";
 import { rateLimitDistributed } from "@/lib/cache/redis";
 
 import { balayerConversation, configVps, creerClientVpsHttp } from "@/lib/arriere-plan/orchestrateur";

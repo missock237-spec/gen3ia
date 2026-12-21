@@ -159,7 +159,7 @@ async function main(): Promise<void> {
     process.env.GEN3_TRACE_TOKEN = (porteurs(e.doc.titre)[0] ?? "zzinconnu").toLowerCase();
     const docId = e.doc.id;
     const interne = cortex as unknown as { paires: { theme: string; motif: string; cle: string; tokens: Set<string> }[] };
-    for (const [indice, paire] of interne.paires.entries()) {
+    for (const [, paire] of interne.paires.entries()) {
       if (paire.theme !== `doc:${docId}`) continue;
       cortex.repondre(e.question);
       console.info(`    [paire doc] motif="${paire.motif.slice(0, 72)}" tokens=[${[...paire.tokens].slice(0, 10).join(",")}]`);

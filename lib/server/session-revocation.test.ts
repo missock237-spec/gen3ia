@@ -13,7 +13,7 @@ const firestore = vi.hoisted(() => {
   return {
     etat,
     docs,
-    collection: (nom: string) => ({
+    collection: (_nom: string) => ({
       doc: (id: string) => ({
         get: async () => {
           if (etat.panne) throw new Error("Firestore down");
@@ -45,7 +45,6 @@ describe("session — remédiation H4 (fail-closed + révocation)", () => {
   });
   afterEach(() => {
     vi.unstubAllEnvs();
-    vi.unstubAllEnvs;
     delete process.env.SESSION_SECRET;
   });
 

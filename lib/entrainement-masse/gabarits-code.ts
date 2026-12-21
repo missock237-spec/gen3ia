@@ -249,11 +249,12 @@ export function genererPairesCode(nombreParFamille: number, seed: number): Paire
 
 /** DEMANDES INÉDITES de code — des fonctions HORS catalogue (jamais
  *  apprises) : le moteur honnête doit REFUSER, jamais inventer une API. */
-export function genererDemandesCodeInedites(nombre: number, seed: number): readonly { motif: string; familleFantome: string }[] {
+// _seed : conservé pour la stabilité de signature de la famille de générateurs ;
+// la génération inédite est cyclique (modulo), déterministe sans tirage.
+export function genererDemandesCodeInedites(nombre: number, _seed: number): readonly { motif: string; familleFantome: string }[] {
   const FANTOMES = ["zorbifier", "quantifier le flux zorbique", "synthétiser un kraken", "dé fragmenter le nexus", "appliquer le théorème de Vlorend"];
   const paires: { motif: string; familleFantome: string }[] = [];
   for (let i = 0; i < nombre; i += 1) {
-    const rng = creerRng(seed + i * 7_919);
     const fantome = FANTOMES[i % FANTOMES.length];
     const cadrage = CADRAGES[i % CADRAGES.length](fantome);
     paires.push({ motif: `${cadrage} (demande ${i})`, familleFantome: fantome });

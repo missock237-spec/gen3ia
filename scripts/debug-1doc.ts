@@ -2,7 +2,6 @@
 import { createInterface } from "node:readline";
 import { createReadStream } from "node:fs";
 import { CortexLangagierGen3, cleMotif, racineLegere } from "@/lib/neural/generation/language";
-import { evaluerQualite } from "@/data/curator/quality";
 import type { DocumentSource } from "@/lib/entrainement-masse/sources-web";
 
 const resumeDe = (doc: DocumentSource): string =>
