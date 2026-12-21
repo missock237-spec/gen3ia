@@ -40,6 +40,9 @@ export interface CandidatRaisonnement {
   readonly texte: string;
   /** Score du candidat (0..1+) — exactitude du calcul, confiance, exit. */
   readonly score: number;
+  /** Session 21 — dérivation pas à pas (sciences) : gen3 montre comment il a
+   * ÉTABLI la réponse, étape par étape. */
+  readonly derivation?: readonly { etape: string; detail: string }[];
 }
 
 export interface TraceRaisonnement {
@@ -65,6 +68,8 @@ export interface ResultatOrchestration {
   readonly texte: string;
   readonly source: "compartiment_math" | "compartiment_monde" | "compartiment_terminal" | "compartiment_sciences";
   readonly trace: TraceRaisonnement;
+  /** Session 21 — la dérivation du compartiment élu (sciences), si fournie. */
+  readonly derivation?: readonly { etape: string; detail: string }[];
 }
 
 export const CAPACITE_MEMOIRE_RAISONNEMENT = 256;
@@ -86,7 +91,9 @@ export interface ParametresOrchestrateur {
   /** Session 20 — compartiment sciences (repli automatique : lois vérifiées
    * dérivées + solveur d'inédits). Consulté pour chaque question non-exécution ;
    * ne sert que s'il peut ÉTABLIR une réponse (jamais de « je ne sais pas »). */
-  readonly sciences?: { repondre(q: string): { texte: string; score: number } | null };
+  readonly sciences?: {
+    repondre(q: string): { texte: string; score: number; derivation?: readonly { etape: string; detail: string }[] } | null;
+  };
   readonly terminal?: Pick<TerminalVirtuelGen3, "executerCommande">;
   readonly memoireDomaines?: ContratMemoireRaisonnement;
 }
@@ -175,6 +182,7 @@ export class OrchestrateurRaisonnementGen3 {
           servi: true,
           texte: s.texte,
           score: s.score,
+          derivation: s.derivation,
         });
       }
     }
@@ -238,6 +246,7 @@ export class OrchestrateurRaisonnementGen3 {
               ? "compartiment_sciences"
               : "compartiment_terminal",
       trace,
+      derivation: elu.derivation,
     };
   }
 

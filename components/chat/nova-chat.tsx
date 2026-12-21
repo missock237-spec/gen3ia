@@ -328,6 +328,9 @@ interface TelemetrieTour {
     scoreAppariement: number | null;
     cle: string | null;
     cache: "hit" | "miss" | null;
+    /** Session 21 — dérivation pas à pas du compartiment sciences (sinon null) :
+     * gen3 montre comment la réponse a été ÉTABLIE, étape par étape. */
+    derivation?: readonly { etape: string; detail: string }[] | null;
   };
   latenceMs: number | null;
 }
@@ -825,6 +828,17 @@ const MessageView = React.memo(function MessageView({ m, dernierBot, dernierUser
               </button>
             ) : null}
           </div>
+        ) : null}
+
+        {m.telemetrie?.langage?.derivation?.length ? (
+          <details className="nova-derivation">
+            <summary>Dérivation pas à pas — comment gen3 a ÉTABLI cette réponse</summary>
+            <ol>
+              {m.telemetrie.langage.derivation.map((e, i) => (
+                <li key={i}><strong>{e.etape}</strong> — {e.detail}</li>
+              ))}
+            </ol>
+          </details>
         ) : null}
 
         {debugOuvert && m.telemetrie ? (

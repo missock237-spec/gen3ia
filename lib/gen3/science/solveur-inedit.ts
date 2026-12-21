@@ -15,6 +15,7 @@
 import { CompartimentMondeGen3, type ResultatMonde } from "@/lib/neural/compartiments/monde-virtuel";
 import { CortexLangagierGen3 } from "@/lib/neural/generation/language";
 import { CORPUS_CONSTRUCTEUR_AVANCE_IT156 } from "@/lib/neural/generation/corpus-constructeur-avance-it156";
+import { choisirRegle } from "./comprehension";
 import { listerRegles, regleParId, type RegleEtude } from "./regles-etude";
 
 export interface DemandeResolution {
@@ -38,18 +39,6 @@ export interface Resolution {
   estimee: boolean;
   confiance: number;
 }
-
-/** Mots-clés français → règle applicable (routage de la recherche). */
-const ROUTAGE: readonly { motif: RegExp; regleId: string }[] = [
-  { motif: /carnot|machine thermique|moteur thermique/i, regleId: "thermo-carnot" },
-  { motif: /[ée]nergie cin[ée]tique/i, regleId: "mec-energie-cinetique" },
-  { motif: /[ée]nergie potentielle|de pesanteur|hauteur de chute/i, regleId: "mec-energie-potentielle" },
-  { motif: /loi d['’]ohm|courant [ée]lectrique|intensit[ée] du courant/i, regleId: "elec-loi-ohm" },
-  { motif: /puissance [ée]lectrique|puissance consomm[ée]e/i, regleId: "elec-puissance" },
-  { motif: /hooke|ressort|raideur/i, regleId: "mec-loi-hooke" },
-  { motif: /pythagore|hypot[ée]nuse|diagonale d['’]un (?:rectangle|carr[ée])/i, regleId: "math-pythagore" },
-  { motif: /rendement|efficacit[ée]|sortie sur entr[ée]e/i, regleId: "gen-rendement" },
-];
 
 const NOMBRE = /(\d+(?:[.,]\d+)?)/g;
 
@@ -86,21 +75,32 @@ export function creerSolveurScience(): ConstructeurScience {
       const valeurs: { nom: string; valeur: number; unite: string }[] = [];
       derivation.push({ etape: "1. Décomposition", detail: `Le problème est décomposé : « ${d.question} » — recherche du modèle applicable dans le monde virtuel et le registre de règles vérifiées.` });
 
-      // Étape A : le monde virtuel EXISTANT (non modifié) est consulté d'abord.
-      let mondeResultat: ResultatMonde | null = null;
-      try { mondeResultat = monde.repondre(d.question); } catch { mondeResultat = null; }
-      if (mondeResultat && mondeResultat.resolu) {
-        derivation.push({ etape: "2. Simulation du monde virtuel", detail: mondeResultat.texte });
-        for (const s of mondeResultat.scalaires) valeurs.push({ nom: s.nom, valeur: s.valeur, unite: s.unite });
-        return { reponse: mondeResultat.texte, derivation, valeurs, estimee: false, confiance: mondeResultat.confiance };
+      // Session 21 — L'INTENTION D'ABORD : si une règle est détectée avec une
+      // force forte (mot/abréviation/phrase exacts, ≥ 0,9), c'est CETTE loi que
+      // l'utilisateur vise — elle passe avant tout, même si le Monde aurait un
+      // modèle voisin (ex. « force de Hooke » doit répondre F = k·x, pas une
+      // oscillation amortie).
+      const detection = choisirRegle(d.question);
+      const reglePrioritaire = detection && detection.force >= 0.9 ? regleParId(detection.regleId) : null;
+
+      // Étape A : le monde virtuel EXISTANT (non modifié) est consulté d'abord
+      // pour les questions SANS détection forte — ses modèles uniques (chaleur,
+      // oscillateurs, projectile, n-corps, ODE…) restent prioritaires là.
+      if (!reglePrioritaire) {
+        let mondeResultat: ResultatMonde | null = null;
+        try { mondeResultat = monde.repondre(d.question); } catch { mondeResultat = null; }
+        if (mondeResultat && mondeResultat.resolu) {
+          derivation.push({ etape: "2. Simulation du monde virtuel", detail: mondeResultat.texte });
+          for (const s of mondeResultat.scalaires) valeurs.push({ nom: s.nom, valeur: s.valeur, unite: s.unite });
+          return { reponse: mondeResultat.texte, derivation, valeurs, estimee: false, confiance: mondeResultat.confiance };
+        }
       }
 
-      // Étape B : routage vers une règle d'étude vérifiée, calcul dérivé.
-      const candidat = ROUTAGE.find((r) => r.motif.test(d.question));
-      if (candidat) {
-        const regle = regleParId(candidat.regleId);
-        if (regle) {
-          derivation.push({ etape: "2. Modèle identifié", detail: `Modèle applicable trouvé : ${regle.nom} — formule « ${regle.formule} » (${regle.unite}), vérifiée au préalable sur ${regle.verifications.length} cas réels.` });
+      // Étape B : routage TOLÉRANT (session 21 : accents, abréviations, fautes,
+      // mots manquants) vers une règle d'étude vérifiée, calcul dérivé.
+      const regle = reglePrioritaire ?? (detection ? regleParId(detection.regleId) : null);
+      if (regle && detection) {
+          derivation.push({ etape: "2. Modèle identifié", detail: `Modèle applicable trouvé : ${regle.nom} — formule « ${regle.formule} » (${regle.unite}), vérifiée au préalable sur ${regle.verifications.length} cas réels. Détection : ${detection.detection} (force ${Math.round(detection.force * 100)} %).` });
           let env = dresserEnvironnement(regle, d);
           let sourceParams = "paramètres explicites fournis";
           if (!env) {
@@ -127,7 +127,6 @@ export function creerSolveurScience(): ConstructeurScience {
             };
           }
           derivation.push({ etape: "2bis. Paramètres insuffisants", detail: `Le modèle ${regle.nom} exige ${regle.entrees.join(", ")} : la question n'en fournit pas assez — gen3 ne devine PAS de valeurs d'entrée.` });
-        }
       } else {
         derivation.push({ etape: "2bis. Aucune loi exacte reconnue", detail: "Ni le monde virtuel ni le registre de règles ne couvre exactement cette question — gen3 passe en dérivation encadrée plutôt que d'inventer." });
       }

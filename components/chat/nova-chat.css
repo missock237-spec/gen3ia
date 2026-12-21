@@ -1965,3 +1965,39 @@ mark.nova-phrase-active {
   background: var(--g3-primary-border, var(--g3-border));
   transform: translateY(-1px);
 }
+
+/* SESSION 21 — PANNEAU DE DÉRIVATION PAS À PAS (compartiment sciences) :
+ * gen3 montre comment il a ÉTABLI la réponse. Responsive : largeur fluide,
+ * pas de largeur fixe, lisibilité mobile (police fluide, espacements souples). */
+.nova-derivation {
+  margin-top: 8px;
+  max-width: 100%;
+  border: 1px solid var(--g3-primary-border, var(--g3-border));
+  border-radius: 10px;
+  background: var(--g3-hover, transparent);
+  padding: 8px 12px;
+  font-size: clamp(12px, 1.5vw, 14px);
+  line-height: 1.5;
+  color: var(--g3-text);
+}
+
+.nova-derivation summary {
+  cursor: pointer;
+  font-weight: 600;
+  user-select: none;
+}
+
+.nova-derivation summary:hover {
+  color: var(--g3-accent, inherit);
+}
+
+.nova-derivation ol {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+}
+
+.nova-derivation li strong {
+  font-weight: 700;
+}

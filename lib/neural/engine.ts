@@ -132,6 +132,9 @@ export interface CompositionReponse {
   source: SourceLangage;
   /** Thème du corpus quand la réponse vient du cortex (sinon undefined). */
   theme?: string;
+  /** Session 21 — dérivation pas à pas du compartiment sciences (sinon
+   * undefined) : gen3 montre comment la réponse a été ÉTABLIE. */
+  derivation?: readonly { etape: string; detail: string }[];
   /** Score d'appariement du cortex (sinon undefined). */
   scoreAppariement?: number;
   /** Clé de motif de la paire gagnante — cible de la plasticité par feedback. */
@@ -1167,7 +1170,7 @@ export class NeuralEngine {
     try {
       const resultat = this.compartiments.orchestrateur.resoudre(messageUtilisateur);
       if (!resultat) return null;
-      return { texte: resultat.texte, source: resultat.source };
+      return { texte: resultat.texte, source: resultat.source, derivation: resultat.derivation };
     } catch {
       // Un compartiment en échec ne doit jamais casser la conversation.
       return null;
@@ -1728,6 +1731,9 @@ export class NeuralEngine {
           // "construction_graphe") : nœuds, faits, sous-buts, énergie
           // décomposée — null pour toute autre source (jamais inventé).
           construction: composition.construction ?? null,
+          // SESSION 21 — dérivation pas à pas du compartiment sciences
+          // (source "compartiment_sciences") : null pour toute autre source.
+          derivation: composition.derivation ?? null,
         },
         // COUCHE RPIA BRANCHÉE AU FLUX DU CHAT : télémétrie de la résonance
         // réellement exécutée pour ce tour (null sans couche — jamais un
