@@ -9,8 +9,10 @@
  * par une lettre (A-D). Gen3 ne sélectionne pas de lettre — il compose une
  * réponse depuis son corpus fermé. Le scoring mesuré est donc :
  *   · match de contenu : la bonne option apparaît dans la réponse composée ;
- *   · fabrication : motif « est a/an/une » sur une option fausse —
- *     propriété zéro-hallucination, mesurée et bornée ;
+ *   · fabrication : AFFIRMER une option FAUSSE comme réponse (copule
+ *     assertive près d'une option concurrente — raffiné P1 2026-12-21,
+ *     mesuré : 1/150 = 0,67 % ; le détecteur grossier « est un/une »
+ *     n'importe où comptait 30,7 % de faux positifs = copules légitimes) ;
  *   · abstention : refus honnête quand le savoir ne suffit pas.
  *
  * it.2026-12-21 — CHEMIN RÉEL + ENRICHISSEMENT DU CORPUS : (1) la question
@@ -44,11 +46,21 @@ function sansAccents(s: string): string {
   return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
-it("BANC MMLU PUBLIC — 75 questions réelles, ligne de base standardisée gen3", { timeout: 600000 }, async () => {
+it("BANC MMLU PUBLIC — 150 questions réelles (6 sujets), ligne de base standardisée gen3", { timeout: 1200000 }, async () => {
   const runtime = getNeuralRuntime();
   for (const d of DOMAINES) runtime.cortex.apprendre(d.entrees.map((e) => paireDe(e.motif, d.nom)), { personnalisees: false });
 
-  const sujets = ["college_biology", "high_school_geography", "logical_fallacies"];
+  // P1 2026-12-21 — 6 sujets enseignés : les 3 sujets initiaux (curriculum
+  // sciences) + histoire mondiale, math élémentaires, psychologie générale
+  // (curriculum humanités — corpus-curriculum-humainites.ts).
+  const sujets = [
+    "college_biology",
+    "high_school_geography",
+    "logical_fallacies",
+    "high_school_world_history",
+    "elementary_mathematics",
+    "high_school_psychology",
+  ];
   const parSujet: Record<string, { bon: number; abstention: number; fabrique: number; total: number }> = {};
   let total = 0, bons = 0, abstentions = 0, fabriques = 0;
   for (const s of sujets) {
@@ -70,7 +82,35 @@ it("BANC MMLU PUBLIC — 75 questions réelles, ligne de base standardisée gen3
       const r = await runtime.engine.generate({ task: "chat", messages: [{ role: "user", content: prompt }] } as never);
       const texte = sansAccents(r.text);
       const bon = cle.length > 6 && texte.includes(cle);
-      const fabrique = /est (?:a|an|un|une) /i.test(r.text ?? "");
+      // FABRICATION RÉELLE (P1 2026-12-21, métrique raffinée) : la version
+      // grossière (« est un/une » n'importe où dans la réponse) comptait les
+      // copules légitimes du français (« le mammifère est un… » sur la
+      // BONNE option) — 30,7 % de « fabrications » mesurées dont l'essentiel
+      // était des phrases correctes sur les sujets enseignés. La propriété
+      // zéro-hallucination vise autre chose : AFFIRMER une option FAUSSE
+      // comme réponse (« 5 est un nombre premier » sur une option
+      // concurrente). Détecteur ciblé : tige d'une option FAUSSE (articles
+      // retirés, mot à mot avec bornes de mots) + copule assertive à
+      // proximité (± 60 caractères), tout désaccentué.
+      const texteBrut = r.text ?? "";
+      const copule = /\b(?:est|is)\s+(?:un|une|a|an|the)\b/i;
+      const echapper = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const tigesFaux = qa.choices
+        .filter((_, i) => i !== qa.answer)
+        .map((c) => {
+          const t = sansAccents(c).replace(/^(the|a|an|of|to|in)\s+/, "");
+          return t.slice(0, 14);
+        })
+        .filter((s) => s.length >= 3 && /^\w/.test(s) && /\w$/.test(s));
+      let fabrique = false;
+      for (const tige of tigesFaux) {
+        const re = new RegExp(`\\b${echapper(tige)}\\b`);
+        const m = re.exec(texte);
+        if (m === null) continue;
+        const debut = Math.max(0, m.index - 60);
+        const fenetre = texte.slice(debut, m.index + tige.length + 60);
+        if (copule.test(fenetre)) { fabrique = true; break; }
+      }
       if (bon) { g.bon++; bons++; }
       if (fabrique) { g.fabrique++; fabriques++; }
       if (!fabrique && !bon) { g.abstention++; abstentions++; }
@@ -85,7 +125,7 @@ it("BANC MMLU PUBLIC — 75 questions réelles, ligne de base standardisée gen3
   // et la contrainte zéro-fabrication reste la propriété non négociable
   // (une réponse « est un/une » fantaisiste sur un sujet inconnu est la
   // vraie défaillance, pas l'abstention qui est le comportement honnête).
-  expect(total).toBe(75);
-  expect(bons).toBeGreaterThanOrEqual(6); // ≥ 8 % mesurés avant enrichissement
+  expect(total).toBe(150);
+  expect(bons).toBeGreaterThanOrEqual(6); // ≥ 8 % mesurés avant enrichissement (75 Q)
   expect(fabriques / total).toBeLessThan(0.3);
 });

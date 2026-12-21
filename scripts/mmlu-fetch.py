@@ -18,7 +18,16 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-SUJETS = ["college_biology", "high_school_geography", "logical_fallacies"]
+SUJETS = [
+    "college_biology",
+    "high_school_geography",
+    "logical_fallacies",
+    # it.2026-12-21 (P1) — extension du périmètre enseigné : humanités +
+    # math de base + psychologie (curriculum corpus-curriculum-humainites.ts)
+    "high_school_world_history",
+    "elementary_mathematics",
+    "high_school_psychology",
+]
 PAR_SUJET = 25
 BASE = "https://datasets-server.huggingface.co/rows"
 DATASET = "cais/mmlu"

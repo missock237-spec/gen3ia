@@ -249,6 +249,7 @@ import { PAIRES_CARTE_MEMOIRE } from "./carte-memoire";
 // mesures disque + registre HF/Kaggle (nombres mesurés, pas inventés).
 import { PAIRES_MEMOIRE_DOMAINES } from "./memoire-domaines-donnees";
 import { CORPUS_CURRICULUM_SCIENCES } from "./corpus-curriculum-sciences";
+import { CORPUS_CURRICULUM_HUMANITES } from "./corpus-curriculum-humainites";
 
 /** Paire conversationnelle apprise par le cortex langagier. */
 export interface PaireLangage {
@@ -1292,6 +1293,10 @@ export const CORPUS_GEN3: readonly PaireLangage[] = [
   // humaine, logique — erreurs de raisonnement) : définitions canoniques
   // bilingues FR/EN, aucun chiffre inventé (voir corpus-curriculum-sciences.ts).
   ...CORPUS_CURRICULUM_SCIENCES,
+  // P1 2026-12-21 — extension du périmètre enseigné : histoire mondiale,
+  // mathématiques élémentaires, psychologie générale (voir
+  // corpus-curriculum-humainites.ts — 75 faits canoniques vérifiables).
+  ...CORPUS_CURRICULUM_HUMANITES,
 ];
 
 export const TAILLE_CORPUS_GEN3 = CORPUS_GEN3.length;
