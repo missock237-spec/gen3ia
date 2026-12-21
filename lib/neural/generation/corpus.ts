@@ -248,6 +248,7 @@ import { PAIRES_CARTE_MEMOIRE } from "./carte-memoire";
 // reçoit des données via le chat IA ou l'API ») — paires générées depuis les
 // mesures disque + registre HF/Kaggle (nombres mesurés, pas inventés).
 import { PAIRES_MEMOIRE_DOMAINES } from "./memoire-domaines-donnees";
+import { CORPUS_CURRICULUM_SCIENCES } from "./corpus-curriculum-sciences";
 
 /** Paire conversationnelle apprise par le cortex langagier. */
 export interface PaireLangage {
@@ -1287,6 +1288,10 @@ export const CORPUS_GEN3: readonly PaireLangage[] = [
   // sources HF/Kaggle, comptabilité physique mesurée, expansion déterministe
   // calculée, ingestion chat/API (10 paires générées depuis les mesures).
   ...PAIRES_MEMOIRE_DOMAINES,
+  // it.2026-12-21 — curriculum sciences RÉEL (biologie collégiale, géographie
+  // humaine, logique — erreurs de raisonnement) : définitions canoniques
+  // bilingues FR/EN, aucun chiffre inventé (voir corpus-curriculum-sciences.ts).
+  ...CORPUS_CURRICULUM_SCIENCES,
 ];
 
 export const TAILLE_CORPUS_GEN3 = CORPUS_GEN3.length;

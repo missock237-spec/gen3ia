@@ -34,7 +34,15 @@ const ECRIRE = (
 ): PaireLangage => ({ motif, reponse, theme: THEME });
 
 export const CORPUS_DEV_WEB_DNS_ECRIT: readonly PaireLangage[] = [
-  // ─── Hiérarchie et acteurs ──────────────────────────────────────────────
+  // ─── Définition (constat 2026-12-21 : « qu'est-ce que le DNS ? » tombait
+  // sur l'unité « serveurs racine » — aucune paire définitionnelle n'existait).
+  // Motif VOLONTAIREMENT maigre : après filtrage des mots-outils, la question
+  // se réduit à 1 token (« dns ») et le jaccard favorise le motif le plus
+  // petit — la définition doit donc être l'unité minimale pour ce token. ──
+  ECRIRE(
+    "Qu'est-ce que le DNS ?",
+    "Le DNS (Domain Name System) est l'annuaire d'Internet : il traduit les noms de domaine (gen3ia.online) en adresses IP que les machines utilisent pour se joindre. Une requête part du stub (l'OS) vers un résolveur récursif, qui descend racine → TLD → serveur autoritaire puis met la réponse en cache selon les TTL. Sans DNS, il faudrait mémoriser l'adresse IP de chaque site.",
+  ),
   ECRIRE(
     "Explique-moi la hiérarchie du DNS : racine, TLD, serveurs autoritaires et récursifs.",
     "Arbre inversé : la racine « . » en haut (13 serveurs logiques a–m.root-servers.net, anycast) ; en dessous les TLD (.org, .fr — gérés par des registres) ; puis les domaines délégués, servis par des serveurs AUTORITAIRES. Le RÉCURSIF (FAI, 1.1.1.1, 8.8.8.8) fait tout le travail pour votre stub et met en cache selon les TTL.",

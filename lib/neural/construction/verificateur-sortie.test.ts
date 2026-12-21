@@ -29,6 +29,26 @@ describe("V1 — grammaire de surface", () => {
   it("forme incomplète rejetée (minuscule, point manquant)", () => {
     expect(verifierGrammatical("la chlorophylle est un pigment")).not.toHaveLength(0);
   });
+
+  it("accords nombre : sujet pluriel + « est » rejeté (constat 2026-12-21, construction livrée)", () => {
+    expect(verifierGrammatical("Les neurones est des calmes. De plus, les neurones est une pleine.")).toContain(
+      "accord nombre : sujet pluriel + verbe singulier « est »",
+    );
+    expect(verifierGrammatical("les serveurs est en ligne.")).toContain(
+      "accord nombre : sujet pluriel + verbe singulier « est »",
+    );
+  });
+
+  it("accords nombre : faux positifs évités (noms propres entités, collectifs, pluriels corrects)", () => {
+    // Nom propre traité comme entité singulière — correct, ne doit PAS être rejeté :
+    expect(verifierGrammatical("Les États-Unis est un pays fédéral.")).toHaveLength(0);
+    // Collectifs — « sont » correct après un collectif :
+    expect(verifierGrammatical("La plupart des solutions sont déployées.")).toHaveLength(0);
+    // Pluriel + pluriel correct :
+    expect(verifierGrammatical("Les neurones sont des cellules.")).toHaveLength(0);
+    // Singulier + « sont » avec nom commun est rejeté :
+    expect(verifierGrammatical("Le vase sont une chaîne.")).toContain("accord nombre : sujet singulier + verbe pluriel « sont »");
+  });
 });
 
 describe("V2 — contradiction interne entre faits portés", () => {
