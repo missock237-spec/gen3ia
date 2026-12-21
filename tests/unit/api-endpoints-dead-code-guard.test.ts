@@ -287,8 +287,9 @@ const BASELINE_ORPHELINS: Record<string, string[]> = {
     "/queue/dispatch-tick",
     "/queue/mission-tick",
     "/training/worker",
-    "/video/worker/production-tick",
-    "/video/worker/tick",
+    // Sonde d'état du stockage SeaweedFS (infrastructure) — consultée par
+    // l'exploitation, jamais par le navigateur (P0 2026-12-21).
+    "/storage/seaweedfs-status",
     "/webhooks/chariow",
     "/workflows/triggers/webhook/[token]",
   ],
@@ -551,6 +552,20 @@ const BASELINE_ORPHELINS: Record<string, string[]> = {
     // rapport (var/neural/webdev/rapport.json) ; npm run train:webdev est
     // son pendant CLI. Pas de surface UI prévue (opération d'admin).
     "/admin/entrainement/webdev",
+    // P0 2026-12-21 — deux endpoints d'infrastructure de stockage appelés
+    // côté serveur par lib/storage (r2.ts, permanent-user-storage.ts) :
+    // upload multipart « part » et proxy S3 — la surface utilisateur est
+    // en amont dans la chaîne.
+    "/storage/permanent/part",
+    "/storage/s3-proxy",
+    // IA ÉLÈVE (demande utilisateur 2026-12-10, en-tête de route) :
+    // gen3 entraîne une autre IA sur SA base de connaissances et certifie
+    // par épreuve avant/après — POST opérationnel, surface Studio à venir.
+    "/neural/eleve",
+    // MOTEUR DE VISION AVANCÉE (mandat 2026-12-14, en-tête de route) :
+    // Depth-Anything V2 + SAM ViT-B sur le VPS, ouvert à tout utilisateur
+    // connecté (requireUser) — API produite, câblage UI en cours.
+    "/vision/analyse",
   ],
   /** API documentées au CONTRAT PRODUIT sans appelant dans le dépôt :
    *  les supprimer serait un breaking change contractuel (leçon it.39
