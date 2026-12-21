@@ -206,6 +206,15 @@ const STOPWORDS = new Set([
   "not", "no", "can", "could", "will", "would", "should", "may", "might",
   "must", "if", "because", "while", "about", "through", "each", "any",
   "all", "some", "other", "also", "very", "more", "most", "such", "only",
+  // P2-r 2026-12-21 — interrogatifs FR manquants : « que » est présent
+  // dans 1724 des 12 370 motifs (67 % — df mesurée) et « qu » (artefact
+  // d'élision de « Qu'est ») dans 32 : leur présence en tokens actifs
+  // faisait répondre N'IMPORTE quelle paire « Qu'est-ce que X ? » à toute
+  // question « Qu'est-ce que Y ? » (mesure integration-moteur :
+  // « cryothérapie » → paire DDIM hors-sujet). Aucune valeur
+  // discriminante — stopwords. Les détecteurs d'intention lisent la
+  // question BRUTE (ils ne dépendent pas de ce filtre de scoring).
+  "que", "qui", "quoi", "qu", "quel", "quelle", "quels", "quelles",
 ]);
 
 /** Filtre les tokens informatifs (hors stopwords). */
@@ -276,6 +285,20 @@ export const POIDS_FLOU = 0.65;
  * (definirCohesion) pour la mesure A/B du banc-rappel-cohesion.
  */
 export const POIDS_COHESION = 0.35;
+
+/**
+ * P2-r 2026-12-21 — PLAFOND DE DF PAR BIGRAMME : un bigramme dont l'un des
+ * tokens figure dans plus de ce nombre de motifs est fonctionnel
+ * (« que » : df 1724 ; « l » : 1742 sur ~12 370 paires) et ne prouve PAS
+ * une phrase commune ; les tokens de vraies phrases sont rares
+ * (mesurés : « french » df 10, « revolution » 8, « ddim » 2, « unet » 11).
+ * CHOIX MESURÉ : un plafond de DF, pas un plancher d'IDF — l'IDF dépend
+ * de la taille du corpus (à N=12 370, « qu-que » idf moyen 4,05, le même
+ * ordre que les vraies phrases 4-6 : plus séparable) ; le df absolu
+ * reste un critère stable quand le corpus grandit (P1 itération 2 : +2,3 k
+ * faits).
+ */
+export const PLAFOND_DF_BIGRAMME = 100;
 
 /** P2 2026-12-21 — couverture minimale des bigrammes DE LA PAIRE pour la
  *  voie d'admission par cohésion de phrase. */
@@ -768,6 +791,16 @@ export class CortexLangagierGen3 {
       let bonusCohésion = 0;
       for (const bg of bigrammesPartagés) {
         const [a, b] = bg.split("\x00");
+        const dfA = this.indexTokens.get(a)?.length ?? 0;
+        const dfB = this.indexTokens.get(b)?.length ?? 0;
+        // P2-r — PLAFOND DE DF PAR BIGRAMME : si l'un des deux tokens
+        // figure dans plus de PLAFOND_DF_BIGRAMME motifs, le bigramme est
+        // fonctionnel (« que » : df 1724/12 370) et ne prouve PAS une
+        // phrase commune. Le plafond de df est robuste à la croissance du
+        // corpus — contrairement à un plancher d'IDF qui dépend de N
+        // (mesure : « qu-que » idf moyen 4,05 à N=12 370, les vraies
+        // phrases 4-6 — l'IDF ne sépare plus ; df oui : 32/1724 vs 2-11).
+        if (dfA > PLAFOND_DF_BIGRAMME || dfB > PLAFOND_DF_BIGRAMME) continue;
         bonusCohésion += (this.idfDe(a) + this.idfDe(b)) / 2;
       }
       const couvertureBigrammes =
@@ -890,12 +923,17 @@ export class CortexLangagierGen3 {
         const langueRequête = détecterLangue(requete);
         const langueMotifPaire = détecterLangue(paire.motif);
         const langueRéponse = détecterLangue(paire.reponse);
+        // P2-r 2026-12-21 — exemption resserrée au DESIGN DOCUMENTÉ du
+        // curriculum (motif EN → réponse FR). La version large (fr↔en dans
+        // les deux sens) ouvrait aux paires motif-FR/réponse-détectée-EN
+        // (termes techniques anglais dans une réponse française) : « Qu'est
+        // -ce que la cryothérapie ? » se voyait répondre une paire DDIM
+        // hors-sujet à 3,01 ≥ barre de cascade 3,0 (integration-moteur).
+        // Les corpus d'autres langues (consolidations arabes,
+        // cyrilliques…) restent couverts : une réponse « autre » ne
+        // l'obtient jamais.
         const bilingueParConception =
-          langueMotifPaire !== null &&
-          langueRéponse !== null &&
-          (langueMotifPaire === "fr" || langueMotifPaire === "en") &&
-          (langueRéponse === "fr" || langueRéponse === "en") &&
-          langueMotifPaire !== langueRéponse;
+          langueMotifPaire === "en" && langueRéponse === "fr";
         if (
           !bilingueParConception &&
           langueRequête !== null &&
