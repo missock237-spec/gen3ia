@@ -28,6 +28,7 @@ import { CORPUS_DEV_WEB_PERF_A11Y } from "../generation/corpus-dev-web-perf-a11y
 import { CORPUS_DEV_WEB_REACT_NEXT } from "../generation/corpus-dev-web-react-next";
 import { MemoireDomainesGen3, unitesDevWebDepuisPaires } from "../generation/memoire-domaines";
 import { evaluerExpression, resoudreProbleme } from "./moteur-math";
+import { CompartimentSciencesGen3 } from "../../gen3/science/compartiment-sciences";
 import { CompartimentMondeGen3, PasserelleIaUtilisateurs } from "./monde-virtuel";
 import { OrchestrateurRaisonnementGen3 } from "./orchestrateur-raisonnement";
 import { TerminalVirtuelGen3 } from "./terminal-virtuel";
@@ -38,6 +39,9 @@ export interface CompartimentsGen3 {
     readonly evaluerExpression: typeof evaluerExpression;
   };
   readonly monde: CompartimentMondeGen3;
+  /** Session 20 — sciences en repli automatique sur le chat : lois d'étude
+   * vérifiées, solveur d'inédits (jamais « je ne sais pas »), simulations. */
+  readonly sciences: CompartimentSciencesGen3;
   readonly terminal: TerminalVirtuelGen3;
   readonly orchestrateur: OrchestrateurRaisonnementGen3;
   readonly passerelle: PasserelleIaUtilisateurs;
@@ -62,14 +66,16 @@ export function creerCompartimentsGen3(): CompartimentsGen3 {
   // it.150 — ingestion du corpus commis dev web + DNS (idempotent, honnête)
   memoireDomaines.ingereDevWebCorpus(corpusDevWebCommis());
   const monde = new CompartimentMondeGen3();
+  const sciences = new CompartimentSciencesGen3();
   const math = { resoudreProbleme, evaluerExpression };
   const terminal = new TerminalVirtuelGen3({ math, monde, memoireDomaines });
   const orchestrateur = new OrchestrateurRaisonnementGen3({
     math,
     monde,
     terminal,
+    sciences,
     memoireDomaines,
   });
   const passerelle = new PasserelleIaUtilisateurs();
-  return { math, monde, terminal, orchestrateur, passerelle, memoireDomaines };
+  return { math, monde, sciences, terminal, orchestrateur, passerelle, memoireDomaines };
 }

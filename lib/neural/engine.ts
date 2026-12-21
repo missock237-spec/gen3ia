@@ -95,6 +95,7 @@ export type SourceLangage =
   | "vocation"
   | "compartiment_math"
   | "compartiment_monde"
+  | "compartiment_sciences"
   | "compartiment_terminal"
   | "memoire_utilisateur"
   | "memoire_dev_web"
