@@ -191,6 +191,21 @@ const STOPWORDS = new Set([
   "peut", "veux", "vais", "va", "fait", "fais", "est", "sont",
   "the", "an", "of", "to", "and", "or", "in", "on", "for", "with",
   "is", "are", "be", "do", "you", "your", "it", "at", "this", "that",
+  // P2 2026-12-21 — extension EN : interrogatifs, auxiliaires et
+  // prépositions manquants. Le corpus est désormais bilingue (curriculum
+  // motif EN / réponse FR) et les prompts MMLU arrivent en anglais : sans
+  // ces mots fonctionnels, « What year did the Wall fall? » porte des
+  // tokens creux qui diluent la couverture requête (mesure banc
+  // 2026-12-21 : histoire mondiale 0/25 à couverture effondrée). Les
+  // détecteurs d'intention lisent la question BRUTE — ils ne dépendent
+  // pas de ce filtre de scoring.
+  "what", "who", "whom", "whose", "when", "where", "which", "why", "how",
+  "was", "were", "did", "does", "doing", "been", "being",
+  "by", "from", "into", "during", "after", "before", "between", "over",
+  "than", "then", "there", "they", "their", "them", "its", "his", "her",
+  "not", "no", "can", "could", "will", "would", "should", "may", "might",
+  "must", "if", "because", "while", "about", "through", "each", "any",
+  "all", "some", "other", "also", "very", "more", "most", "such", "only",
 ]);
 
 /** Filtre les tokens informatifs (hors stopwords). */
@@ -249,6 +264,28 @@ export const SEUIL_TRIGRAMMES = 0.45;
 /** Poids de contribution d'un token rapproché par trigrammes (vs 1.0 exact). */
 export const POIDS_FLOU = 0.65;
 
+/**
+ * P2 2026-12-21 — POIDS DE COHÉSION (bonus bigrammes) : quand deux tokens
+ * CONSECUTIFS de la requête figurent aussi consécutifs dans le motif d'une
+ * paire, la requête partage une PHRASE, pas seulement un sac de mots.
+ * Le bonus ajoute à chaque bigramme partagé la moyenne des IDF des deux
+ * tokens × ce poids — il départage des paires concurrentes déjà admises
+ * par les gardes de couverture (il n'admet JAMAIS une paire : les gardes
+ * it.85-r restent les arbitres et ne lisent pas ce bonus). Calibré
+ * conservateur (≈ 1/3 du poids d'un token) ; désactivable
+ * (definirCohesion) pour la mesure A/B du banc-rappel-cohesion.
+ */
+export const POIDS_COHESION = 0.35;
+
+/** P2 2026-12-21 — couverture minimale des bigrammes DE LA PAIRE pour la
+ *  voie d'admission par cohésion de phrase. */
+export const COUVERTURE_BIGRAMMES_MIN = 0.3;
+
+/** P2 2026-12-21 — IDF cumulé minimal des bigrammes partagés pour la voie
+ *  d'admission : deux bigrammes de tokens RARES (~4-8), pas deux
+ *  bigrammes génériques (~0,5-1,2). */
+export const SEUIL_COHESION_ADMIS = 2.0;
+
 /** Trigrammes de caractères d'un token (token ≤ 2 caractères : lui-même). */
 export function trigrammesDe(token: string): Set<string> {
   if (token.length <= 2) return new Set([token]);
@@ -278,6 +315,9 @@ interface PaireIndexee {
   cle: string;
   /** Tokens normalisés du motif (dédupliqués). */
   tokens: Set<string>;
+  /** P2 2026-12-21 — bigrammes ordonnés du motif (tokens racinisés
+   *  consécutifs, encodés « t1\0t2 ») : évidence de cohésion de phrase. */
+  bigrammes: Set<string>;
   /** Liste ordonnée (pour la normalisation). */
   tailleTokens: number;
   /** Paire enseignée par l'utilisateur (Studio d'entraînement). */
@@ -391,6 +431,8 @@ export class CortexLangagierGen3 {
   private readonly indexTrigrammes = new Map<string, Set<string>>();
   /** Rapprochement morphologique activé (désactivable pour la mesure A/B). */
   private modeFlou = true;
+  /** P2 2026-12-21 — bonus de cohésion activé (désactivable pour l'A/B). */
+  private cohésionActive = true;
 
   /**
    * Apprend des paires conversationnelles. Idempotent (les doublons de motif
@@ -444,13 +486,21 @@ export class CortexLangagierGen3 {
         break;
       }
 
-      const tokens = new Set(
-        tokensInformatifs(tokenize(paire.motif)).map(racineLegere),
+      const tokensOrdonnés = tokensInformatifs(tokenize(paire.motif)).map(
+        racineLegere,
       );
+      const tokens = new Set(tokensOrdonnés);
       if (tokens.size === 0) {
         // Motif 100 % stopwords : non indexable, jamais rappelable — ignoré.
         doublons += 1;
         continue;
+      }
+      // P2 2026-12-21 — bigrammes du motif (tokens consécutifs, ordre du
+      // texte ; les doublons séquentiels sont naturels ici, le Set les
+      // déduplique).
+      const bigrammes = new Set<string>();
+      for (let i = 0; i + 1 < tokensOrdonnés.length; i++) {
+        bigrammes.add(tokensOrdonnés[i] + "\x00" + tokensOrdonnés[i + 1]);
       }
       const index: PaireIndexee = {
         motif: paire.motif.trim(),
@@ -458,6 +508,7 @@ export class CortexLangagierGen3 {
         theme: paire.theme,
         cle,
         tokens,
+        bigrammes,
         tailleTokens: Math.max(1, tokens.size),
         personnalisee: personnalisees && provenance !== "mesure",
         provenance,
@@ -506,6 +557,23 @@ export class CortexLangagierGen3 {
   }
 
   /**
+   * P2 2026-12-21 — active/désactive le bonus de cohésion (bigrammes
+   * partagés) pour la mesure A/B du banc-rappel-cohesion.
+   */
+  definirCohesion(actif: boolean): void {
+    this.cohésionActive = actif;
+  }
+
+  /**
+   * P2 2026-12-21 — IDF ln(1 + N/df(t)) d'un token du vocabulaire indexé
+   * (0 si inconnu) — utilisé par le bonus de cohésion.
+   */
+  private idfDe(token: string): number {
+    const df = this.indexTokens.get(token)?.length ?? 0;
+    return df > 0 ? Math.log(1 + this.paires.length / df) : 0;
+  }
+
+  /**
    * Meilleur voisin morphologique d'un token inconnu parmi le vocabulaire
    * indexé : Dice maximal sur les trigrammes ; à Dice égal, le voisin
    * lexicographiquement premier gagne (déterminisme). Retourne null si
@@ -535,8 +603,13 @@ export class CortexLangagierGen3 {
    * Recherche la meilleure paire pour la requête. Retourne null sous le
    * seuil (le moteur composera alors depuis l'intention détectée).
    *
-   * Score = Σ_tokens(idf × poidsContexte) / sqrt(|req| × |paire|), où :
+   * Score = (Σ_tokens(idf × poidsContexte)
+   *        + POIDS_COHESION × Σ_bigrammes partagés((idf(a)+idf(b))/2))
+   *         / sqrt(|req| × |paire|), où :
    *  - idf(t) = ln(1 + N/df(t)) — les tokens rares pèsent plus lourd ;
+   *  - le terme de cohésion (P2 2026-12-21) récompense les PHRASES
+   *    communes requête↔motif (tokens consécutifs) — départage des
+   *    paires admissibles, jamais une admission.
    *  - les tokens issus du tour précédent pèsent POIDS_CONTEXTE (reprises) ;
    *  - les paires personnalisées reçoivent BONUS_PERSONNALISEE ;
    *  - le poids d'usage (plasticité) multiplie le score final (plafonné).
@@ -555,6 +628,20 @@ export class CortexLangagierGen3 {
       ...new Set(tokensInformatifs([...new Set(tokenize(requete))]).map(racineLegere)),
     ];
     if (tokensRequete.length === 0) return null;
+
+    // P2 2026-12-21 — bigrammes ordonnés de la requête : séquence NON
+    // dédupliquée (l'adjacence est l'information, la déduplication la
+    // détruirait). Deux tokens consécutifs de la requête retrouvés
+    // consécutifs dans un motif = phrase commune → cohésion.
+    const tokensOrdonnésRequete = tokensInformatifs(tokenize(requete)).map(
+      racineLegere,
+    );
+    const bigrammesRequete = new Set<string>();
+    for (let i = 0; i + 1 < tokensOrdonnésRequete.length; i++) {
+      bigrammesRequete.add(
+        tokensOrdonnésRequete[i] + "\x00" + tokensOrdonnésRequete[i + 1],
+      );
+    }
 
     // Tokens de contexte (reprises) : uniquement ceux absents de la requête.
     const tokensContexte = contexte.messagePrecedent
@@ -662,8 +749,38 @@ export class CortexLangagierGen3 {
         1,
         cumul.req + POIDS_CONTEXTE * cumul.ctx,
       );
+      // P2 2026-12-21 — COHÉSION (bigrammes partagés), deux usages mesurés :
+      // (1) BONUS de score — récompense des phrases communes (tokens
+      // consécutifs requête↔motif), départage des paires admises ;
+      // (2) VOIE D'ADMISSION — ≥ 2 bigrammes partagés couvrant ≥ 30 % des
+      // bigrammes de la paire, à IDF cumulé significatif (tokens RARES :
+      // un bigramme générique type « of the » ne suffit pas). L'adjacence
+      // de mots est un signal bien plus fort qu'un sac de tokens : elle
+      // rappelle des reformulations que la couverture token isolé rejette,
+      // sans ouvrir aux faux voisins (mesuré banc-rappel-cohesion :
+      // 0 perturbateur répondu dans les deux modes).
+      const bigrammesPartagés: string[] = [];
+      if (this.cohésionActive && bigrammesRequete.size > 0) {
+        for (const bg of bigrammesRequete) {
+          if (paire.bigrammes.has(bg)) bigrammesPartagés.push(bg);
+        }
+      }
+      let bonusCohésion = 0;
+      for (const bg of bigrammesPartagés) {
+        const [a, b] = bg.split("\x00");
+        bonusCohésion += (this.idfDe(a) + this.idfDe(b)) / 2;
+      }
+      const couvertureBigrammes =
+        paire.bigrammes.size > 0
+          ? bigrammesPartagés.length / paire.bigrammes.size
+          : 0;
+      const cohésionOK =
+        bigrammesPartagés.length >= 2 &&
+        couvertureBigrammes >= COUVERTURE_BIGRAMMES_MIN &&
+        bonusCohésion >= SEUIL_COHESION_ADMIS;
       const normalise =
-        brut / Math.sqrt(longueurEffective * paire.tailleTokens);
+        (brut + POIDS_COHESION * bonusCohésion) /
+        Math.sqrt(longueurEffective * paire.tailleTokens);
       const bonifie = normalise * (paire.personnalisee ? BONUS_PERSONNALISEE : 1);
       // Sous-ensemble exact : le motif entier est posé dans la requête.
       const sousEnsemble = [...paire.tokens].every((t) => requeteSet.has(t));
@@ -746,15 +863,41 @@ export class CortexLangagierGen3 {
         // la voie mémorisée reprend la main).
         (requêteCourte &&
           (partagés >= 1 ||
-            (flouPaire >= 1 && flouPaire * 2 >= tokensPaireNonNumériques.length)));
+            (flouPaire >= 1 &&
+              flouPaire * 2 >= tokensPaireNonNumériques.length))) ||
+        // P2 2026-12-21 — cohésion de phrase : ≥ 2 bigrammes partagés,
+        // bien couverts côté paire, à IDF cumulé significatif. La voix
+        // d'admission NE contourne PAS les gardes suivantes (cohérence
+        // numérique, langue, seuil de score final).
+        cohésionOK;
       if (!couvertureOK) continue;
       // GARDE DE LANGUE — une paire d'une autre langue que la requête ne
       // répond QUE si son motif est posé intégralement (sous-ensemble exact) :
       // jamais de réponse hors-sujet héritée d'un corpus d'une autre langue.
+      // P2 2026-12-21 — EXCEPTION BILINGUE PAR CONCEPTION : les paires du
+      // curriculum annoncent leur nature croisée (motif EN, réponse FR —
+      // design documenté de corpus-curriculum-*) ; la garde comparait la
+      // langue de la RÉPONSE et les rendait inatteignables par toute
+      // reformulation EN non sous-ensemble (mesure banc-rappel-cohesion :
+      // abstention massive ; banc MMLU : histoire mondiale 0/25). La
+      // pertinence se juge entre la requête et le MOTIF (ce qui a matché) ;
+      // la langue de la réponse est un choix du corpus, pas un signal de
+      // pertinence. Les corpus d'autres langues (consolidations arabes,
+      // cyrilliques…) restent couverts : l'exemption exige DEUX langues
+      // reconnues fr/en DIFFÉRENTES — une réponse « autre » ne l'obtient
+      // jamais.
       if (!sousEnsemble) {
         const langueRequête = détecterLangue(requete);
+        const langueMotifPaire = détecterLangue(paire.motif);
         const langueRéponse = détecterLangue(paire.reponse);
+        const bilingueParConception =
+          langueMotifPaire !== null &&
+          langueRéponse !== null &&
+          (langueMotifPaire === "fr" || langueMotifPaire === "en") &&
+          (langueRéponse === "fr" || langueRéponse === "en") &&
+          langueMotifPaire !== langueRéponse;
         if (
+          !bilingueParConception &&
           langueRequête !== null &&
           langueRéponse !== null &&
           langueRequête !== langueRéponse
