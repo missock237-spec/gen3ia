@@ -92,7 +92,6 @@ it("BANC MMLU PUBLIC — 150 questions réelles (6 sujets), ligne de base standa
       // concurrente). Détecteur ciblé : tige d'une option FAUSSE (articles
       // retirés, mot à mot avec bornes de mots) + copule assertive à
       // proximité (± 60 caractères), tout désaccentué.
-      const texteBrut = r.text ?? "";
       const copule = /\b(?:est|is)\s+(?:un|une|a|an|the)\b/i;
       const echapper = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       const tigesFaux = qa.choices
