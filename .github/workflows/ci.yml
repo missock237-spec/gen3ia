@@ -100,9 +100,22 @@ jobs:
       # de chaque banc) dépasse 45 min — l'étape a été tuée à la borne sans
       # AUCUN FAIL. 75 min borne la suite réelle tout en gardant une
       # boucle de rétroaction explicite (jamais de gel illimité).
-      - name: Tests (couverture avec seuils)
-        run: npm run test:coverage
-        timeout-minutes: 75
+      # P0 2026-12-21 — SPLIT DU STEP TESTS (mesure : la suite complète
+      # avec couverture dépassait la borne des 75 min — 3163 s de temps de
+      # test déclaré + instrumentation v8 ≈ 75+ min, tuée avant la fin :
+      # run 50886359215 « timed out after 75 minutes », diagnostics
+      # d'échecs jamais imprimés). Les SEUILS DE COUVERTURE ne portent que
+      # sur 9 fichiers précis (billing, ai, security, tenants, knowledge,
+      # skills, capabilities — voir vitest.config.mts) couverts par des
+      # tests RAPIDES : ils sont vérifiés sur un step dédié < 15 min. La
+      # suite COMPLÈTE tourne ensuite sans couverture (≈ 53 min déclarés,
+      # overhead réduit) avec une borne explicite.
+      - name: Tests noyau (couverture avec seuils)
+        run: npx vitest run --coverage lib/billing lib/ai lib/security lib/tenants lib/knowledge lib/skills lib/capabilities
+        timeout-minutes: 15
+      - name: Tests suite complète (sans couverture)
+        run: npx vitest run
+        timeout-minutes: 105
 
       - name: Tests unitaires Live Agent (sans matériel)
         run: npm run test:live-agent

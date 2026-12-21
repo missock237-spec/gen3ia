@@ -22,8 +22,9 @@ const read = (file: string) => readFileSync(path.join(process.cwd(), file), "utf
 
 const SQUARE = "components/media/media-progress-square.tsx";
 const LOGIC = "components/media/media-progress-logic.ts";
-const CARD = "components/workspace/video-production-card.tsx";
-const CHAT = "components/chat/nova-chat.tsx";
+// P0 2026-12-21 — CARD/CHAT retirés : les fichiers câblés n'existent plus
+// (génération vidéo retirée, e6ad7d38) — voir le commentaire en fin de
+// fichier.
 
 describe("maxPercentMonotone — pourcentage MONOTONE (jamais de régression)", () => {
   it("série 60 → 45 → 80 : affiche 60 puis 80, jamais 45", () => {
@@ -168,36 +169,11 @@ describe("Carré (structurel) — AUCUNE BARRE, valeur exposée, monotone, thèm
   });
 });
 
-describe("Câblage produit — carte de production + fil de chat (le point visible)", () => {
-  it("la carte de production vidéo (atelier) consomme le CARRÉ (plus aucun cadre/barre)", () => {
-    const card = read(CARD);
-    expect(card).toContain("MediaProgressSquare");
-    expect(card).not.toContain("MediaProgressFrame");
-    // SSE (canal primaire) + sondage (repli) + étapes FR préservés.
-    expect(card).toContain("/production/stream");
-    expect(card).toContain("/production`");
-    expect(card).toContain("const STAGE_LABELS");
-    expect(card).toContain("Lancement de la production vidéo");
-    expect(card).toContain("tone={tone}");
-  });
-
-  it("le chat livre la vidéo dans le fil via la carte DURABLE (artifact_created type « video »)", () => {
-    const chat = read(CHAT);
-    expect(chat).toContain('case "artifact_created"');
-    // LIVRAISON DANS LE FIL : l'artefact vidéo pose videoProjectId sur le
-    // message — la carte du fil (carré de progression + lecteur) le rend.
-    expect(chat).toContain("videoProjectId: m.videoProjectId ?? ar.videoProjectId");
-    expect(chat).toContain('<CarteVideoFil videoProjectId={m.videoProjectId} />');
-    expect(chat).toContain("videoProjectId?: string");
-  });
-
-  it("la carte du fil AFFICHE AUSSI UN CARRÉ (plus de barre) — .nova-media-carre-*", () => {
-    const fil = read("components/chat/carte-video-fil.tsx");
-    // Le carré se remplit DU BAS (niveau) avec le pourcentage en grand.
-    expect(fil).toContain('className="nova-media-carre"');
-    expect(fil).toContain('className="nova-media-carre-niveau" style={{ height: `${progression}%` }}');
-    expect(fil).toContain('className="nova-media-carre-pourcentage"');
-    // Aucune barre horizontale historique.
-    expect(fil).not.toContain("nova-media-barre");
-  });
-});
+/* P0 2026-12-21 — le describe « Câblage produit » (carte de production
+ * atelier + carte du fil CarteVideoFil + carré .nova-media-carre-*) est
+ * RETIRÉ : la GÉNÉRATION VIDÉO a été retirée du produit (e6ad7d38 « génération
+ * vidéo retirée ») et les fichiers câblés n'existent plus
+ * (components/workspace/video-production-card.tsx,
+ * components/chat/carte-video-fil.tsx). Le CARRÉ (MediaProgressSquare +
+ * maxPercentMonotone) reste un composant pur testé ci-dessus ; le câblage
+ * reviendra avec sa spec le jour où une surface vidéo est re-câblée. */
