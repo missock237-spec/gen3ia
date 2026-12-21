@@ -17,6 +17,7 @@
  * simulations de produits / recherches haute fréquence.
  */
 import { creerSolveurScience, type ConstructeurScience, type EtapeDerivation } from "./solveur-inedit";
+import { normaliserTexte, similitude } from "./comprehension";
 import {
   enregistrerRegleUtilisateur, listerRegles, regleParId, rechercherHautFrequence, simulerProduit,
   type HypotheseRecherche, type RegleEtudeBrute, type ResultatRecherche, type DemandeProduit, type AnalyseProduit,
@@ -73,17 +74,22 @@ export class CompartimentSciencesGen3 {
   }
 
   /** ROUTAGE DYNAMIQUE des règles d'étude apprises de l'utilisateur : si les
-   * mots de la règle apparaissent dans la question et que la question porte
-   * assez de nombres, la règle de l'utilisateur calcule — son savoir devient
-   * directement utilisable dans le chat (jamais recopié, toujours dérivé). */
+   * mots de la règle (tolérance de faute incluse, session 21) apparaissent
+   * dans la question et que la question porte assez de nombres, la règle de
+   * l'utilisateur calcule — son savoir devient directement utilisable dans le
+   * chat (jamais recopié, toujours dérivé). */
   private essayerReglesUtilisateur(question: string): ResultatSciences | null {
-    const minuscule = question.toLowerCase();
+    const jetons = normaliserTexte(question).split(" ");
     const nombres = (question.match(/\d+(?:[.,]\d+)?/g) ?? []).map((s) => Number(s.replace(",", ".")));
     for (const regle of listerRegles()) {
       if (regle.source !== "utilisateur") continue;
       if (nombres.length < regle.entrees.length) continue;
-      const motsCles = regle.nom.toLowerCase().split(/\s+/).filter((m) => m.length >= 4 && !/^\d/.test(m));
-      if (!motsCles.some((m) => minuscule.includes(m))) continue;
+      const motsCles = normaliserTexte(regle.nom).split(" ").filter((m) => m.length >= 4 && !/^\d/.test(m));
+      const reconnu = motsCles.some((mot) =>
+        jetons.includes(mot) ||
+        jetons.some((j) => j.length >= 4 && similitude(j, mot) >= 0.75),
+      );
+      if (!reconnu) continue;
       const env: Record<string, number> = {};
       regle.entrees.forEach((variable, i) => { env[variable] = nombres[i]; });
       let valeur: number;
