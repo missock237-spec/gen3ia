@@ -1,0 +1,22 @@
+[
+  { "question": "What is the chemical symbol for tungsten?", "choices": ["W", "Tu", "Tn", "Wg"], "answer": 0 },
+  { "question": "How many bones are there in the adult human body?", "choices": ["206", "186", "226", "254"], "answer": 0 },
+  { "question": "What is the capital of Burkina Faso?", "choices": ["Ouagadougou", "Bobo-Dioulasso", "Kaya", "Dori"], "answer": 0 },
+  { "question": "Which planet in the solar system has the shortest day?", "choices": ["Jupiter", "Mercury", "Mars", "Venus"], "answer": 0 },
+  { "question": "What is the smallest country in the world by area?", "choices": ["Vatican City", "Monaco", "Nauru", "San Marino"], "answer": 0 },
+  { "question": "In which year did the Titanic sink?", "choices": ["1912", "1905", "1920", "1898"], "answer": 0 },
+  { "question": "What is the longest river in Asia?", "choices": ["Yangtze", "Ganges", "Mekong", "Yellow River"], "answer": 0 },
+  { "question": "Who wrote the novel One Hundred Years of Solitude?", "choices": ["Gabriel Garcia Marquez", "Jorge Luis Borges", "Julio Cortazar", "Pablo Neruda"], "answer": 0 },
+  { "question": "What is the official currency of Japan?", "choices": ["Yen", "Won", "Yuan", "Ringgit"], "answer": 0 },
+  { "question": "How many strings does a standard violin have?", "choices": ["4", "5", "6", "3"], "answer": 0 },
+  { "question": "What is the freezing point of water in degrees Fahrenheit?", "choices": ["32", "0", "100", "273"], "answer": 0 },
+  { "question": "Which gas makes up most of the Earth's atmosphere?", "choices": ["Nitrogen", "Oxygen", "Carbon dioxide", "Argon"], "answer": 0 },
+  { "question": "What is the largest desert in the world by area?", "choices": ["Antarctic Desert", "Sahara", "Gobi", "Arabian Desert"], "answer": 0 },
+  { "question": "Who painted The Starry Night?", "choices": ["Vincent van Gogh", "Claude Monet", "Paul Cezanne", "Paul Gauguin"], "answer": 0 },
+  { "question": "What is the hardest naturally occurring substance?", "choices": ["Diamond", "Quartz", "Steel", "Titanium"], "answer": 0 },
+  { "question": "In which country is the temple complex of Angkor Wat?", "choices": ["Cambodia", "Thailand", "Vietnam", "Laos"], "answer": 0 },
+  { "question": "How many legs does an adult spider have?", "choices": ["8", "6", "10", "12"], "answer": 0 },
+  { "question": "What is the main component of natural gas?", "choices": ["Methane", "Propane", "Butane", "Ethane"], "answer": 0 },
+  { "question": "Which ocean is the deepest?", "choices": ["Pacific", "Atlantic", "Indian", "Arctic"], "answer": 0 },
+  { "question": "What is the approximate speed of light in a vacuum?", "choices": ["300000 kilometers per second", "150000 kilometers per second", "1000000 kilometers per second", "30000 kilometers per second"], "answer": 0 }
+]
