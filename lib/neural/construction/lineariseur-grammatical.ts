@@ -14,7 +14,8 @@
  */
 
 import { racineLegere } from "../generation/language";
-import type { VocabulaireFerme } from "./extraction-construction";
+import type { POS, VocabulaireFerme } from "./extraction-construction";
+import { formeCanoniqueDe } from "./extraction-construction";
 
 /** Noms masculins fréquents terminés par -e (liste figée, déclarée) —
  *  « le sucre », « le glucose », « le texte » : la règle du -e final seule
@@ -112,10 +113,12 @@ export function lineariser(
       corrections.push(`article inséré ${article}`);
       sortie.push(article);
     }
-    // Forme canonique pour les concepts (V garantit la forme observée).
+    // Forme canonique pour les concepts (V garantit la forme observée) —
+    // P2-r2 : POS-aware (voir formeCanoniqueDe ; la première forme d'un
+    // racine-group dépend de l'ordre du corpus, jamais d'une règle).
     if (jetons[k].origine === "concept") {
       const racine = racineLegere(forme) || forme;
-      const canonique = vocab.mots.get(racine)?.formes[0];
+      const canonique = formeCanoniqueDe(vocab, racine, jetons[k].pos as POS);
       if (canonique && canonique !== forme) {
         corrections.push(`forme ${forme}→${canonique}`);
         forme = canonique;

@@ -15,7 +15,7 @@
  */
 
 import type { ExtractionConstruction, FaitConceptuel, PatronSyntaxique, POS, VocabulaireFerme } from "./extraction-construction";
-import { ACRONYMES_SANS_ARTICLE, CONNECTIVES_SURFACE, NOMS_PROPRES } from "./extraction-construction";
+import { ACRONYMES_SANS_ARTICLE, CONNECTIVES_SURFACE, NOMS_PROPRES, formeCanoniqueDe } from "./extraction-construction";
 import { racineLegere } from "../generation/language";
 import { articleDefini, articleIndefini, genreNombre } from "./lineariseur-grammatical";
 import type { PlanConceptuel } from "./planificateur-concepts";
@@ -39,10 +39,15 @@ const CONNECTIVES = CONNECTIVES_SURFACE;
 /**
  * Forme de surface d'une racine : la forme canonique observée dans le
  * corpus (première forme de l'entrée de V) — jamais une forme inventée.
+ * P2-r2 2026-12-22 — la PREMIÈRE forme observée dépend de l'ORDRE du
+ * corpus : pour la racine « fabriqu », « fabriqué » (participe, libellés
+ * mémoire-domaines) écrasait le nom « fabrique » → composition
+ * « une fabriqué » (banc adversarial : réponse rejetée). Pour un nom,
+ * préférer une forme NON participe ; les autres POS gardent la première
+ * forme observée.
  */
-function formeCanonique(vocab: VocabulaireFerme, racine: string): string {
-  const entree = vocab.mots.get(racine);
-  return entree ? entree.formes[0] : racine;
+function formeCanonique(vocab: VocabulaireFerme, racine: string, posAttendu?: POS): string {
+  return formeCanoniqueDe(vocab, racine, posAttendu);
 }
 
 /** P1-3 — ACCORD VERBAL PLURIEL (vocabulaire fermé) : sujet pluriel → forme
@@ -57,16 +62,26 @@ const FORMES_PLURIELLES: Record<string, string> = {
   donne: "donnent",
   sert: "servent",
   capte: "captent",
+  // P2-r2 2026-12-22 — « est » pluriel (attesté 20× dans le corpus boot) :
+  // le patron pluriel « les [sujet] est [cible] » produisait « les ribosomes
+  // est une fabrique » → rejet par la garde d'accord (banc adversarial).
+  est: "sont",
 };
 
-/** Forme verbale accordée au nombre du sujet (V fermé — repli canonique). */
+/** Forme verbale accordée au nombre du sujet (V fermé — repli canonique).
+ *  P2-r2 2026-12-22 — la forme plurielle est retenue UNIQUEMENT si elle est
+ *  EXACTEMENT attestée dans V : l'ancien contrôle par RACINE acceptait
+ *  n'importe quelle flexion du même groupe (« permettez », légende
+ *  LibriSpeech it.137, écrasait « permettent » → « Les ribosomes
+ *  permettez »). Non attestée → repli canonique (jamais de forme inventée). */
 function formeVerbeAccordee(vocab: VocabulaireFerme, racine: string, sujetForme: string): string {
   const entree = vocab.mots.get(racine);
   if (!entree) return racine;
   if (genreNombre(sujetForme).nombre === "p") {
     const plurielle = FORMES_PLURIELLES[entree.formes[0]];
-    if (plurielle && vocab.mots.has(racineLegere(plurielle) || plurielle)) {
-      return vocab.mots.get(racineLegere(plurielle) || plurielle)!.formes[0];
+    const racinePlurielle = racineLegere(plurielle) || plurielle;
+    if (plurielle && vocab.mots.get(racinePlurielle)?.formes.includes(plurielle)) {
+      return plurielle;
     }
   }
   return entree.formes[0];
@@ -105,12 +120,12 @@ function remplirPatron(
     const pos = j.pos as POS;
     if (pos === "nom" || pos === "adj") {
       if (!sujetPlace) {
-        const forme = formeCanonique(vocab, fait.sujet);
+        const forme = formeCanonique(vocab, fait.sujet, "nom");
         jetons.push({ forme, pos: "nom", origine: "concept", racine: fait.sujet });
         faitsUtilises.push({ sujet: fait.sujet, relation: fait.relation, cible: fait.cible });
         sujetPlace = true;
       } else if (!ciblePlace) {
-        jetons.push({ forme: formeCanonique(vocab, fait.cible), pos: "nom", origine: "concept", racine: fait.cible });
+        jetons.push({ forme: formeCanonique(vocab, fait.cible, "nom"), pos: "nom", origine: "concept", racine: fait.cible });
         ciblePlace = true;
       } else {
         return null; // un patron exigeant PLUS que sujet+cible est rejeté (pas de remplissage bidon)
@@ -157,8 +172,8 @@ function candidatCanonique(fait: FaitConceptuel, vocab: VocabulaireFerme): Candi
   if (!vocab.mots.has(racineRelation)) return null;
   const entreeRelation = vocab.mots.get(racineRelation)!;
   if (entreeRelation.pos !== "verbe") return null;
-  const formeSujet = formeCanonique(vocab, fait.sujet);
-  const formeCible = formeCanonique(vocab, fait.cible);
+  const formeSujet = formeCanonique(vocab, fait.sujet, "nom");
+  const formeCible = formeCanonique(vocab, fait.cible, "nom");
   // Sujet : article défini selon genre/nombre — SAUF acronymes ET noms
   // propres (listes déclarées) : « DNS est le système… », « Paris est… ».
   const acronyme = ACRONYMES_SANS_ARTICLE.has(fait.sujet);
