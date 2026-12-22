@@ -55,6 +55,29 @@ jobs:
           else
             git checkout -B data/corpus-collecte
           fi
+          # Le CODE vient toujours du commit déclencheur (scripts, tests,
+          # lib, config) — seule la branche de données fournit les DONNÉES
+          # (var/). Sinon, tout fichier ajouté côté code après la création
+          # de la branche data manque au tour (bug du 2026-12-22 12:01 UTC :
+          # collecteur-audio.mjs absent de data/corpus-collecte → « Cannot
+          # find module », étapes 7-15 toutes sautées). var/ est exclu :
+          # le corpus accumulé de la branche data est préservé tel quel.
+          git checkout "$GITHUB_SHA" -- . ':(exclude)var'
+          for f in scripts/collecte-corpus/collecteur.mjs \
+                   scripts/collecte-corpus/collecteur-audio.mjs \
+                   scripts/collecte-corpus/collecteur-vision.mjs \
+                   scripts/collecte-corpus/convertisseur-paires.mjs \
+                   scripts/entrainement/analyse-methodes.mjs \
+                   scripts/run-agent-entraineur.ts \
+                   scripts/provision-ocr.sh \
+                   tests/banc-corpus-collecte.test.ts \
+                   tests/banc-debit-moteur.test.ts \
+                   tests/banc-resolution-problemes.test.ts \
+                   tests/banc-vision-collecte.test.ts \
+                   tests/feedback-coherence.test.ts; do
+            [ -f "$f" ] || { echo "##[error]Script requis absent après restauration du code: $f"; exit 1; }
+          done
+          echo "[tour-horaire] code restauré depuis ${GITHUB_SHA:0:7}, données = branche data/corpus-collecte"
 
       - name: Collecte texte (FR + EN, budget 12 min, checkpoint)
         run: node scripts/collecte-corpus/collecteur.mjs --pages-par-domaine 30 --max-minutes 12 --langues fr,en
@@ -102,6 +125,10 @@ jobs:
           git config user.name "gen3ia-collecteur-horaire"
           git config user.email "collecteur@gen3ia.local"
           rm -rf var/corpus/vision/brutes
+          # Commit des SEULES données (var/) — le code restauré depuis le
+          # commit déclencheur reste hors commit (il appartient à sa branche
+          # source, pas à la branche de données).
+          git reset -q -- . ':(exclude)var' 2>/dev/null || true
           git add -f var/corpus 2>/dev/null || true
           git add -f var/entrainement 2>/dev/null || true
           git add -f var/agent-entraineur/journal-horaire.jsonl 2>/dev/null || true
