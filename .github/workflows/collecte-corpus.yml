@@ -1,0 +1,102 @@
+name: Collecte corpus continue
+
+# MISSION 2026-12-22 — « récolter des données de manière constante pour
+# entraîner gen3 dans la vision et son corpus à grande échelle ».
+#
+# Ce workflow est le moteur de la COLLECTE CONTINUE : toutes les 6 h, il
+# collecte de nouveaux documents (Wikipedia FR/EN, Wikiquote — API publiques
+# MediaWiki, CC BY-SA) et de nouvelles images CC (Wikimedia Commons), les
+# traite par le moteur vision RÉEL de gen3, puis committe les données
+# dérivées (JSONL texte, jamais les images lourdes) sur la branche
+# data/corpus-collecte. Le checkpoint permet la reprise exacte : chaque
+# exécution étend le corpus existant, sans doublon ni re-collection.
+#
+# ACTIVATION DU SCHEDULE : GitHub n'exécute les cron que depuis la branche
+# par défaut (main) — le déclencheur s'activera à la fusion ; avant fusion,
+# workflow_dispatch + push permettent de valider la chaîne.
+#
+# HONNÊTETÉ DE VOLUME : chaque exécution ajoute le volume atteignable dans
+# les budgets de temps ci-dessous (collecteurs bornés, politesse Wikimedia :
+# pause 130-150 ms, UA conforme). La croissance est continue et mesurée.
+
+on:
+  schedule:
+    # décalé hors heures pleines (pattern maison, cf. guerisseur-production)
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/collecte-corpus/**"
+      - ".github/workflows/collecte-corpus.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: collecte-corpus
+  cancel-in-progress: false
+
+jobs:
+  collecter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      # Les données existantes vivent sur la branche data/corpus-collecte :
+      # le checkpoint de reprise est restauré avant chaque session.
+      - name: Restaure la branche de données (checkpoint + corpus)
+        run: |
+          git fetch origin data/corpus-collecte || echo "branche absente — première session"
+          if git ls-remote --exit-code origin refs/heads/data/corpus-collecte > /dev/null; then
+            git checkout -B data/corpus-collecte origin/data/corpus-collecte
+          else
+            git checkout -B data/corpus-collecte
+          fi
+
+      - name: Collecte corpus (FR + EN, budget 15 min, checkpoint)
+        run: node scripts/collecte-corpus/collecteur.mjs --pages-par-domaine 40 --max-minutes 15 --langues fr,en
+
+      - name: Conversion en paires d'entraînement
+        run: node scripts/collecte-corpus/convertisseur-paires.mjs
+
+      - name: Collecte d'images CC (Wikimedia Commons, budget 10 min)
+        run: node scripts/collecte-corpus/collecteur-vision.mjs --par-sujet 15 --max-minutes 10
+
+      # La perception gen3 est RÉELLE : provisionnement des données OCR
+      # locales (tessdata_fast, idempotent) puis traitement des images par
+      # le moteur vision + banc mesuré (jamais de description inventée).
+      - name: Provisionne les données OCR locales
+        run: bash scripts/provision-ocr.sh var/ocr
+
+      - name: Installe les dépendances (traitement vision réel)
+        run: npm ci --no-audit --no-fund
+
+      - name: Traitement vision réel → corpus vision mesuré + paires
+        run: npx vitest run tests/banc-vision-collecte.test.ts
+        env:
+          GEN3IA_OCR_LANG_PATH: var/ocr
+
+      - name: Commit les données dérivées (JSONL texte, jamais les images)
+        run: |
+          git config user.name "gen3ia-collecteur"
+          git config user.email "collecteur@gen3ia.local"
+          rm -rf var/corpus/vision/brutes
+          # var/ est gitignored (cerveaux, caches) — les données de collecte
+          # sont ajoutées FORCÉMENT : elles doivent vivre en git (branche
+          # data/corpus-collecte) pour que la reprise checkpoint fonctionne.
+          git add -f var/corpus 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "Aucune nouvelle donnée — rien à committer (sources épuisées ou throttled)."
+          else
+            DOCS=$(cat var/corpus/collecte/corpus-*.jsonl 2>/dev/null | wc -l || echo 0)
+            PAIRES=$(cat var/corpus/collecte/paires-*.jsonl 2>/dev/null | wc -l || echo 0)
+            git commit -m "collecte continue: session $(date -u +%Y-%m-%dT%H:%MZ) — cumul ${DOCS} doc(s), ${PAIRES} paire(s), corpus vision $(wc -l < var/corpus/vision/vision-corpus.jsonl 2>/dev/null || echo 0) mesure(s)"
+            git push origin data/corpus-collecte
+          fi

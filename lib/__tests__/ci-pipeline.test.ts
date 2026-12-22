@@ -45,7 +45,12 @@ describe("Pipeline CI (.github/workflows/ci.yml)", () => {
     expect(ci).toContain("npm audit --omit=dev --audit-level=high");
     expect(ci).toContain("npm run typecheck");
     expect(ci).toContain("npm run lint");
-    expect(ci).toContain("npm run test:coverage");
+    // P0 (découpage suite) : le noyau porte les seuils de couverture sur les
+    // modules sensibles, la suite complète tourne sans couverture (budget
+    // temps). Les deux commandes sont des gardes équivalentes à l'ancien
+    // `npm run test:coverage` monolithique.
+    expect(ci).toContain("npx vitest run --coverage");
+    expect(ci).toContain("run: npx vitest run");
     expect(ci).toContain("npm run check:bundle");
   });
 
@@ -92,7 +97,10 @@ describe("Inventaire des workflows (.github/workflows/)", () => {
   // `.github/workflows/archive/` (sous-dossier ignoré par GitHub Actions,
   // fichiers préservés dans git). Racine = 11 core + 4 automatisations
   // d'exploitation réellement déclenchées (push/schedule/PR).
-  it("exactement quinze workflows : les onze core (CI, CodeQL, Security, Deploy VPS, Guérisseur production, Auto-update Hyperlift, Load test manuel, Ménage des branches, Surveillance production, Benchmark rapide, Entraînement automatique) + 4 automatisations d'exploitation (audit capacités VPS, audit vieillissement branches, santé buckets, pipeline image gen3ia)", () => {
+  // Racine = 11 core + 4 automatisations d'exploitation + 1 collecte
+  // continue (mission 2026-12-22 : récolte constante corpus + vision,
+  // toutes les 6 h vers data/corpus-collecte).
+  it("exactement seize workflows : les onze core (CI, CodeQL, Security, Deploy VPS, Guérisseur production, Auto-update Hyperlift, Load test manuel, Ménage des branches, Surveillance production, Benchmark rapide, Entraînement automatique) + 4 automatisations d'exploitation (audit capacités VPS, audit vieillissement branches, santé buckets, pipeline image gen3ia) + collecte corpus continue", () => {
     const workflows = readdirSync(path.join(process.cwd(), ".github/workflows"))
       .filter((f) => f.endsWith(".yml") || f.endsWith(".yaml"))
       .sort();
@@ -102,6 +110,7 @@ describe("Inventaire des workflows (.github/workflows/)", () => {
       "benchmark-rapide.yml",
       "ci.yml",
       "codeql.yml",
+      "collecte-corpus.yml",
       "deploy-vps.yml",
       "entrainement-auto.yml",
       "gen3ia-image-pipeline.yml",

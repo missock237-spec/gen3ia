@@ -117,7 +117,12 @@ jobs:
         timeout-minutes: 15
       - name: Tests suite complète (sans couverture)
         run: npx vitest run
-        timeout-minutes: 105
+        # 2026-12-22 : la suite complète a dépassé les 105 min déclarées
+        # (croissance du corpus boot it.151-157 ; run 50985764467 « timed out
+        # after 105 minutes » sur P1/P2/P4). Borne portée à 210 min le temps
+        # de sharder en matrice parallèle (PR suivi) — la suite réelle doit
+        # FINIR pour produire ses diagnostics, jamais être tuée à mi-parcours.
+        timeout-minutes: 210
 
       - name: Tests unitaires Live Agent (sans matériel)
         run: npm run test:live-agent
