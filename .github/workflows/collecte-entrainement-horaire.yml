@@ -115,10 +115,12 @@ jobs:
           NODE_OPTIONS="--conditions=react-server" npx tsx scripts/run-agent-entraineur.ts --cycles 1 --journal var/agent-entraineur/journal-horaire.jsonl
 
       # BANCS MESURÉS — le tour horaire est JUGÉ par des mesures, jamais par
-      # des promesses : volume, rappel, débit moteur, résolution.
-      - name: Bancs mesurés (volume · rappel · débit · résolution)
+      # des promesses : volume, rappel, débit moteur, résolution,
+      # génération en flux texte+image (objectif 500k tokens/s affiché
+      # honnêtement, jamais postulé comme atteint).
+      - name: Bancs mesurés (volume · rappel · débit · résolution · flux)
         run: |
-          NODE_OPTIONS="--conditions=react-server" npx vitest run tests/banc-corpus-collecte.test.ts tests/banc-debit-moteur.test.ts tests/banc-resolution-problemes.test.ts tests/feedback-coherence.test.ts
+          NODE_OPTIONS="--conditions=react-server" npx vitest run tests/banc-corpus-collecte.test.ts tests/banc-debit-moteur.test.ts tests/banc-resolution-problemes.test.ts tests/feedback-coherence.test.ts tests/banc-generation-flux.test.ts
 
       - name: Commit des données dérivées + journal (JSONL texte, jamais les images)
         run: |
