@@ -112,7 +112,16 @@
     "@grpc/grpc-js": "^1.14.5",
     "sharp": "^0.35.5",
     "tar": "^8.1.5",
-    "unzipper": "^0.12.5"
+    "unzipper": "^0.12.5",
+    "cheerio": {
+      "parse5": "^8.1.1",
+      "css-what": "^8.1.0"
+    },
+    "archiver": {
+      "readdir-glob": {
+        "minimatch": "^11.0.21"
+      }
+    }
   },
   "allowScripts": {
     "@sentry/cli@2.58.6": true,
