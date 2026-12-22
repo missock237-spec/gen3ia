@@ -80,18 +80,21 @@ it("BANC MMLU PUBLIC — 150 questions réelles (6 sujets), ligne de base standa
       // moteur : le cortex rappelle le corpus enseigné (curriculum sciences)
       // avec l'appariement IDF/flou, la construction ne couvre pas les MCQ.
       const r = await runtime.engine.generate({ task: "chat", messages: [{ role: "user", content: prompt }] } as never);
-      const texte = sansAccents(r.text);
-      const bon = cle.length > 6 && texte.includes(cle);
-      // FABRICATION RÉELLE (P1 2026-12-21, métrique raffinée) : la version
-      // grossière (« est un/une » n'importe où dans la réponse) comptait les
-      // copules légitimes du français (« le mammifère est un… » sur la
-      // BONNE option) — 30,7 % de « fabrications » mesurées dont l'essentiel
-      // était des phrases correctes sur les sujets enseignés. La propriété
-      // zéro-hallucination vise autre chose : AFFIRMER une option FAUSSE
-      // comme réponse (« 5 est un nombre premier » sur une option
-      // concurrente). Détecteur ciblé : tige d'une option FAUSSE (articles
-      // retirés, mot à mot avec bornes de mots) + copule assertive à
-      // proximité (± 60 caractères), tout désaccentué.
+      // FABRICATION RÉELLE — détecteur v3 (P4 2026-12-21, même logique que
+      // banc-fabrication) : dé-nidification des citations (« … », les
+      // abstentions honnêtes citent la question), pas de scan si la
+      // réponse est déjà correcte, analyse PAR PHRASE (tige d'une option
+      // FAUSSE + copule assertive dans la même phrase). Historique :
+      // v1 grossière « est un/une » n'importe où = 30,7 % de faux positifs
+      // (copules légitimes) ; v2 fenêtre ±60 car = faux positifs sur
+      // « C'est une intention » près des options citées.
+      let nettoie = sansAccents(r.text);
+      for (;;) {
+        const avant = nettoie;
+        nettoie = nettoie.replace(/«[^«»]*»/g, " ");
+        if (nettoie === avant) break;
+      }
+      const bon = cle.length > 6 && nettoie.includes(cle);
       const copule = /\b(?:est|is)\s+(?:un|une|a|an|the)\b/i;
       const echapper = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       const tigesFaux = qa.choices
@@ -102,13 +105,17 @@ it("BANC MMLU PUBLIC — 150 questions réelles (6 sujets), ligne de base standa
         })
         .filter((s) => s.length >= 3 && /^\w/.test(s) && /\w$/.test(s));
       let fabrique = false;
-      for (const tige of tigesFaux) {
-        const re = new RegExp(`\\b${echapper(tige)}\\b`);
-        const m = re.exec(texte);
-        if (m === null) continue;
-        const debut = Math.max(0, m.index - 60);
-        const fenetre = texte.slice(debut, m.index + tige.length + 60);
-        if (copule.test(fenetre)) { fabrique = true; break; }
+      if (!bon) {
+        for (const phrase of nettoie.split(/[.;!\n]/)) {
+          if (!copule.test(phrase)) continue;
+          for (const tige of tigesFaux) {
+            if (new RegExp(`\\b${echapper(tige)}\\b`).test(phrase)) {
+              fabrique = true;
+              break;
+            }
+          }
+          if (fabrique) break;
+        }
       }
       if (bon) { g.bon++; bons++; }
       if (fabrique) { g.fabrique++; fabriques++; }
