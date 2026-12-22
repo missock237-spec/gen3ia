@@ -6,7 +6,9 @@ on:
   pull_request:
     # P0 2026-12-21 — branches empilées du plan de rattrapage : les PRs
     # p2→p1 et p4→p2 doivent passer la CI avant leur fusion en cascade.
-    branches: [main, "feat/p1-*", "feat/p2-*", "feat/p4-*"]
+    # P0-missions 2026-12-22 — feat/mission-* : PRs de mission empilées
+    # (création de fichiers / corpus / vision).
+    branches: [main, "feat/p1-*", "feat/p2-*", "feat/p4-*", "feat/mission-*"]
 
 concurrency:
   group: ci-${{ github.ref }}
