@@ -45,6 +45,19 @@ export function verifierGrammatical(texte: string): string[] {
   if (/\b(?:le|la|les|un|une|des)\s+(?:le|la|les|un|une|des)\b/i.test(t)) problemes.push("articles consécutifs");
   if (/\b[aà]?\s*(?:le|la)\s+(?:simplement|exactement|vraisemblablement|nécessairement)\b/i.test(t)) problemes.push("adverbe en position nominale");
   if (/\s{2,}/.test(t)) problemes.push("espaces doublés");
+  // ACCORDS NOMBRE (constat 2026-12-21 : « Les neurones est des calmes »
+  // livré tel quel). Sens pluriel→singulier : déterminant pluriel + nom
+  // COMMUN en minuscule + « est » — les noms propres singuliers traités
+  // comme des entités (« Les États-Unis est un pays fédéral ») sont
+  // exclus par la casse du nom. Sens singulier→pluriel avec exceptions
+  // collectives (la plupart sont, la majorité sont…). Sensible à la
+  // casse volontairement : la règle ne vise que les noms communs.
+  if (/\b(?:Les|Des|Ces|Mes|Tes|Ses|Nos|Vos|Leurs|les|des|ces|mes|tes|ses|nos|vos|leurs)\s+[a-zà-ÿ][a-zà-ÿ-]*\s+est\b/.test(t)) {
+    problemes.push("accord nombre : sujet pluriel + verbe singulier « est »");
+  }
+  if (/\b(?:Le|La|le|la)\s+(?!plupart\b|majorité\b|moitié\b|série\b|partie\b|équipe\b|foule\b|multitude\b|ensemble\b|demi\b|communauté\b)[a-zà-ÿ][a-zà-ÿ-]*\s+sont\b/.test(t)) {
+    problemes.push("accord nombre : sujet singulier + verbe pluriel « sont »");
+  }
   const mots = t.toLowerCase().replace(/[^a-zà-ÿ\s'-]/gi, " ").split(/\s+/).filter(Boolean);
   for (let i = 1; i < mots.length; i++) {
     if (mots[i] === mots[i - 1] && mots[i].length > 2) {

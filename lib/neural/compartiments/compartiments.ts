@@ -13,7 +13,7 @@
  *   - la passerelle s'appuie sur le monde virtuel (observations réelles).
  *
  * it.150 — DOMAINE « DÉVELOPPEMENT WEB » : la mémoire de domaines est
- * alimentée AU DÉMARRAGE par le corpus commis dev web + DNS (2441 unités
+ * alimentée AU DÉMARRAGE par le corpus commis dev web + DNS (2442 unités
  * réelles, sous-thèmes html-css/js-ts/react-next/http-securite/perf-a11y/
  * dns) via ingereDevWebCorpus — le domaine devient consultable par la
  * mémoire (annexe + voie « mémorisée ») et visible dans la comptabilité

@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -85,23 +85,50 @@ describe("Inventaire des workflows (.github/workflows/)", () => {
   // Toute addition/suppression de workflow doit passer par la mise à jour
   // explicite de cette liste — un workflow est une surface d'exécution
   // (secrets, permissions, accès production), pas un fichier anodin.
-  it("exactement onze workflows : CI, CodeQL, Security, Deploy VPS, Guérisseur production, Auto-update Hyperlift (Spaceship), Load test (manuel), Ménage des branches, Surveillance production, Benchmark rapide et Entraînement automatique gen3", () => {
+  //
+  // Inventaire réel réconcilié (2026-12-21) : les 91 workflows one-off
+  // `workflow_dispatch` hérités des sessions autonomes (diag-*, rescue-*,
+  // reparation-*, seaweedfs-*, photoreal-*, …) sont ARCHIVÉS dans
+  // `.github/workflows/archive/` (sous-dossier ignoré par GitHub Actions,
+  // fichiers préservés dans git). Racine = 11 core + 4 automatisations
+  // d'exploitation réellement déclenchées (push/schedule/PR).
+  it("exactement quinze workflows : les onze core (CI, CodeQL, Security, Deploy VPS, Guérisseur production, Auto-update Hyperlift, Load test manuel, Ménage des branches, Surveillance production, Benchmark rapide, Entraînement automatique) + 4 automatisations d'exploitation (audit capacités VPS, audit vieillissement branches, santé buckets, pipeline image gen3ia)", () => {
     const workflows = readdirSync(path.join(process.cwd(), ".github/workflows"))
       .filter((f) => f.endsWith(".yml") || f.endsWith(".yaml"))
       .sort();
     expect(workflows).toEqual([
+      "audit-capacites-vps.yml",
+      "audit-vieillissement-branches.yml",
       "benchmark-rapide.yml",
       "ci.yml",
       "codeql.yml",
       "deploy-vps.yml",
       "entrainement-auto.yml",
+      "gen3ia-image-pipeline.yml",
       "guerisseur-production.yml",
       "hyperlift-auto-update.yml",
       "load-test.yml",
       "menage-branches.yml",
+      "sante-buckets.yml",
       "security.yml",
       "surveillance-production.yml",
     ]);
+  });
+
+  it("les workflows one-off restent archivés (jamais réactivés par un simple push) : l'archive existe et la racine n'en contient plus", () => {
+    const archive = path.join(process.cwd(), ".github/workflows/archive");
+    expect(existsSync(archive)).toBe(true);
+    const racine = readdirSync(path.join(process.cwd(), ".github/workflows"))
+      .filter((f) => f.endsWith(".yml") || f.endsWith(".yaml"));
+    // Chaque workflow actif DOIT avoir un déclencheur non-dispatch (push,
+    // schedule, pull_request) OU être le load-test manuel core — aucun
+    // one-off d'agent ne doit revenir en racine sans décision explicite.
+    const MANUEL_CORE = new Set(["load-test.yml"]);
+    for (const f of racine) {
+      if (MANUEL_CORE.has(f)) continue;
+      const contenu = read(path.join(".github/workflows", f));
+      expect(contenu, `${f} doit porter un déclencheur push/schedule/pull_request explicite`).toMatch(/on:\s*(\n|.)*(push|schedule|pull_request):/);
+    }
   });
 });
 

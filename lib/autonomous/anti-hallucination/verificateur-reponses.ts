@@ -133,6 +133,9 @@ export function verifierReponse(reponse: string, memoire: MemoireConnaissances):
     const candidates = rechercherProgressive(memoire, cles);
     let meilleur: { similarite: number; concept: string; sourceId: string; lotId: string } | null = null;
     let contredit: { concept: string; sourceId: string } | null = null;
+    // Le CONCEPT lui-même partage-t-il un mot-clé réel avec la phrase ?
+    // (distinction honnête « sujet connu du cerveau » vs « candidat flou ».)
+    let conceptCouvert = false;
 
     for (const c of candidates) {
       const corpus = `${c.concept} ${c.resume} ${c.proprietes.map((p) => p.valeur).join(" ")}`;
@@ -150,13 +153,21 @@ export function verifierReponse(reponse: string, memoire: MemoireConnaissances):
       if (c.contradictions.length > 0 && similarite >= 0.3) {
         contredit = { concept: c.concept, sourceId: c.provenances[0]?.sourceId ?? "inconnu" };
       }
+      if (!conceptCouvert && jaccard(cles, motsCles(c.concept)) > 0) conceptCouvert = true;
     }
 
     // Périmètre mémorisé STRICT : une connaissance PERTINENTE (similarité
     // ≥ 0.22) a été trouvée pour cette phrase. Les recherches floues
     // renvoient presque toujours des candidats — les compter c'était marquer
     // le périmètre couvert partout (bannière persistante, constat 2026-12-11).
-    if (contredit || meilleur) perimetreMemorise = true;
+    // CORRECTIF 2026-12-21 (banc finalisation-autonome) : une INVENTION sur
+    // un sujet que le cerveau couvre (« Le Soleil est une machine… » alors
+    // que la mémoire porte « Le Soleil ») reste sous 0.22 de similarité
+    // corpus mais partage un mot-clé avec le CONCEPT lui-même — le sujet est
+    // dans le périmètre vérifié : verdict NON_FONDÉE (et non HORS_PERIMETRE).
+    // Strict : le mot du CONCEPT doit apparaître dans la phrase — les
+    // candidats flou sans lien conceptuel ne rouvrent PAS le périmètre.
+    if (contredit || meilleur || conceptCouvert) perimetreMemorise = true;
 
     if (contredit) {
       affirmations.push({

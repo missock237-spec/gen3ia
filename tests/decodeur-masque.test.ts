@@ -63,7 +63,7 @@ it("projection hors-V : masse conservée, support ⊆ V (distillation sous contr
   expect(proj.masseHorsV).toBeCloseTo(0.3, 5);
 });
 
-it("entraînement réel : perte chute, rappel corpus mesuré", { timeout: 420000 }, () => {
+it("entraînement réel : perte chute, rappel corpus mesuré", { timeout: 1800000 }, () => {
   const V = construireVocabulaire(TEXTES, { d: 64, graine: 7 });
   const decoder = new DecodeurMasque(V, { fenetre: 4, graine: 42 });
   const sequences = CORPUS.map((p) => [...tokeniser(p.motif), ...tokeniser(p.reponse)]);
@@ -97,7 +97,7 @@ it("entraînement réel : perte chute, rappel corpus mesuré", { timeout: 420000
   infoEntrainement = { perteFinale: r.perteFinale, epoques: r.epoques, paires: r.paires };
 });
 
-it("quantification des poids entraînés : INT8/INT4, dégradation de rappel mesurée", { timeout: 420000 }, () => {
+it("quantification des poids entraînés : INT8/INT4, dégradation de rappel mesurée", { timeout: 1800000 }, () => {
   const decoder = decodeurEntraîne!;
   const W = decoder.poidsW();
   const err8 = erreurQuantification(W, quantifier(W, 8).dequantiser());

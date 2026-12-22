@@ -1,0 +1,252 @@
+[
+ {
+  "question": "Nearsightedness results from",
+  "choices": [
+   "too much curvature of the cornea and lens",
+   "too little curvature of the cornea and lens",
+   "too much curvature of the iris and lens",
+   "too little curvature of the iris and lens"
+  ],
+  "answer": 0
+ },
+ {
+  "question": "Delusions of grandeur are most characteristic of",
+  "choices": [
+   "OCD.",
+   "schizophrenia.",
+   "conversion disorder.",
+   "antisocial personality disorder."
+  ],
+  "answer": 1
+ },
+ {
+  "question": "Abraham Maslow proposed the idea that some motives are more imperative to survival than others. Which of the following approaches expresses this?",
+  "choices": [
+   "Homeostatic regulation",
+   "Goal-setting",
+   "Expectancy-value",
+   "Hierarchy of needs"
+  ],
+  "answer": 3
+ },
+ {
+  "question": "In test construction and evaluation, validity refers to the degree to which a test",
+  "choices": [
+   "measures what it purports to measure",
+   "yields consistent results on successive administrations",
+   "has been piloted and statistically analyzed",
+   "includes norms based on a representative sample of the general population"
+  ],
+  "answer": 0
+ },
+ {
+  "question": "The precedent established in Larry P. v. Riles resulted in",
+  "choices": [
+   "the provision of a free, appropriate public education for students with disabilities",
+   "the provision of bilingual education for English-language learners",
+   "schools being held responsible for providing tests that do not discriminate on the basis of race",
+   "the assignment of similar funding to athletic activities for boys and girls"
+  ],
+  "answer": 2
+ },
+ {
+  "question": "The heritability for traits of a cloned population is",
+  "choices": [
+   "0%",
+   "25%",
+   "50%",
+   "75%"
+  ],
+  "answer": 0
+ },
+ {
+  "question": "Which of the following statistics provides the most information about how spread out a distribution of scores is?",
+  "choices": [
+   "variance",
+   "mean",
+   "range",
+   "median"
+  ],
+  "answer": 0
+ },
+ {
+  "question": "According to the position statement Supervision in School Psychology published by the National Association of School Psychologists (NASP), which of the following is most accurate concerning school psychologists who will be supervising in a school district?",
+  "choices": [
+   "They need provide supervision only to school psychologists who are not fully certified or licensed and to any school psychology interns.",
+   "They should provide professional but not administrative supervision.",
+   "They are eligible to serve as supervisors after one year of experience as a school psychologist.",
+   "They should hold the Nationally Certified School Psychologist credential or the state school psychologist credential."
+  ],
+  "answer": 3
+ },
+ {
+  "question": "Dan read a list of 30 vocabulary words only once. If he is typical and shows the serial position effect, we would expect that the words he remembers two days later are",
+  "choices": [
+   "at the beginning of the list",
+   "in the middle of the list",
+   "at the end of the list",
+   "distributed throughout the list"
+  ],
+  "answer": 0
+ },
+ {
+  "question": "Which developmental stage theory explained how experiences in infancy, childhood, adolscence, adulthood, and old age influence later personality characteristics?",
+  "choices": [
+   "Piaget's cognitive development theory",
+   "Erikson's psychosocial stage theory",
+   "Kohlberg's moral development theory",
+   "Ainsworth's social attachment theory"
+  ],
+  "answer": 1
+ },
+ {
+  "question": "The AP Psychology examination given by the College Board in May exemplifies which of the following types of tests?",
+  "choices": [
+   "aptitude",
+   "projective",
+   "achievement",
+   "intelligence"
+  ],
+  "answer": 2
+ },
+ {
+  "question": "Our ability to perceive depth depends primarily on what other perceptual abilities?",
+  "choices": [
+   "proximity and similarity",
+   "top-down processing and bottom-up processing",
+   "binocular and monocular cues",
+   "size and shape constancy"
+  ],
+  "answer": 2
+ },
+ {
+  "question": "A person who sustains major injuries that involve the destruction of the medulla oblongata will",
+  "choices": [
+   "be paralyzed",
+   "fall into a coma",
+   "suffer severe speech impairment",
+   "die"
+  ],
+  "answer": 3
+ },
+ {
+  "question": "Which of the following terms applies to IQ tests?",
+  "choices": [
+   "achievement",
+   "standardized",
+   "projective",
+   "triarchic"
+  ],
+  "answer": 1
+ },
+ {
+  "question": "Which classical conditioning term best describes the following scenario: Later in his classical conditioning experiments, Ivan Pavlov's dogs began to salivate whenever they heard any sound similar to a bell, such as a doorbell or someone accidentally clinking a water glass.",
+  "choices": [
+   "discrimination",
+   "spontaneous recovery",
+   "trace conditioning",
+   "generalization"
+  ],
+  "answer": 3
+ },
+ {
+  "question": "Sal meets Petunia for the first time. She is outgoing and funny. He walks away with the opinion that Petunia is a fun person, whereas in actuality Petunia is temporarily gleeful because she just won the lottery. Sal's opinion that Petunia is funny is best explained by",
+  "choices": [
+   "the mere-exposure effect.",
+   "self-serving bias.",
+   "equipotentiality.",
+   "the fundamental attribution error."
+  ],
+  "answer": 3
+ },
+ {
+  "question": "All of the following are examples of punishment EXCEPT",
+  "choices": [
+   "grounding a teenager for staying out past curfew",
+   "spanking a child for misbehavior",
+   "permanently revoking the driving privileges of a third-time DWI driver",
+   "refusing to return the boss' phone call after not getting the expected raise"
+  ],
+  "answer": 3
+ },
+ {
+  "question": "Which of the following must be done when universal screening data show that very few students are successfully meeting school competencies?",
+  "choices": [
+   "Changes must be made in the delivery of the core program.",
+   "Students who are not meeting competencies must be given strategic or supplemental instruction.",
+   "Students must be given more time to develop competencies.",
+   "Students who are not meeting competencies must be evaluated for learning disabilities."
+  ],
+  "answer": 0
+ },
+ {
+  "question": "Substances that are toxic to humans often taste",
+  "choices": [
+   "sour",
+   "sweet",
+   "salty",
+   "bitter"
+  ],
+  "answer": 3
+ },
+ {
+  "question": "All public institutions subscribe to all of the following ethical guidelines EXCEPT",
+  "choices": [
+   "avoiding unnecessary deception to humans",
+   "avoiding unnecessary pain to humans and other animals",
+   "avoiding use of animals when computers are available",
+   "protecting confidentiality"
+  ],
+  "answer": 2
+ },
+ {
+  "question": "Which of the following kinds of tests is most likely to be an achievement test?",
+  "choices": [
+   "an IQ test",
+   "a classroom test over a chapter in a textbook",
+   "an entrance exam for law school",
+   "a personality test based on the Big Five personality traits"
+  ],
+  "answer": 1
+ },
+ {
+  "question": "A fetus with the genotype XXY will most likely",
+  "choices": [
+   "result in a miscarriage.",
+   "suffer from sterility as an adult.",
+   "be color blind.",
+   "grow into a depressed adult."
+  ],
+  "answer": 1
+ },
+ {
+  "question": "Susan is a first-grade student who is referred to the school psychologist because she will not remain seated at her desk. Her teacher reports that Susan is \"always getting up and walking around the room.\" What observation data is LEAST relevant to the referral concern?",
+  "choices": [
+   "Frequency",
+   "Duration",
+   "Intensity",
+   "Peer comparison"
+  ],
+  "answer": 2
+ },
+ {
+  "question": "In order to prove a psychological theory,",
+  "choices": [
+   "you need to run an experiment.",
+   "you need to find statistically significant results.",
+   "you must replicate your findings.",
+   "it is impossible to prove a theory."
+  ],
+  "answer": 3
+ },
+ {
+  "question": "Research indicates that which of the following factors most influence a person's sexual orientation?",
+  "choices": [
+   "parenting style",
+   "masculine/feminine personality traits",
+   "hormones released in the womb",
+   "sexual orientation of parents"
+  ],
+  "answer": 2
+ }
+]
