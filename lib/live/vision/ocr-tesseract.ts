@@ -67,7 +67,11 @@ export class MoteurTesseract implements MoteurOcrLocal {
       throw new Error(`données de langue OCR absentes (${LANG_PATH}) — provisionnées au déploiement`);
     }
     const ouvrier = await this.initialiser();
-    const resultat = await ouvrier.recognize(jpeg);
+    // tesseract.js v6 : la structure `blocks` n'est REMPLIE que si demandée
+    // dans les options de sortie (P0-vision 2026-12-22, mesuré : défaut =
+    // texte seul → parcours(blocks) ne trouvait AUCUN mot malgré une
+    // confiance de 0,79-0,95).
+    const resultat = await ouvrier.recognize(jpeg, {}, { blocks: true, text: true });
     const data = resultat.data as unknown as {
       text?: string;
       confidence?: number;
@@ -103,6 +107,18 @@ export class MoteurTesseract implements MoteurOcrLocal {
     };
     if (Array.isArray(data.blocks)) for (const bloc of data.blocks) parcours(bloc);
 
+    // Repli HONNÊTE : si la structure blocs reste vide (variante de version)
+    // mais que le texte complet a été lu, il est transmis comme UNE ligne
+    // pleine image — jamais inventé, jamais écarté silencieusement.
+    if (textes.length === 0 && typeof data.text === "string" && data.text.trim().length >= 2) {
+      const contenu = data.text.replace(/\s+/g, " ").trim();
+      textes.push({
+        contenu: contenu.slice(0, 300),
+        zone: { x: 0, y: 0, largeur: 0, hauteur: 0 },
+        confiance: Math.min(1, Math.max(0, (data.confidence ?? 60) / 100)),
+      });
+    }
+
     // Fusion des mots voisins en LIGNES lisibles (même bande verticale ±8 px)
     // : le cerveau reçoit des phrases réelles, pas un nuage de mots.
     type MotLu = { texte: string; confiance: number; boite: ZoneOcr };
@@ -134,7 +150,7 @@ export class MoteurTesseract implements MoteurOcrLocal {
       const bas = contenu.toLowerCase();
       let type: ElementInterfaceOcr["type"] | null = null;
       if (/^(annuler|ok|envoyer|valider|continuer|suivant|précédent|retour|créer|connexion|se connecter|save|envoyer|search|rechercher|fermer|supprimer|ajouter|oui|non)\b/.test(bas)) type = "bouton";
-      else if (/erreur|error|échec|invalid|required|obligatoire|impossible/i.test(bas)) type = "message-erreur";
+      else if (/erreur|error|échec|invalid|incorrect|required|obligatoire|impossible/i.test(bas)) type = "message-erreur";
       else if (/^(fichier|edition|édition|affichage|insertion|outils|aide|menu|profil|paramètres|settings)\b/.test(bas)) type = "menu";
       else if (/^(nom|email|mot de passe|password|téléphone|adresse|rechercher|pseudo|utilisateur)\b/.test(bas)) type = "champ";
       if (type) {
