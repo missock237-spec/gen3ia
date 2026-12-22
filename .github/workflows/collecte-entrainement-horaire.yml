@@ -1,0 +1,115 @@
+name: collecte + entraînement horaire gen3
+
+# TÂCHE PLANIFIÉE HORAIRE — « récolter de grandes quantités de données et
+# créer des exemples d'entraînement pour gen3 » (mission 2026-12-22).
+#
+# CHAQUE HEURE : texte (multi-hubs) + audio (LibriVox public domain) +
+# images CC (vision, objets) → conversion en paires → ENTRAÎNEMENT RÉEL du
+# moteur (agent entraîneur, cycle complet) → bancs mesurés (volume, rappel,
+# débit, résolution, vision) → ANALYSE des méthodes d'entraînement publiques
+# (sources citées, applications mappées sur les paramètres réels) → commit
+# des données dérivées sur data/corpus-collecte + journal sur main.
+#
+# HONNÊTETÉ DE VOLUME : « 10 millions de données par tour » est l'horizon
+# produit, pas la promesse de ce runner — chaque tour collecte le volume
+# atteignable dans les budgets (politesse Wikimedia/LibriVox), le cumul est
+# mesuré et journalisé ; les plafonds réels sont annoncés, jamais inventés.
+#
+# ACTIVATION : GitHub n'exécute les cron que depuis main — le déclencheur
+# s'activera à la fusion (cf. collecte-corpus.yml).
+
+on:
+  schedule:
+    - cron: "43 * * * *"   # chaque heure, décalée hors heures pleines
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/collecte-corpus/**"
+      - "scripts/entrainement/**"
+      - ".github/workflows/collecte-entrainement-horaire.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: collecte-entrainement-horaire
+  cancel-in-progress: false
+
+jobs:
+  tour-horaire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Restaure la branche de données (checkpoint + corpus)
+        run: |
+          if git ls-remote --exit-code origin refs/heads/data/corpus-collecte > /dev/null; then
+            git checkout -B data/corpus-collecte origin/data/corpus-collecte
+          else
+            git checkout -B data/corpus-collecte
+          fi
+
+      - name: Collecte texte (FR + EN, budget 12 min, checkpoint)
+        run: node scripts/collecte-corpus/collecteur.mjs --pages-par-domaine 30 --max-minutes 12 --langues fr,en
+
+      - name: Collecte audio réel (LibriVox domaine public, budget 6 min)
+        run: node scripts/collecte-corpus/collecteur-audio.mjs --pages 10 --max-minutes 6
+
+      - name: Collecte d'images CC (Wikimedia Commons, budget 8 min)
+        run: node scripts/collecte-corpus/collecteur-vision.mjs --par-sujet 12 --max-minutes 8
+
+      - name: Conversion en paires d'entraînement
+        run: node scripts/collecte-corpus/convertisseur-paires.mjs
+
+      - name: Installe les dépendances (traitement réel + entraînement)
+        run: npm ci --no-audit --no-fund
+
+      - name: Provisionne les données OCR locales
+        run: bash scripts/provision-ocr.sh var/ocr
+
+      - name: Traitement vision réel → corpus vision mesuré
+        run: npx vitest run tests/banc-vision-collecte.test.ts
+        env:
+          GEN3IA_OCR_LANG_PATH: var/ocr
+
+      # ANALYSE DES MÉTHODES PUBLIQUES — à chaque tour, les principes des
+      # projets réputés sont lus, extraits, cités et mappés sur les
+      # paramètres réels du moteur.
+      - name: Analyse des méthodes d'entraînement publiques
+        run: node scripts/entrainement/analyse-methodes.mjs
+
+      # ENTRAÎNEMENT RÉEL — cycle complet de l'agent entraîneur (récolte →
+      # filtrage → apprentissage → monde virtuel → exercices vérifiés).
+      - name: Entraînement réel (agent entraîneur, 1 cycle complet)
+        run: |
+          NODE_OPTIONS="--conditions=react-server" npx tsx scripts/run-agent-entraineur.ts --cycles 1 --journal var/agent-entraineur/journal-horaire.jsonl
+
+      # BANCS MESURÉS — le tour horaire est JUGÉ par des mesures, jamais par
+      # des promesses : volume, rappel, débit moteur, résolution.
+      - name: Bancs mesurés (volume · rappel · débit · résolution)
+        run: |
+          NODE_OPTIONS="--conditions=react-server" npx vitest run tests/banc-corpus-collecte.test.ts tests/banc-debit-moteur.test.ts tests/banc-resolution-problemes.test.ts tests/feedback-coherence.test.ts
+
+      - name: Commit des données dérivées + journal (JSONL texte, jamais les images)
+        run: |
+          git config user.name "gen3ia-collecteur-horaire"
+          git config user.email "collecteur@gen3ia.local"
+          rm -rf var/corpus/vision/brutes
+          git add -f var/corpus 2>/dev/null || true
+          git add -f var/entrainement 2>/dev/null || true
+          git add -f var/agent-entraineur/journal-horaire.jsonl 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "Aucune nouvelle donnée ce tour (sources épuisées ou throttled)."
+          else
+            DOCS=$(cat var/corpus/collecte/corpus-*.jsonl var/corpus/audio/audio-corpus.jsonl 2>/dev/null | wc -l || echo 0)
+            PAIRES=$(cat var/corpus/collecte/paires-*.jsonl var/corpus/audio/paires-audio.jsonl 2>/dev/null | wc -l || echo 0)
+            git commit -m "collecte horaire: tour $(date -u +%Y-%m-%dT%H:%MZ) — cumul ${DOCS} doc(s) (texte+audio), ${PAIRES} paire(s), vision $(wc -l < var/corpus/vision/vision-corpus.jsonl 2>/dev/null || echo 0) mesure(s), méthodes tour journalisé"
+            git push origin data/corpus-collecte
+          fi
