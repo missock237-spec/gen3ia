@@ -24,8 +24,9 @@
  *  1. référence du corpus vision collecté (métadonnées CC BY-SA tracées,
  *     var/corpus/vision/meta-vision.jsonl) choisie par recouvrement
  *     lexical avec le texte généré ;
- *  2. composition SVG du moteur visuel neuronal (génération locale réelle
- *     dérivée de l'état appris) quand aucune référence ne convient.
+ *  2. composition SVG COMPACTE du moteur visuel neuronal (genererVisuelFlux :
+ *     constellation réelle dérivée de l'état appris, toile 800×450) quand
+ *     aucune référence ne convient — quelques µs par image.
  *
  * DÉTERMINISME : mêmes entrées + même seed → mêmes échantillons (hash
  * FNV/LCG, aucun Math.random). Module PUR — aucune dépendance Node.
@@ -34,7 +35,7 @@
 import type { PaireLangage } from "./corpus";
 import { tokenize } from "../encoding/text-encoder";
 import type { NeuralSnapshot } from "./snapshot";
-import { genererVisuelNeural } from "./visual-engine";
+import { genererVisuelFlux } from "./visual-engine";
 
 /** Métadonnée d'image du corpus vision (telle que sérialisée par le collecteur). */
 export interface MetaVision {
@@ -179,8 +180,11 @@ export class MoteurGenerationFlux {
   private phraseMax: number;
   private essaisMax: number;
   private metasVision: readonly MetaVision[];
-  /** Index lexical des métas vision (pré-compilé à l'initialisation). */
-  private tokensMetas: Array<{ meta: MetaVision; tokens: Set<string> }> = [];
+  /** Index inversé token → indices de métas (alignement O(tokens), pas
+   *  O(métas × tokens) — profilé à ~35 µs/échantillon dans l'ancien sens). */
+  private indexMetas = new Map<string, number[]>();
+  /** Dénominateurs d'alignement par méta : min(nb tokens méta, 24). */
+  private denominateursMetas: number[] = [];
   private snapshot?: NeuralSnapshot;
 
   constructor(paires: readonly PaireLangage[], options: OptionsFlux = {}) {
@@ -216,11 +220,17 @@ export class MoteurGenerationFlux {
       }
     }
 
-    // Index lexical pré-compilé des métas vision (attachement rapide).
-    for (const meta of this.metasVision) {
+    // Index inversé token → indices de métas (alignement rapide).
+    this.metasVision.forEach((meta, idx) => {
       const desc = `${meta.titre} ${meta.description} ${meta.sujet ?? ""}`;
-      this.tokensMetas.push({ meta, tokens: new Set(tokenize(desc)) });
-    }
+      const tokensMeta = [...new Set(tokenize(desc))];
+      this.denominateursMetas[idx] = Math.max(1, Math.min(tokensMeta.length, 24));
+      for (const t of tokensMeta) {
+        const liste = this.indexMetas.get(t);
+        if (liste) liste.push(idx);
+        else this.indexMetas.set(t, [idx]);
+      }
+    });
     if (this.amorces.length === 0) {
       throw new Error("MoteurFlux: corpus vide ou trop court pour compiler les tables n-grammes");
     }
@@ -359,31 +369,43 @@ export class MoteurGenerationFlux {
    */
   private attacherImage(tokensTexte: string[] | Set<string>): ImageAttachee | undefined {
     const ensemble = tokensTexte instanceof Set ? tokensTexte : new Set(tokensTexte);
-    let meilleure: { meta: MetaVision; score: number } | null = null;
-    for (const { meta, tokens } of this.tokensMetas) {
-      let recouvrement = 0;
-      for (const t of tokens) if (ensemble.has(t)) recouvrement++;
-      const score = recouvrement / Math.max(1, Math.min(tokens.size, 24));
-      if (!meilleure || score > meilleure.score) meilleure = { meta, score };
-    }
-
-    if (meilleure && meilleure.score >= ALIGNEMENT_REF_MIN) {
-      const m = meilleure.meta;
-      const legende = this.composerLegende(ensemble, m);
-      return {
-        source: "corpus-vision",
-        legende,
-        alignement: Math.min(1, meilleure.score),
-        reference: { titre: m.titre, url: m.url, licence: m.licence, fichier: m.fichier },
-      };
+    // Alignement via l'index inversé : O(tokens du texte) au lieu de
+    // O(métas × tokens) — comptage par méta dans un tableau réutilisé.
+    const nbMetas = this.metasVision.length;
+    if (nbMetas > 0) {
+      const compteurs = new Array<number>(nbMetas).fill(0);
+      for (const t of ensemble) {
+        const liste = this.indexMetas.get(t);
+        if (liste) for (const idx of liste) compteurs[idx]!++;
+      }
+      let meilleurIdx = -1;
+      let meilleurScore = 0;
+      for (let idx = 0; idx < nbMetas; idx++) {
+        const score = compteurs[idx]! / this.denominateursMetas[idx]!;
+        if (score > meilleurScore) {
+          meilleurScore = score;
+          meilleurIdx = idx;
+        }
+      }
+      if (meilleurIdx >= 0 && meilleurScore >= ALIGNEMENT_REF_MIN) {
+        const m = this.metasVision[meilleurIdx]!;
+        const legende = this.composerLegende(ensemble, m);
+        return {
+          source: "corpus-vision",
+          legende,
+          alignement: Math.min(1, meilleurScore),
+          reference: { titre: m.titre, url: m.url, licence: m.licence, fichier: m.fichier },
+        };
+      }
     }
 
     // Composition locale réelle (moteur visuel neuronal) si snapshot fourni.
     if (this.snapshot) {
-      // Prompt représentatif (tokens uniques du texte, ordre d'émission) :
-      // la palette/teinte du rendu dérive du hash du texte réel.
-      const prompt = [...ensemble].slice(0, 24).join(" ") || "gen3";
-      const rendu = genererVisuelNeural(prompt, "16:9", this.snapshot);
+      // Prompt représentatif : tokens émis directement (pas de spread du
+      // Set) — la palette/teinte du rendu dérive du hash du texte réel.
+      const prompt =
+        (Array.isArray(tokensTexte) ? tokensTexte.slice(0, 24) : [...ensemble].slice(0, 24)).join(" ") || "gen3";
+      const rendu = genererVisuelFlux(prompt, this.snapshot);
       const legende = this.composerLegende(ensemble, null);
       return {
         source: "moteur-visuel",

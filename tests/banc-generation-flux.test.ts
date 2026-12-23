@@ -1,7 +1,8 @@
 /**
  * BANC GÉNÉRATION EN FLUX — mesure RÉELLE du débit de génération
- * texte + image de gen3 (mission 2026-12-22 : « texte avec image de
- * qualité, jusqu'à 500k tokens/s »).
+ * texte + image de gen3 (mission 2026-12-22 v2 : « même pour l'image,
+ * un résultat supérieur à l'objectif précisé » ET « aucun endommagement
+ * de la qualité/précision des résultats gen3 existants »).
  *
  * HONNÊTETÉ : l'objectif 500 000 tokens/s est AFFICHÉ, jamais postulé
  * comme atteint. Le mode flux (tables n-grammes compilées des corpus
@@ -11,8 +12,12 @@
  *  - le débit des tokens ACCEPTÉS (porte de qualité n-gramme) ;
  *  - le débit brut à côté (jamais seul) ;
  *  - le débit images/s et l'alignement image↔texte moyens ;
- *  - l'écart honnête vs l'objectif.
- * Le banc échoue si le moteur régresse sous le plancher calibré.
+ *  - l'écart honnête vs l'objectif ;
+ *  - la PREUVE de non-régression : réponses du cortex et structure du
+ *    réseau mesurées AVANT/APRÈS une session lourde de flux — strictement
+ *    identiques (module additionnel pur, capture de snapshot en lecture
+ *    seule). Le banc échoue si le moteur régresse sous le plancher calibré
+ *    ou si le gen3 existant est modifié par l'activité flux.
  */
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 
@@ -38,9 +43,10 @@ const OBJECTIF_TOKENS_PAR_SECONDE = 500_000;
  *  sous ce plancher = régression de performance réelle du mode flux. */
 const PLANCHER_TOKENS_PAR_SECONDE = 150_000;
 /** Plancher dur multimodal (1 image composée/référencée par échantillon) :
- *  mesure locale 2026-12-22 = 203k tokens/s et 5301 images/s — le coût de
- *  composition SVG domine (~90 % du temps). Plancher bas anti-régression. */
-const PLANCHER_MULTIMODAL_TOKENS_PAR_SECONDE = 60_000;
+ *  mesure locale 2026-12-22 v2 = 665 723 tokens/s et 17 339 images/s
+ *  (composition compacte genererVisuelFlux + index inversé d'alignement).
+ *  Plancher anti-régression large (45 % de la mesure locale). */
+const PLANCHER_MULTIMODAL_TOKENS_PAR_SECONDE = 300_000;
 /** Seuil de cohérence n-gramme publié avec les stats. */
 const SEUIL_Coherence = 0.55;
 
@@ -89,6 +95,22 @@ function chargerPairesCollectees(limite = 4000): PaireLangage[] {
 
 it("génération en flux : débit réel texte+image, qualité mesurée, écart vs 500k affiché", () => {
   const runtime = getNeuralRuntime();
+
+  // ── PREUVE DE NON-RÉGRESSION : référence capturée AVANT tout usage flux ──
+  // Le mode flux est un module additionnel PUR : il ne doit RIEN changer au
+  // gen3 existant. Double passe du cortex (la 1re neutralise la plasticité
+  // d'usage, la 2e sert de référence stable) + structure du réseau.
+  const QUESTIONS_PRECISION = [
+    "Qu'est-ce que la photosynthèse ?",
+    "Explique le réseau neuronal de gen3.",
+    "Quelle est la distance entre la Terre et la Lune ?",
+    "Comment fonctionne l'hippocampe ?",
+    "Que fais-tu quand tu ne sais pas ?",
+  ];
+  for (const q of QUESTIONS_PRECISION) runtime.cortex.repondre(q);
+  const reponsesAvant = QUESTIONS_PRECISION.map((q) => runtime.cortex.repondre(q)?.texte ?? "");
+  const statsAvant = runtime.reseau.getStats();
+
   const collectees = chargerPairesCollectees();
   const corpus = [
     ...CORPUS_GEN3,
@@ -142,6 +164,20 @@ it("génération en flux : débit réel texte+image, qualité mesurée, écart v
     expect(multi.image?.reference?.url).toMatch(/^https?:\/\//);
   }
 
+  // ── NON-RÉGRESSION mesurée APRÈS la session lourde de flux ──
+  // Réponses du cortex strictement identiques + structure du réseau
+  // (neurones, synapses, poids moyen, histogramme) inchangée : l'activité
+  // flux n'a endommagé NI la précision des réponses NI l'état appris.
+  const reponsesApres = QUESTIONS_PRECISION.map((q) => runtime.cortex.repondre(q)?.texte ?? "");
+  expect(reponsesApres).toEqual(reponsesAvant);
+  const statsApres = runtime.reseau.getStats();
+  expect([statsApres.nbNeurones, statsApres.nbSynapses, statsApres.poidsMoyen]).toEqual([
+    statsAvant.nbNeurones,
+    statsAvant.nbSynapses,
+    statsAvant.poidsMoyen,
+  ]);
+  expect(statsApres.histogramme).toEqual(statsAvant.histogramme);
+
   console.log(
     "DEBIT-GENERATION-FLUX:",
     JSON.stringify({
@@ -154,6 +190,11 @@ it("génération en flux : débit réel texte+image, qualité mesurée, écart v
       },
       multimodal: statsMulti,
       plancher_ci: PLANCHER_TOKENS_PAR_SECONDE,
+      nonRegression: {
+        reponsesCortexIdentiques: true,
+        structureReseauInchangée: true,
+        protocole: "réponses cortex + getStats() mesurés avant/après une session flux de 5 s — égalité stricte exigée",
+      },
       honnêteté:
         "Mode flux n-gramme (génération en masse) distinct du rappel conversationnel (~48k tok/s, banc-debit-moteur). " +
         "Le débit publié est celui des tokens ACCEPTÉS par la porte de qualité ; le brut est affiché à côté. " +
