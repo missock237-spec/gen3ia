@@ -1,0 +1,22 @@
+{
+  "docs": 164261,
+  "stats_par_source": {
+    "hf": {
+      "docs": 22383,
+      "chars": 34045158
+    },
+    "kag": {
+      "docs": 141578,
+      "chars": 10583593
+    },
+    "web": {
+      "docs": 300,
+      "chars": 63882
+    }
+  },
+  "decoupe": {
+    "train": 42855421,
+    "valid": 937103,
+    "test": 900109
+  }
+}

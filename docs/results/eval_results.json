@@ -1,0 +1,80 @@
+{
+  "test_loss_baseline": 5.843768497308095,
+  "test_ppl_baseline": 345.07731635768556,
+  "samples": {
+    "The ": "The to you in and mays. So in remance weren and Rown is a Scommentaked , theicing wase and a 1980 has oner the tearrozed the doed muniden jest of gor fom ded on in their in To Ellong a exear is on and \" P",
+    "Q: How do I make tea?\nA:": "Q: How do I make tea?\nA: Can Coute rica In it flead somen a bee plan the too she cas reteent lice.\nAd a lhost mays to shat haveroger out a licker mant corwolly you and mirate he a re menas teed of chup inhat xpeeridiple what",
+    "Le ": "Le to is boy the our poine you ace inclorstent . '\n\nA paroben shad the stop to he gretar thispor cared of a stup wheranged.\n\nIt your have of was fork the stomblaget in paboode and the a fre sible at ealp",
+    "Once upon a time": "Once upon a time love ovendimations lacking inces himed pocece for protick to sencruplishily for and that tepiate feling\n- preallion conet, are climpsionation. At I the compter. Hoge itto reather ellone the verences,",
+    "The capital of France is ": "The capital of France is Thers \" We's , I'll you at tire the trime teer and appetion.  The you ure comer affench in matel of and strome] ining to and liding onlook to is me hiffer able brarken a bershoulde.\nA: Sust are nitide"
+  },
+  "curve": [
+    {
+      "tour": 0,
+      "val_loss": 5.900091618299484,
+      "ppl": 365.07091350947576
+    },
+    {
+      "tour": 1,
+      "val_loss": 2.6116478890180588,
+      "ppl": 13.621479052903416,
+      "train_loss": 2.997246054649353
+    },
+    {
+      "tour": 2,
+      "val_loss": 2.516042575240135,
+      "ppl": 12.379508622589967,
+      "train_loss": 2.548702241897583
+    },
+    {
+      "tour": 3,
+      "val_loss": 2.445256397128105,
+      "ppl": 11.533506377680071,
+      "train_loss": 2.489307544708252
+    },
+    {
+      "tour": 4,
+      "val_loss": 2.378461077809334,
+      "ppl": 10.788287747111056,
+      "train_loss": 2.4200852088928224
+    },
+    {
+      "tour": 5,
+      "val_loss": 2.295075088739395,
+      "ppl": 9.925181253653987,
+      "train_loss": 2.320464987754822
+    },
+    {
+      "tour": 6,
+      "val_loss": 2.2055269926786423,
+      "ppl": 9.075032783748346,
+      "train_loss": 2.23287525844574
+    },
+    {
+      "tour": 7,
+      "val_loss": 2.149162545800209,
+      "ppl": 8.577671981025764,
+      "train_loss": 2.1656641435623167
+    },
+    {
+      "tour": 8,
+      "val_loss": 2.0842422991991043,
+      "ppl": 8.038498396948235,
+      "train_loss": 2.1132413892745974
+    },
+    {
+      "tour": 9,
+      "val_loss": 2.04705573618412,
+      "ppl": 7.745063991896267,
+      "train_loss": 2.0617246794700623
+    },
+    {
+      "tour": 10,
+      "val_loss": 2.0021382346749306,
+      "ppl": 7.404872538500026,
+      "train_loss": 2.0211018242836
+    }
+  ],
+  "test_loss_gen3ia": 1.9962585270404816,
+  "test_ppl_gen3ia": 7.361461799193457
+}
