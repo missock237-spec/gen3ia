@@ -7,7 +7,7 @@
 Chaque agent effectue une seule passe en streaming et route les exemples
 dans 10 fichiers, un par tour. Les tokens ne sont jamais écrits sur disque :
 HF_TOKEN est lu par la lib huggingface_hub via l'environnement."""
-import json, os
+import json, os, sys
 
 from datasets import load_dataset
 
@@ -40,27 +40,31 @@ def fmt_dialogue(ex):
     return "\n".join(p for p in parts if p.strip())
 
 def main():
+    sel = sys.argv[1:] or None  # ex. : python collect_hf.py hf_4
     for agent, cfg in {
         "hf_1": ("Salesforce/wikitext", "wikitext-2-raw-v1", "train"),
         "hf_2": ("HuggingFaceH4/no_robots", None, "train"),
         "hf_3": ("HuggingFaceH4/ultrachat_200k", "default", "train_sft"),
-        "hf_4": ("PolyAI/minds14", None, "train"),
+        "hf_4": ("PolyAI/minds14", "all", "train"),
     }.items():
+        if sel and agent not in sel:
+            continue
         name, config, split = cfg
         counts = {r: 0 for r in range(1, N_ROUNDS + 1)}
         files = {r: open(os.path.join(OUT, f"{agent}_tour{r:02d}.jsonl"), "w",
                          encoding="utf-8") for r in range(1, N_ROUNDS + 1)}
         try:
-            kwargs = {"split": split, "streaming": True}
             if config:
-                kwargs["config_name"] = config
-            try:
-                ds = load_dataset(name, **kwargs)
-            except Exception:
-                if agent == "hf_4":  # config « all » parfois absent
-                    ds = load_dataset(name, "en-US", **kwargs)
-                else:
-                    raise
+                ds = load_dataset(name, config, split=split, streaming=True)
+            else:
+                ds = load_dataset(name, split=split, streaming=True)
+            if agent == "hf_4":
+                # audio brut sans décodage (pas besoin de torchcodec pour le texte)
+                try:
+                    from datasets import Audio
+                    ds = ds.cast_column("audio", Audio(decode=False))
+                except Exception:
+                    pass
             def to_text(ex):
                 if agent == "hf_1":
                     t = (ex.get("text") or "").strip()

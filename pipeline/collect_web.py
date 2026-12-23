@@ -45,28 +45,33 @@ QUERIES = [
     "ASR error rate WER CER metrics",
 ]
 
-def search(query, num=8):
+def search(query, num=8, retries=2):
     """Retourne une liste de dicts {text, url, query} ou {'error': ...}."""
-    try:
-        r = subprocess.run(
-            ["z-ai", "function", "-n", "web_search", "-a",
-             json.dumps({"query": query, "num": num})],
-            capture_output=True, text=True, timeout=90)
-        raw = r.stdout.strip()
-        data = None
-        if raw:
-            # le CLI z-ai entoure le JSON de lignes de log : extraire le JSON
-            i, j = raw.find("["), raw.rfind("]")
-            k, l = raw.find("{"), raw.rfind("}")
-            try:
-                if i != -1 and j > i:
-                    data = json.loads(raw[i:j + 1])
-                elif k != -1 and l > k:
-                    data = json.loads(raw[k:l + 1])
-            except Exception:
-                data = None
-    except Exception as e:
-        return {"error": repr(e)}
+    raw = ""
+    for attempt in range(retries + 1):
+        try:
+            r = subprocess.run(
+                ["z-ai", "function", "-n", "web_search", "-a",
+                 json.dumps({"query": query, "num": num})],
+                capture_output=True, text=True, timeout=90)
+            raw = r.stdout.strip()
+            data = None
+            if raw:
+                # le CLI z-ai entoure le JSON de lignes de log : extraire le JSON
+                i, j = raw.find("["), raw.rfind("]")
+                k, l = raw.find("{"), raw.rfind("}")
+                try:
+                    if i != -1 and j > i:
+                        data = json.loads(raw[i:j + 1])
+                    elif k != -1 and l > k:
+                        data = json.loads(raw[k:l + 1])
+                except Exception:
+                    data = None
+        except Exception as e:
+            data = {"__exc__": repr(e)}
+        if data is not None:
+            break
+        time.sleep(2.0)  # rate-limit éventuel : on réessaie
     items = None
     if isinstance(data, list):
         items = data
@@ -84,7 +89,7 @@ def search(query, num=8):
                 if items:
                     break
     if items is None:
-        return {"error": "format inconnu: " + raw[:200]}
+        return {"error": "format inconnu: " + str(data)[:200]}
     out = []
     for it in items:
         if isinstance(it, dict):
@@ -110,8 +115,10 @@ def main():
                     recs += res["items"]
                 else:
                     errors += 1
-                time.sleep(0.4)
+                time.sleep(1.0)
             path = os.path.join(OUT, f"web_agent{agent+1}_tour{rnd:02d}.jsonl")
+            if os.path.exists(path) and os.path.getsize(path) > 50:
+                continue  # tour déjà rempli (reprise idempotente)
             with open(path, "w", encoding="utf-8") as f:
                 for rec in recs:
                     f.write(json.dumps(rec, ensure_ascii=False) + "\n")

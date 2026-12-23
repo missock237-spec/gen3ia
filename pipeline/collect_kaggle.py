@@ -16,8 +16,8 @@ N_ROUNDS = 10
 
 AGENTS = {
     "kag_1": ["dialogue conversation chat", "movie lines dialog", "customer support chatbot"],
-    "kag_2": ["image caption", "flickr photos captions", "product images descriptions"],
-    "kag_3": ["speech transcript asr", "voice recording transcript", "podcast transcript"],
+    "kag_2": ["image caption", "flickr captions annotations", "photos captions"],
+    "kag_3": ["movie subtitles srt dataset", "tv series subtitles corpus", "subtitles srt corpus", "librispeech transcripts csv"],
 }
 
 def size_bytes(s):
@@ -53,42 +53,72 @@ def search_small(queries, limit=100 * 1024 * 1024):
                 return ref, row.get("size"), q
     return None, None, None
 
-TEXT_EXT = {".txt", ".csv", ".tsv", ".json", ".jsonl", ".md", ".tsv", ".text"}
+TEXT_EXT = {".txt", ".csv", ".tsv", ".jsonl", ".md", ".text", ".srt", ".vtt"}
 
 def extract_texts(root):
-    """Lit les fichiers texte d'un dossier téléchargé, rend une liste de lignes."""
+    """Lit les fichiers texte et JSON d'un dossier téléchargé -> lignes."""
     lines = []
     for dirpath, _, files in os.walk(root):
         for fn in files:
             p = os.path.join(dirpath, fn)
             ext = os.path.splitext(fn)[1].lower()
-            if ext not in TEXT_EXT or os.path.getsize(p) > 60 * 1024 * 1024:
-                continue
             try:
-                with open(p, encoding="utf-8", errors="ignore") as f:
-                    for line in f:
-                        line = line.strip()
-                        if len(line) >= 25:
-                            lines.append(line)
+                if os.path.getsize(p) > 60 * 1024 * 1024:
+                    continue
+                if ext == ".json":
+                    with open(p, encoding="utf-8", errors="ignore") as f:
+                        obj = json.load(f)
+                    buf = []
+                    def walk(o, buf=buf):
+                        if isinstance(o, str):
+                            s = " ".join(o.split())
+                            if 25 <= len(s) <= 2000:
+                                buf.append(s)
+                        elif isinstance(o, list):
+                            for v in o[:8000]:
+                                walk(v)
+                        elif isinstance(o, dict):
+                            for v in o.values():
+                                walk(v)
+                    walk(obj)
+                    lines.extend(buf[:40000])
+                elif ext in TEXT_EXT:
+                    with open(p, encoding="utf-8", errors="ignore") as f:
+                        for line in f:
+                            line = " ".join(line.split())
+                            if len(line) >= 25 and "-->" not in line \
+                                    and not line.isdigit():
+                                lines.append(line)
             except Exception:
                 continue
     return lines
 
 def collect(agent, queries):
-    ref, size_str, q = search_small(queries)
-    if not ref:
-        print(f"[{agent}] aucun dataset trouvé pour {queries}", flush=True)
-        return 0
     dest = os.path.join(OUT, agent)
-    print(f"[{agent}] téléchargement {ref} ({size_str}) via « {q} »", flush=True)
-    try:
-        r = cli(["datasets", "download", "-d", ref, "-p", dest, "--unzip"], timeout=900)
-        if r.returncode != 0 and not os.listdir(dest):
-            print(f"[{agent}] échec téléchargement: {r.stderr[:200]}", flush=True)
+    ref_path = os.path.join(dest, "_ref.txt")
+    if os.path.isdir(dest) and os.listdir(dest):
+        ref = open(ref_path).read().strip() if os.path.exists(ref_path) else "cache"
+        print(f"[{agent}] réutilisation du cache local ({ref})", flush=True)
+    else:
+        ref, size_str, q = search_small(queries)
+        if not ref:
+            print(f"[{agent}] aucun dataset trouvé pour {queries}", flush=True)
             return 0
-    except Exception as e:
-        print(f"[{agent}] exception téléchargement: {e}", flush=True)
-        return 0
+        os.makedirs(dest, exist_ok=True)
+        print(f"[{agent}] téléchargement {ref} ({size_str}) via « {q} »",
+              flush=True)
+        try:
+            r = cli(["datasets", "download", "-d", ref, "-p", dest, "--unzip"],
+                    timeout=900)
+            if r.returncode != 0 and not os.listdir(dest):
+                print(f"[{agent}] échec téléchargement: {r.stderr[:200]}",
+                      flush=True)
+                return 0
+        except Exception as e:
+            print(f"[{agent}] exception téléchargement: {e}", flush=True)
+            return 0
+        with open(ref_path, "w") as f:
+            f.write(ref)
     lines = extract_texts(dest)
     # nettoyage léger : dédoublonnage en conservant l'ordre
     seen, clean = set(), []
