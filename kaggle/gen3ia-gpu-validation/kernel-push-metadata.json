@@ -1,0 +1,9 @@
+{
+  "id": "loverose237/gen3ia-gpu-validation",
+  "title": "gen3ia-gpu-validation",
+  "code_file": "validate_gpu.py",
+  "language": "python",
+  "kernel_type": "script",
+  "enable_gpu": "true",
+  "is_private": "true"
+}

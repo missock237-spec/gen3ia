@@ -1,3 +1,0 @@
-# Artefacts de build du SDK — régénérés par npm run sdk:build (CI + local).
-dist/
-node_modules/
