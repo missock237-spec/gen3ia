@@ -1,0 +1,151 @@
+{
+  "base": "HuggingFaceTB/SmolLM2-135M-Instruct",
+  "licence_base": "Apache-2.0",
+  "heldout_loss_avant": 2.608081646610416,
+  "heldout_loss_apres": 2.181679735620944,
+  "var_pct": -16.35,
+  "ppl_avant": 13.572988073336685,
+  "ppl_apres": 8.861178201426615,
+  "pas_effectues": 316,
+  "s_par_pas": 2.65,
+  "probes_avant": {
+    "Quelle est la capitale de la France ?": "La capitale de la France est la France.",
+    "Write one short sentence about the sea.": "The sea, a vast and mysterious realm, stretches out before us, a vast and mysterious realm, where the waves crash against the shore, and the sun beats down upon the waves, creating a soothing",
+    "Comment fait-on du thé ?": "Comment fait-on du thé ?"
+  },
+  "probes_apres": {
+    "Quelle est la capitale de la France ?": "La capitale de la France est la France.",
+    "Write one short sentence about the sea.": "The sea is a vast and mysterious place, teeming with life and full of secrets waiting to be uncovered.",
+    "Comment fait-on du thé ?": "Comment fait-on du thé ?"
+  },
+  "courbe": [
+    {
+      "step": 10,
+      "loss": 2.5545384883880615
+    },
+    {
+      "step": 20,
+      "loss": 2.7959086894989014
+    },
+    {
+      "step": 30,
+      "loss": 2.3688418865203857
+    },
+    {
+      "step": 40,
+      "loss": 3.5434532165527344
+    },
+    {
+      "step": 50,
+      "loss": 3.6676106452941895
+    },
+    {
+      "step": 60,
+      "loss": 2.278747797012329
+    },
+    {
+      "step": 70,
+      "loss": 2.475275993347168
+    },
+    {
+      "step": 80,
+      "loss": 3.7897231578826904
+    },
+    {
+      "step": 90,
+      "loss": 1.819461464881897
+    },
+    {
+      "step": 100,
+      "loss": 2.0414509773254395
+    },
+    {
+      "step": 110,
+      "loss": 3.7514705657958984
+    },
+    {
+      "step": 120,
+      "loss": 3.281444549560547
+    },
+    {
+      "step": 130,
+      "loss": 1.4899855852127075
+    },
+    {
+      "step": 140,
+      "loss": 1.7725543975830078
+    },
+    {
+      "step": 150,
+      "loss": 1.9456119537353516
+    },
+    {
+      "step": 160,
+      "loss": 2.483964204788208
+    },
+    {
+      "step": 170,
+      "loss": 1.6364396810531616
+    },
+    {
+      "step": 180,
+      "loss": 3.6843338012695312
+    },
+    {
+      "step": 190,
+      "loss": 1.3586887121200562
+    },
+    {
+      "step": 200,
+      "loss": 3.006319284439087
+    },
+    {
+      "step": 210,
+      "loss": 3.2107794284820557
+    },
+    {
+      "step": 220,
+      "loss": 3.8130125999450684
+    },
+    {
+      "step": 230,
+      "loss": 3.5250020027160645
+    },
+    {
+      "step": 240,
+      "loss": 1.800199031829834
+    },
+    {
+      "step": 250,
+      "loss": 2.715069055557251
+    },
+    {
+      "step": 260,
+      "loss": 3.5284616947174072
+    },
+    {
+      "step": 270,
+      "loss": 3.207531690597534
+    },
+    {
+      "step": 280,
+      "loss": 1.103391170501709
+    },
+    {
+      "step": 290,
+      "loss": 1.8749630451202393
+    },
+    {
+      "step": 300,
+      "loss": 2.149465560913086
+    },
+    {
+      "step": 310,
+      "loss": 4.732573986053467
+    },
+    {
+      "step": 316,
+      "loss": 3.1713449954986572
+    }
+  ]
+}
