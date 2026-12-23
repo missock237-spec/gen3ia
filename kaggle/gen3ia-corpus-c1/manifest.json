@@ -1,0 +1,69 @@
+{
+  "cycle": "C1",
+  "date": "2026-12-23",
+  "base_model": {
+    "nom": "HuggingFaceTB/SmolLM2-135M",
+    "licence": "Apache-2.0"
+  },
+  "sources_retained": {
+    "smoltalk": {
+      "dataset": "HuggingFaceTB/smoltalk (config smol-magpie-ultra)",
+      "licence": "Apache-2.0",
+      "commercial_ok": true,
+      "url": "https://huggingface.co/datasets/HuggingFaceTB/smoltalk"
+    },
+    "ultrachat": {
+      "dataset": "HuggingFaceH4/ultrachat_200k (split train_sft)",
+      "licence": "MIT",
+      "commercial_ok": true,
+      "url": "https://huggingface.co/datasets/HuggingFaceH4/ultrachat_200k"
+    },
+    "minds14": {
+      "dataset": "PolyAI/minds14 (transcriptions, audio exclu en local)",
+      "licence": "CC BY-4.0",
+      "commercial_ok": true,
+      "url": "https://huggingface.co/datasets/PolyAI/minds14"
+    },
+    "wikitext": {
+      "dataset": "Salesforce/wikitext (wikitext-2-raw-v1)",
+      "licence": "CC BY-SA-3.0",
+      "commercial_ok": true,
+      "url": "https://huggingface.co/datasets/Salesforce/wikitext",
+      "note": "copyleft share-alike : impose CC BY-SA sur les redistributions du corpus"
+    }
+  },
+  "sources_exclues": {
+    "HuggingFaceH4/no_robots": "CC BY-NC-4.0 — usage non commercial interdit",
+    "DailyDialog (Kaggle, cycle 0)": "CC BY-NC-SA-4.0 — non commercial",
+    "Flickr8k captions (Kaggle, cycle 0)": "licence académique — recherche uniquement",
+    "Dialogues MCU (Kaggle, cycle 0)": "droits d'auteur (scénarios Marvel)",
+    "Snippets web (cycle 0)": "conditions d'utilisation des moteurs floues"
+  },
+  "stats_par_source": {
+    "minds14": {
+      "docs": 1083,
+      "chars": 120372
+    },
+    "smoltalk": {
+      "docs": 2500,
+      "chars": 16813286
+    },
+    "ultrachat": {
+      "docs": 3498,
+      "chars": 19801886
+    },
+    "wikitext": {
+      "docs": 9000,
+      "chars": 5740737
+    }
+  },
+  "decoupe": {
+    "train": 15438,
+    "heldout": 643
+  },
+  "total": {
+    "docs": 16081,
+    "chars": 42476281,
+    "tokens_estimes": 10619070
+  }
+}

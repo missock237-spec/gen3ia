@@ -1,0 +1,15 @@
+{
+  "id": "loverose237/gen3ia-sft-c1",
+  "title": "gen3ia-sft-c1",
+  "code_file": "gen3ia_sft_c1.py",
+  "language": "python",
+  "kernel_type": "script",
+  "enable_gpu": "true",
+  "enable_internet": "false",
+  "dataset_sources": [
+    "loverose237/gen3ia-corpus-c1",
+    "loverose237/gen3ia-base-smollm2-135m",
+    "loverose237/gen3ia-base-smollm2-360m"
+  ],
+  "is_private": "true"
+}

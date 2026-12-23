@@ -6,3 +6,6 @@ __pycache__/
 .secrets/
 .ipynb_checkpoints/
 *.zip
+*.safetensors
+kaggle/gen3ia-corpus/*.txt
+kaggle/gen3ia-corpus-c1/*.jsonl
