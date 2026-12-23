@@ -1,0 +1,36 @@
+{
+  "budgets": {
+    "max_docs_index": 20000,
+    "bm25_k": 4,
+    "context_chars": 1900,
+    "max_new": 56,
+    "ctx_cap": 1000
+  },
+  "priorites": {
+    "fait": 5,
+    "web": 4,
+    "dataset": 3,
+    "acquis": 2,
+    "kb_produit": 2,
+    "memoire": 1
+  },
+  "qualite": {
+    "couverture_min": 0.3,
+    "longueur_min": 30,
+    "nb_sources_repli": 5
+  },
+  "kb_produit": {
+    "active": false,
+    "db_path": "",
+    "table": "connaissances",
+    "colonnes": ["titre", "contenu", "source", "date"]
+  },
+  "moteurs": {
+    "repertoire": "moteurs",
+    "signature": "repondre(question, contexte) -> {resultat, sources, confiance}"
+  },
+  "chemins": {
+    "logs": "data/logs",
+    "memoire": "data/memory"
+  }
+}

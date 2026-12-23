@@ -41,3 +41,21 @@ ils sont passés par variables d'environnement (`KAGGLE_API_TOKEN`,
 La démo CPU locale (modèle « nano ») sert à valider le pipeline de bout en bout.
 L'entraînement d'un modèle multimodal compétitif exige des GPU (kernels Kaggle
 fournis ici) et des corpus bien plus grands — voir `docs/plan.md`.
+
+## Architecture unifiée (GEN3-UNI)
+
+Depuis l'audit n°2, les quatre architectures de gen3 (produit hors-ligne,
+plateforme agent, chaîne d'entraînement gen3ia, acquisition dynamique ADC)
+sont fusionnées en une seule — cartographie, garanties de non-régression et
+contrats d'intégration dans `docs/architecture_unifiee.md`. Point d'entrée
+unique :
+
+```bash
+python3 -m pipeline.unifie.orchestrator "votre requête"   # en ligne (web + datasets)
+python3 -m pipeline.unifie.orchestrator "requête" --offline   # hors-ligne
+python3 -m pipeline.unifie.orchestrator --eval                # suite d'évaluations
+```
+
+La KB produit (SQLite FTS5) et les moteurs heuristiques se branchent via
+`pipeline/unifie/config_unifie.json` et le contrat plug-in documenté, sans
+aucune réécriture du produit existant.
