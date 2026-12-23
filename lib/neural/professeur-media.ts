@@ -244,7 +244,7 @@ export async function configurationProfesseurAsync(): Promise<ConfigurationProfe
     }
   }
 
-  // 2) R2 (canal CD — porte hfToken/métadonnées fraîches)
+  // 2) R2 (canal CD — métadonnées fraîches ; le retrait HF e73a8057 a retiré les champs hf*)
   if (cacheR2Config && maintenant < cacheR2Config.expiration) {
     // cache R2 déjà résolu pour cette fenêtre
   } else {
@@ -608,9 +608,8 @@ async function professeurImagePasserelle(
   };
 }
 
-/** Moteur 2 — Hugging Face Inference Providers (public, chemin de production).
- *  POST https://router.huggingface.co/hf-inference/models/{model} avec le
- *  token du propriétaire ; la réponse est l'image RAW (bytes). */
+/** Moteur voix — synthèse par la passerelle interne (le chemin Hugging Face
+ *  Inference a été retiré en totalité le 2026-11-12 — e73a8057). */
 export async function professeurVoix(params: {
   texte: string;
   vitesse?: number;

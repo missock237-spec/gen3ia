@@ -47,6 +47,12 @@ echo "=== 5. Build production ==="
 # NODE_OPTIONS identique au build initial (swap-backed, 1 vCPU / 2 Go RAM)
 NODE_OPTIONS="--max-old-space-size=2560" npm run build 2>&1 | tail -5
 
+echo "=== 5-bis. Provisionnement OCR local (vision) ==="
+# Données de langue tessdata_fast (fra+eng) pour le moteur tesseract.js —
+# téléchargement AU DÉPLOIEMENT uniquement (jamais au runtime — règle
+# plateforme 95c1dc3). Idempotent : ne retélécharge que si absent/corrompu.
+bash scripts/provision-ocr.sh /opt/gen3ia/var/ocr 2>&1 | tail -3 || echo "provisionnement OCR échoué — l'OCR reste honnêtement indisponible (le daemon le vérifie au démarrage)"
+
 echo "=== 6. Rechargement PM2 ==="
 pm2 reload gen3ia --update-env
 sleep 3

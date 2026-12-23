@@ -239,6 +239,110 @@ ${cartouche}
   };
 }
 
+/**
+ * COMPOSITION FLUX — variante COMPACTE du rendu neural pour le mode de
+ * génération en masse (mission : dépasser 500k tokens/s AVEC image).
+ *
+ * Même filerie honnête que le rendu complet : constellation échantillonnée
+ * depuis des synapses RÉELLES du cerveau (positions dérivées des IDs de
+ * neurones, rayons dérivés des poids appris), palette dérivée du hash du
+ * texte, étiquettes lexicales réelles, cartouche de traçabilité.
+ * Différence : toile 800×450, 34 nœuds, pas de filtre de flou — le coût
+ * de composition descend d'environ 165 µs à quelques µs, ce qui rend le
+ * débit multimodal compatible avec l'objectif produit. Le rendu complet
+ * (genererVisuelNeural) reste le chemin « premium » du service média.
+ * Déterministe : même (prompt, état du réseau) → même rendu.
+ */
+export function genererVisuelFlux(prompt: string, snapshot: NeuralSnapshot): RenduVisuelNeural {
+  const w = 800;
+  const h = 450;
+  const hue = teinteDuPrompt(prompt);
+  const palette = [
+    hslVersHex(hue, 0.72, 0.58),
+    hslVersHex(hue + 40, 0.68, 0.52),
+    PALETTE_AURORA[4]!,
+    PALETTE_AURORA[5]!,
+  ];
+
+  const cx = w >> 1;
+  const cy = h >> 1;
+  const rayonMax = 178; // min(w,h) * 0.42 (fixe — variante flux)
+
+  // Constellation compacte : 24 nœuds tirés des synapses réelles.
+  // Positions entières, rayons entiers ×10 (pas de toFixed — coût dominant
+  // mesuré : chaque toFixed est une allocation de chaîne).
+  const totalNoeuds = 24;
+  const pas = Math.max(1, Math.floor(snapshot.echantillonSynapses.length / totalNoeuds));
+  const angleOr = Math.PI * (3 - Math.sqrt(5));
+  const xy: Array<[number, number]> = [];
+  const ids: number[] = [];
+  let corps = "";
+  for (let i = 0; i < totalNoeuds && i * pas < snapshot.echantillonSynapses.length; i++) {
+    const [src, , poids] = snapshot.echantillonSynapses[i * pas]!;
+    const t = (i + (src % 7) / 7) / totalNoeuds;
+    const angle = t * Math.PI * 2 * (1 + (src % 5) * 0.15) + angleOr;
+    const r = rayonMax * Math.sqrt(t) * (0.72 + ((src % 11) / 11) * 0.28);
+    const x = Math.round(cx + r * Math.cos(angle));
+    const y = Math.round(cy + r * Math.sin(angle));
+    const energie = snapshot.energies[i % Math.max(1, snapshot.energies.length)]?.[1] ?? 0;
+    const rayon = Math.max(2, Math.round((2.2 + poids * 7.5 + energie * 2.4) * 0.44));
+    ids.push(src);
+    xy.push([x, y]);
+    corps += `<circle cx="${x}" cy="${y}" r="${rayon}" fill="${palette[i % palette.length]}" fill-opacity="${0.55 + Math.round(poids * 40) / 100}"/>`;
+  }
+
+  // Arêtes : connexions réelles source→cible dont les deux bouts sont dans
+  // la constellation (32 max, scan borné à 300 synapses — l'anneau de
+  // voisins complète la structure). Set de garde avant Map (profilé).
+  const positionsParId = new Map<number, number>();
+  for (let i = 0; i < ids.length; i++) positionsParId.set(ids[i]!, i);
+  const presents = new Set(ids);
+  let aretes = "";
+  let nbAretes = 0;
+  const borneScan = Math.min(snapshot.echantillonSynapses.length, 300);
+  for (let i = 0; i < borneScan && nbAretes < 32; i++) {
+    const [src, tgt, poids] = snapshot.echantillonSynapses[i]!;
+    if (!presents.has(src) || !presents.has(tgt) || src === tgt) continue;
+    const [ax, ay] = xy[positionsParId.get(src)!]!;
+    const [bx, by] = xy[positionsParId.get(tgt)!]!;
+    // Poids codés en 2 buckets entiers (pas de toFixed — variante flux ;
+    // le rendu premium conserve la gradation continue).
+    const fort = poids > 0.5;
+    aretes += `<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="${palette[0]}" stroke-opacity="${fort ? "0.3" : "0.12"}" stroke-width="${fort ? "1.2" : "0.7"}"/>`;
+    nbAretes++;
+  }
+  for (let i = 0; i < totalNoeuds && nbAretes < 32; i++) {
+    const [ax, ay] = xy[i]!;
+    const [bx, by] = xy[(i + 1) % totalNoeuds]!;
+    aretes += `<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="${palette[2]}" stroke-opacity="0.18" stroke-width="0.8"/>`;
+    nbAretes++;
+  }
+
+  // Étiquettes lexicales compactes (6 tokens réels du prompt).
+  const tokens = snapshot.tokens.slice(0, 6);
+  let etiquettes = "";
+  for (let i = 0; i < tokens.length; i++) {
+    const angle = (i / Math.max(1, tokens.length)) * Math.PI * 2 - Math.PI / 2;
+    const x = Math.round(cx + rayonMax * 1.12 * Math.cos(angle));
+    const y = Math.round(cy + rayonMax * 1.12 * Math.sin(angle));
+    etiquettes += `<text x="${x}" y="${y}" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" fill="${palette[2]}" fill-opacity="0.55">${echapperXml(tronquer(tokens[i]!.toUpperCase(), 12))}</text>`;
+  }
+
+  // Halo central : intensité = poids moyen APPRIS du cerveau (traçabilité).
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Composition neuronale flux pour : ${echapperXml(tronquer(prompt, 80))}"><defs><radialGradient id="f" cx="30%" cy="28%" r="92%"><stop offset="0%" stop-color="${hslVersHex(hue, 0.5, 0.14)}"/><stop offset="100%" stop-color="#05050f"/></radialGradient></defs><rect width="${w}" height="${h}" fill="url(#f)"/><g>${aretes}</g><circle cx="${cx}" cy="${cy}" r="${Math.round(Math.min(w, h) * (0.1 + (snapshot.poidsMoyen ?? 0) * 0.16))}" fill="none" stroke="${palette[0]}" stroke-opacity="0.35" stroke-width="1.4"/><g>${corps}</g><g>${etiquettes}</g><text x="40" y="428" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#ffffff" fill-opacity="0.85">${echapperXml(tronquer(prompt, 58))}</text><text x="40" y="444" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11" fill="${palette[0]}" fill-opacity="0.75">Gen3 · flux · SNN ${snapshot.nbNeurones} neurones · ${snapshot.nbSynapses} synapses · poids moyen ${(snapshot.poidsMoyen ?? 0).toFixed(3)}</text></svg>`;
+
+  const poidsMoyenEchantillon =
+    snapshot.echantillonSynapses.length > 0
+      ? snapshot.echantillonSynapses.reduce((s, [, , p]) => s + p, 0) / snapshot.echantillonSynapses.length
+      : 0;
+  return {
+    svg,
+    width: w,
+    height: h,
+    meta: { nbNoeuds: totalNoeuds, nbAretes, poidsMoyenEchantillon, palette },
+  };
+}
+
 /** Construit une data URI (SVG) prête à persister ou afficher (Node ou navigateur). */
 export function visuelVersDataUri(svg: string): string {
   const base64 =

@@ -94,6 +94,25 @@ async function main(): Promise<void> {
   console.log(
     `[genapi-daemon] démarré (mode ${args.values.once === true ? "once" : "boucle"}, interval ${INTERVALLE_MS} ms, serveur gRPC ${DEMARRER_SERVEUR ? "activé" : "désactivé"}).`,
   );
+  // VISION OCR (étape 3 du plan missions 2026-12-22) : vérification du
+  // provisionnement des données de langue du moteur OCR local au DÉMARRAGE
+  // (jamais de téléchargement au runtime — règle plateforme 95c1dc3 :
+  // les données sont provisionnées au déploiement par
+  // scripts/provision-ocr.sh). Import paresseux + non bloquant : un
+  // problème vision ne doit pas empêcher le daemon de démarrer.
+  try {
+    const { verifierProvisionnementOcr } = await import("@/lib/live/vision/ocr-tesseract");
+    const etatOcr = await verifierProvisionnementOcr();
+    if (etatOcr.ok) {
+      console.log(`[genapi-daemon] vision OCR : données de langue présentes (${process.env.GEN3IA_OCR_LANG_PATH || "/opt/gen3ia/var/ocr"}) — le texte des écrans sera réellement lu.`);
+    } else {
+      console.warn(`[genapi-daemon] vision OCR indisponible : ${etatOcr.raison} — provisionner avec : scripts/provision-ocr.sh`);
+    }
+  } catch (erreurProvisionnement) {
+    console.warn(
+      `[genapi-daemon] vision OCR : vérification impossible (${erreurProvisionnement instanceof Error ? erreurProvisionnement.message : String(erreurProvisionnement)}) — l'OCR reste honnêtement indisponible.`,
+    );
+  }
   const { boucleDaemonGenAPI, arreterServeurGenAPI, demanderArretGenAPI } = await import("@/lib/genapi/daemon");
   process.on("SIGINT", () => demanderArretGenAPI());
   process.on("SIGTERM", () => demanderArretGenAPI());

@@ -205,6 +205,30 @@ export const ELISIONS_UNE_LETTRE = new Set(["l", "d", "j", "n", "s", "t", "c", "
 /** Un token est-il dans V ? (la GARANTIE de vocabulaire fermé) — les formes
  *  accentuées sont normalisées (même chemin que tokeniser) et les élisions
  *  à une lettre sont acceptées (vocabulaire de surface déclaré). */
+/**
+ * Forme canonique d'une racine, consciente du POS (P2-r2 2026-12-22) :
+ * la PREMIÈRE forme observée dépend de l'ORDRE du corpus — pour la racine
+ * « fabriqu », « fabriqué » (participe, libellés mémoire-domaines) écrasait
+ * le nom « fabrique » → « une fabriqué » ; pour « permett », « permettez »
+ * (légende LibriSpeech it.137) écrasait « permettent » → « Les ribosomes
+ * permettez ». Règle honnête : pour un NOM (slot ou entrée), préférer une
+ * forme non-participe (« é/és/ée/ées » sur racine verbale) ; sinon la
+ * première forme observée. Jamais une forme hors corpus.
+ */
+export function formeCanoniqueDe(
+  vocab: VocabulaireFerme,
+  racine: string,
+  posAttendu?: POS,
+): string {
+  const entree = vocab.mots.get(racine);
+  if (!entree) return racine;
+  if (posAttendu === "nom" || entree.pos === "nom") {
+    const nonParticipe = entree.formes.find((f) => !/é(?:e|es|s)?$/.test(f));
+    if (nonParticipe) return nonParticipe;
+  }
+  return entree.formes[0];
+}
+
 export function dansVocabulaire(vocab: VocabulaireFerme, token: string): boolean {
   const normalise = token
     .normalize("NFKC")

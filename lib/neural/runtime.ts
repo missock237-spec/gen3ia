@@ -53,6 +53,9 @@ import { CORPUS_IMAGE_AUDIO_OPEN_SOURCE } from "./generation/corpus-image-audio-
 import { CORPUS_MULTIDOMAINE_IT153 } from "./generation/corpus-multidomaine-it153";
 import { CORPUS_ML_EXTERNES_IT154 } from "./generation/corpus-ml-externes-it154";
 import { CORPUS_DATASETS_IMAGES_IT155 } from "./generation/corpus-datasets-images-it155";
+import { CORPUS_VIE_QUOTIDIENNE } from "./generation/corpus-vie-quotidienne";
+import { CORPUS_VISION } from "./generation/corpus-vision";
+import { chargerPairesCollecte } from "./generation/chargeur-corpus-collecte";
 import { resoudreCompositionnel as resoudreCompositionnelSolveur } from "./solveurs/repondeur-compositionnel";
 // CORPUS DE QUESTIONS DE LA VOCATION (it.66) : les questions du cadre
 // d'apprentissage (19 domaines de la charte) sont apprises par le cortex
@@ -495,9 +498,45 @@ export function getNeuralRuntime(): NeuralRuntime {
   // les connaissances de l'entraînement à la génération d'images (datasets,
   // méthode DDPM, artefacts, limites honnêtes) sont réapprises à chaque boot.
   const statsIt155 = cortex.apprendre(CORPUS_DATASETS_IMAGES_IT155);
+  // it.156 — VIE QUOTIDIENNE (demande utilisateur 2026-12-22 « test si le
+  // corpus manque d'information puis entraîne-le ») : 11 domaines du
+  // quotidien étaient à 0/2 couverture MESURÉE (banc-couverture-corpus —
+  // cuisine, météo, sport, santé, droit FR, finances, bricolage, animaux,
+  // voyages, musique, sécurité internet, administratif FR). Les 24 paires
+  // canoniques comblent les trous mesurés ; réapprises à chaque boot.
+  const statsIt156 = cortex.apprendre(CORPUS_VIE_QUOTIDIENNE);
+  // it.157 — VISION (étape 2 du plan missions 2026-12-22) : la perception
+  // est réelle (scene-analyzer + OCR local tesseract, banc-vision 7/7) ;
+  // le CERVEAU apprend les patterns honnêtes d'interprétation d'écran —
+  // mesuré avant : « que vois-tu à l'écran ? » avec contexte réel →
+  // hors-sujet. Les 8 paires enseignent : citer ce qui est mesuré,
+  // jamais inventer, déclarer l'indisponibilité.
+  const statsIt157 = cortex.apprendre(CORPUS_VISION);
+  // it.158 — CORPUS COLLECTÉ (grande échelle, mission 2026-12-22) :
+  // chargé UNIQUEMENT si GEN3IA_CORPUS_COLLECTE=1 (production VPS, banc
+  // dédié). Les CI/tests n'ont ni l'env ni var/ → aucun impact sur les
+  // seuils calibrés ; le boot canonique reste déterministe.
+  if (process.env.GEN3IA_CORPUS_COLLECTE === "1") {
+    const dossierCollecte = process.env.GEN3IA_CORPUS_COLLECTE_DIR ?? "var/corpus/collecte";
+    const pairesCollecte = chargerPairesCollecte(
+      dossierCollecte,
+      Number(process.env.GEN3IA_CORPUS_COLLECTE_LIMITE ?? 20_000),
+    );
+    if (pairesCollecte.length > 0) {
+      const statsCollecte = cortex.apprendre(pairesCollecte);
+      console.log(
+        "[NEURAL] corpus collecté (grande échelle) : " + pairesCollecte.length +
+        " paire(s) chargée(s), " + statsCollecte.pairesAjoutees + " nouvelle(s) apprise(s) depuis " +
+        dossierCollecte,
+      );
+    } else {
+      console.log("[NEURAL] corpus collecte activé mais aucun fichier paires-*.jsonl dans " + dossierCollecte);
+    }
+  }
   console.log(
     "[NEURAL] corpus durables apprissent au boot — it151:" + statsIt151.pairesAjoutees +
-    " it152:" + statsIt152.pairesAjoutees + " it153:" + statsIt153.pairesAjoutees + " it154:" + statsIt154.pairesAjoutees + " it155:" + statsIt155.pairesAjoutees,
+    " it152:" + statsIt152.pairesAjoutees + " it153:" + statsIt153.pairesAjoutees + " it154:" + statsIt154.pairesAjoutees + " it155:" + statsIt155.pairesAjoutees +
+    " vie-quotidienne:" + statsIt156.pairesAjoutees + " vision:" + statsIt157.pairesAjoutees,
   );
   // Paires question→réponse de la vocation (déterministes, charte-source) :
   // mêmes règles que le corpus d'amorçage — réapprises au démarrage,
