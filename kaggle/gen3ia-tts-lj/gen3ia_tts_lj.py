@@ -594,7 +594,9 @@ class AttentionLocation(nn.Module):
         e = self.v(torch.tanh(self.lin_q(query).unsqueeze(1)
                               + self.lin_mem(memoire) + trait)).squeeze(-1)
         if mask is not None:
-            e = e.masked_fill(mask, -1e9)
+            # finof du dtype courant : -1e9 déborde en Half (max 65504) —
+            # crash c10::Half constaté sur T4 sous AMP (kernel v1)
+            e = e.masked_fill(mask, torch.finfo(e.dtype).min)
         align = torch.softmax(e, dim=-1)
         contexte = torch.bmm(align.unsqueeze(1), memoire).squeeze(1)
         return contexte, align
