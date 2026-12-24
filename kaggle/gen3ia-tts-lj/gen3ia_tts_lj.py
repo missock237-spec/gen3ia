@@ -36,7 +36,10 @@ random.seed(SEED)
 torch.manual_seed(SEED)
 np.random.seed(SEED)
 
-BATCH = 16
+BATCH = 8               # 16 provoque un OOM CUDA sur T4 (14,5 GiB) avec le
+                        # décodeur déroulé pas à pas sans checkpointing
+MAX_TRAIN_FRAMES = 700  # plafond d'entraînement ~9,9 s : la longue queue de
+                        # LJSpeech fait exploser t_max du premier batch
 LR = 1e-4
 TIME_MINUTES = float(os.environ.get("TIME_MINUTES", "480"))
 SAVE_EVERY = 2000       # checkpoint périodique
@@ -805,7 +808,8 @@ def preparer_batch(batch):
     mels, idss, out_lens = [], [], []
     for wav, ids in batch:
         audio, _ = lire_wav(wav)
-        mels.append(extraire_mel(audio))
+        mel = extraire_mel(audio)[:, :MAX_TRAIN_FRAMES]
+        mels.append(mel)
         out_lens.append(mels[-1].shape[1])
         idss.append(ids)
     t_max = ((max(out_lens) + R - 1) // R) * R
