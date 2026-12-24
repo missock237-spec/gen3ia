@@ -3056,3 +3056,14 @@ Les équations d'Euler-Lagrange donnent une équation différentielle du second 
 
 # Théorie et Méthodes Dynamique des systèmes (https://www.gdr-robotique.org/cours_de_robotique/online/Ben-Amar_Dynamique/Ben-Amar_Mecanique-Dynamique.pdf)
 Exercice : Vérifier à partir des équations (6.60) et (6.65) = f(y, t) (7.1) multi-pas Runge-Kutta est une méthode à un pas.
+# MÉTHODES DE RUNGE-KUTTA (https://femto-physique.fr/analyse-numerique/runge-kutta.php)
+Les techniques de Runge-Kutta sont des schémas numériques à un pas qui permettent de résoudre les équations différentielles ordinaires. Elles ...
+
+# Méthode de Runge-Kutta d'ordre 4 | PDF | Équations (https://fr.scribd.com/document/863224799/Exercices-1-a-5-Corriges-Complet)
+Le document présente une série d'exercices sur les méthodes de résolution d'équations différentielles, en détaillant les différences entre méthodes ...
+
+# Calculatrice en ligne: Méthode de Runge-Kutta (https://fr.planetcalc.com/8400)
+Ce calculateur en ligne implémente. Runge-Kutta, équation différentielle sous la forme y \prime = f(x,y) et saisir le côté droit de l'équation f(x,y) dans le ...
+
+# Série d'exercices Résolution numérique des équations (https://math.univ-lyon1.fr/~pujo/TD1-NUM.pdf)
+Série d'exercices Résolution numérique des équations différentielles Exercice 1. Exercice 5. Schéma de Runge-Kutta. 1. Reconnaître les schémas suivants.
