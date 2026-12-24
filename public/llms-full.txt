@@ -3067,3 +3067,17 @@ Ce calculateur en ligne implémente. Runge-Kutta, équation différentielle sous
 
 # Série d'exercices Résolution numérique des équations (https://math.univ-lyon1.fr/~pujo/TD1-NUM.pdf)
 Série d'exercices Résolution numérique des équations différentielles Exercice 1. Exercice 5. Schéma de Runge-Kutta. 1. Reconnaître les schémas suivants.
+# Analyse des antennes et rayonnement | PDF (https://fr.scribd.com/document/403176255/TD1-Ray-Antenne-Master-2016-17)
+Les exercices portent sur le calcul du champ électromagnétique rayonné par différents types d'antennes (dipôle, antenne circulaire)
+
+# Simulation électromagnétique | SIMULIA (https://www.3ds.com/fr/products/simulia/electromagnetic-simulation)
+Le logiciel de simulation électromagnétique permet aux ingénieurs d'étudier efficacement les propriétés électromagnétiques d'un système ou de ses composants.
+
+# Exercices d'électromagnétisme (http://ribiere.regit.org/TD_electromagnetisme_PC_Ribiere.pdf)
+6. Calculer la puissance cédée par le champ électromagnétique aux porteurs de charges. 7. Mettre en relation les deux grandeurs énergétiques précédentes.
+
+# Ondes EM (https://www.desmos.com/calculator/rxmydncjxg?lang=fr)
+Le champ magnétique au centre de l'antenne est maximum lorsque la vitesse des charges (courant électrique) est aussi maximale au passage à ce point. comme dans ...
+
+# Evaluation du niveau des champs électromagnétiques (https://www.arcep.fr/uploads/tx_gspublication/rapport-fin-etuderlan-dec2003.pdf)
+L'étude a consisté en des simulations basées sur une formule simple de propagation du champ électromagnétique en espace libre et qui est valable ...
