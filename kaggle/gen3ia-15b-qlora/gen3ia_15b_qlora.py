@@ -31,10 +31,10 @@ _ensure_bnb()
 
 import torch  # noqa: E402
 from datasets import load_dataset  # noqa: E402
-from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
+from peft import LoraConfig, get_peft_model
 from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 
-BASE_CANDIDATES = ["Qwen/Qwen2.5-14B-Instruct"]
+BASE_CANDIDATES = ["Qwen/Qwen2.5-14B-Instruct", "Qwen/Qwen2.5-7B-Instruct"]
 CTX = 512
 BATCH = 1
 GRAD_ACCUM = 16
@@ -118,31 +118,46 @@ def main():
     online = have_internet()
     log(f"internet côté kernel : {online}")
 
-    base = None
-    if online:
-        base = BASE_CANDIDATES[0]
-    else:
-        base = find_local_base() or BASE_CANDIDATES[0]
-    log(f"base gen3 15 Md : {base}")
-
-    tok = AutoTokenizer.from_pretrained(base)
-    if tok.pad_token is None:
-        tok.pad_token = tok.eos_token
     bnb = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",
                              bnb_4bit_compute_dtype=torch.float16,
                              bnb_4bit_use_double_quant=True)
-    model = AutoModelForCausalLM.from_pretrained(
-        base, quantization_config=bnb, device_map={"": 0},
-        torch_dtype=torch.float16)
+    tok = None
+    model = None
+    for candidat in ([find_local_base()] if not online else BASE_CANDIDATES):
+        if not candidat:
+            continue
+        log(f"essai base : {candidat}")
+        try:
+            tok = AutoTokenizer.from_pretrained(candidat)
+            if tok.pad_token is None:
+                tok.pad_token = tok.eos_token
+            model = AutoModelForCausalLM.from_pretrained(
+                candidat, quantization_config=bnb, device_map={"": 0},
+                dtype=torch.float16)
+            base = candidat
+            break
+        except (torch.OutOfMemoryError, RuntimeError) as e:
+            log(f"{candidat} échec de chargement : {type(e).__name__} "
+                f"{str(e)[:120]}")
+            model = None
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+    if model is None:
+        raise RuntimeError("aucune base chargée — GPU insuffisant")
     n_params = sum(p.numel() for p in model.parameters())
-    log(f"paramètres gen3 : {n_params/1e9:.2f} milliards")
-    model = prepare_model_for_kbit_training(model)
+    log(f"paramètres gen3 : {n_params/1e9:.2f} milliards ({base})")
+    # PAS de prepare_model_for_kbit_training : son upcast fp32 des params
+    # non quantisés provoque un OOM sur T4 16 Go (causes v2 et v4).
+    # Recette équivalente sans upcast : checkpointing + gradients d'entrée.
+    model.gradient_checkpointing_enable()
+    model.enable_input_require_grads()
     lcfg = LoraConfig(
         r=LORA_R, lora_alpha=LORA_ALPHA, lora_dropout=0.05,
         target_modules=["q_proj", "k_proj", "v_proj", "o_proj",
                         "gate_proj", "up_proj", "down_proj"],
         task_type="CAUSAL_LM")
     model = get_peft_model(model, lcfg)
+    model.gradient_checkpointing_enable()
     model.print_trainable_parameters()
     model.train()
 
@@ -153,6 +168,8 @@ def main():
     opt = torch.optim.AdamW([p for p in model.parameters()
                              if p.requires_grad], lr=LR)
 
+    DEVICE = next(model.parameters()).device
+
     def step(batch):
         L = max(len(x) for x in batch)
         ids = torch.full((len(batch), L), tok.pad_token_id,
@@ -161,9 +178,10 @@ def main():
         for j, x in enumerate(batch):
             ids[j, :len(x)] = torch.tensor(x)
             att[j, :len(x)] = 1
-        labels = ids.masked_fill(att == 0, -100).to(ids.device)
-        loss = model(input_ids=ids.to(ids.device),
-                     attention_mask=att.to(ids.device),
+        ids = ids.to(DEVICE)
+        att = att.to(DEVICE)
+        labels = ids.masked_fill(att == 0, -100)
+        loss = model(input_ids=ids, attention_mask=att,
                      labels=labels).loss
         loss = loss / GRAD_ACCUM
         loss.backward()
@@ -211,7 +229,7 @@ def main():
         text = tok.apply_chat_template(
             [{"role": "user", "content": prompt}], tokenize=False,
             add_generation_prompt=True)
-        ids = tok(text, return_tensors="pt").input_ids.to(ids.device)
+        ids = tok(text, return_tensors="pt").input_ids.to(model.device)
         out = model.generate(ids, max_new_tokens=max_new, do_sample=False,
                              pad_token_id=tok.eos_token_id)
         return tok.decode(out[0][ids.shape[1]:],
