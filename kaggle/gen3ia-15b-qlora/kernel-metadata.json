@@ -1,0 +1,11 @@
+{
+  "id": "loverose237/gen3ia-15b-qlora",
+  "title": "gen3ia-15b-qlora",
+  "code_file": "gen3ia_15b_qlora.py",
+  "language": "python",
+  "kernel_type": "script",
+  "enable_gpu": "true",
+  "enable_internet": "true",
+  "dataset_sources": ["loverose237/gen3ia-corpus-c3"],
+  "is_private": "true"
+}
