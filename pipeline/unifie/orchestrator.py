@@ -21,7 +21,7 @@ LOGD = os.path.join(HERE, "..", "..", "data", "logs")
 
 
 def repondre(query, online=True, web=True, datasets=True, max_new=None,
-             cfg=None):
+             cfg=None, acquisition=True):
     t0 = time.time()
     cfg = cfg or bus_mod.load_config()
 
@@ -32,6 +32,17 @@ def repondre(query, online=True, web=True, datasets=True, max_new=None,
     # étage 2 : KnowledgeBus (canaux unifiés)
     b = bus_mod.KnowledgeBus(cfg)
     chunks, stats = b.collecter(a, online=online, web=web, datasets=datasets)
+
+    # étage 2b : acquisition à la requête (lacune → outils / docs locaux /
+    # sources externes NON-IA + cache contrôlé). 100 % local en décision.
+    acq = None
+    if acquisition and cfg.get("acquisition", {}).get("active", True):
+        try:
+            from pipeline.acquisition import engine as acquisition_engine
+            acq = acquisition_engine.enrichir(query, a, chunks, online=online)
+            chunks = chunks + acq["chunks"]
+        except Exception as e:
+            acq = {"erreur": repr(e)[:200]}
 
     # étage 4a : garde-fou licences (défense finale)
     ok_lic, src_bad = quality.licences_ok(chunks)
@@ -57,8 +68,8 @@ def repondre(query, online=True, web=True, datasets=True, max_new=None,
     trace = {"architecture": "GEN3-UNI", "requete": query,
              "ts": datetime.now(timezone.utc).isoformat(),
              "mode": {"online": online, "web": web, "datasets": datasets},
-             "intention": a, "canaux": stats, "qualite": qual,
-             "duree_s": duree, "reponse": reponse}
+             "intention": a, "canaux": stats, "acquisition": acq,
+             "qualite": qual, "duree_s": duree, "reponse": reponse}
     os.makedirs(LOGD, exist_ok=True)
     path = os.path.join(
         LOGD, f"uni_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json")
@@ -67,7 +78,7 @@ def repondre(query, online=True, web=True, datasets=True, max_new=None,
 
     return {"reponse": reponse, "brute": brute, "qualite": qual,
             "trace_path": path, "stats": stats, "chunks": chunks,
-            "duree_s": duree}
+            "acquisition": acq, "duree_s": duree}
 
 
 def main():
@@ -90,12 +101,20 @@ def main():
                    datasets="--no-datasets" not in args,
                    max_new=int(opts.get("--max-new",
                                         56)) if "--max-new" in opts else None,
-                   cfg=bus_mod.load_config(opts.get("--config")))
+                   cfg=bus_mod.load_config(opts.get("--config")),
+                   acquisition="--no-acquisition" not in args)
     a = res["stats"]
+    acq = res.get("acquisition") or {}
+    acq_txt = ""
+    if isinstance(acq, dict) and "compteur" in acq:
+        c = acq["compteur"]
+        acq_txt = (f" | acquisition: lacune={acq['lacune']['lacune']} "
+                   f"actions={len(acq['actions'])} net={c['net']} "
+                   f"cache={c['cache_hits']} outils={c['skills']}")
     print(f"[GEN3-UNI] canaux: {a['par_canal']} | docs indexés: "
           f"{a['docs_indexes']} | conflits: {len(a['conflits'])} | "
           f"qualité: {res['qualite']['verdict']} "
-          f"({res['qualite']['checks']}) | {res['duree_s']} s")
+          f"({res['qualite']['checks']}){acq_txt} | {res['duree_s']} s")
     print("\n=== RÉPONSE gen3 (architecture unifiée) ===")
     print(res["reponse"])
     print(f"\ntrace: {res['trace_path']}")

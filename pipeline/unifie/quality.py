@@ -8,7 +8,7 @@ import re
 def verifier(reponse, a, chunks, cfg):
     """Contrôles de qualité de la réponse générée."""
     kws = a["mots_cles"]
-    citations = re.findall(r"\[(?:[WDFMK]\d+)\]", reponse)
+    citations = re.findall(r"\[(?:[WDFMKOXLC]\d+)\]", reponse)
     couverture = (sum(1 for kw in kws if kw in reponse.lower())
                   / max(len(kws), 1))
     qcfg = cfg.get("qualite", {})

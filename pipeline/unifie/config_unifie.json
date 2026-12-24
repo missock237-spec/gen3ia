@@ -25,6 +25,10 @@
     "table": "connaissances",
     "colonnes": ["titre", "contenu", "source", "date"]
   },
+  "acquisition": {
+    "active": true,
+    "note": "étage 2b — mécanisme d'acquisition à la requête (pipeline/acquisition/, config détaillée dans pipeline/acquisition/config.json)"
+  },
   "moteurs": {
     "repertoire": "moteurs",
     "signature": "repondre(question, contexte) -> {resultat, sources, confiance}"

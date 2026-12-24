@@ -1,0 +1,37 @@
+{
+  "active": true,
+  "reseau": {
+    "active": true,
+    "timeout_s": 8,
+    "sources_autorisees": ["wikipedia", "duckduckgo", "rss", "rest"],
+    "wikipedia_langues": ["fr", "en"],
+    "ddg_active": true,
+    "flux_rss": [],
+    "hosts_rest_autorises": []
+  },
+  "seuils": {
+    "couverture_min": 0.5,
+    "taux_inconnu_max": 0.5,
+    "score_store_min": 0.3,
+    "longueur_min_source": 80,
+    "max_chunks_exterieurs": 6
+  },
+  "cache": {
+    "active": true,
+    "ttl_heures": 720,
+    "db": "data/acquisition/store.db",
+    "max_entrees": 5000
+  },
+  "docs_locaux": {
+    "active": true,
+    "chemins": ["docs", "data/knowledge"],
+    "formats": [".txt", ".md", ".json", ".jsonl", ".csv", ".pdf", ".sqlite", ".db"],
+    "db": "data/acquisition/docs.db",
+    "chunk_chars": 420,
+    "max_chunks_par_doc": 400
+  },
+  "competences": {
+    "active": true,
+    "modules_supplementaires": []
+  }
+}

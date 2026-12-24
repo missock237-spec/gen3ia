@@ -180,7 +180,8 @@ def render_block(chunks):
     [M1]/[K1]), la licence passe en préfixe de ligne — pas dans le label."""
     if not chunks:
         return "(aucune connaissance externe disponible)"
-    pref = {"web": "W", "dataset": "D", "fait": "F", "kb_produit": "K"}
+    pref = {"web": "W", "dataset": "D", "fait": "F", "kb_produit": "K",
+            "outil": "O", "web_ext": "X", "doc_local": "L", "cache": "C"}
     compteurs, lines = {}, []
     for c in chunks:
         p = pref.get(c["canal"], "M")
