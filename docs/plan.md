@@ -54,3 +54,10 @@ Ne pas pré-entraîner : **assembler**. Partir d'un modèle ouvert multimodal,
 l'adapter aux données fraîchement collectées à chaque boucle (ce dépôt fournit
 la boucle), et mesurer à chaque tour sur un bench fixe. C'est le seul chemin
 où l'infrastructure Kaggle actuelle peut produire des gains visibles.
+
+## Condition d arrêt (ordonnée utilisateur, 2026-12-24)
+
+- Le cycle d entraînement continue et ne s arrête QUE lorsque gen3 atteint **15 milliards de paramètres**.
+- Moyens ordonnés : déploiement complet de tous les agents IA + sites d entraînement open source pour obtenir des datasets en millions/milliards en une seule fois.
+- Implémentation retenue (honnête) : base open source **Qwen2.5-14B-Instruct (14,77 Md ≈ 15 Md, Apache-2.0)** adoptée comme corps de gen3 + fine-tune QLoRA lancé sur GPU Kaggle (kernel loverose237). Le pré-entraînement from-scratch de 15 Md est hors de portée de la sandbox (2 CPU, 3 Go RAM) et du quota Kaggle gratuit : ~10^23-10^24 FLOPs nécessaires.
+- Les agents collectent/cadrent le corpus (c3 : 58 643 records) ; le kernel Kaggle streame des millions de records côté serveur (smoltalk ~1,1 M) pendant le fine-tune.
