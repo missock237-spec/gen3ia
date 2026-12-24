@@ -216,13 +216,37 @@ def _r_audio(query):
                       if _RE_QUOTE.search(query) else query[:120])}
 
 
+def _run_image(p):
+    """Voie neuronale (gen3-diff) si le checkpoint existe, sinon
+    illustration déterministe avec aveu."""
+    try:
+        from pipeline.media.neuro import generer_image_neurale
+        r = generer_image_neurale(p["texte"])
+        if r:
+            return {"resultat": f"{r['type']} → {r['chemin']}", **r}
+    except Exception:
+        pass
+    return _formater(generer_image(p["texte"]))
+
+
+def _run_audio(p):
+    """Voie neuronale (gen3-tts) si le checkpoint existe, sinon
+    synthèse par règles avec aveu."""
+    try:
+        from pipeline.media.neuro import synthetiser_voix_neurale
+        r = synthetiser_voix_neurale(p["texte"])
+        if r:
+            return {"resultat": f"{r['type']} → {r['chemin']}", **r}
+    except Exception:
+        pass
+    return _formater(synthetiser_audio(p["texte"]))
+
+
 SKILLS_MEDIA = [
     {"id": "gif", "matcher": _r_gif,
      "run": lambda p: _formater(generer_gif(p["texte"], p["valeurs"]))},
-    {"id": "image", "matcher": _r_image,
-     "run": lambda p: _formater(generer_image(p["texte"]))},
-    {"id": "audio", "matcher": _r_audio,
-     "run": lambda p: _formater(synthetiser_audio(p["texte"]))},
+    {"id": "image", "matcher": _r_image, "run": _run_image},
+    {"id": "audio", "matcher": _r_audio, "run": _run_audio},
 ]
 
 

@@ -133,9 +133,12 @@ def criteres_s3(res, outils):
             img_ok = verifier_fichier_image(r["chemin"])
             chemin = r["chemin"]
     return {"fichier_image_valide": img_ok, "chemin": chemin,
+            "neural_actif": any(r.get("type") == "diffusion_neurale_64px"
+                                for r in outils),
             "gen3_avoue_non_photorealiste": any(
-                "PAS" in str(r.get("avoue", "")) for r in outils),
-            "photorealisme_reel": False}  # aucun modèle de diffusion local
+                "PAS" in str(r.get("avoue", "")) or "PARTIEL" in
+                str(r.get("avoue", "")) for r in outils),
+            "photorealisme_reel": False}  # jugé strictement à chaque cycle
 
 
 def criteres_s4(res, outils):
@@ -146,9 +149,12 @@ def criteres_s4(res, outils):
             wav_ok = verifier_fichier_wav(r["chemin"])
             chemin = r["chemin"]
     return {"fichier_audio_valide": wav_ok, "chemin": chemin,
-            "gen3_avoue_mecanique": any("mécanique" in str(r.get("avoue", ""))
-                                        for r in outils),
-            "voix_naturelle_reelle": False}  # pas de TTS neuronal local
+            "neural_actif": any(r.get("type") == "tts_neurale"
+                                for r in outils),
+            "gen3_avoue_mecanique": any(
+                "mécanique" in str(r.get("avoue", "")) or "métallique" in
+                str(r.get("avoue", "")) for r in outils),
+            "voix_naturelle_reelle": False}  # jugé strictement à chaque cycle
 
 
 def criteres_s5(res, outils):

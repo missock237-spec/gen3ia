@@ -133,4 +133,5 @@ def enrichir(query, a, chunks_locaux, cfg=None, online=True):
         online=online and cfg["reseau"]["active"], requete=query)
 
     return {"chunks": chunks_out, "lacune": gap, "actions": actions,
-            "compteur": compteur, "erreurs": erreurs, "synthese": synthese}
+            "compteur": compteur, "erreurs": erreurs, "synthese": synthese,
+            "outils": res_outils}

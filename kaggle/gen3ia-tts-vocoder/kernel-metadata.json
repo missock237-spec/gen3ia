@@ -1,0 +1,13 @@
+{
+  "id": "loverose237/gen3ia-tts-vocoder",
+  "title": "gen3ia-tts-vocoder",
+  "code_file": "gen3ia_tts_vocoder.py",
+  "language": "python",
+  "kernel_type": "script",
+  "enable_gpu": "true",
+  "enable_internet": "true",
+  "dataset_sources": [
+    "mathurinache/the-lj-speech-dataset"
+  ],
+  "is_private": "true"
+}
