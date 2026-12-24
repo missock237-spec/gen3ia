@@ -1,0 +1,24 @@
+{
+  "cycle": "C3",
+  "date": "2026-12-24",
+  "total_records": 58643,
+  "train": 58493,
+  "heldout": 150,
+  "par_source": {
+    "hf/dolly-15k": 14956,
+    "hf/nickrosh/Evol-Instruct-Code-80k-v1": 12000,
+    "hf/Gustavosta/Stable-Diffusion-Prompts": 8663,
+    "hf/sciq": 5986,
+    "hf/musiccaps": 5511,
+    "hf/squad": 3990,
+    "hf/triviaqa": 3200,
+    "hf/community-datasets/swahili_news": 1549,
+    "hf/SimonasK/AudioCaps-Spectrograms": 1308,
+    "hf/startlingadama/bambara-french": 880,
+    "hf/wikipedia-fr": 600
+  },
+  "sources_exclues": {
+    "lambdalabs/pokemon-blip-captions": "droits d'auteur (sprites Nintendo) — non collecté",
+    "mozilla-foundation/common_voice": "gated — acceptation requise"
+  }
+}

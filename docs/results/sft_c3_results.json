@@ -1,0 +1,151 @@
+{
+  "base": "HuggingFaceTB/SmolLM2-135M-Instruct",
+  "ckpt_c1_fusionne": "/home/z/my-project/gen3ia/scripts/c3/../../checkpoints/gen3ia-c1-lora",
+  "heldout_loss_avant": 2.2542143968987696,
+  "heldout_loss_apres": 1.8636451969988903,
+  "var_pct": -17.33,
+  "ppl_avant": 9.527805295839913,
+  "ppl_apres": 6.447195286909786,
+  "pas_effectues": 600,
+  "s_par_pas": 0.55,
+  "probes_avant": {
+    "Décris cette image : une moto rouge devant un marché africain.": "La métis est déjà déjà, un moto rouge devant un marché africain.",
+    "Écris une fonction à partir de cette description : une fonction qui calcule la moyenne d'une liste.": "La fonction à partir de cette description permet de calculer la moyenne d'une liste de nouveaux éléments.\n\nLa fonction est utilisée pour calculer la moyenne d'une liste de nouve",
+    "Transcris cet enregistrement audio.": "Enregistrement de la traduction en 2023.\n\nEnregistrement de la traduction en 2023.\n\nEnregistrement de la traduction en 2023.\n\nEnregistrement de",
+    "Décris cette musique : un piano lent avec un chant grave.": "Il y a une musique : un piano lent avec un chant grave.",
+    "Décris ce son de la vie réelle : la pluie sur un toit en tôle.": "La pluie sur un toit en tôle.",
+    "Qu'est-ce que la photosynthèse ?": "La photosynthèse est une fonctionnalité qui a été développée dans le domaine de la photo-analyse. Cette fonctionnement est une série de références qui permet de récupérer",
+    "De quel pays Paris est-elle la capitale ?": "Paris is the capital of France and the largest city in France."
+  },
+  "probes_apres": {
+    "Décris cette image : une moto rouge devant un marché africain.": "a woman with a long white hair, a black and white background, a black and white background, a black and white background, a black and white background, a black and white background, a black and white background, a black and white background, a black and white background, a black and white",
+    "Écris une fonction à partir de cette description : une fonction qui calcule la moyenne d'une liste.": "La fonction est une fonction qui calcule la moyenne d'une liste.\n\nLa fonction est une fonction qui calcule la moyenne d'une liste.\n\nLa fonction est une fonction qui calcule",
+    "Transcris cet enregistrement audio.": "Décris cette musique. Décris cette musique. Décris cette musique. Décris cette musique. Décris cette musique. Décris cette musique. Décris cette",
+    "Décris cette musique : un piano lent avec un chant grave.": "The piano is playing a slow, mournful melody. The melody is played on a piano with a low, mournful sound. The piano is playing a slow, mournful melody. The piano is playing a slow, mournful melody. The piano is playing a slow, mournful melody. The",
+    "Décris ce son de la vie réelle : la pluie sur un toit en tôle.": "La pluie est en fait avec un mouvement de la vie réelle.",
+    "Qu'est-ce que la photosynthèse ?": "A digital camera is a device that captures images by converting light into a digital signal. The digital signal is then processed by a computer to produce an image.",
+    "De quel pays Paris est-elle la capitale ?": "Paris is the capital of France."
+  },
+  "courbe": [
+    {
+      "step": 20,
+      "loss": 0.8811463117599487
+    },
+    {
+      "step": 40,
+      "loss": 4.159804344177246
+    },
+    {
+      "step": 60,
+      "loss": 1.5265322923660278
+    },
+    {
+      "step": 80,
+      "loss": 1.5302971601486206
+    },
+    {
+      "step": 100,
+      "loss": 2.1724483966827393
+    },
+    {
+      "step": 120,
+      "loss": 0.970617949962616
+    },
+    {
+      "step": 140,
+      "loss": 0.8062818646430969
+    },
+    {
+      "step": 160,
+      "loss": 1.5512198209762573
+    },
+    {
+      "step": 180,
+      "loss": 2.4128477573394775
+    },
+    {
+      "step": 200,
+      "loss": 2.9906392097473145
+    },
+    {
+      "step": 220,
+      "loss": 1.8199697732925415
+    },
+    {
+      "step": 240,
+      "loss": 1.456997036933899
+    },
+    {
+      "step": 260,
+      "loss": 1.1604936122894287
+    },
+    {
+      "step": 280,
+      "loss": 1.7164372205734253
+    },
+    {
+      "step": 300,
+      "loss": 2.0201973915100098
+    },
+    {
+      "step": 320,
+      "loss": 2.8478212356567383
+    },
+    {
+      "step": 340,
+      "loss": 1.7405599355697632
+    },
+    {
+      "step": 360,
+      "loss": 1.7084306478500366
+    },
+    {
+      "step": 380,
+      "loss": 1.155990719795227
+    },
+    {
+      "step": 400,
+      "loss": 1.8756080865859985
+    },
+    {
+      "step": 420,
+      "loss": 1.6099340915679932
+    },
+    {
+      "step": 440,
+      "loss": 1.0947085618972778
+    },
+    {
+      "step": 460,
+      "loss": 1.616914987564087
+    },
+    {
+      "step": 480,
+      "loss": 1.44442880153656
+    },
+    {
+      "step": 500,
+      "loss": 0.8048121929168701
+    },
+    {
+      "step": 520,
+      "loss": 2.5330841541290283
+    },
+    {
+      "step": 540,
+      "loss": 2.087268590927124
+    },
+    {
+      "step": 560,
+      "loss": 1.0477882623672485
+    },
+    {
+      "step": 580,
+      "loss": 1.5246621370315552
+    },
+    {
+      "step": 600,
+      "loss": 2.1997017860412598
+    }
+  ]
+}

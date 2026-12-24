@@ -1,0 +1,101 @@
+{
+  "ppl_heldout_c3": 7.01,
+  "sondes": {
+    "vision": {
+      "taux": "0/2",
+      "reponses": [
+        "a woman with a long white hair, a very sharp eye, a very sharp jaw, a very sharp nose, a very sharp eye, a very sharp nose, a very sharp jaw, a very sharp eye, a very sharp nose, a",
+        "a woman with a long white hair, a black and white background, a black and white background, a black and white background, a black and white background, a black and white background"
+      ]
+    },
+    "code": {
+      "taux": "0/1",
+      "reponses": [
+        "La fonction est une fonction qui avec une variété de nombres.\n\nLa fonction est une fonction qui avec une variété de nombres.\n\nLa fonction est une fonction qui avec une variété de n"
+      ]
+    },
+    "voix": {
+      "taux": "1/1",
+      "reponses": [
+        "Décris cette musique. Décris cette musique. Décris cette musique. Décris cette musique. Décris cette musique. Décris cette musique. Décris cette musique. Décris cette musique. Décr"
+      ]
+    },
+    "musique": {
+      "taux": "1/1",
+      "reponses": [
+        "The music is very loud and it sounds like a drumbeat. The music is very loud and it sounds like a drumbeat. The music is very loud and it sounds like a drumbeat. The music is very "
+      ]
+    },
+    "son": {
+      "taux": "1/1",
+      "reponses": [
+        "un chien qui aboie sous la pluie."
+      ]
+    },
+    "robotique": {
+      "taux": "1/1",
+      "reponses": [
+        "The robot will be able to detect and identify two different types of people."
+      ]
+    },
+    "conduite": {
+      "taux": "0/1",
+      "reponses": [
+        "L'évolution de la vie en vie, la vie en vie, la vie en vie, la vie en vie, la vie en vie, la vie en vie, la vie en vie, la vie en vie, la vie en vie, la vie en vie, la vie en vie, "
+      ]
+    },
+    "afrique_langues": {
+      "taux": "1/1",
+      "reponses": [
+        "Donne is a vocalist who is a singer, and he is a singer who is a singer, and he is a singer who is a singer, and he is a singer who is a singer, and he is a singer who is a singer,"
+      ]
+    },
+    "connaissances": {
+      "taux": "2/2",
+      "reponses": [
+        "A digital camera is a device that captures images by converting light into a digital signal. The digital signal is then processed by a computer to produce an image.",
+        "Paris is the capital of France."
+      ]
+    }
+  },
+  "taux_sondes_global": "7/11",
+  "compositions_nouvelles": [
+    {
+      "prompt": "Crée-moi un site vitrine pour une boutique de tissus à Cotonou avec Tailwind.",
+      "reponse": "La boutique de tissus à Cotonou est une boutique de tissus à Cotonou. La boutique de tissus à Cotonou est une boutique de tissus à Cotonou. La boutique de tissus à Cotonou est une boutique de tissus à Cotonou. La boutique de tissus à Cotonou est une boutique de tissus à Cotonou. La boutique de tissu",
+      "ratio_5grammes_corpus": 0.0,
+      "verdict": "construction_nouvelle"
+    },
+    {
+      "prompt": "Décris le son d'un train qui entre en gare au crépuscule à Bamako.",
+      "reponse": "The train is going to be stopped at a station.",
+      "ratio_5grammes_corpus": 0.0,
+      "verdict": "construction_nouvelle"
+    },
+    {
+      "prompt": "Décris une image d'un champignon géant lumineux sur une plage de lave violette.",
+      "reponse": "The image is of a champignon géant lumineux, a champagne géant, a champagne géant, a champagne géant, a champagne géant, a champagne géant, a champagne géant, a champagne géant, a champagne géant, a champagne géant, a champagne géant, a champagne géant, a champagne géant, a champagne géant, a champa",
+      "ratio_5grammes_corpus": 0.0,
+      "verdict": "construction_nouvelle"
+    },
+    {
+      "prompt": "Écris une fonction Python qui compte les motos dans une scène urbaine.",
+      "reponse": "La fonction est utilisée pour gérer les élégants et les élégants de la métédureur.\n\nLa fonction est utilisée pour gérer les élégants et les élégants de la métédureur.\n\nLa fonction est utilisée pour gérer les élégants et les élégants de la métédureur.\n\nLa fonction est utilisée",
+      "ratio_5grammes_corpus": 0.0,
+      "verdict": "construction_nouvelle"
+    },
+    {
+      "prompt": "Décris une musique pour une pub d'application de paiement mobile africaine.",
+      "reponse": "The music is a mix of a guitar and a drum. The song is about a man who is trying to get a job in a big city. The song is very loud and loud. The song is very loud and loud. The song is very loud and loud. The song is very loud and loud. The song is very loud and loud. The song is very loud and loud.",
+      "ratio_5grammes_corpus": 0.0,
+      "verdict": "construction_nouvelle"
+    },
+    {
+      "prompt": "Quelle est la capitale du Japon et que sait-on de cette ville ?",
+      "reponse": "Kyoto",
+      "ratio_5grammes_corpus": 0.0,
+      "verdict": "construction_nouvelle"
+    }
+  ],
+  "verdict_etape3": "construction_nouvelle_dominante"
+}
