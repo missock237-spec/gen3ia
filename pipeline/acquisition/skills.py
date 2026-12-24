@@ -75,19 +75,32 @@ _UNITES = {
     # temps (base s)
     "s": ("s", 1), "min": ("s", 60), "h": ("s", 3600), "j": ("s", 86400),
     "jour": ("s", 86400), "jours": ("s", 86400), "an": ("s", 31557600),
+    # noms français usuels
+    "mètres": ("m", 1), "mètre": ("m", 1), "kilomètres": ("m", 1000),
+    "kilomètre": ("m", 1000), "centimètres": ("m", 0.01),
+    "grammes": ("kg", 0.001), "gramme": ("kg", 0.001),
+    "kilogrammes": ("kg", 1), "kilogramme": ("kg", 1), "tonnes": ("kg", 1000),
+    "litres": ("l", 1), "litre": ("l", 1), "millilitres": ("l", 0.001),
+    "heures": ("s", 3600), "heure": ("s", 3600), "minutes": ("s", 60),
+    "minute": ("s", 60), "secondes": ("s", 1), "seconde": ("s", 1),
     # vitesse (base m/s)
     "m/s": ("m/s", 1), "km/h": ("m/s", 1 / 3.6), "kmh": ("m/s", 1 / 3.6),
     "mph": ("m/s", 0.44704), "knot": ("m/s", 0.514444), "noeud": ("m/s", 0.514444),
 }
 _TEMP = {"c", "°c", "f", "°f", "k"}
 _RE_CONV = re.compile(
-    r"(-?\d+(?:[.,]\d+)?)\s*(km|m|cm|mm|mi|miles|mile|ft|pieds|in|yard|nmi|kg|g|"
+    r"(-?\d+(?:[.,]\d+)?)\s*"
+    r"(kilomètres|kilomètre|centimètres|mètres|mètre|millilitres|litres|litre|"
+    r"grammes|gramme|kilogrammes|kilogramme|tonnes|heures|heure|minutes|minute|"
+    r"secondes|seconde|km|m|cm|mm|mi|miles|mile|ft|pieds|in|yard|nmi|kg|g|"
     r"t|tonne|lb|livre|oz|l|ml|cl|m3|gal|gallon|o|ko|mo|go|to|kb|mb|gb|s|min|h|"
     r"jour|jours|an|km/h|kmh|m/s|mph|knot|noeud|°c|°f|c|f|k)\s*"
     r"(?:en|to|vers|→|->|=)\s*"
-    r"(km|m|cm|mm|mi|miles|mile|ft|pieds|in|yard|nmi|kg|g|t|tonne|lb|livre|oz|"
-    r"l|ml|cl|m3|gal|gallon|o|ko|mo|go|to|kb|mb|gb|s|min|h|jour|jours|an|"
-    r"km/h|kmh|m/s|mph|knot|noeud|°c|°f|c|f|k)\b", re.IGNORECASE)
+    r"(kilomètres|kilomètre|centimètres|mètres|mètre|millilitres|litres|litre|"
+    r"grammes|gramme|kilogrammes|kilogramme|tonnes|heures|heure|minutes|minute|"
+    r"secondes|seconde|km|m|cm|mm|mi|miles|mile|ft|pieds|in|yard|nmi|kg|g|"
+    r"t|tonne|lb|livre|oz|l|ml|cl|m3|gal|gallon|o|ko|mo|go|to|kb|mb|gb|s|min|h|"
+    r"jour|jours|an|km/h|kmh|m/s|mph|knot|noeud|°c|°f|c|f|k)\b", re.IGNORECASE)
 _RE_CALC = re.compile(r"[\d\.\(\)\+\-\*/×÷^\s]{3,}")
 _MOTS_CALC = ("calcule", "combien font", "combien fait", "résultat de",
               "resultat de", "convertis", "convertit", "convert")
@@ -229,6 +242,20 @@ SKILLS = [
                        "conversion": f"{p['valeur']} {p['de']} → {p['vers']}"}},
     {"id": "dates", "matcher": _r_skill_date, "run": _run_dates},
 ]
+
+# compétences média (GIF/image/audio déterministes) si Pillow présent
+try:
+    from pipeline.acquisition.tools_media import SKILLS_MEDIA
+    SKILLS += SKILLS_MEDIA
+except ImportError:
+    pass
+
+# compétence web (échafaudage déterministe de pages responsives)
+try:
+    from pipeline.acquisition.tools_web import SKILLS_WEB
+    SKILLS += SKILLS_WEB
+except ImportError:
+    pass
 
 
 def executer(query, modules_supplementaires=()):
