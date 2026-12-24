@@ -1,0 +1,90 @@
+{
+  "domaine": "sante",
+  "agent": "agent-5",
+  "date": "2026-12-24",
+  "criteres": {
+    "licences_autorisees": ["apache-2.0", "mit", "cc-by-4.0", "cc0-1.0", "odc-by-1.0"],
+    "ingestion": "datasets-server rows",
+    "note": "Les textes santé sont cités avec leur source et ne remplacent pas un avis médical."
+  },
+  "total_consideres": 120,
+  "selection": [
+    {
+      "rang": 1,
+      "nom": "openlifescienceai/medmcqa",
+      "licence": "apache-2.0",
+      "telechargements": 107638,
+      "pourquoi": "Plus grand corpus de QCM médicaux vérifié (183k questions avec explications, spécialités et sujets), licence apache-2.0 permissive.",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": true,
+      "champ_texte": "question",
+      "exemple": "Chronic urethral obstruction due to benign prismatic hyperplasia can lead to the following change"
+    },
+    {
+      "rang": 2,
+      "nom": "GBaker/MedQA-USMLE-4-options",
+      "licence": "cc-by-4.0",
+      "telechargements": 56297,
+      "pourquoi": "Questions réelles d'examen USMLE step 2&3 avec options et réponse indexée sous CC-BY-4.0 explicite ; bigbio/med_qa écarté (licence unknown).",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": true,
+      "champ_texte": "question",
+      "exemple": "A 23-year-old pregnant woman at 22 weeks gestation presents with burning upon urination. She states"
+    },
+    {
+      "rang": 3,
+      "nom": "qiaojin/PubMedQA",
+      "licence": "mit",
+      "telechargements": 52746,
+      "pourquoi": "QA oui/non/maybe sur abstracts PubMed annotés (couvre l'axe abstracts PubMed) ; MedRAG/pubmed et common-pile/pubmed écartés (licence invérifiable).",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": true,
+      "champ_texte": "question",
+      "exemple": "Do mitochondria play a role in remodelling lace plant leaves during programmed cell death?"
+    },
+    {
+      "rang": 4,
+      "nom": "FreedomIntelligence/medical-o1-reasoning-SFT",
+      "licence": "apache-2.0",
+      "telechargements": 27817,
+      "pourquoi": "Couples question vers raisonnement clinique vers réponse issus du modèle medical-o1, apache-2.0 ; échantillon non récupérable via config default.",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "Question",
+      "exemple": "(non validé : config default absente)"
+    },
+    {
+      "rang": 5,
+      "nom": "OpenMed/Medical-Reasoning-SFT-GPT-OSS-120B-V2",
+      "licence": "apache-2.0",
+      "telechargements": 18233,
+      "pourquoi": "Dialogues de raisonnement médical générés puis vérifiés, apache-2.0, complément volumineux de connaissances cliniques.",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": true,
+      "champ_texte": "messages",
+      "exemple": "My grandson had his tonsils removed and a few months following the surgery he started experiencin"
+    },
+    {
+      "rang": 6,
+      "nom": "EPFLiGHT/meditron-medical-sft-v1",
+      "licence": "apache-2.0",
+      "telechargements": 5035,
+      "pourquoi": "Corpus SFT médical EPFL tracé ligne par ligne (source_dataset/source_url), apache-2.0, idéal pour citations sourcées.",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": true,
+      "champ_texte": "messages",
+      "exemple": "Question: A 23-year-old pregnant woman at 22 weeks gestation presents with burning "
+    },
+    {
+      "rang": 7,
+      "nom": "HPAI-BSC/MedQA-Mixtral-CoT",
+      "licence": "apache-2.0",
+      "telechargements": 2187,
+      "pourquoi": "Chaînes de raisonnement (CoT) sur questions MedQA, apache-2.0, utile pour le contexte d'explication médicale.",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": true,
+      "champ_texte": "question",
+      "exemple": "For the following multiple-choice question, select one correct answer. Let's think step by step."
+    }
+  ]
+}

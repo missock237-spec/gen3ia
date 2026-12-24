@@ -1,0 +1,210 @@
+{
+  "domaine": "sciences-general",
+  "agent": "agent-1",
+  "date": "2026-12-24",
+  "criteres": {
+    "licences_autorisees": ["apache-2.0", "mit", "cc-by-4.0", "cc-by-sa-3.0", "cc-by-sa-4.0", "cc0-1.0", "odc-by-1.0"],
+    "ingestion": "datasets-server rows, textes courts"
+  },
+  "total_consideres": 100,
+  "selection": [
+    {
+      "rang": 1,
+      "nom": "wikimedia/wikipedia",
+      "licence": "cc-by-sa-3.0",
+      "telechargements": 762513,
+      "pourquoi": "Coeur encyclopedique multilingue du domaine, config 20231101.fr dispo pour le texte integral francophone (valide via datasets-server).",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": true,
+      "champ_texte": "text",
+      "exemple": "Antoine Meillet, ne le a Moulins (Allier) et mort le a Chateaumeillant (Cher), est un philologue francais, le pri"
+    },
+    {
+      "rang": 2,
+      "nom": "cais/mmlu",
+      "licence": "mit",
+      "telechargements": 1191914,
+      "pourquoi": "142 sujets de connaissances generales niveau academique en QCM (sciences, humanites, medecine), licence permissive, valide config=all split=test.",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": true,
+      "champ_texte": "question",
+      "exemple": "Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q."
+    },
+    {
+      "rang": 3,
+      "nom": "Salesforce/wikitext",
+      "licence": "cc-by-sa-3.0",
+      "telechargements": 4474734,
+      "pourquoi": "Corpus Wikipedia nettoye (wikitext-103) le plus telecharge du domaine, tres leger a ingérer, valide config=wikitext-103-raw-v1 (lignes courtes en tete de dump).",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": true,
+      "champ_texte": "text",
+      "exemple": " = Valkyria Chronicles III = \n"
+    },
+    {
+      "rang": 4,
+      "nom": "google/physical-engineerings-last-exam",
+      "licence": "cc-by-4.0",
+      "telechargements": 853275,
+      "pourquoi": "Banque de questions d'examens de physique/genie a tres large volume, licence ouverte (non echantillonne, budget d'appels API).",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "question",
+      "exemple": "(non echantillonne)"
+    },
+    {
+      "rang": 5,
+      "nom": "rajpurkar/squad",
+      "licence": "cc-by-sa-4.0",
+      "telechargements": 168942,
+      "pourquoi": "QA encyclopedique en anglais construit sur Wikipedie EN avec contextes longs, valide config=plain_text.",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": true,
+      "champ_texte": "context",
+      "exemple": "Architecturally, the school has a Catholic character. Atop the Main Building's gold dome is a golden statue of th"
+    },
+    {
+      "rang": 6,
+      "nom": "Idavidrein/gpqa",
+      "licence": "cc-by-4.0",
+      "telechargements": 126823,
+      "pourquoi": "QCM scientifiques niveau doctoral (bio, physique, chimie) pour evaluer les connaissances profondes (non echantillonne).",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "Question",
+      "exemple": "(non echantillonne)"
+    },
+    {
+      "rang": 7,
+      "nom": "cais/hle",
+      "licence": "mit",
+      "telechargements": 71999,
+      "pourquoi": "Humanity's Last Exam : questions textuelles multi-disciplinaires tres difficiles, licence MIT (non echantillonne).",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "question",
+      "exemple": "(non echantillonne)"
+    },
+    {
+      "rang": 8,
+      "nom": "wikimedia/structured-wikipedia",
+      "licence": "cc-by-sa-4.0",
+      "telechargements": 58276,
+      "pourquoi": "Dump Wikipédia structuré et récent (cc-by-sa-4.0) utile pour champs titres/resumes/textes propres (non echantillonne).",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "text",
+      "exemple": "(non echantillonne)"
+    },
+    {
+      "rang": 9,
+      "nom": "derek-thomas/ScienceQA",
+      "licence": "cc-by-sa-4.0",
+      "telechargements": 57534,
+      "pourquoi": "QCM scolaires multi-matieres scientifiques avec contexte et explications, utilisable en mode text-only (non echantillonne).",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "question",
+      "exemple": "(non echantillonne)"
+    },
+    {
+      "rang": 10,
+      "nom": "legacy-datasets/wikipedia",
+      "licence": "cc-by-sa-3.0",
+      "telechargements": 44681,
+      "pourquoi": "Historique du dump Wikipédia par langue, alternative eprouvee au wikimedia/wikipedia (non echantillonne).",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "text",
+      "exemple": "(non echantillonne)"
+    },
+    {
+      "rang": 11,
+      "nom": "omarkamali/wikipedia-monthly",
+      "licence": "cc-by-sa-4.0",
+      "telechargements": 40842,
+      "pourquoi": "Dumps mensuels multi-langues de Wikipédia, pratique pour rafraichissement incremental des connaissances (non echantillonne).",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "text",
+      "exemple": "(non echantillonne)"
+    },
+    {
+      "rang": 12,
+      "nom": "HuggingFaceFW/finewiki",
+      "licence": "cc-by-sa-4.0",
+      "telechargements": 37153,
+      "pourquoi": "Corpus wiki re-nettoye haute qualite par HuggingFace, complement multilingue du dump principal (non echantillonne).",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "text",
+      "exemple": "(non echantillonne)"
+    },
+    {
+      "rang": 13,
+      "nom": "singletongue/wikipedia-paragraphs",
+      "licence": "cc-by-sa-4.0",
+      "telechargements": 26327,
+      "pourquoi": "Paragraphes Wikipedia deja segmentes, parfaitement adaptes a l'ingestion en textes courts (non echantillonne).",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "paragraph",
+      "exemple": "(non echantillonne)"
+    },
+    {
+      "rang": 14,
+      "nom": "graelo/wikipedia",
+      "licence": "cc-by-sa-3.0",
+      "telechargements": 9457,
+      "pourquoi": "Config 20230601.fr chargeant le texte integral de Wikipédia FR en un seul flux (non echantillonne).",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "text",
+      "exemple": "(non echantillonne)"
+    },
+    {
+      "rang": 15,
+      "nom": "OpenLLM-France/wikipedia",
+      "licence": "cc-by-sa-4.0",
+      "telechargements": 1135,
+      "pourquoi": "Dump Wikipédia francophone maintenu par OpenLLM-France, licence a jour cc-by-sa-4.0 (non echantillonne).",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "text",
+      "exemple": "(non echantillonne)"
+    },
+    {
+      "rang": 16,
+      "nom": "nampdn-ai/tiny-textbooks",
+      "licence": "apache-2.0",
+      "telechargements": 963,
+      "pourquoi": "Manuels scolaires compacts couvrant maths/sciences, format textbook ideal pour connaissances didactiques (non echantillonne).",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "text",
+      "exemple": "(non echantillonne)"
+    },
+    {
+      "rang": 17,
+      "nom": "lmqg/qa_harvesting_from_wikipedia",
+      "licence": "cc-by-4.0",
+      "telechargements": 718,
+      "pourquoi": "Paires question-reponse extraites de Wikipédia avec configs multi-langues dont le francais (non echantillonne).",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "question",
+      "exemple": "(non echantillonne)"
+    },
+    {
+      "rang": 18,
+      "nom": "ffatty/plaintext-wikipedia-full-french",
+      "licence": "cc-by-sa-4.0",
+      "telechargements": 576,
+      "pourquoi": "Wikipédia FR en texte brut, petit corpus simple a ingérer pour demarrage rapide francophone (non echantillonne).",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "text",
+      "exemple": "(non echantillonne)"
+    }
+  ]
+}

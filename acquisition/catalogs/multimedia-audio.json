@@ -1,0 +1,67 @@
+{
+  "domaine": "multimedia-audio",
+  "agent": "agent-10",
+  "date": "2026-12-24",
+  "criteres": {
+    "licences_autorisees": ["apache-2.0", "mit", "cc-by-4.0", "cc-by-sa-3.0", "cc0-1.0", "odc-by-1.0"],
+    "ingestion": "captions via datasets-server"
+  },
+  "total_consideres": 46,
+  "selection": [
+    {
+      "rang": 1,
+      "nom": "google/MusicCaps",
+      "licence": "cc-by-sa-4.0",
+      "telechargements": 1994,
+      "pourquoi": "Le referencement canonique de captions musicales humaines (5 521 extraits YouTube avec aspect_list structuree : genre, instruments, tempo, humeur).",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": true,
+      "champ_texte": "caption",
+      "exemple": "The low quality recording features a ballad song that contains sustained strings, mellow piano melodic lines..."
+    },
+    {
+      "rang": 2,
+      "nom": "amaai-lab/MusicBench",
+      "licence": "cc-by-sa-3.0",
+      "telechargements": 2619,
+      "pourquoi": "52 680 captions musicales (MusicCaps + captions enrichies ChatGPT) avec prompts parametriques (chords, bpm, key), ideal pour du texte musical riche et varie.",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": true,
+      "champ_texte": "main_caption",
+      "exemple": "This mellow instrumental track showcases a dominant electric guitar that opens with a descending riff..."
+    },
+    {
+      "rang": 3,
+      "nom": "seungheondoh/LP-MusicCaps-MC",
+      "licence": "mit",
+      "telechargements": 150,
+      "pourquoi": "Reformulations multiples de MusicCaps (ground truth, writing, summary, paraphrase) qui multiplient les angles de description pour le meme morceau.",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": true,
+      "champ_texte": "caption_ground_truth",
+      "exemple": "This song features an electric guitar as the main instrument. The guitar plays a descending run in t..."
+    },
+    {
+      "rang": 4,
+      "nom": "seungheondoh/LP-MusicCaps-MTT",
+      "licence": "mit",
+      "telechargements": 192,
+      "pourquoi": "Pseudo-captions riches sur le catalogue MagnatuneTagged (MTT, ~25 000 pistes) avec tags top-50/top-188 en colonnes dediees.",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": true,
+      "champ_texte": "caption_summary",
+      "exemple": "A powerful female vocalist leads an operatic choir in an exquisite vocal performance..."
+    },
+    {
+      "rang": 5,
+      "nom": "everyinfra/suno-ai-music-prompts-captions",
+      "licence": "cc-by-4.0",
+      "telechargements": 78,
+      "pourquoi": "Prompts textuels de generation musicale (style Suno) : vocabulaire de description oriente production, complementaire des captions descriptives.",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": true,
+      "champ_texte": "caption",
+      "exemple": "The low quality recording features a ballad song that contains sustained strings, mellow piano melod..."
+    }
+  ]
+}

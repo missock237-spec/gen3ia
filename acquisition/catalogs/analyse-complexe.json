@@ -1,0 +1,133 @@
+{
+  "domaine": "analyse-complexe",
+  "agent": "agent-4",
+  "date": "2026-12-24",
+  "criteres": {
+    "licences_autorisees": ["apache-2.0", "mit", "cc-by-4.0", "cc-by-sa-4.0", "cc0-1.0", "odc-by-1.0"],
+    "ingestion": "datasets-server rows"
+  },
+  "total_consideres": 21,
+  "selection": [
+    {
+      "rang": 1,
+      "nom": "open-r1/OpenR1-Math-220k",
+      "licence": "apache-2.0",
+      "telechargements": 488263,
+      "pourquoi": "220k problemes avec solutions CoT longues style DeepSeek-R1 (Multi-Source/OpenR1-Math), reference open source du raisonnement pas-a-pas.",
+      "usage_gen3": "analyse",
+      "valide_echantillon": true,
+      "champ_texte": "solution",
+      "exemple": "A ship traveling along a river has covered $24 \\mathrm{~km}$ upstream and $28 \\mathrm{~km}$ do..."
+    },
+    {
+      "rang": 2,
+      "nom": "openai/gsm8k",
+      "licence": "mit",
+      "telechargements": 2016871,
+      "pourquoi": "8.5k problemes mathematiques multi-etapes avec solutions step-by-step annotees, le dataset de raisonnement le plus telecharge de HF.",
+      "usage_gen3": "analyse",
+      "valide_echantillon": true,
+      "champ_texte": "answer",
+      "exemple": "Natalia sold clips to 48 of her friends in April, and then she sold half as many clips in May. How many c..."
+    },
+    {
+      "rang": 3,
+      "nom": "nvidia/OpenMathReasoning",
+      "licence": "cc-by-4.0",
+      "telechargements": 159522,
+      "pourquoi": "3.2M problemes avec solutions CoT longues (splits cot/tir/genselect) issues de DeepSeek-R1 et QwQ, plus grand corpus CoT ouvert.",
+      "usage_gen3": "analyse",
+      "valide_echantillon": true,
+      "champ_texte": "generated_solution",
+      "exemple": "\\(\\frac{C_{n_1}^{a_1} \\cdot C_{n_2}^{a_2} \\cdot \\ldots \\cdot C_{n_C}^{a_C}}{C_N^A}\\)"
+    },
+    {
+      "rang": 4,
+      "nom": "open-thoughts/OpenThoughts3-1.2M",
+      "licence": "apache-2.0",
+      "telechargements": 64961,
+      "pourquoi": "1.2M traces de raisonnement couvrant math, code et sciences, avec metadonnees de difficulte et de domaine pour filtrage.",
+      "usage_gen3": "analyse",
+      "valide_echantillon": true,
+      "champ_texte": "conversations",
+      "exemple": "colonnes observees: difficulty, source, domain, conversations (tours user -> assistant)"
+    },
+    {
+      "rang": 5,
+      "nom": "allenai/tulu-3-sft-mixture",
+      "licence": "odc-by-1.0",
+      "telechargements": 72617,
+      "pourquoi": "Melange SFT 939k d'AI2 incluant taches difficiles multi-facteurs (math, chat, IF), licence ouverte ODC-BY 1.0.",
+      "usage_gen3": "analyse",
+      "valide_echantillon": true,
+      "champ_texte": "messages",
+      "exemple": "colonnes observees: id, messages, source (multi-tours instructions)"
+    },
+    {
+      "rang": 6,
+      "nom": "mlfoundations/MINT-1T-ArXiv",
+      "licence": "cc-by-4.0",
+      "telechargements": 36153,
+      "pourquoi": "Texte integral d'environ 1M de papiers arXiv (source LaTeX + rendu HTML/PDF en webdataset), corpus arXiv complet mlfoundations.",
+      "usage_gen3": "analyse",
+      "valide_echantillon": true,
+      "champ_texte": "json/text (webdataset)",
+      "exemple": "hf://datasets/mlfoundations/MINT-1T-ArXiv@d13f4611.../arXiv_src_0001_001_wds.tar"
+    },
+    {
+      "rang": 7,
+      "nom": "TIGER-Lab/arxiv-latex-5T",
+      "licence": "apache-2.0",
+      "telechargements": 33149,
+      "pourquoi": "Sources LaTeX compressees de papiers arXiv, texte scientifique long et structure pour analyse documentaire profonde.",
+      "usage_gen3": "analyse",
+      "valide_echantillon": true,
+      "champ_texte": "gz (LaTeX compresse)",
+      "exemple": "ZmxhdF9yb3QuZXBzAAAA..."
+    },
+    {
+      "rang": 8,
+      "nom": "FreedomIntelligence/medical-o1-reasoning-SFT",
+      "licence": "apache-2.0",
+      "telechargements": 27817,
+      "pourquoi": "Cases cliniques avec chaines Complex_CoT detaillees (diagnostic multi-facteurs), construites pour imiter le raisonnement o1.",
+      "usage_gen3": "analyse",
+      "valide_echantillon": true,
+      "champ_texte": "Complex_CoT",
+      "exemple": "Given the symptoms of sudden weakness in the left arm and leg, recent long-distance travel, and the presence..."
+    },
+    {
+      "rang": 9,
+      "nom": "librarian-bots/arxiv-metadata-snapshot",
+      "licence": "cc0-1.0",
+      "telechargements": 18500,
+      "pourquoi": "Metadonnees complete de ~2.5M papiers arXiv (titre, resume, auteurs, categories) en CC0, base ideale pour resumes et analyse thematique.",
+      "usage_gen3": "analyse",
+      "valide_echantillon": true,
+      "champ_texte": "abstract",
+      "exemple": "35 pages, revised and expanded, with corrected weight factors and extra material coordinating with the theta-..."
+    },
+    {
+      "rang": 10,
+      "nom": "kaist-ai/CoT-Collection",
+      "licence": "cc-by-4.0",
+      "telechargements": 2455,
+      "pourquoi": "1.84M rationales CoT couvrant 1060 taches (FLAN), plus grande collection ouverte de rationnels multi-domaines.",
+      "usage_gen3": "analyse",
+      "valide_echantillon": false,
+      "champ_texte": "rationale",
+      "exemple": ""
+    },
+    {
+      "rang": 11,
+      "nom": "KingNish/reasoning-base-20k",
+      "licence": "apache-2.0",
+      "telechargements": 402,
+      "pourquoi": "20k traces de raisonnement diversifiees (math, logique, sciences) en format user/reasoning/assistant, petit mais hautement cible.",
+      "usage_gen3": "analyse",
+      "valide_echantillon": true,
+      "champ_texte": "reasoning",
+      "exemple": "Prove that the difference between two consecutive cubes cannot be divisible by 5, using the fact that the on..."
+    }
+  ]
+}

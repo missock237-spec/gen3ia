@@ -1,0 +1,133 @@
+{
+  "domaine": "vision",
+  "agent": "agent-3",
+  "date": "2026-12-24",
+  "criteres": {
+    "licences_autorisees": ["apache-2.0", "mit", "cc-by-4.0", "cc-by-sa-4.0", "cc0-1.0", "odc-by-1.0"],
+    "ingestion": "captions via datasets-server"
+  },
+  "total_consideres": 135,
+  "selection": [
+    {
+      "rang": 1,
+      "nom": "embedding-data/coco_captions_quintets",
+      "licence": "mit",
+      "telechargements": 623,
+      "pourquoi": "Les 5 annotations COCO par image en texte pur (82 783 lignes), corpus de captions de reference directement ingestible sans images.",
+      "usage_gen3": "vision",
+      "valide_echantillon": true,
+      "champ_texte": "set (liste de 5 captions)",
+      "exemple": "A clock that blends in with the wall hangs in a bathroom. / A very clean and well decorated empty bathroom"
+    },
+    {
+      "rang": 2,
+      "nom": "laicsiifes/coco-captions-pt-br",
+      "licence": "mit",
+      "telechargements": 412,
+      "pourquoi": "COCO complet en captions textuelles (82 783) avec URLs d'images, variante multilingue validee via rows.",
+      "usage_gen3": "vision",
+      "valide_echantillon": true,
+      "champ_texte": "caption",
+      "exemple": "Um restaurante possui mesas e cadeiras modernas de madeira."
+    },
+    {
+      "rang": 3,
+      "nom": "pixparse/docvqa-single-page-questions",
+      "licence": "mit",
+      "telechargements": 7784,
+      "pourquoi": "DocVQA en questions/reponses textuelles sur documents (39 463 lignes) plus OCR inclus, parfait pour comprendre le texte visible.",
+      "usage_gen3": "vision",
+      "valide_echantillon": true,
+      "champ_texte": "question (+ answers)",
+      "exemple": "When is the contract effective date? -> 7 - 1 - 99"
+    },
+    {
+      "rang": 4,
+      "nom": "biglam/cooper-hewitt-alt-text",
+      "licence": "cc0-1.0",
+      "telechargements": 1655,
+      "pourquoi": "49 253 alt-texts rediges par des museologues (Smithsonian Cooper Hewitt), description visuelle professionnelle en domaine public.",
+      "usage_gen3": "vision",
+      "valide_echantillon": true,
+      "champ_texte": "description",
+      "exemple": "Horizontal rectangle. Thirty-seven tiles wide and twenty-one high with opening"
+    },
+    {
+      "rang": 5,
+      "nom": "flaviagiammarino/path-vqa",
+      "licence": "mit",
+      "telechargements": 14733,
+      "pourquoi": "19 654 paires question/reponse en pathologie, QA visuel medical dont le texte seul suffit a l'ingestion.",
+      "usage_gen3": "vision",
+      "valide_echantillon": true,
+      "champ_texte": "question (+ answer)",
+      "exemple": "where are liver stem cells (oval cells) located? -> in the canals of hering"
+    },
+    {
+      "rang": 6,
+      "nom": "ChongyanChen/VQAonline",
+      "licence": "cc-by-sa-4.0",
+      "telechargements": 127800,
+      "pourquoi": "QA visuel avec reponses longues et argumentees (style StackExchange), utile pour descriptions detaillees plutot qu'un mot.",
+      "usage_gen3": "vision",
+      "valide_echantillon": true,
+      "champ_texte": "question (+ context, answer)",
+      "exemple": "What are the 25th-75th percentile ranges for the annual income for graduate students"
+    },
+    {
+      "rang": 7,
+      "nom": "HuggingFaceM4/COCO",
+      "licence": "cc-by-4.0",
+      "telechargements": 1928,
+      "pourquoi": "La reference COCO sous licence permissive avec 5 captions par image (champ sentences.raw), leaderboard du domaine.",
+      "usage_gen3": "vision",
+      "valide_echantillon": false,
+      "champ_texte": "sentences",
+      "exemple": "non verifie via datasets-server (viewer desactive), schemas connu : sentences[].raw"
+    },
+    {
+      "rang": 8,
+      "nom": "lmms-lab-encoder/VQAv2",
+      "licence": "cc-by-4.0",
+      "telechargements": 49742,
+      "pourquoi": "VQAv2 open-domain (questions/reponses textuelles) sous cc-by-4.0, plus gros corpus VQA permissif de HF.",
+      "usage_gen3": "vision",
+      "valide_echantillon": false,
+      "champ_texte": "question (+ answers)",
+      "exemple": "non verifie via datasets-server (viewer desactive), ingestion par fichiers parquet"
+    },
+    {
+      "rang": 9,
+      "nom": "lmms-lab-encoder/DocVQA",
+      "licence": "apache-2.0",
+      "telechargements": 83055,
+      "pourquoi": "DocVQA complet en apache-2.0 (questions sur documents scannés), complement grand format du rang 3.",
+      "usage_gen3": "vision",
+      "valide_echantillon": false,
+      "champ_texte": "question (+ answer)",
+      "exemple": "non verifie via datasets-server (viewer desactive), ingestion par fichiers parquet"
+    },
+    {
+      "rang": 10,
+      "nom": "facebook/textvqa",
+      "licence": "cc-by-4.0",
+      "telechargements": 1359,
+      "pourquoi": "TextVQA officiel cc-by-4.0 : questions portant sur le texte DANS l'image (panneaux, enseignes), complement unique.",
+      "usage_gen3": "vision",
+      "valide_echantillon": false,
+      "champ_texte": "question (+ answers)",
+      "exemple": "non verifie via datasets-server (viewer desactive), ingestion par fichiers parquet"
+    },
+    {
+      "rang": 11,
+      "nom": "Dangindev/viet-cultural-vqa",
+      "licence": "apache-2.0",
+      "telechargements": 158203,
+      "pourquoi": "Le dataset VQA le plus telecharge de HF en apache-2.0 (patrimoine culturel vietnamien), niche mais massif et 100% textuel.",
+      "usage_gen3": "vision",
+      "valide_echantillon": false,
+      "champ_texte": "question (+ answer)",
+      "exemple": "non verifie via datasets-server (viewer desactive)"
+    }
+  ]
+}

@@ -1,0 +1,177 @@
+{
+  "domaine": "code-dev",
+  "agent": "agent-2",
+  "date": "2026-12-24",
+  "criteres": {
+    "licences_autorisees": ["apache-2.0", "mit", "cc-by-4.0", "cc0-1.0", "odc-by-1.0"],
+    "ingestion": "datasets-server rows"
+  },
+  "total_consideres": 117,
+  "selection": [
+    {
+      "rang": 1,
+      "nom": "m-a-p/CodeFeedback-Filtered-Instruction",
+      "licence": "apache-2.0",
+      "telechargements": 33359,
+      "pourquoi": "156k instructions code -> reponse en texte (query/answer) avec tag langage, multi-langages, la meilleure base d'instructions pour entrainer des skills code.",
+      "usage_gen3": "skills",
+      "valide_echantillon": true,
+      "champ_texte": "query / answer (plus resource, lang)",
+      "exemple": "Create a nested loop to print every combination of numbers between 0-9, excluding any combination that contains the number 5."
+    },
+    {
+      "rang": 2,
+      "nom": "ise-uiuc/Magicoder-OSS-Instruct-75K",
+      "licence": "mit",
+      "telechargements": 53491,
+      "pourquoi": "75k problemes de code + solutions completees generes depuis des seeds open source reels, multi-langages (cpp, python...), qualite Magicoder confirmee.",
+      "usage_gen3": "skills",
+      "valide_echantillon": true,
+      "champ_texte": "problem / solution (plus lang, seed)",
+      "exemple": "You are given two arrays, A and B, each of length n. You need to perform a convolution operation on these arrays and output the"
+    },
+    {
+      "rang": 3,
+      "nom": "ise-uiuc/Magicoder-Evol-Instruct-110K",
+      "licence": "apache-2.0",
+      "telechargements": 24455,
+      "pourquoi": "110k instructions evol-instruct specialisees code (instruction/response), complement du OSS-Instruct avec des demandes plus complexes.",
+      "usage_gen3": "skills",
+      "valide_echantillon": false,
+      "champ_texte": "instruction / response",
+      "exemple": "Demande evol-instruct (ex: ecrire une fonction avec contraintes) suivie d'une reponse code commentee; schema instruction/response."
+    },
+    {
+      "rang": 4,
+      "nom": "Nan-Do/code-search-net-python",
+      "licence": "apache-2.0",
+      "telechargements": 8411,
+      "pourquoi": "455k fonctions Python avec leur docstring (docstring/code), le meilleur dataset libre pour l'aspect docstrings et code explicatif du domaine.",
+      "usage_gen3": "skills",
+      "valide_echantillon": true,
+      "champ_texte": "docstring / code (plus summary, original_string, func_name)",
+      "exemple": "Trains a k-nearest neighbors classifier for face recognition. (docstring de la fonction train de ageitgey/face_recognition)"
+    },
+    {
+      "rang": 5,
+      "nom": "theblackcat102/evol-codealpaca-v1",
+      "licence": "apache-2.0",
+      "telechargements": 7145,
+      "pourquoi": "Environ 111k instructions evol-codealpaca au format alpaca (instruction/input/output), plus large et plus varie que CodeAlpaca-20k d'origine.",
+      "usage_gen3": "skills",
+      "valide_echantillon": false,
+      "champ_texte": "instruction / input / output",
+      "exemple": "Format alpaca : instruction de programmation, contexte eventuel, reponse code complete (schema instruction/input/output)."
+    },
+    {
+      "rang": 6,
+      "nom": "TokenBender/code_instructions_122k_alpaca_style",
+      "licence": "apache-2.0",
+      "telechargements": 3529,
+      "pourquoi": "122k instructions code au format alpaca style, gros volume complémentaire pour la couverture des taches Python courantes.",
+      "usage_gen3": "skills",
+      "valide_echantillon": false,
+      "champ_texte": "instruction / input / output",
+      "exemple": "Instructions code alpaca style : consigne courte + code Python en sortie (schema instruction/input/output)."
+    },
+    {
+      "rang": 7,
+      "nom": "sahil2801/CodeAlpaca-20k",
+      "licence": "cc-by-4.0",
+      "telechargements": 18442,
+      "pourquoi": "20k instructions code classiques (CodeAlpaca), petit mais tres propre et valide, utile comme noyau de controle qualite.",
+      "usage_gen3": "skills",
+      "valide_echantillon": true,
+      "champ_texte": "instruction / input / output",
+      "exemple": "Create an array of length 5 which contains all even numbers between 1 and 10. -> arr = [2, 4, 6, 8, 10]"
+    },
+    {
+      "rang": 8,
+      "nom": "microsoft/rStar-Coder",
+      "licence": "cc-by-4.0",
+      "telechargements": 32368,
+      "pourquoi": "Grand corpus Microsoft d'instructions code avec solutions raisonnees et tests de verification, excellent rapport qualite/volume (cc-by-4.0).",
+      "usage_gen3": "skills",
+      "valide_echantillon": false,
+      "champ_texte": "question / solution (avec tests)",
+      "exemple": "Questions de programmation avec solutions raisonnees step-by-step et jeux de tests ; a verifier pour les noms exacts de colonnes."
+    },
+    {
+      "rang": 9,
+      "nom": "deepmind/code_contests",
+      "licence": "cc-by-4.0",
+      "telechargements": 116235,
+      "pourquoi": "13k problemes de programmation competitive (enonces descriptifs + solutions multiples), tres telecharge, ideal pour le raisonnement algorithme.",
+      "usage_gen3": "skills",
+      "valide_echantillon": false,
+      "champ_texte": "description (enonce) + solutions",
+      "exemple": "Enonce de probleme d'algorithmique (description) avec solutions Python/C++ et tests publics/privés (champs description, solutions)."
+    },
+    {
+      "rang": 10,
+      "nom": "codeparrot/apps",
+      "licence": "mit",
+      "telechargements": 40679,
+      "pourquoi": "10k questions de programmation (APPS) avec solutions et code de demarrage, format simple question->code facile a ingérer.",
+      "usage_gen3": "skills",
+      "valide_echantillon": false,
+      "champ_texte": "question / solutions / starter_code",
+      "exemple": "Question de niveau interview (question) avec plusieurs solutions possibles (solutions) et squelette de code (starter_code)."
+    },
+    {
+      "rang": 11,
+      "nom": "open-r1/codeforces",
+      "licence": "cc-by-4.0",
+      "telechargements": 47996,
+      "pourquoi": "Problemes Codeforces avec solutions Python, complément récent aux datasets de competitive programming pour des skills de résolution.",
+      "usage_gen3": "skills",
+      "valide_echantillon": false,
+      "champ_texte": "enonce du probleme + solution",
+      "exemple": "Enonces Codeforces avec solutions Python ; structure exacte des champs a verifier lors de l'ingestion."
+    },
+    {
+      "rang": 12,
+      "nom": "nampdn-ai/tiny-codes",
+      "licence": "mit",
+      "telechargements": 2645,
+      "pourquoi": "1,2M mini-programmes avec description courte, parfait pour des snippets explicatifs granulaires a faible cout d'ingestion.",
+      "usage_gen3": "skills",
+      "valide_echantillon": false,
+      "champ_texte": "titre descriptif + code (title/content)",
+      "exemple": "Snippets courts : titre descriptif du programme + code minimal correspondant ; gros volume, exemples rapides a valider."
+    },
+    {
+      "rang": 13,
+      "nom": "Lite-Coder/LiteCoder-Terminal-SFT",
+      "licence": "mit",
+      "telechargements": 655465,
+      "pourquoi": "Le plus telecharge du domaine en licence libre : SFT d'usage du terminal, savoir-faire developpeur (CLI) sous forme de conversations.",
+      "usage_gen3": "skills",
+      "valide_echantillon": false,
+      "champ_texte": "conversations SFT (terminal)",
+      "exemple": "Dialogues SFT d'administration/usage du terminal ; schema de champs non verifie, a valider avant ingestion."
+    },
+    {
+      "rang": 14,
+      "nom": "choucsan/mimo-claude-code-traces-1k",
+      "licence": "mit",
+      "telechargements": 196568,
+      "pourquoi": "Traces reelles de sessions d'agent de code (1k), savoir-faire developpeur sur les workflows d'outils de dev ; petit mais tres telecharge.",
+      "usage_gen3": "skills",
+      "valide_echantillon": false,
+      "champ_texte": "traces de sessions agent (conversations)",
+      "exemple": "Traces de taches realisees par un agent de code ; a verifier pour la structure exacte avant ingestion."
+    },
+    {
+      "rang": 15,
+      "nom": "OpenCoder-LLM/opc-fineweb-code-corpus",
+      "licence": "mit",
+      "telechargements": 36971,
+      "pourquoi": "Pages web filtreees sur le code (corpus FineWeb d'OpenCoder), apport documentaire sur le savoir-faire developpeur pour la base de connaissances.",
+      "usage_gen3": "skills",
+      "valide_echantillon": false,
+      "champ_texte": "text (pages web code)",
+      "exemple": "Texte documentaire de pages web sur la programmation, filtree pour OpenCoder ; champ texte principal a confirmer."
+    }
+  ]
+}

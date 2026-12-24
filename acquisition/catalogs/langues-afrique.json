@@ -1,0 +1,287 @@
+{
+  "domaine": "langues-afrique",
+  "agent": "agent-7",
+  "date": "2026-12-24",
+  "criteres": {
+    "licences_autorisees": ["apache-2.0", "mit", "cc-by-4.0", "cc-by-sa-4.0", "cc0-1.0", "odc-by-1.0"],
+    "ingestion": "datasets-server rows"
+  },
+  "total_consideres": 135,
+  "selection": [
+    {
+      "rang": 1,
+      "nom": "masakhane/afrimgsm",
+      "licence": "apache-2.0",
+      "telechargements": 64584,
+      "pourquoi": "17 langues africaines (amharique, ewe, haoussa, igbo, kinyarwanda, lingala, luganda, oromo, shona, sesotho, swahili, twi, wolof, xhosa, vai, yoruba, zoulou) + en/fr : problemes mathematiques style GSM8K, la plus large couverture trouvee",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": true,
+      "champ_texte": "question",
+      "exemple": "ጥያቄ: ሮጀር 5 የቴኒስ ኳሶች አሉት። 2 ተጨማሪ የቴኒስ ኳስ ጣሳ ገዛ ። እያንዳንዳቸው ጣሳወች  3 የቴኒስ ኳሶ"
+    },
+    {
+      "rang": 2,
+      "nom": "masakhane/afrimmlu",
+      "licence": "apache-2.0",
+      "telechargements": 2941,
+      "pourquoi": "16 langues africaines (amharique, ewe, haoussa, igbo, kinyarwanda, lingala, luganda, oromo, shona, sesotho, swahili, twi, wolof, xhosa, yoruba, zoulou) : QCM de connaissances style MMLU",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "",
+      "exemple": ""
+    },
+    {
+      "rang": 3,
+      "nom": "masakhane/afrixnli",
+      "licence": "apache-2.0",
+      "telechargements": 2907,
+      "pourquoi": "16 langues africaines (amharique, igbo, shona, lingala, luganda, wolof, ewe, xhosa, kinyarwanda, twi, zoulou, oromo, yoruba, haoussa, sesotho, swahili) : inférence naturelle XNLI",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "",
+      "exemple": ""
+    },
+    {
+      "rang": 4,
+      "nom": "masakhane/afriqa",
+      "licence": "cc-by-sa-4.0",
+      "telechargements": 1625,
+      "pourquoi": "10 langues (bemba, fon, haoussa, igbo, kinyarwanda, swahili, wolof, yoruba, zoulou, twi) : 40k+ questions-réponses paraphrases AfriQA",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "",
+      "exemple": ""
+    },
+    {
+      "rang": 5,
+      "nom": "masakhane/african-ultrachat",
+      "licence": "mit",
+      "telechargements": 311,
+      "pourquoi": "11 langues (amharique, haoussa, igbo, kinyarwanda, sesotho, shona, somali, swahili, xhosa, yoruba, zoulou) : dialogues multi-tours type UltraChat, idéal prétraining conversationnel",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": true,
+      "champ_texte": "prompt",
+      "exemple": "Be'ketema yemaymeslal yemilikit timber yemimeslalech mehon yalatim ottoman atiki"
+    },
+    {
+      "rang": 6,
+      "nom": "ketanmore/LLaVA-Pretrain-558k-10-African-Languages",
+      "licence": "cc-by-4.0",
+      "telechargements": 42,
+      "pourquoi": "10 langues (tumbuka, ndebele/nso, twi, nyanja, igbo, pidgin nigérian, arabe marocain, xhosa, kinyarwanda, yoruba) : 558k instructions LLaVA traduites",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "",
+      "exemple": ""
+    },
+    {
+      "rang": 7,
+      "nom": "taresco/open_math_instruct_v2_translated_african_languages",
+      "licence": "cc-by-4.0",
+      "telechargements": 67,
+      "pourquoi": "8 langues (swahili, afrikaans, zoulou, yoruba, igbo, haoussa, somali + arabe) : instructions mathématiques OpenMathInstruct-v2 avec solutions",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": true,
+      "champ_texte": "problem",
+      "exemple": "Iṣoro Math: Alex le tẹ bench fun 200 poun ni ọjọ-ori 15. Nigbati o jẹ 20, o le t"
+    },
+    {
+      "rang": 8,
+      "nom": "taresco/big_math_translated_african_languages",
+      "licence": "apache-2.0",
+      "telechargements": 48,
+      "pourquoi": "8 langues (haoussa, yoruba, igbo, somali, swahili, afrikaans, zoulou + arabe) : Big-Math 250k problèmes math traduits, reasoning chain-of-thought",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "",
+      "exemple": ""
+    },
+    {
+      "rang": 9,
+      "nom": "oza75/bambara-mt",
+      "licence": "mit",
+      "telechargements": 181,
+      "pourquoi": "bambara + français + anglais, 1M-10M paires de traduction : la plus grosse ressource textuelle bambara (langue quasi absente des grands corpus)",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "",
+      "exemple": ""
+    },
+    {
+      "rang": 10,
+      "nom": "African-Languages-Lab/all-lab-text-multi",
+      "licence": "mit",
+      "telechargements": 218,
+      "pourquoi": "corpus texte multilingue massif (100M-1B lignes) du African Languages Lab ; étiquettes de langues absentes des métadonnées, à confirmer à l'ingestion",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "",
+      "exemple": ""
+    },
+    {
+      "rang": 11,
+      "nom": "gospelgit/African-Languages_Sentiments",
+      "licence": "cc-by-4.0",
+      "telechargements": 50,
+      "pourquoi": "3 langues (haoussa, yoruba, swahili) : phrases annotées en sentiment, utile pour nuancer le ton en génération",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "",
+      "exemple": ""
+    },
+    {
+      "rang": 12,
+      "nom": "oza75/bambara-tts",
+      "licence": "cc-by-sa-4.0",
+      "telechargements": 1274,
+      "pourquoi": "bambara + français : 100k-1M enregistrements audio + transcriptions (TTS/ASR), rare corpus oral bambara",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "",
+      "exemple": ""
+    },
+    {
+      "rang": 13,
+      "nom": "community-datasets/swahili_news",
+      "licence": "cc-by-4.0",
+      "telechargements": 498,
+      "pourquoi": "swahili : articles de presse classés par catégorie, corpus encyclopédique factuel_swahili",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": true,
+      "champ_texte": "text",
+      "exemple": "Bodi ya Utalii Tanzania (TTB) imesema, itafanya misafara ya kutangaza utalii kw"
+    },
+    {
+      "rang": 14,
+      "nom": "uestc-swahili/swahili",
+      "licence": "cc-by-4.0",
+      "telechargements": 277,
+      "pourquoi": "swahili : corpus texte général swahili (langue la plus parlée d'Afrique de l'Est, ~200M locuteurs)",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "",
+      "exemple": ""
+    },
+    {
+      "rang": 15,
+      "nom": "Davis/Swahili-tweet-sentiment",
+      "licence": "mit",
+      "telechargements": 103,
+      "pourquoi": "swahili : tweets annotés en sentiment, registre informel contemporain",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "",
+      "exemple": ""
+    },
+    {
+      "rang": 16,
+      "nom": "metabloit/offensive-swahili-text",
+      "licence": "mit",
+      "telechargements": 90,
+      "pourquoi": "swahili : textes offensants annotés, utile au filtrage de sécurité en swahili",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "",
+      "exemple": ""
+    },
+    {
+      "rang": 17,
+      "nom": "m-a-d-i/wori-wolof-instructions",
+      "licence": "cc-by-4.0",
+      "telechargements": 60,
+      "pourquoi": "wolof + français : instructions/réponses parallèles (style alpaca), ressource instruction wolof rare",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": true,
+      "champ_texte": "text_wo",
+      "exemple": "Doomu Australie bii di Mitchell Gourley moo jël onzième palaas ci Super-G bu góo"
+    },
+    {
+      "rang": 18,
+      "nom": "cibfaye/wolof-french-alxuraan",
+      "licence": "apache-2.0",
+      "telechargements": 95,
+      "pourquoi": "wolof + français : traduction wolof du Coran verset par verset (sourate/verset), texte littéraire long aligné",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": true,
+      "champ_texte": "translation",
+      "exemple": ""
+    },
+    {
+      "rang": 19,
+      "nom": "sudoping01/english-wolof-translation",
+      "licence": "apache-2.0",
+      "telechargements": 45,
+      "pourquoi": "wolof + anglais : paires de traduction parallèles",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "",
+      "exemple": ""
+    },
+    {
+      "rang": 20,
+      "nom": "perrynelson/waxal-wolof",
+      "licence": "cc-by-sa-4.0",
+      "telechargements": 132,
+      "pourquoi": "wolof : corpus oral Waxal (audio + transcriptions), ASR/TTS wolof",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "",
+      "exemple": ""
+    },
+    {
+      "rang": 21,
+      "nom": "DGurgurov/yoruba_sa",
+      "licence": "mit",
+      "telechargements": 202,
+      "pourquoi": "yoruba : phrases annotées en sentiment, prose yoruba diacritée",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": true,
+      "champ_texte": "text",
+      "exemple": "Ìwọ ikú òpònú abaradúdú wọ, o ò ṣe é 're o. O d'óró, o ṣ'èkà, o m'ẹ́ni rere lọ."
+    },
+    {
+      "rang": 22,
+      "nom": "ajesujoba/yoruba_gv_ner",
+      "licence": "cc-by-3.0",
+      "telechargements": 236,
+      "pourquoi": "yoruba : entités nommées Gold Validation (NER), repères factuels (personnes, lieux)",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "",
+      "exemple": ""
+    },
+    {
+      "rang": 23,
+      "nom": "mxronga/yoruba-proverbs-parallel-corpora",
+      "licence": "apache-2.0",
+      "telechargements": 117,
+      "pourquoi": "yoruba : proverbes parallèles yoruba-anglais, connaissance culturelle et figurative",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "",
+      "exemple": ""
+    },
+    {
+      "rang": 24,
+      "nom": "UdS-LSV/hausa_voa_ner",
+      "licence": "cc-by-4.0",
+      "telechargements": 239,
+      "pourquoi": "haoussa : articles VOA annotés en entités nommées, journalisme factuel haoussa (~80M locuteurs)",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "",
+      "exemple": ""
+    },
+    {
+      "rang": 25,
+      "nom": "vpetukhov/bible_tts_hausa",
+      "licence": "cc-by-sa-4.0",
+      "telechargements": 588,
+      "pourquoi": "haoussa : audio + texte biblique aligné, corpus oral long haoussa",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "",
+      "exemple": ""
+    }
+  ]
+}

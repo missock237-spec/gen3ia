@@ -1,0 +1,210 @@
+{
+  "domaine": "outils-math",
+  "agent": "agent-9",
+  "date": "2026-12-24",
+  "criteres": {
+    "licences_autorisees": ["apache-2.0", "mit", "cc-by-4.0", "cc0-1.0", "odc-by-1.0"],
+    "ingestion": "datasets-server rows"
+  },
+  "total_consideres": 72,
+  "selection": [
+    {
+      "rang": 1,
+      "nom": "openai/gsm8k",
+      "licence": "mit",
+      "telechargements": 2016871,
+      "pourquoi": "Reference des word problems avec solutions pas-a-pas et calculs annotés <<48/2=24>>, ideal pour extraire des règles de calcul deterministes.",
+      "usage_gen3": "skills",
+      "valide_echantillon": true,
+      "champ_texte": "question/answer",
+      "exemple": "Q: Natalia sold clips to 48 of her friends in April, and then she sold half as many clips in May. R: Natalia sold 48/2 = <<48/2=24>>24 clips in May."
+    },
+    {
+      "rang": 2,
+      "nom": "open-r1/OpenR1-Math-220k",
+      "licence": "apache-2.0",
+      "telechargements": 488263,
+      "pourquoi": "220k problemes de competition avec solutions R1 tres detaillees pas-a-pas, volumineux et de haute qualite pour regles de raisonnement.",
+      "usage_gen3": "skills",
+      "valide_echantillon": false,
+      "champ_texte": "a detecter a l'ingestion (probleme/solution pas-a-pas)",
+      "exemple": "non echantillonne : problemes de maths + solutions CoT longues"
+    },
+    {
+      "rang": 3,
+      "nom": "meta-math/MetaMathQA",
+      "licence": "mit",
+      "telechargements": 98001,
+      "pourquoi": "395k requetes mathematiques augmentees avec reponses pas-a-pas et champ type (GSM8K/MATH rephrased), bon couvrage de variantes de questions.",
+      "usage_gen3": "skills",
+      "valide_echantillon": true,
+      "champ_texte": "query/response",
+      "exemple": "Q: Gracie and Joe are choosing numbers on the complex plane. Joe chooses the point $1+2i$... R: The distance between two points $(x_1,y_1)$..."
+    },
+    {
+      "rang": 4,
+      "nom": "microsoft/orca-math-word-problems-200k",
+      "licence": "mit",
+      "telechargements": 46430,
+      "pourquoi": "200k word problems elementaires avec explications pas-a-pas en langage naturel, complements gsm8k sur les niveaux faciles.",
+      "usage_gen3": "skills",
+      "valide_echantillon": true,
+      "champ_texte": "question/answer",
+      "exemple": "Q: Jungkook is the 5th place. Find the number of people who crossed the finish line faster than Jungkook. R: If Jungkook is in 5th place, then 4 people..."
+    },
+    {
+      "rang": 5,
+      "nom": "EleutherAI/hendrycks_math",
+      "licence": "mit",
+      "telechargements": 341178,
+      "pourquoi": "12.5k problemes de competition MATH (algebre, geometrie, etc.) avec solutions formelles pas-a-pas, pour regles mathematiques avancees.",
+      "usage_gen3": "skills",
+      "valide_echantillon": false,
+      "champ_texte": "a detecter a l'ingestion (problem/solution)",
+      "exemple": "non echantillonne : problemes de competition avec solutions detaillees"
+    },
+    {
+      "rang": 6,
+      "nom": "NousResearch/hermes-function-calling-v1",
+      "licence": "apache-2.0",
+      "telechargements": 34168,
+      "pourquoi": "Dialogues d'appel de fonctions avec schemas d'outils explicites (champs tools + conversations), pilier usage d'outils pour gen3ia.",
+      "usage_gen3": "skills",
+      "valide_echantillon": true,
+      "champ_texte": "conversations/tools",
+      "exemple": "system: You are a function calling AI model. You are provided with function signatures within <tools> </tools> XML tags..."
+    },
+    {
+      "rang": 7,
+      "nom": "BytedTsinghua-SIA/DAPO-Math-17k",
+      "licence": "apache-2.0",
+      "telechargements": 104758,
+      "pourquoi": "17k problemes mathematiques avec solutions pas-a-pas issues du pipeline DAPO, format court et regulier.",
+      "usage_gen3": "skills",
+      "valide_echantillon": false,
+      "champ_texte": "a detecter a l'ingestion (question/solution pas-a-pas)",
+      "exemple": "non echantillonne : questions math + raisonnement CoT"
+    },
+    {
+      "rang": 8,
+      "nom": "lockon/xlam-function-calling-60k",
+      "licence": "cc-by-4.0",
+      "telechargements": 41818,
+      "pourquoi": "Miroir non-gated des 60k appels de fonctions Salesforce xlam, donnees outils massives sous cc-by-4.0.",
+      "usage_gen3": "skills",
+      "valide_echantillon": false,
+      "champ_texte": "a detecter a l'ingestion (query/answers avec schemas d'outils)",
+      "exemple": "non echantillonne : requetes + appels de fonctions JSON"
+    },
+    {
+      "rang": 9,
+      "nom": "gorilla-llm/Berkeley-Function-Calling-Leaderboard",
+      "licence": "apache-2.0",
+      "telechargements": 91981,
+      "pourquoi": "Scenarios d'appel d'API/outils du BFCL, utile comme banc d'essai des competences outil generees par gen3ia.",
+      "usage_gen3": "skills",
+      "valide_echantillon": false,
+      "champ_texte": "a detecter a l'ingestion (multi-configs par API)",
+      "exemple": "non echantillonne : scenarios test d'appels d'outils"
+    },
+    {
+      "rang": 10,
+      "nom": "glaiveai/glaive-function-calling-v2",
+      "licence": "apache-2.0",
+      "telechargements": 23845,
+      "pourquoi": "23k conversations format sharegpt avec definitions de fonctions et appels, complement historique bien diffuse.",
+      "usage_gen3": "skills",
+      "valide_echantillon": false,
+      "champ_texte": "a detecter a l'ingestion (conversations + system tools)",
+      "exemple": "non echantillonne : dialogues avec definitions de fonctions"
+    },
+    {
+      "rang": 11,
+      "nom": "nvidia/Nemotron-Math-v2",
+      "licence": "cc-by-4.0",
+      "telechargements": 50343,
+      "pourquoi": "Corpus mathematique NVIDIA recent avec raisonnement pas-a-pas, double licence permissive dont cc-by-4.0.",
+      "usage_gen3": "skills",
+      "valide_echantillon": false,
+      "champ_texte": "a detecter a l'ingestion (probleme/raisonnement)",
+      "exemple": "non echantillonne : problemes + solutions raisonnees"
+    },
+    {
+      "rang": 12,
+      "nom": "nvidia/Nemotron-SFT-Math-v4",
+      "licence": "cc-by-4.0",
+      "telechargements": 35984,
+      "pourquoi": "Donnees SFT mathematiques NVIDIA avec solutions detaillees, complement v2 pour couverture SFT.",
+      "usage_gen3": "skills",
+      "valide_echantillon": false,
+      "champ_texte": "a detecter a l'ingestion (input/output pas-a-pas)",
+      "exemple": "non echantillonne : entrees math + sorties SFT detaillees"
+    },
+    {
+      "rang": 13,
+      "nom": "IFM/Math-Reasoning",
+      "licence": "apache-2.0",
+      "telechargements": 55721,
+      "pourquoi": "Corpus de raisonnement mathematique pas-a-pas sous apache-2.0, fort volume de telechargements.",
+      "usage_gen3": "skills",
+      "valide_echantillon": false,
+      "champ_texte": "a detecter a l'ingestion (question/raisonnement)",
+      "exemple": "non echantillonne : questions + chaines de raisonnement"
+    },
+    {
+      "rang": 14,
+      "nom": "openbmb/UltraData-Math",
+      "licence": "apache-2.0",
+      "telechargements": 35860,
+      "pourquoi": "Sous-ensemble math du corpus UltraData openbmb avec solutions pas-a-pas sous apache-2.0.",
+      "usage_gen3": "skills",
+      "valide_echantillon": false,
+      "champ_texte": "a detecter a l'ingestion (probleme/solution)",
+      "exemple": "non echantillonne : problemes + solutions pas-a-pas"
+    },
+    {
+      "rang": 15,
+      "nom": "madrylab/gsm8k-platinum",
+      "licence": "mit",
+      "telechargements": 11317,
+      "pourquoi": "Version reannotatee et corrigee de gsm8k (labels nettoyes), utile pour filtrer les regles bruitees lors de l'extraction.",
+      "usage_gen3": "skills",
+      "valide_echantillon": false,
+      "champ_texte": "a detecter a l'ingestion (question/answer)",
+      "exemple": "non echantillonne : word problems avec labels corriges"
+    },
+    {
+      "rang": 16,
+      "nom": "argilla/apigen-function-calling",
+      "licence": "cc-by-4.0",
+      "telechargements": 5927,
+      "pourquoi": "Appels de fonctions generes et filtres par argilla a partir de schemas API, formats d'outils normalises.",
+      "usage_gen3": "skills",
+      "valide_echantillon": false,
+      "champ_texte": "a detecter a l'ingestion (messages avec function calls)",
+      "exemple": "non echantillonne : dialogues avec appels de fonctions"
+    },
+    {
+      "rang": 17,
+      "nom": "maliknaik/natural_unit_conversion",
+      "licence": "cc0-1.0",
+      "telechargements": 142,
+      "pourquoi": "Petit dataset dedie aux conversions d'unites naturelles sous cc0, niche unites du domaine outils-math.",
+      "usage_gen3": "skills",
+      "valide_echantillon": false,
+      "champ_texte": "a detecter a l'ingestion (expression/conversion)",
+      "exemple": "non echantillonne : conversions d'unites"
+    },
+    {
+      "rang": 18,
+      "nom": "corruptedzayn/unit-conversion-reasoning",
+      "licence": "cc0-1.0",
+      "telechargements": 85,
+      "pourquoi": "Conversions d'unites avec chaine de raisonnement sous cc0, completent la niche unites avec du pas-a-pas.",
+      "usage_gen3": "skills",
+      "valide_echantillon": false,
+      "champ_texte": "a detecter a l'ingestion (conversion + raisonnement)",
+      "exemple": "non echantillonne : conversions d'unites raisonnees"
+    }
+  ]
+}

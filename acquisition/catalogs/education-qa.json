@@ -1,0 +1,199 @@
+{
+  "domaine": "education-qa",
+  "agent": "agent-8",
+  "date": "2026-12-24",
+  "criteres": {
+    "licences_autorisees": ["apache-2.0", "mit", "cc-by-4.0", "cc-by-sa-4.0", "cc0-1.0", "odc-by-1.0"],
+    "ingestion": "datasets-server rows"
+  },
+  "total_consideres": 87,
+  "selection": [
+    {
+      "rang": 1,
+      "nom": "cais/mmlu",
+      "licence": "mit",
+      "telechargements": 1191914,
+      "pourquoi": "Reference educative: 14042 questions d'examen couvrant 57 matieres academiques et professionnelles (histoire, droit, medecine, STEM).",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "question+choices+answer",
+      "exemple": "structure: question/choices/answer + subject (echantillon non telecharge)"
+    },
+    {
+      "rang": 2,
+      "nom": "openai/gsm8k",
+      "licence": "mit",
+      "telechargements": 2016871,
+      "pourquoi": "7473 problemes de maths avec solutions detaillees pas-a-pas: de vraies explications pedagogiques, pas seulement la bonne reponse.",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": true,
+      "champ_texte": "question+answer(step-by-step)",
+      "exemple": "Natalia sold clips to 48 friends in April, puis moitie en mai; solution: 48/2=24, 48+24=72, #### 72"
+    },
+    {
+      "rang": 3,
+      "nom": "TIGER-Lab/MMLU-Pro",
+      "licence": "mit",
+      "telechargements": 403057,
+      "pourquoi": "Version plus discriminante de MMLU: 12032 questions d'examen a 10 choix pour un test de connaissances plus robuste.",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "question+options+answer",
+      "exemple": "structure: question/options/answer_index + category (echantillon non telecharge)"
+    },
+    {
+      "rang": 4,
+      "nom": "allenai/ai2_arc",
+      "licence": "cc-by-sa-4.0",
+      "telechargements": 703978,
+      "pourquoi": "7787 questions d'examen de sciences du primaire/college (ARC-Challenge et ARC-Easy) avec QCM et cle de reponse.",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "question+choices+answerKey",
+      "exemple": "structure: question/choices(label,text)/answerKey (echantillon non telecharge)"
+    },
+    {
+      "rang": 5,
+      "nom": "EleutherAI/hendrycks_math",
+      "licence": "mit",
+      "telechargements": 341178,
+      "pourquoi": "12500 problemes de competition mathematique (algebre a pre-calcul) avec solutions complètes redigees, ideal pour explanations.",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "problem+solution(step-by-step)",
+      "exemple": "structure: problem/solution + type (echantillon non telecharge)"
+    },
+    {
+      "rang": 6,
+      "nom": "rajpurkar/squad",
+      "licence": "cc-by-sa-4.0",
+      "telechargements": 168942,
+      "pourquoi": "Standard historique du QA factuel extractif: 87599 paires question-reponse ancrees dans des passages Wikipédia verifiables.",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": true,
+      "champ_texte": "context+question+answers",
+      "exemple": "To whom did the Virgin Mary allegedly appear in 1858 in Lourdes France? | R: Saint Bernadette Soubirous"
+    },
+    {
+      "rang": 7,
+      "nom": "hotpotqa/hotpot_qa",
+      "licence": "cc-by-sa-4.0",
+      "telechargements": 158242,
+      "pourquoi": "90000 questions multi-sauts avec supporting facts (phrases justificatives), proche d'une QA avec explication.",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "question+answer+supporting_facts",
+      "exemple": "structure: question/answer/sentences justificatives (echantillon non telecharge)"
+    },
+    {
+      "rang": 8,
+      "nom": "databricks/databricks-dolly-15k",
+      "licence": "cc-by-sa-3.0",
+      "telechargements": 146546,
+      "pourquoi": "15011 consignes ecrites par des humains incluant QA factuelle avec contexte, utile pour le comportement question-reponse.",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": true,
+      "champ_texte": "instruction+context+response",
+      "exemple": "Q: When did Virgin Australia start operating? | R: Virgin Australia commenced services on 31 August"
+    },
+    {
+      "rang": 9,
+      "nom": "tau/commonsense_qa",
+      "licence": "mit",
+      "telechargements": 111782,
+      "pourquoi": "12202 questions a choix multiples (5 options) de sens commun, matiere premiere ideale pour generer des quiz.",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": true,
+      "champ_texte": "question+choices+answerKey",
+      "exemple": "The sanctions against the school were a punishing blow, and they seemed to what the efforts the scho"
+    },
+    {
+      "rang": 10,
+      "nom": "hltcoe/megawika",
+      "licence": "cc-by-sa-4.0",
+      "telechargements": 127624,
+      "pourquoi": "Paires QA factuelles extraites de Wikipédia avec passages sources et couverture multilingue, volume eleve.",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "passage+question+answer",
+      "exemple": "structure: passage/question-answer extraites (echantillon non telecharge)"
+    },
+    {
+      "rang": 11,
+      "nom": "rajpurkar/squad_v2",
+      "licence": "cc-by-sa-4.0",
+      "telechargements": 96166,
+      "pourquoi": "SQuAD augmente d'environ 50000 questions sans reponse: apprend a refuser de repondre, cle pour la fiabilite factuelle.",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "context+question+answers(+impossible)",
+      "exemple": "structure: context/question/answers ou is_impossible (echantillon non telecharge)"
+    },
+    {
+      "rang": 12,
+      "nom": "microsoft/orca-math-word-problems-200k",
+      "licence": "mit",
+      "telechargements": 46430,
+      "pourquoi": "200000 problemes de maths d'ecole avec resolutions detaillees, gros volume d'explications pedagogiques.",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "question+answer(detaillee)",
+      "exemple": "structure: question/answer redigee (echantillon non telecharge)"
+    },
+    {
+      "rang": 13,
+      "nom": "google-research-datasets/natural_questions",
+      "licence": "cc-by-sa-3.0",
+      "telechargements": 50452,
+      "pourquoi": "Vraies questions de recherche Google avec reponses longues et courtes sur Wikipédia: QA factuelle a grande echelle (corpus lourd ~40 Go).",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "question+long_answer+short_answers",
+      "exemple": "structure: question/document/annotations long+short (echantillon non telecharge)"
+    },
+    {
+      "rang": 14,
+      "nom": "PrimeIntellect/stackexchange-question-answering",
+      "licence": "mit",
+      "telechargements": 301,
+      "pourquoi": "QA educative StackExchange avec reponses completes votees par la communaute: explications de qualite a grande echelle.",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "question+reponse_votee",
+      "exemple": "structure: question/reponse(s) votees (echantillon non telecharge)"
+    },
+    {
+      "rang": 15,
+      "nom": "TIGER-Lab/TheoremQA",
+      "licence": "mit",
+      "telechargements": 9665,
+      "pourquoi": "800 questions STEM avancees exigeant l'application de theoremes, avec reponses et raisonnement, pour le niveau superieur.",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "question+answer+raisonnement",
+      "exemple": "structure: question/answer/theorem (echantillon non telecharge)"
+    },
+    {
+      "rang": 16,
+      "nom": "Open-Orca/OpenOrca",
+      "licence": "mit",
+      "telechargements": 15572,
+      "pourquoi": "Plus dun million de paires question-reponse FLAN enrichies dexplications GPT-4, gros corpus educatif generique.",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "question+reponse_expliquee",
+      "exemple": "structure: system_prompt/question/response (echantillon non telecharge)"
+    },
+    {
+      "rang": 17,
+      "nom": "ltg/nrk_quiz_qa",
+      "licence": "mit",
+      "telechargements": 674,
+      "pourquoi": "Quiz QCM reels (radiodiffuseurs norvegiens) avec question, reponse correcte et distracteurs: diversite multilingue.",
+      "usage_gen3": "connaissances",
+      "valide_echantillon": false,
+      "champ_texte": "question+choices+answer",
+      "exemple": "structure: question/choices/correct-options (echantillon non telecharge)"
+    }
+  ]
+}
