@@ -36,8 +36,9 @@ random.seed(SEED)
 torch.manual_seed(SEED)
 np.random.seed(SEED)
 
-BATCH = 8               # 16 provoque un OOM CUDA sur T4 (14,5 GiB) avec le
-                        # décodeur déroulé pas à pas sans checkpointing
+BATCH = 4               # 16/8 provoquent un OOM CUDA sur T4 (14,5 GiB) au
+                        # 1er forward — workspace cuDNN + fragmentation ;
+                        # v4 logue la mémoire GPU et saute les batchs OOM
 MAX_TRAIN_FRAMES = 700  # plafond d'entraînement ~9,9 s : la longue queue de
                         # LJSpeech fait exploser t_max du premier batch
 LR = 1e-4
@@ -897,21 +898,39 @@ def main():
                    for i in range(0, len(recs) - BATCH + 1, BATCH)]
         rng.shuffle(batches)
         for batch in batches:
-            ids, mels, in_lens, out_lens = preparer_batch(batch)
-            ids, mels = ids.to(DEVICE), mels.to(DEVICE)
-            in_lens, out_lens = in_lens.to(DEVICE), out_lens.to(DEVICE)
-            with torch.amp.autocast("cuda", dtype=torch.float16,
-                                    enabled=AMP):
-                mel_lin, mel_post, stops, ol = model(
-                    ids, mels, in_lens, out_lens)
-                loss, det = perte_tacotron(mel_lin, mel_post, stops,
-                                           mels, ol)
-            opt.zero_grad(set_to_none=True)
-            scaler.scale(loss).backward()
-            scaler.unscale_(opt)
-            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
-            scaler.step(opt)
-            scaler.update()
+            # v4 : résilience OOM — on logue la mémoire GPU et on SAUTE le
+            # batch au lieu de crasher le kernel entier.
+            try:
+                ids, mels, in_lens, out_lens = preparer_batch(batch)
+                ids, mels = ids.to(DEVICE), mels.to(DEVICE)
+                in_lens, out_lens = in_lens.to(DEVICE), out_lens.to(DEVICE)
+                with torch.amp.autocast("cuda", dtype=torch.float16,
+                                        enabled=AMP):
+                    mel_lin, mel_post, stops, ol = model(
+                        ids, mels, in_lens, out_lens)
+                    loss, det = perte_tacotron(mel_lin, mel_post, stops,
+                                               mels, ol)
+                if step == 0:
+                    log(f"mem après 1er forward : "
+                        f"{torch.cuda.memory_allocated() / 2**30:.2f} GiB "
+                        f"(pic {torch.cuda.max_memory_allocated() / 2**30:.2f})")
+                opt.zero_grad(set_to_none=True)
+                scaler.scale(loss).backward()
+                if step == 0:
+                    log(f"mem après 1er backward : "
+                        f"{torch.cuda.memory_allocated() / 2**30:.2f} GiB "
+                        f"(pic {torch.cuda.max_memory_allocated() / 2**30:.2f})")
+                scaler.unscale_(opt)
+                torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+                scaler.step(opt)
+                scaler.update()
+            except torch.OutOfMemoryError:
+                torch.cuda.empty_cache()
+                opt.zero_grad(set_to_none=True)
+                log(f"OOM pas {step} — batch sauté (alloué "
+                    f"{torch.cuda.memory_allocated() / 2**30:.2f} GiB, "
+                    f"pic {torch.cuda.max_memory_allocated() / 2**30:.2f})")
+                continue
             step += 1
             cum += loss.item()
             n_los += 1
