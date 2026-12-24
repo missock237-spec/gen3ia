@@ -13,10 +13,24 @@ import math
 import os
 import random
 import re
+import subprocess
+import sys
 import time
 
-import torch
-from datasets import load_dataset
+
+def _ensure_bnb():
+    """bitsandbytes n'est pas préinstallé sur toutes les images Kaggle."""
+    try:
+        import bitsandbytes  # noqa: F401
+    except ImportError:
+        subprocess.run([sys.executable, "-m", "pip", "install", "-q",
+                        "bitsandbytes>=0.46.1"], check=False)
+
+
+_ensure_bnb()
+
+import torch  # noqa: E402
+from datasets import load_dataset  # noqa: E402
 from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
 from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 
@@ -119,7 +133,7 @@ def main():
                              bnb_4bit_use_double_quant=True)
     model = AutoModelForCausalLM.from_pretrained(
         base, quantization_config=bnb, device_map={"": 0},
-        dtype=torch.float16)
+        torch_dtype=torch.float16)
     n_params = sum(p.numel() for p in model.parameters())
     log(f"paramètres gen3 : {n_params/1e9:.2f} milliards")
     model = prepare_model_for_kbit_training(model)
