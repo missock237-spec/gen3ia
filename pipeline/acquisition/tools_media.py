@@ -16,6 +16,8 @@ import wave
 
 from PIL import Image, ImageDraw
 
+from pipeline.acquisition import verify
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 MEDIAS = os.path.join(REPO, "data", "medias")
@@ -216,6 +218,48 @@ def _r_audio(query):
                       if _RE_QUOTE.search(query) else query[:120])}
 
 
+def _run_gif(p):
+    """run() du GIF avec boucle d'auto-vérification : production →
+    vérification indépendante (cadres + durées) → si échec, UNE
+    régénération avec paramètres sûrs → si échec final, résultat honnête
+    « vérification échouée, production jetée » et fichier supprimé."""
+    chemin = os.path.join(MEDIAS, "animation.gif")
+    info = {"statut": "ÉCHEC", "motif": "aucune production tentée",
+            "contrôle": "aucun"}
+    res = None
+    for tentative in range(2):
+        try:
+            if tentative == 0:
+                res = generer_gif(p["texte"], p["valeurs"], chemin=chemin)
+            else:
+                # régénération : paramètres sûrs (taille par défaut, 6 cadres)
+                res = generer_gif(p["texte"], p["valeurs"], chemin=chemin,
+                                  w=480, h=270, cadres=6)
+        except Exception as e:
+            info = {"statut": "ÉCHEC",
+                    "motif": f"exception de production : {type(e).__name__}",
+                    "contrôle": "aucun"}
+            continue
+        ok, info = verify.verifier_production(chemin, "gif")
+        if ok:
+            break
+    if not ok or res is None:
+        if os.path.exists(chemin):
+            os.remove(chemin)
+        return {"resultat": "vérification échouée, production jetée — "
+                            "aucun fichier livré",
+                "type": "graphe_anime", "chemin": "",
+                "avoue": "production GIF rejetée par la vérification "
+                         "indépendante (animation réelle exigée)",
+                "verification": {"statut": "ÉCHEC",
+                                 "contrôle": info.get("contrôle", ""),
+                                 "motif": info.get("motif", "")}}
+    res["verification"] = {"statut": "PASS", "contrôle": info["contrôle"],
+                           "cadres": info.get("cadres"),
+                           "duree_ms_par_cadre": info.get("duree_ms_par_cadre")}
+    return _formater(res)
+
+
 def _run_image(p):
     """Voie neuronale (gen3-diff) si le checkpoint existe, sinon
     illustration déterministe avec aveu."""
@@ -243,8 +287,7 @@ def _run_audio(p):
 
 
 SKILLS_MEDIA = [
-    {"id": "gif", "matcher": _r_gif,
-     "run": lambda p: _formater(generer_gif(p["texte"], p["valeurs"]))},
+    {"id": "gif", "matcher": _r_gif, "run": _run_gif},
     {"id": "image", "matcher": _r_image, "run": _run_image},
     {"id": "audio", "matcher": _r_audio, "run": _run_audio},
 ]

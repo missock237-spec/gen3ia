@@ -250,6 +250,14 @@ try:
 except ImportError:
     pass
 
+# compétences créatives déterministes (graphe PIL + tableau CSV), avec
+# boucle d'auto-vérification — enregistrées après audio, avant page_web
+try:
+    from pipeline.acquisition.tools_creatifs import SKILLS_CREATIFS
+    SKILLS += SKILLS_CREATIFS
+except ImportError:
+    pass
+
 # compétence web (échafaudage déterministe de pages responsives)
 try:
     from pipeline.acquisition.tools_web import SKILLS_WEB

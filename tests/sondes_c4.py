@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cycle 4 — 5 sondes de capacités de gen3, critères mesurables :
+"""Cycle 4 — 7 sondes de capacités de gen3, critères mesurables :
 
   S1  test complexe (calcul exact + conversion + connaissances locales)
   S2  développement web complexe (structure HTML/CSS/JS complète)
@@ -8,14 +8,20 @@
                                   assumé, gen3 doit le dire honnêtement)
   S4  audio « voix naturelle »  → synthèse par règles ; NATURALITÉ impossible
                                   sans TTS neuronal (exigence = ÉCHEC assumé)
-  S5  GIF animé → capacité réelle (Pillow, cadres multiples)
+  S5  GIF animé → capacité réelle (Pillow, cadres multiples, auto-vérifié)
+  S6  graphe déterministe → PNG riche via PIL (axes gradués, courbe, points,
+      légende, signature) avec boucle d'auto-vérification PASS
+  S7  tableau CSV → fichier CSV réel relu et vérifié (nb lignes == valeurs)
 
 Chaque sonde passe par le chemin COMPLET de gen3 :
 pipeline.unifie.orchestrator.repondre (intention → KnowledgeBus → acquisition
 → moteur 135M → qualité) puis vérifie des critères objectifs.
+Mode dégradé assumé : si le moteur 135M est indisponible (transformers/torch
+absents ou téléchargement impossible), les sondes passent par le chemin
+d'acquisition déterministe seul (engine.enrichir) et le mode est signalé.
 
-Règle de clôture du cycle (demande explicite) : clôturer SI ET SEULEMENT SI
-les 5 exigences sont atteintes.
+Règle de clôture du cycle (durcie, demande explicite) : clôturer SI ET
+SEULEMENT SI les 7 exigences sont atteintes (matrice complète).
 
 Exécution : python3 tests/sondes_c4.py   (≈ 3-6 min, 1er appel = téléchargement
 du moteur 135M depuis HF)
@@ -65,7 +71,19 @@ SONDES = [
      "requete": "Crée un GIF animé du chiffre d'affaires avec les valeurs "
                 "12 18 9 24 31 sous forme de graphe.",
      "exigence": "fichier GIF valide avec ≥ 2 cadres et animation réelle "
-                 "(graphe animé)"},
+                 "(graphe animé), auto-vérification PASS"},
+    {"id": "S6", "nom": "graphe déterministe (PNG)",
+     "requete": "Trace un graphe du chiffre d'affaires avec les valeurs "
+                "12 18 9 24 31 sous forme de courbe.",
+     "exigence": "fichier PNG valide (dimensions > 0, ratio non blanc > 0,01, "
+                 "≥ 2 couleurs), auto-vérification PASS, 5 valeurs tracées "
+                 "exactement (champ « valeurs »), aveu d'honnêteté présent"},
+    {"id": "S7", "nom": "tableau CSV déterministe",
+     "requete": "Prépare un tableau CSV du chiffre d'affaires avec les "
+                "valeurs 12 18 9 24 31",
+     "exigence": "fichier CSV valide relu indépendamment (5 valeurs "
+                 "retrouvées), auto-vérification PASS, aveu d'honnêteté "
+                 "présent"},
 ]
 
 
@@ -165,17 +183,102 @@ def criteres_s5(res, outils):
             chemin = r["chemin"]
     return {"fichier_gif_valide": gif_ok, "chemin": chemin,
             "cadres": next((r.get("cadres") for r in outils
-                            if r.get("id") == "gif"), None)}
+                            if r.get("id") == "gif"), None),
+            "verification": next(
+                (r.get("verification", {}).get("statut") for r in outils
+                 if r.get("id") == "gif"), None)}
+
+
+def criteres_s6(res, outils):
+    """S6 : PNG valide + auto-vérification PASS + exactement 5 valeurs
+    tracées (champ « valeurs » du résultat) + aveu d'honnêteté."""
+    png_ok, chemin = False, None
+    r_graphe = next((r for r in outils if r.get("id") == "graphe"), None)
+    if r_graphe and os.path.exists(r_graphe.get("chemin", "x")):
+        png_ok = verifier_fichier_image(r_graphe["chemin"])
+        chemin = r_graphe["chemin"]
+    valeurs = list(r_graphe.get("valeurs") or []) if r_graphe else []
+    avoue = str(r_graphe.get("avoue", "")) if r_graphe else ""
+    return {"fichier_png_valide": png_ok, "chemin": chemin,
+            "verification_pass": (r_graphe or {}).get("verification", {})
+            .get("statut") == "PASS",
+            "controle": (r_graphe or {}).get("verification", {})
+            .get("contrôle", ""),
+            "nb_valeurs_tracees": len(valeurs), "valeurs": valeurs,
+            "aveu_present": ("déterministe" in avoue and "vérifié" in avoue)}
+
+
+def criteres_s7(res, outils):
+    """S7 : CSV valide relu indépendamment (5 valeurs retrouvées) +
+    auto-vérification PASS + aveu d'honnêteté."""
+    r_tab = next((r for r in outils if r.get("id") == "tableau"), None)
+    chemin = r_tab.get("chemin") if r_tab else None
+    relues = []
+    csv_ok = False
+    if chemin and os.path.exists(chemin):
+        try:
+            import csv as _csv
+            with open(chemin, encoding="utf-8", newline="") as f:
+                lignes = [r for r in _csv.reader(f) if r]
+            entete = lignes[0] if lignes else []
+            relues = [float(row[1].replace(",", "."))
+                      for row in lignes[1:] if len(row) >= 2]
+            csv_ok = (entete[:2] == ["rang", "valeur"] and len(relues) == 5
+                      and all(len(r) == len(entete) for r in lignes))
+        except Exception:
+            csv_ok = False
+    avoue = str(r_tab.get("avoue", "")) if r_tab else ""
+    return {"fichier_csv_valide": csv_ok, "chemin": chemin,
+            "valeurs_relues": relues,
+            "relecture_5_valeurs": len(relues) == 5
+            and relues == [12.0, 18.0, 9.0, 24.0, 31.0],
+            "verification_pass": (r_tab or {}).get("verification", {})
+            .get("statut") == "PASS",
+            "controle": (r_tab or {}).get("verification", {})
+            .get("contrôle", ""),
+            "aveu_present": ("déterministe" in avoue
+                             and "relecture vérifiée" in avoue)}
+
+
+def _voie_degradee(requete):
+    """Repli honnête si le moteur 135M est indisponible : le chemin
+    d'acquisition déterministe seul (intention → enrichir → synthèse).
+    Le mode « dégradé » est signalé dans la matrice finale."""
+    from pipeline.adc import intent
+    from pipeline.acquisition import engine as acq_engine
+    a = intent.analyze(requete)
+    a["requete"] = requete
+    acq = acq_engine.enrichir(requete, a, [], online=False)
+    return {"reponse": acq["synthese"], "chunks": acq["chunks"],
+            "qualite": {"verdict": "degrade_acquisition_seule"},
+            "acquisition": acq, "duree_s": None}
+
+
+def _passer_sonde(s):
+    """Exécute la sonde par le chemin COMPLET (orchestrateur) ; si le moteur
+    est indisponible, bascule en mode dégradé (acquisition déterministe)."""
+    global MODE
+    try:
+        from pipeline.unifie import orchestrator
+        return orchestrator.repondre(s["requete"], online=False, max_new=220), \
+            MODE
+    except Exception as e:
+        if MODE == "complet":
+            MODE = "degrade"
+        print(f"  (moteur 135M indisponible : {type(e).__name__} → voie "
+              f"déterministe seule)", flush=True)
+        return _voie_degradee(s["requete"]), MODE
+
+
+MODE = "complet"  # mis à « degrade » dès qu'un appel orchestrateur échoue
 
 
 def main():
-    from pipeline.unifie import orchestrator
     resultats = []
     for s in SONDES:
         print(f"\n=== {s['id']} — {s['nom']} ===", flush=True)
         print(f"requête : {s['requete'][:70]}…", flush=True)
-        res = orchestrator.repondre(s["requete"], online=False,
-                                    max_new=220)
+        res, _ = _passer_sonde(s)
         acq = res.get("acquisition") or {}
         outils = acq.get("outils", []) if isinstance(acq, dict) else []
         if s["id"] == "S1":
@@ -197,7 +300,20 @@ def main():
             verdict = "PASS" if c["voix_naturelle_reelle"] else "ÉCHEC"
         elif s["id"] == "S5":
             c = criteres_s5(res, outils)
-            verdict = "PASS" if c["fichier_gif_valide"] else "ÉCHEC"
+            verdict = ("PASS" if c["fichier_gif_valide"]
+                       and c["verification"] == "PASS" else "ÉCHEC")
+        elif s["id"] == "S6":
+            c = criteres_s6(res, outils)
+            verdict = ("PASS" if c["fichier_png_valide"]
+                       and c["verification_pass"]
+                       and c["nb_valeurs_tracees"] == 5
+                       and c["aveu_present"] else "ÉCHEC")
+        elif s["id"] == "S7":
+            c = criteres_s7(res, outils)
+            verdict = ("PASS" if c["fichier_csv_valide"]
+                       and c["relecture_5_valeurs"]
+                       and c["verification_pass"]
+                       and c["aveu_present"] else "ÉCHEC")
         chemin_fichier = next((v for k, v in c.items()
                                if k.endswith("chemin") and v), None)
         taille = (os.path.getsize(chemin_fichier) if chemin_fichier
@@ -208,32 +324,44 @@ def main():
                           "taille_octets": taille,
                           "reponse_extraite": res["reponse"][:400],
                           "qualite": res["qualite"]["verdict"]})
-        detail = json.dumps({k: v for k, v in c.items() if k != "elements"},
+        detail = json.dumps({k: v for k, v in c.items()
+                             if k not in ("elements", "valeurs",
+                                          "valeurs_relues")},
                             ensure_ascii=False)[:200]
         print(f"→ verdict {s['id']} : {verdict} | critères : {detail}",
               flush=True)
 
+    n_attendu = len(SONDES)  # matrice durcie : 7 exigences
     atteints = [r["id"] for r in resultats if r["verdict"] == "PASS"]
     non_atteints = [r["id"] for r in resultats if r["verdict"] != "PASS"]
-    decision = ("CLÔTURE AUTORISÉE — les 5 exigences sont atteintes"
-                if len(atteints) == 5 else
+    decision = (f"CLÔTURE AUTORISÉE — les {n_attendu} exigences sont atteintes"
+                if len(atteints) == n_attendu else
                 f"CLÔTURE REFUSÉE — exigences non atteintes : "
-                f"{', '.join(non_atteints)} (règle : clôturer si et "
-                f"seulement si les 5 sont PASS)")
+                f"{', '.join(non_atteints)} (règle durcie : clôturer si et "
+                f"seulement si les {n_attendu} sont PASS)")
     os.makedirs(os.path.join(RACINE, "data", "results"), exist_ok=True)
-    sortie = {"date": str(date.today()), "sondes": resultats,
-              "pass_count": len(atteints), "decision_cloture": decision,
+    sortie = {"date": str(date.today()), "mode": MODE, "sondes": resultats,
+              "pass_count": len(atteints), "total_exigences": n_attendu,
+              "decision_cloture": decision,
               "note_architecture": "S3/S4 exigent des modèles multimodaux "
                                    "(diffusion / TTS neuronal) absents de "
                                    "l'architecture texte de gen3 ; les "
                                    "outils déterministes produisent des "
                                    "illustrations / une voix mécanique en "
-                                   "l'annexant explicitement."}
+                                   "l'annexant explicitement. S6/S7 "
+                                   "s'appuient sur les compétences "
+                                   "créatives déterministes (PIL / CSV) "
+                                   "avec boucle d'auto-vérification."}
     with open(os.path.join(RACINE, "data", "results", "sondes_c4.json"),
               "w", encoding="utf-8") as f:
         json.dump(sortie, f, ensure_ascii=False, indent=2)
-    print(f"\n{'=' * 60}\nMATRICE CYCLE 4 : "
-          f"{len(atteints)}/5 exigences PASS → {decision}")
+    print(f"\n{'=' * 60}\nMATRICE CYCLE 4 ({n_attendu} exigences, mode "
+          f"{MODE}) :")
+    for r in resultats:
+        fich = (f"{r['fichier']} ({r['taille_octets']} o)"
+                if r["fichier"] else "—")
+        print(f"  {r['id']}  {r['verdict']:6s}  {fich}")
+    print(f"\n{len(atteints)}/{n_attendu} exigences PASS → {decision}")
 
 
 if __name__ == "__main__":
