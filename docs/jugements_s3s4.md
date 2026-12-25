@@ -94,3 +94,12 @@
 - Une session CPU de 18 min avance la courbe de 1 264 images ; une session GPU de 8h en avance de ~1,7M. Le CPU maintient la continuité et la reprise, il ne remplace pas le GPU — assumé.
 
 **Persistance :** checkpoint cumulé v3 uploadé en dataset Kaggle (106 678 pas) — la session GPU suivante reprendra de ce pas, pas de 106 362.
+
+## Cycle 14 (25/12/2026) — vague CPU automatisée : vision + image + texte + traçabilité + web vérifié
+
+**La vague (vs 18 min au cycle 13) : ~1h30 automatisée, 3 tâches séquentielles (orchestrateur vague_cpu.py) :**
+1. **Image** — diffusion 64px, reprise du checkpoint v3 (106 678 pas), 35 min batch 4 (reprise d'un nouveau checkpoint = dataset version 3 : +316 pas CPU du cycle 13).
+2. **Vision** — CNN ~0,7M params sur les 40 attributs CelebA : cibles = labels EXACTS du CSV officiel (aucune cible générée), split 90/10, accuracy vs baseline majoritaire mesurée avant/après — la première compétence vision neuronale locale de gen3, cumulable par checkpoint.
+3. **Texte** : non ré-entraîné ce cycle (le 135M est déjà maîtrisé 9 epochs sur le corpus c1-c3 ; S1/S2/S5-S9 texte PASS) — la priorité demandée (vision/image/web) l'a emporté ; assumé.
+4. **Traçabilité** : chaque tâche écrit ses métriques JSON + journal log ; rapport consolidé vague_rapport.json.
+5. **Recherche web vérifiée (100-500 sources)** : collecte_web.py — requêtes thématiques → URLs du moteur (jamais inventées) → curl réel (statut + <title> extrait du HTML téléchargé) → registre data/corpus_web/sources_web.jsonl. Anti-hallucination par construction : le registre ne contient que ce que le fetch a prouvé ; les échecs sont exclus et comptés → taux de vérifiabilité mesuré (visé 100 %). Précision « 100 % » : c'est le taux de SOURCES VÉRIFIÉES qui est mesurable et visé à 100 % — la qualité sémantique des sources reste variable (tracée par requête), jamais surévaluée.
