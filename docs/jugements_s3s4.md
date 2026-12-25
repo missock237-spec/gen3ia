@@ -103,3 +103,17 @@
 3. **Texte** : non ré-entraîné ce cycle (le 135M est déjà maîtrisé 9 epochs sur le corpus c1-c3 ; S1/S2/S5-S9 texte PASS) — la priorité demandée (vision/image/web) l'a emporté ; assumé.
 4. **Traçabilité** : chaque tâche écrit ses métriques JSON + journal log ; rapport consolidé vague_rapport.json.
 5. **Recherche web vérifiée (100-500 sources)** : collecte_web.py — requêtes thématiques → URLs du moteur (jamais inventées) → curl réel (statut + <title> extrait du HTML téléchargé) → registre data/corpus_web/sources_web.jsonl. Anti-hallucination par construction : le registre ne contient que ce que le fetch a prouvé ; les échecs sont exclus et comptés → taux de vérifiabilité mesuré (visé 100 %). Précision « 100 % » : c'est le taux de SOURCES VÉRIFIÉES qui est mesurable et visé à 100 % — la qualité sémantique des sources reste variable (tracée par requête), jamais surévaluée.
+
+## Cycle 14 — bilan final des 3 tâches automatisées (toutes livrées)
+
+**1. Image (diffusion 64px) : 106 678 → 107 293 pas cumulés** (+615, 2 460 images, 35 min, 3,42 s/pas, loss 0,0177) — checkpoint v4 uploadé en dataset. Incidents assumés : batch 16 OOM RAM (4 Go sandbox) → batch 4 ; crash ema.ema au 1er save → fix.
+
+**2. Vision (CNN attributs CelebA) : première compétence vision neuronale MESURÉE**
+- 97 165 pas, 1 554 640 images vues (batch 16, 32px, CNN 0,04M params)
+- **accuracy val : 55,32 % → 88,51 %** (+33 pts) vs baseline majoritaire 22,58 % (+66 pts au-dessus) ; exact-match-40 : 0,64 % (rapporté tel quel)
+- Labels EXACTS du CSV officiel → aucune hallucination possible dans les cibles ; checkpoints/gen3ia-vis-celeba.pt au repo.
+
+**3. Web vérifié : 206 sources réelles tracées en 3,4 min (26 requêtes)**
+- 222 URLs examinées → 206 vérifiées (curl statut + <title> réels) → **taux de vérifiabilité 92,79 % MESURÉ**, 16 échecs exclus
+- Anti-hallucination par construction : le registre ne contient que ce que le fetch a prouvé (URL, titre réel, taille, requête, date) → data/corpus_web/sources_web.jsonl
+- Leçon : 1 entrée Cloudflare (« Just a moment... ») a passé le filtre titre-non-vide → filtre durcissable au prochain passage.
