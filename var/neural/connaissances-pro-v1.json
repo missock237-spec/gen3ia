@@ -1,0 +1,30 @@
+{
+ "genereLe": "2026-12-25T17:11:52.473Z",
+ "pairesApprises": 13563,
+ "parSource": {
+  "couleurs_v5": 2200,
+  "raisonnement_professionnel": 2200,
+  "math_professionnel": 2200,
+  "sciences_professionnel": 1600,
+  "vision_professionnel": 800,
+  "texte_professionnel": 500,
+  "parole_professionnelle": 200,
+  "kaggle_service_client": 1391,
+  "kaggle_raisonnement_verbal": 2200,
+  "kaggle_pratiques_ml": 216,
+  "kaggle_problem_solving": 300
+ },
+ "sources": [
+  "couleurs_v5",
+  "raisonnement_professionnel",
+  "math_professionnel",
+  "sciences_professionnel",
+  "vision_professionnel",
+  "texte_professionnel",
+  "parole_professionnelle",
+  "kaggle_service_client",
+  "kaggle_raisonnement_verbal",
+  "kaggle_pratiques_ml",
+  "kaggle_problem_solving"
+ ]
+}
