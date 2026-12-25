@@ -181,7 +181,8 @@ def render_block(chunks):
     if not chunks:
         return "(aucune connaissance externe disponible)"
     pref = {"web": "W", "dataset": "D", "fait": "F", "kb_produit": "K",
-            "outil": "O", "web_ext": "X", "doc_local": "L", "cache": "C"}
+            "outil": "O", "web_ext": "X", "doc_local": "L", "cache": "C",
+            "session": "J"}
     compteurs, lines = {}, []
     for c in chunks:
         p = pref.get(c["canal"], "M")

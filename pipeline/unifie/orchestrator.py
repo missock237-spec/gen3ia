@@ -14,14 +14,22 @@ from datetime import datetime, timezone
 
 from pipeline.adc import engine, intent, integrator
 from pipeline.unifie import bus as bus_mod
-from pipeline.unifie import quality
+from pipeline.unifie import quality, react
+
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LOGD = os.path.join(HERE, "..", "..", "data", "logs")
 
 
 def repondre(query, online=True, web=True, datasets=True, max_new=None,
-             cfg=None, acquisition=True):
+             cfg=None, acquisition=True, session=None, chunks_session=None):
+    """Répond à une requête par l'architecture unifiée.
+    Étage ReAct (cycle 7) : si la planification DÉTERMINISTE détecte ≥ 2
+    étapes, la demande est exécutée par la boucle outillée (react.py) —
+    sinon le chemin court historique est emprunté à l'identique (latence
+    préservée). session/chunks_session (optionnels) injectent le résumé
+    progressif d'une SessionReact au contexte du bus ; l'API historique est
+    inchangée (les sondes S1-S7 passent par le même appel)."""
     t0 = time.time()
     cfg = cfg or bus_mod.load_config()
 
@@ -29,9 +37,33 @@ def repondre(query, online=True, web=True, datasets=True, max_new=None,
     a = intent.analyze(query)
     a["requete"] = query
 
-    # étage 2 : KnowledgeBus (canaux unifiés)
+    # étage 0b : boucle ReAct DÉTERMINISTE — déclenchée SEULEMENT si la
+    # planification par règles détecte ≥ seuil étapes (défaut 2) ; le LLM
+    # local 135M n'est jamais planificateur (routeur/compositeur du chemin
+    # court uniquement).
+    if acquisition and cfg.get("react", {}).get("active", True):
+        ctx_session = None
+        if session is not None:
+            try:
+                ctx_session = session.resume_progressif()
+            except Exception:
+                ctx_session = None
+        plan = react.planifier(query, contexte=ctx_session)
+        if len(plan) >= int(cfg.get("react", {}).get("seuil_etapes", 2)):
+            res_react = react.executer_plan(plan, {
+                "cfg": cfg, "online": online,
+                "valeurs": (ctx_session or {}).get("valeurs_liste") or []})
+            reponse = react.synthese(res_react)
+            duree = round(time.time() - t0, 1)
+            return react.resultat_orchestrateur(query, res_react, reponse,
+                                                duree, cfg, online=online)
+
+    # étage 2 : KnowledgeBus (canaux unifiés) — + résumé de session éventuel
     b = bus_mod.KnowledgeBus(cfg)
     chunks, stats = b.collecter(a, online=online, web=web, datasets=datasets)
+    if chunks_session:
+        chunks = list(chunks_session) + chunks
+        stats["session"] = len(chunks_session)
 
     # étage 2b : acquisition à la requête (lacune → outils / docs locaux /
     # sources externes NON-IA + cache contrôlé). 100 % local en décision.

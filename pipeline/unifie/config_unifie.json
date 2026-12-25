@@ -29,6 +29,12 @@
     "active": true,
     "note": "étage 2b — mécanisme d'acquisition à la requête (pipeline/acquisition/, config détaillée dans pipeline/acquisition/config.json)"
   },
+  "react": {
+    "active": true,
+    "seuil_etapes": 2,
+    "max_revisions": 2,
+    "note": "étage 0b — boucle ReAct DÉTERMINISTE (pipeline/unifie/react.py) : planification par règles, exécution outillée + vérification indépendante (verify.py + contre-épreuve arithmétique 2e méthode), révisions max 2, échecs assumés ; ne se déclenche que si ≥ seuil_etapes détectées — chemin court et latence sinon préservés. Session multi-tours : pipeline/unifie/session.py"
+  },
   "moteurs": {
     "repertoire": "moteurs",
     "signature": "repondre(question, contexte) -> {resultat, sources, confiance}"
