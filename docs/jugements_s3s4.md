@@ -49,3 +49,19 @@
 - S10 ajoutée aux sondes : CNN gen3ia-vision-coco (80 classes COCO, from scratch) avec top-5 >= 0,35 sur val2017 — le kernel est prêt mais aucun slot GPU libre (diffusion v2 + vocodeur v1 toujours RUNNING) → ÉCHEC assumé tant que rien n'est livré.
 - Vocodeur : résilience OOM portée (leçon Tacotron v4) — patch v2-ready, PAS pushé (la session v1 survit depuis des heures, HiFi-GAN est plus léger en mémoire).
 - La règle reste la même : gen3 ne déclare pas les exigences atteintes, il les MESURE. État attendu : 7/10 PASS (S3/S4/S10 échecs stricts assumés) tant que les sessions GPU ne livrent pas. Les trajectoires de correction sont verrouillées : reprise diffusion v2 en course (photoréalisme), sonde mémoire MEMPROBE en file (voix), kernel vision en file (vision).
+
+## Cycle 11 (25/12/2026) — livraisons v2 jugées, quota GPU épuisé
+
+**S3 — ÉCHEC strict maintenu, mais la chaîne de reprise est VALIDÉE.**
+- Session v2 COMPLETE : reprise depuis le dataset checkpoint (mécanisme cycle 5 éprouvé de bout en bout) → **106 362 pas cumulés** (+52 941 cette session), **~3,40M images vues** (×2), MSE 0,0371 stable.
+- Jugement visuel de samples_grid.png (grille 4×4) : bruit coloré structuré, **aucun visage reconnaissable** — conforme au régime 64px sous 5M images vues. La progression est réelle (pas doublés, persistance checkpoint→dataset→reprise), le photoréalisme ne l'est pas encore : avoué.
+- Diffusion v3 prête (CelebA 202k + FFHQ 70k fusionnés, +52k pas visés) — en file d'attente quota.
+
+**S4 — ÉCHEC strict maintenu, mais le composant vocodeur est VALIDÉ.**
+- HiFi-GAN v1 COMPLETE : 26 457 pas / 480 min, loss_g 7,91 → 0,118, loss_d → 0,010, **mel L1 → 0,078 < 0,08** (critère du cycle 7 atteint). Aucun OOM, aucun NaN, checkpoint 624 Mo livré.
+- La chaîne texte→voix reste incomplète (Tacotron v4 mort à ~75 pas) → la voix naturelle strict n'est pas atteinte ; ce qui l'est : un vocodeur fonctionnel qui reconstruit les mels LJSpeech sous le seuil.
+- Sonde mémoire MEMPROBE prête (metadata env) — refusée par le quota, partira au prochain slot.
+
+**Quota GPU hebdomadaire épuisé (30h/7j)** : les 3 kernels de la file (sonde mémoire, Vision v1, diffusion v3) sont push-refusés jusqu'au reset. Le checkpoint v2 est persisté (dataset version 2, ready) — aucune perte. Prochain tour : dès le quota, ordre = diffusion v3 (priorité photoréalisme) + sonde mémoire + Vision v1 (queued), puis re-jugements.
+
+**Matrice : 7/10 PASS** (S3/S4/S10 échecs stricts assumés) — clôture refusée.

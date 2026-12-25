@@ -9,5 +9,8 @@
   "dataset_sources": [
     "mathurinache/the-lj-speech-dataset"
   ],
-  "is_private": "true"
+  "is_private": "true",
+  "env": {
+    "MEMPROBE": "1"
+  }
 }
