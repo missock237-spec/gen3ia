@@ -363,7 +363,9 @@ def _passer_sonde(s):
     if s["id"] == "S10":
         # S10 ne passe pas par le pipeline : elle juge les metrics du
         # kernel vision (via criteres_s10)
-        return {"reponse": "", "acquisition": {"outils": []}}, MODE
+        return {"reponse": "",
+                "acquisition": {"outils": []},
+                "qualite": {"verdict": "hors-pipeline (metrics kernel vision)"}}, MODE
     try:
         from pipeline.unifie import orchestrator
         return orchestrator.repondre(s["requete"], online=False, max_new=220), \
