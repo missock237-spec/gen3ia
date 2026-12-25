@@ -65,3 +65,10 @@
 **Quota GPU hebdomadaire épuisé (30h/7j)** : les 3 kernels de la file (sonde mémoire, Vision v1, diffusion v3) sont push-refusés jusqu'au reset. Le checkpoint v2 est persisté (dataset version 2, ready) — aucune perte. Prochain tour : dès le quota, ordre = diffusion v3 (priorité photoréalisme) + sonde mémoire + Vision v1 (queued), puis re-jugements.
 
 **Matrice : 7/10 PASS** (S3/S4/S10 échecs stricts assumés) — clôture refusée.
+
+## Cycle 12 (25/12/2026) — section relancée, GPU encore bloqué, acquisition tracée formellement
+
+- Tentative de push de la sonde mémoire : **refus quota** (« Maximum weekly GPU quota of 30.00 hours reached ») — fenêtre glissante 7 jours, les heures se libèrent au fil de la semaine. La file reste prête à 100% (3 kernels compilés, metadata à jour, checkpoints persistés).
+- Nouveau registre **docs/exigences.md** : les 10 exigences avec statut (7 respectées — preuves de sondes ; 3 en cours d'acquisition — preuves de progression + voie + bloqueur). C'est la réponse structurelle à « exigences respectées ou en cours d'acquisition » : tout est soit prouvé, soit tracé en acquisition avec mesure.
+- scripts/bascule_tts.sh : bascule sonde↔session en une commande (la session ajoutera PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True, défense passive contre la fragmentation cuDNN suspectée au cycle 8).
+- Matrice inchangée (rien de livré) : **7/10 PASS**, clôture refusée.
