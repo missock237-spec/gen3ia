@@ -859,8 +859,69 @@ def sauver(model, opt, scaler, step, courbe):
     log(f"checkpoint sauvegardé : {cible} (step {step})")
 
 
+# ------------------------- sonde mémoire (v5) -------------------------
+def sonde_memoire():
+    """Diagnostique l'OOM permanent du T4 constaté au kernel v4 (10,79 GiB
+    alloués bloqués dès le pas 76) : mémoire GPU après CHAQUE sous-module
+    du forward train, avec/sans autocast, batch réduit."""
+    m = Tacotron2().to(DEVICE)
+    m.train()
+    rng = np.random.default_rng(7)
+    audio = 0.2 * rng.standard_normal(700 * 256 + 1024).astype(np.float32)
+    mel = extraire_mel(audio)[:, :MAX_TRAIN_FRAMES]
+    ids = texte_vers_ids("the quick brown fox jumps over the lazy dog.", "en")
+
+    def mem(libelle):
+        torch.cuda.synchronize()
+        log(f"SONDE {libelle} : alloué "
+            f"{torch.cuda.memory_allocated() / 2**30:.2f} GiB "
+            f"(pic {torch.cuda.max_memory_allocated() / 2**30:.2f})")
+
+    hooks = {}
+    mods = {"encodeur": m.encodeur, "prenet": m.prenet, "lstm1": m.lstm1,
+            "att": m.att, "lstm2": m.lstm2, "mel_proj": m.mel_proj,
+            "stop_proj": m.stop_proj, "postnet": m.postnet}
+
+    def fabrique(nom):
+        def h(mod, ent, sor):
+            tens = [t for t in (sor if isinstance(sor, tuple) else (sor,))
+                    if torch.is_tensor(t)]
+            if tens:
+                n = sum(t.numel() * t.element_size() for t in tens) / 2**20
+                hooks[nom] = hooks.get(nom, 0.0) + n
+                mem(f"après {nom} (+{n:.1f} MiB)")
+        return h
+    for nom, mod in mods.items():
+        mod.register_forward_hook(fabrique(nom))
+
+    mem("modèle sur GPU (poids)")
+    for autocast_actif, batch in ((True, BATCH), (False, BATCH), (True, 2)):
+        torch.cuda.empty_cache()
+        torch.cuda.reset_peak_memory_stats()
+        ids_t = torch.from_numpy(np.stack(
+            [np.array(ids, dtype=np.int64)] * batch)).to(DEVICE)
+        mels_t = torch.from_numpy(np.stack([mel] * batch)).to(DEVICE)
+        il = torch.full((batch,), len(ids), dtype=torch.long).to(DEVICE)
+        ol = torch.full((batch,), mels_t.shape[2], dtype=torch.long).to(DEVICE)
+        mem(f"-- essai batch={batch} autocast={autocast_actif} : avant")
+        with torch.amp.autocast("cuda", dtype=torch.float16,
+                                enabled=autocast_actif):
+            a, b, c, d = m(ids_t, mels_t, il, ol)
+        mem(f"-- essai batch={batch} autocast={autocast_actif} : après forward")
+        (a.sum() + b.sum() + c.sum()).backward()
+        mem(f"-- essai batch={batch} autocast={autocast_actif} : après backward")
+        m.zero_grad(set_to_none=True)
+        del a, b, c, d, ids_t, mels_t, il, ol
+        torch.cuda.empty_cache()
+    log("SONDE fin — total MiB par module : "
+        + ", ".join(f"{k}={v:.0f}" for k, v in hooks.items()))
+
+
 def main():
     log("=== GEN3IA TTS — Tacotron2 sur LJSpeech — démarrage ===")
+    if os.environ.get("MEMPROBE") == "1":
+        sonde_memoire()
+        return
     base = trouver_dataset()
     if base is None:
         log("ABANDON : aucun dataset LJSpeech (metadata.csv + wavs) attaché")
