@@ -434,7 +434,11 @@ class CelebADataset(Dataset):
 
     def __init__(self, racine, taille=64, recursive=True):
         self.taille = taille
-        self.chemins = scanner_images(racine, recursive=recursive)
+        racines = racine if isinstance(racine, (list, tuple)) else [racine]
+        self.chemins = []
+        for r in racines:
+            self.chemins.extend(scanner_images(r, recursive=recursive))
+        self.chemins = sorted(set(self.chemins))
         if not self.chemins:
             raise RuntimeError(f"aucune image trouvée sous {racine}")
 
@@ -456,7 +460,9 @@ class CelebADataset(Dataset):
 
 
 def trouver_dataset():
-    """Sous /kaggle/input, renvoie le dossier contenant le plus d'images."""
+    """Sous /kaggle/input, renvoie TOUTES les racines à ≥10k images
+    (visages : CelebA + FFHQ fusionnés — scènes et petits dossiers exclus)
+    triées par taille décroissante, + le total d'images."""
     compte = {}
     for dossier, _, fichiers in os.walk("/kaggle/input"):
         n = sum(1 for f in fichiers
@@ -466,10 +472,17 @@ def trouver_dataset():
     if not compte:
         raise RuntimeError("aucune image sous /kaggle/input : attachez le "
                            "dataset jessicali9530/celeba-dataset")
-    racine = max(compte, key=compte.get)
+    # garde les racines substantielles uniquement (≥10k images)
+    gardes = {d: n for d, n in compte.items() if n >= 10_000}
+    if not gardes:
+        racine = max(compte, key=compte.get)
+        log("une seule racine substantielle trouvée : " + racine)
+        return [racine], compte[racine]
+    racines = [d for d, _ in sorted(gardes.items(), key=lambda kv: -kv[1])]
     top = sorted(compte.items(), key=lambda kv: -kv[1])[:3]
-    log("top dossiers d'images : " + ", ".join(f"{d}={n}" for d, n in top))
-    return racine, compte[racine]
+    log("racines fusionnées : " + ", ".join(
+        f"{d}={gardes.get(d, n)}" for d, n in top))
+    return racines, sum(gardes.values())
 
 
 def trouver_checkpoint_reprise(resume_dir=""):
@@ -533,9 +546,10 @@ def main():
     log(f"budget : {TIME_MINUTES:.0f} min ; batch {BATCH} ; AMP fp16 ; "
         f"T={T} ; EMA={EMA_DECAY} ; DDIM final {DDIM_STEPS} pas")
 
-    racine, n_racine = trouver_dataset()
-    log(f"dataset CelebA : {racine} ({n_racine} images dans ce dossier)")
-    ds = CelebADataset(racine, taille=IMG)
+    racines, n_racine = trouver_dataset()
+    log(f"datasets visages : {len(racines)} racine(s), {n_racine} images "
+        f"(>= 10k chacune) — CelebA + FFHQ fusionnés si les deux sont montés")
+    ds = CelebADataset(racines, taille=IMG)
     log(f"images totale : {len(ds)}")
     gen = torch.Generator()
     gen.manual_seed(SEED)
