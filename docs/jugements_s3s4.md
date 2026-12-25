@@ -72,3 +72,11 @@
 - Nouveau registre **docs/exigences.md** : les 10 exigences avec statut (7 respectées — preuves de sondes ; 3 en cours d'acquisition — preuves de progression + voie + bloqueur). C'est la réponse structurelle à « exigences respectées ou en cours d'acquisition » : tout est soit prouvé, soit tracé en acquisition avec mesure.
 - scripts/bascule_tts.sh : bascule sonde↔session en une commande (la session ajoutera PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True, défense passive contre la fragmentation cuDNN suspectée au cycle 8).
 - Matrice inchangée (rien de livré) : **7/10 PASS**, clôture refusée.
+
+## Cycle 13 (25/12/2026) — l'entraînement CONTINUE depuis le sandbox (CPU), honnêteté sur le débit
+
+- Quota GPU Kaggle re-vérifié : toujours épuisé. Réponse : **l'entraînement ne s'arrête pas, il change de plateforme**.
+- Session CPU locale (2 cœurs) : reprise du checkpoint v2 (106 362 pas, optimiseur inclus, 202 599 images CelebA locales) — le même code kernel, la même classe UNet, la même chaîne de reprise. Débits honnêtes attendus : ~15-25 s/pas CPU (vs ~0,6 s/pas T4) — la session livre des dizaines de pas, PAS des centaines : la progression est réelle et continue la courbe MSE, elle ne remplace pas le GPU.
+- Valeur réelle du warm-up CPU : (1) la courbe ne se fige pas pendant la fenêtre quota ; (2) le checkpoint cumulé (Kaggle + CPU) sera uploadé en dataset v3 — la session GPU suivante reprendra plus loin ; (3) la chaîne de reprise est testée une fois de plus sur plateforme différente.
+- Tacotron CPU : non lancé — débit CPU ~30-60 s/pas pour 25M params + pipeline audio : valeur quasi nulle ; la sonde MEMPROBE GPU (15 min) livre un diagnostic 100× plus utile quand le quota revient. Avoué.
+- Corrections au passage : chemin d'import du module kernel (repo dans gen3ia/), scan récursif CelebA (double dossier img_align_celeba).
