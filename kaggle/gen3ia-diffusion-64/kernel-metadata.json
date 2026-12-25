@@ -1,11 +1,14 @@
 {
-  "id": "loverose237/gen3ia-diffusion-64",
+  "id": "loverose237/gen3-diff-64px-ddpm-celeba-t4",
   "title": "GEN3-DIFF 64px DDPM CelebA T4",
   "code_file": "gen3ia_diffusion_64.py",
   "language": "python",
   "kernel_type": "script",
   "enable_gpu": "true",
   "enable_internet": "true",
-  "dataset_sources": ["jessicali9530/celeba-dataset"],
+  "dataset_sources": [
+    "jessicali9530/celeba-dataset",
+    "loverose237/gen3ia-diff-64-checkpoint"
+  ],
   "is_private": "true"
 }
