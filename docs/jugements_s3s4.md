@@ -80,3 +80,17 @@
 - Valeur réelle du warm-up CPU : (1) la courbe ne se fige pas pendant la fenêtre quota ; (2) le checkpoint cumulé (Kaggle + CPU) sera uploadé en dataset v3 — la session GPU suivante reprendra plus loin ; (3) la chaîne de reprise est testée une fois de plus sur plateforme différente.
 - Tacotron CPU : non lancé — débit CPU ~30-60 s/pas pour 25M params + pipeline audio : valeur quasi nulle ; la sonde MEMPROBE GPU (15 min) livre un diagnostic 100× plus utile quand le quota revient. Avoué.
 - Corrections au passage : chemin d'import du module kernel (repo dans gen3ia/), scan récursif CelebA (double dossier img_align_celeba).
+
+## Cycle 13 — bilan réel de la session CPU (incidents assumés, progression mesurée)
+
+**Incidents rencontrés et corrigés (traçabilité complète) :**
+1. batch 16 → **tué OOM RAM** (le sandbox a 4 Go, pas 8+ : backward UNet 66,5M déborde) → batch 4 tient à ~3,2 Go.
+2. crash `ema.ema` au 1er save_checkpoint (138 pas entraînés puis perdus — l'EMA est un objet, save_checkpoint lit lui-même .ombre) → fix sed, relance.
+3. La session corrigée est **COMPLETE** : **106 362 → 106 678 pas cumulés** (+316 pas, 1 264 images vues batch 4, 18 min, **3,43 s/pas mesuré**), checkpoint final + train_cpu.json écrits.
+
+**Échelle honnête CPU vs GPU (mesurée, pas estimée) :**
+- CPU sandbox : 3,43 s/pas × batch 4 = **1,17 s/image** (2 cœurs, 4 Go RAM).
+- T4 Kaggle : ~0,6 s/pas × batch 32 = **0,019 s/image** (~62× plus rapide par image, ~250× par heure de session).
+- Une session CPU de 18 min avance la courbe de 1 264 images ; une session GPU de 8h en avance de ~1,7M. Le CPU maintient la continuité et la reprise, il ne remplace pas le GPU — assumé.
+
+**Persistance :** checkpoint cumulé v3 uploadé en dataset Kaggle (106 678 pas) — la session GPU suivante reprendra de ce pas, pas de 106 362.
