@@ -10,6 +10,9 @@ Modules :
   external_fetch sources externes NON-IA (Wikipedia REST, DuckDuckGo HTML, RSS,
                  REST JSON) avec repli hors-ligne propre
   skills         outils déterministes (calcul sûr, conversions, dates, stats)
+                 + registre média (gif/image/audio) + créatifs (graphe,
+                 tableau) + avancés (affiche, rendu3d, gif_ameliore via
+                 tools_avances) + web (page_web)
   synthesize     extraction de phrases clés + citations + aveu d'incertitude
   store          cache contrôlé (dédup sha1, TTL, score, purge, révocation)
   engine         orchestration : enrichit les chunks du KnowledgeBus

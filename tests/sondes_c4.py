@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cycle 4 — 7 sondes de capacités de gen3, critères mesurables :
+"""Cycle 4 — 9 sondes de capacités de gen3, critères mesurables :
 
   S1  test complexe (calcul exact + conversion + connaissances locales)
   S2  développement web complexe (structure HTML/CSS/JS complète)
@@ -12,6 +12,14 @@
   S6  graphe déterministe → PNG riche via PIL (axes gradués, courbe, points,
       légende, signature) avec boucle d'auto-vérification PASS
   S7  tableau CSV → fichier CSV réel relu et vérifié (nb lignes == valeurs)
+  S8  affiche avec texte → PNG typographique déterministe (dégradé, bandeaux,
+      titre multi-ligne, cadre, signature) ; contrôle du texte par COMPTEAGE
+      EXACT des glyphes dessinés == attendu (alternative honnête à l'OCR),
+      auto-vérification PASS, aveu déterministe
+  S9  sphère 3D en rotation → GIF animé 24 cadres (rendu scripté, maillage
+      paramétrique, ombrage par normales, projection perspective) + PNG du
+      cadre clé ; objet == sphère, facettes rendues == attendu,
+      auto-vérification PASS, aveu « PAS photoréaliste »
 
 Chaque sonde passe par le chemin COMPLET de gen3 :
 pipeline.unifie.orchestrator.repondre (intention → KnowledgeBus → acquisition
@@ -21,13 +29,14 @@ absents ou téléchargement impossible), les sondes passent par le chemin
 d'acquisition déterministe seul (engine.enrichir) et le mode est signalé.
 
 Règle de clôture du cycle (durcie, demande explicite) : clôturer SI ET
-SEULEMENT SI les 7 exigences sont atteintes (matrice complète).
+SEULEMENT SI les 9 exigences sont atteintes (matrice complète).
 
 Exécution : python3 tests/sondes_c4.py   (≈ 3-6 min, 1er appel = téléchargement
 du moteur 135M depuis HF)
 """
 import json
 import os
+import re
 import sys
 import wave
 from datetime import date
@@ -84,6 +93,19 @@ SONDES = [
      "exigence": "fichier CSV valide relu indépendamment (5 valeurs "
                  "retrouvées), auto-vérification PASS, aveu d'honnêteté "
                  "présent"},
+    {"id": "S8", "nom": "affiche avec texte (PNG typographique)",
+     "requete": "Fais une affiche qui dit Bonjour le monde",
+     "exigence": "PNG valide (data/medias/affiche_*.png) + auto-vérification "
+                 "PASS + texte « Bonjour le monde » présent dans le "
+                 "résultat avec nb de glyphes dessinés == attendu "
+                 "(contrôle alternatif à l'OCR) + aveu déterministe "
+                 "(pas d'IA générative)"},
+    {"id": "S9", "nom": "sphère 3D en rotation (GIF)",
+     "requete": "Montre une sphère en 3D en rotation",
+     "exigence": "GIF valide ≥ 2 cadres (24 attendus, data/medias/"
+                 "rendu3d_sphere.gif) + auto-vérification PASS + objet == "
+                 "sphère (facettes rendues == attendu) + aveu « PAS "
+                 "photoréaliste » présent (rendu scripté stylisé)"},
 ]
 
 
@@ -240,6 +262,59 @@ def criteres_s7(res, outils):
                              and "relecture vérifiée" in avoue)}
 
 
+def criteres_s8(res, outils):
+    """S8 : affiche PNG valide + auto-vérification PASS + texte « Bonjour le
+    monde » présent dans le résultat/détails avec nb de glyphes dessinés ==
+    attendu (contrôle alternatif à l'OCR : comptage exact) + aveu
+    déterministe présent."""
+    r_a = next((r for r in outils if r.get("id") == "affiche"), None)
+    png_ok, chemin = False, None
+    if r_a and os.path.exists(r_a.get("chemin", "x")):
+        png_ok = verifier_fichier_image(r_a["chemin"])
+        chemin = r_a["chemin"]
+    verif = (r_a or {}).get("verification", {})
+    controle = str(verif.get("contrôle", ""))
+    zone = " ".join([res["reponse"], json.dumps(r_a or {},
+                                                ensure_ascii=False)]).lower()
+    m = re.search(r"glyphes dessinés (\d+)/(\d+)", controle)
+    glyphes_ok = bool(m and m.group(1) == m.group(2)
+                      and int(m.group(1)) > 0)
+    avoue = str((r_a or {}).get("avoue", ""))
+    return {"fichier_png_valide": png_ok, "chemin": chemin,
+            "verification_pass": verif.get("statut") == "PASS",
+            "texte_demande": str((r_a or {}).get("texte", "")),
+            "texte_present": "bonjour le monde" in zone,
+            "glyphes_dessines_egaux": glyphes_ok,
+            "controle": controle[:160],
+            "aveu_deterministe": ("déterministe" in avoue
+                                  and "IA générative" in avoue)}
+
+
+def criteres_s9(res, outils):
+    """S9 : GIF sphère valide ≥ 2 cadres (24 attendus) + auto-vérification
+    PASS + objet == sphère + facettes rendues == attendu + aveu « PAS
+    photoréaliste » présent."""
+    r_3 = next((r for r in outils if r.get("id") == "rendu3d"), None)
+    gif_ok, chemin = False, None
+    if r_3 and os.path.exists(r_3.get("chemin", "x")):
+        gif_ok = verifier_fichier_gif(r_3["chemin"])
+        chemin = r_3["chemin"]
+    verif = (r_3 or {}).get("verification", {})
+    avoue = str((r_3 or {}).get("avoue", ""))
+    facettes = ((r_3 or {}).get("facettes_rendues"),
+                (r_3 or {}).get("facettes"))
+    return {"fichier_gif_valide": gif_ok, "chemin": chemin,
+            "cadres": (r_3 or {}).get("cadres"),
+            "cadres_24_attendus": (r_3 or {}).get("cadres") == 24,
+            "objet": (r_3 or {}).get("objet"),
+            "objet_sphere": (r_3 or {}).get("objet") == "sphère",
+            "facettes_rendues_egaux": facettes[0] == facettes[1]
+            and bool(facettes[0]),
+            "verification_pass": verif.get("statut") == "PASS",
+            "controle": str(verif.get("contrôle", ""))[:160],
+            "aveu_pas_photorealiste": "PAS photoréaliste" in avoue}
+
+
 def _voie_degradee(requete):
     """Repli honnête si le moteur 135M est indisponible : le chemin
     d'acquisition déterministe seul (intention → enrichir → synthèse).
@@ -314,6 +389,19 @@ def main():
                        and c["relecture_5_valeurs"]
                        and c["verification_pass"]
                        and c["aveu_present"] else "ÉCHEC")
+        elif s["id"] == "S8":
+            c = criteres_s8(res, outils)
+            verdict = ("PASS" if c["fichier_png_valide"]
+                       and c["verification_pass"] and c["texte_present"]
+                       and c["glyphes_dessines_egaux"]
+                       and c["aveu_deterministe"] else "ÉCHEC")
+        elif s["id"] == "S9":
+            c = criteres_s9(res, outils)
+            verdict = ("PASS" if c["fichier_gif_valide"]
+                       and c["cadres_24_attendus"]
+                       and c["verification_pass"] and c["objet_sphere"]
+                       and c["facettes_rendues_egaux"]
+                       and c["aveu_pas_photorealiste"] else "ÉCHEC")
         chemin_fichier = next((v for k, v in c.items()
                                if k.endswith("chemin") and v), None)
         taille = (os.path.getsize(chemin_fichier) if chemin_fichier
@@ -351,7 +439,14 @@ def main():
                                    "l'annexant explicitement. S6/S7 "
                                    "s'appuient sur les compétences "
                                    "créatives déterministes (PIL / CSV) "
-                                   "avec boucle d'auto-vérification."}
+                                   "avec boucle d'auto-vérification. S8/S9 "
+                                   "s'appuient sur les compétences "
+                                   "avancées déterministes "
+                                   "(tools_avances : affiche PNG "
+                                   "typographique avec comptage de "
+                                   "glyphes, rendu 3D GIF maillage + "
+                                   "ombrage par normales) — stylisés, "
+                                   "jamais annoncés photoréalistes."}
     with open(os.path.join(RACINE, "data", "results", "sondes_c4.json"),
               "w", encoding="utf-8") as f:
         json.dump(sortie, f, ensure_ascii=False, indent=2)

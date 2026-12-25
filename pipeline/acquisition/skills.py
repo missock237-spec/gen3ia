@@ -258,6 +258,16 @@ try:
 except ImportError:
     pass
 
+# compétences avancées déterministes (affiche PNG typographiée, rendu 3D
+# GIF filaire/ombré, GIF de courbes analytiques) — enregistrées après
+# graphe/tableau, avant page_web ; boucle d'auto-vérification + contrôles
+# internes (comptage de glyphes, facettes rendues, points tracés)
+try:
+    from pipeline.acquisition.tools_avances import SKILLS_AVANCES
+    SKILLS += SKILLS_AVANCES
+except ImportError:
+    pass
+
 # compétence web (échafaudage déterministe de pages responsives)
 try:
     from pipeline.acquisition.tools_web import SKILLS_WEB
