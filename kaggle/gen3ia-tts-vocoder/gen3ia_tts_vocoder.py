@@ -451,42 +451,56 @@ def main():
     t0 = time.time()
     budget = TIME_MINUTES * 60
     cum_d, cum_g, cum_mel, n_los, t_ref = 0.0, 0.0, 0.0, 0, time.time()
+    n_oome = 0
     while time.time() - t0 < budget:
         audios, mels = segment_mel(wavs, rng)
         audios, mels = audios.to(DEVICE), mels.to(DEVICE)
         y_g = gen(mels)[:, :, :SEGMENT]
 
-        # ---- pas discriminateur ----
-        opt_d.zero_grad(set_to_none=True)
-        out_r, feats_r = mpd(audios)
-        out_r2, feats_r2 = msd(audios)
-        out_f, _ = mpd(y_g.detach())
-        out_f2, _ = msd(y_g.detach())
-        loss_d = perte_hinge(out_r + out_r2, out_f + out_f2)
-        loss_d.backward()
-        opt_d.step()
+        try:
+            # ---- pas discriminateur ----
+            opt_d.zero_grad(set_to_none=True)
+            out_r, feats_r = mpd(audios)
+            out_r2, feats_r2 = msd(audios)
+            out_f, _ = mpd(y_g.detach())
+            out_f2, _ = msd(y_g.detach())
+            loss_d = perte_hinge(out_r + out_r2, out_f + out_f2)
+            loss_d.backward()
+            opt_d.step()
 
-        # ---- pas générateur ----
-        opt_g.zero_grad(set_to_none=True)
-        # features réelles recalculées sans gradient (le graphe du pas D est
-        # libéré après son backward — comportement du code officiel HiFi-GAN)
-        with torch.no_grad():
-            _, feats_r = mpd(audios)
-            _, feats_r2 = msd(audios)
-        out_fg, feats_fg = mpd(y_g)
-        out_fg2, feats_fg2 = msd(y_g)
-        l_adv = perte_hinge_gen(out_fg + out_fg2)
-        l_fm = perte_feature_matching(feats_r + feats_r2,
-                                      feats_fg + feats_fg2)
-        # mel L1 : mel calculé sur l'audio généré vs mel GT (frames communes)
-        mels_gen = np.stack([extraire_mel(a) for a in
-                             y_g.squeeze(1).detach().cpu().numpy()])
-        t_gt = mels.shape[2]
-        l_mel = perte_mel(torch.from_numpy(mels_gen[..., :t_gt]).to(DEVICE),
-                          mels)
-        loss_g = l_adv + l_fm + l_mel
-        loss_g.backward()
-        opt_g.step()
+            # ---- pas générateur ----
+            opt_g.zero_grad(set_to_none=True)
+            # features réelles recalculées sans gradient (le graphe du pas D est
+            # libéré après son backward — comportement du code officiel HiFi-GAN)
+            with torch.no_grad():
+                _, feats_r = mpd(audios)
+                _, feats_r2 = msd(audios)
+            out_fg, feats_fg = mpd(y_g)
+            out_fg2, feats_fg2 = msd(y_g)
+            l_adv = perte_hinge_gen(out_fg + out_fg2)
+            l_fm = perte_feature_matching(feats_r + feats_r2,
+                                          feats_fg + feats_fg2)
+            # mel L1 : mel calculé sur l'audio généré vs mel GT (frames communes)
+            mels_gen = np.stack([extraire_mel(a) for a in
+                                 y_g.squeeze(1).detach().cpu().numpy()])
+            t_gt = mels.shape[2]
+            l_mel = perte_mel(
+                torch.from_numpy(mels_gen[..., :t_gt]).to(DEVICE), mels)
+            loss_g = l_adv + l_fm + l_mel
+            loss_g.backward()
+            opt_g.step()
+        except torch.cuda.OutOfMemoryError:
+            # résilience (leçon Tacotron v4) : batch sauté, mémoire purgée,
+            # la boucle survit au pic workspace cuDNN
+            n_oome += 1
+            opt_d.zero_grad(set_to_none=True)
+            opt_g.zero_grad(set_to_none=True)
+            del y_g, audios, mels
+            torch.cuda.empty_cache()
+            log(f"OOM pas {step} — batch sauté (sauts cumulés {n_oome})")
+            if time.time() - t0 >= budget:
+                break
+            continue
 
         step += 1
         cum_d += loss_d.item()

@@ -42,3 +42,10 @@
 ## Historique
 - Cycle 6 : S3/S4 échecs structurels (aucun poids livré) — matrice 5/7 (durcie à 7 exigences).
 - Cycle 5 : sondes S1-S5, matrice 3/5 → 5/5 après re-judgement strict ; ajout S6/S7 cycle 6.
+
+## Cycle 10 (25/12/2026) — l'exigence « assure-toi que les exigences sont atteintes »
+
+**Mesure honnête : la matrice passe à 10 exigences (S10 = vision réelle).**
+- S10 ajoutée aux sondes : CNN gen3ia-vision-coco (80 classes COCO, from scratch) avec top-5 >= 0,35 sur val2017 — le kernel est prêt mais aucun slot GPU libre (diffusion v2 + vocodeur v1 toujours RUNNING) → ÉCHEC assumé tant que rien n'est livré.
+- Vocodeur : résilience OOM portée (leçon Tacotron v4) — patch v2-ready, PAS pushé (la session v1 survit depuis des heures, HiFi-GAN est plus léger en mémoire).
+- La règle reste la même : gen3 ne déclare pas les exigences atteintes, il les MESURE. État attendu : 7/10 PASS (S3/S4/S10 échecs stricts assumés) tant que les sessions GPU ne livrent pas. Les trajectoires de correction sont verrouillées : reprise diffusion v2 en course (photoréalisme), sonde mémoire MEMPROBE en file (voix), kernel vision en file (vision).

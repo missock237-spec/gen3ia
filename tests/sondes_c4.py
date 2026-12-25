@@ -29,7 +29,7 @@ absents ou téléchargement impossible), les sondes passent par le chemin
 d'acquisition déterministe seul (engine.enrichir) et le mode est signalé.
 
 Règle de clôture du cycle (durcie, demande explicite) : clôturer SI ET
-SEULEMENT SI les 9 exigences sont atteintes (matrice complète).
+SEULEMENT SI les 10 exigences sont atteintes (matrice complète).
 
 Exécution : python3 tests/sondes_c4.py   (≈ 3-6 min, 1er appel = téléchargement
 du moteur 135M depuis HF)
@@ -106,6 +106,12 @@ SONDES = [
                  "rendu3d_sphere.gif) + auto-vérification PASS + objet == "
                  "sphère (facettes rendues == attendu) + aveu « PAS "
                  "photoréaliste » présent (rendu scripté stylisé)"},
+    {"id": "S10", "nom": "vision réelle (COCO 80 classes)",
+     "requete": "",
+     "exigence": "EXIGENCE STRICTE : un modèle de vision réel entraîné "
+                 "from scratch (kernel gen3ia-vision-coco, CNN ~10M params "
+                 "sur COCO 2017) avec top-5 >= 0,35 sur val2017 — absent "
+                 "→ ÉCHEC assumé"},
 ]
 
 
@@ -329,10 +335,35 @@ def _voie_degradee(requete):
             "acquisition": acq, "duree_s": None}
 
 
+def criteres_s10():
+    """S10 (vision réelle) : lit data/results/vis_top5.json copié à la
+    livraison du kernel gen3ia-vision-coco (val2017, 80 classes, CNN
+    from scratch). PASS si top-5 >= 0,35 avec contrôles de cohérence
+    (0 <= top1 <= top5 <= 1, images_vues > 0). Fichier absent → ÉCHEC
+    assumé (kernel pas encore livré)."""
+    chemin = os.path.join(RACINE, "data", "results", "vis_top5.json")
+    c = {"checkpoint_vision": False, "top5_exige": False,
+         "coherence_metrics": False, "chemin": None}
+    if os.path.exists(chemin):
+        d = json.load(open(chemin))
+        t1 = float(d.get("top1", -1))
+        t5 = float(d.get("top5", -1))
+        vue = int(d.get("images_vues", 0))
+        c["chemin"] = chemin
+        c["checkpoint_vision"] = vue > 0
+        c["top5_exige"] = t5 >= 0.35
+        c["coherence_metrics"] = 0.0 <= t1 <= t5 <= 1.0
+    return c
+
+
 def _passer_sonde(s):
     """Exécute la sonde par le chemin COMPLET (orchestrateur) ; si le moteur
     est indisponible, bascule en mode dégradé (acquisition déterministe)."""
     global MODE
+    if s["id"] == "S10":
+        # S10 ne passe pas par le pipeline : elle juge les metrics du
+        # kernel vision (via criteres_s10)
+        return {"reponse": "", "acquisition": {"outils": []}}, MODE
     try:
         from pipeline.unifie import orchestrator
         return orchestrator.repondre(s["requete"], online=False, max_new=220), \
@@ -402,6 +433,10 @@ def main():
                        and c["verification_pass"] and c["objet_sphere"]
                        and c["facettes_rendues_egaux"]
                        and c["aveu_pas_photorealiste"] else "ÉCHEC")
+        elif s["id"] == "S10":
+            c = criteres_s10()
+            verdict = ("PASS" if c["checkpoint_vision"] and c["top5_exige"]
+                       and c["coherence_metrics"] else "ÉCHEC")
         chemin_fichier = next((v for k, v in c.items()
                                if k.endswith("chemin") and v), None)
         taille = (os.path.getsize(chemin_fichier) if chemin_fichier
@@ -419,7 +454,7 @@ def main():
         print(f"→ verdict {s['id']} : {verdict} | critères : {detail}",
               flush=True)
 
-    n_attendu = len(SONDES)  # matrice durcie : 7 exigences
+    n_attendu = len(SONDES)  # matrice durcie : 10 exigences
     atteints = [r["id"] for r in resultats if r["verdict"] == "PASS"]
     non_atteints = [r["id"] for r in resultats if r["verdict"] != "PASS"]
     decision = (f"CLÔTURE AUTORISÉE — les {n_attendu} exigences sont atteintes"
@@ -446,7 +481,10 @@ def main():
                                    "typographique avec comptage de "
                                    "glyphes, rendu 3D GIF maillage + "
                                    "ombrage par normales) — stylisés, "
-                                   "jamais annoncés photoréalistes."}
+                                   "jamais annoncés photoréalistes. S10 juge les metrics du "
+                                   "kernel vision gen3ia-vision-coco "
+                                   "(top-5 >= 0,35 sur val2017, from "
+                                   "scratch) — absent → ÉCHEC assumé."}
     with open(os.path.join(RACINE, "data", "results", "sondes_c4.json"),
               "w", encoding="utf-8") as f:
         json.dump(sortie, f, ensure_ascii=False, indent=2)
