@@ -1,0 +1,10 @@
+{
+  "sources_brutes_examinees": 222,
+  "sources_verifiees": 206,
+  "sources_exclues": 16,
+  "taux_verifiabilite_pct": 92.79,
+  "requetes_executees": 26,
+  "registre": "/home/z/my-project/gen3ia/data/corpus_web/sources_web.jsonl",
+  "anti_hallucination": "aucun contenu généré : uniquement statut HTTP et <title> réels du fetch",
+  "minutes": 3.4
+}
