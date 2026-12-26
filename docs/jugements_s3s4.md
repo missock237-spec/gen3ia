@@ -171,3 +171,9 @@
 **GPU :** sonde MEMPROBE v5 et diffusion v3 toujours RUNNING (2/2 slots — sessions réelles de longue durée ; tout re-push supplémentaire est refusé par la limite). Logs (diagnostic OOM → fix voix ; grilles diffusion → re-jugement S3) dès COMPLETE.
 
 **CPU :** reprise du CNN big depuis 28 730 pas (checkpoint big du repo, restauré après recyclage) — 28 min visées pour franchir 90 % val et 1 % exact-match. Fix de traçabilité : le bloc de reprise est maintenant tolérant au shape (try/except, « from scratch assumé » explicite si incompatible) — le fix c18 qui bloquait toute reprise en big est corrigé.
+
+## Cycle 19 — bilan : perte de checkpoint détectée et récupérée, leçon fermée
+
+**Incident découvert et corrigé** : le commit c18 disait « checkpoint big au repo » mais `git add -A` n'avait PAS pris le fichier (gitignoré — seul `add -f` force) → le big c18 était absent de git ET disparu du disque après recyclage. La reprise c19 n'a donc jamais pu charger (val_avant 43,56 % ≈ modèle random — preuve par construction qu'elle a ré-entraîné from scratch) : 37 419 pas en 28 min → **val 88,37 %, exact-match 0,86 %** — reproductible à ~88-89 % sur deux sessions indépendantes (c18 : 28 730 pas → 88,72 %).
+**Leçon fermée** : tout artefact hors repo est fragile ; désormais chaque checkpoint est `add -f` explicitement. Exigences >90 %/>1 % toujours non atteintes (88,37 %/0,86 % — deux sessions convergent vers ~88,5 % : le prochain saut exigera plus de pas ou une architecture/resolution supérieure, tracé au prochain tour).
+GPU inchangé : sonde + diffusion RUNNING (2/2 slots), logs dès COMPLETE.
