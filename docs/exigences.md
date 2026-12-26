@@ -22,6 +22,11 @@
 | S4 | Voix naturelle | **vocodeur HiFi-GAN v1 CONVERGI** : 26 457 pas, mel L1 **0,078 < 0,08** (critère atteint), checkpoint 624 Mo ; Tacotron v4 mort à ~75 pas (OOM 10,79 GiB figés — cause documentée) | sonde mémoire MEMPROBE (15 min) → diagnostic exact → fix → session 2 Tacotron → chaîne texte→voix complète | **quota GPU** — sonde prête à push |
 | S10 | Vision réelle (COCO 80 classes) | kernel gen3ia-vision-coco v1 écrit, compilé, exigence fixée (top-5 ≥ 0,35 sur val2017, CNN ~10M params from scratch) | session 8h → checkpoint + métriques → re-jugement | **quota GPU** — kernel prêt à push |
 
+## État d'acquisition — cycle 15 (mise à jour)
+
+- **Quota GPU Kaggle REVENU** : sonde mémoire MEMPROBE v5 + diffusion v3 (CelebA+FFHQ, reprise dataset v4 à 107 293 pas) poussés et en file Kaggle au 25/12 soir (file longue : démarrage différé, la file persiste seule). Vision v1 : titre corrigé (slug), re-push dès un slot libre (limite 2 sessions concurrentes).
+- Évolution : image 53 421 → 107 293 pas (4 plateformes sans perte), vision CPU 88,51 % val, vocodeur convergi (mel 0,078).
+
 ## Contraintes externes assumées
 
 - **Quota GPU Kaggle (30h/7j glissants)** : consommées par diffusion v1-v2, Tacotron v4, vocodeur v1, GPU-validation. Tentative de push au cycle 12 : refusée (« Maximum weekly GPU quota of 30.00 hours reached »). Les heures libèrent la fenêtre au fil des 7 jours ; les trois kernels de la file partent dès le premier quota disponible, dans l'ordre : diffusion v3 (slot 1) + sonde mémoire (slot 2) → Vision v1 (se queue automatiquement).
