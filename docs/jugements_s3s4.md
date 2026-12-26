@@ -165,3 +165,9 @@
 - Comparaison léger (c14) : 88,51 % après **97 165 pas** → le big atteint 88,72 % avec **5× moins de pas** : la capacité ~28× se paie en convergence plus rapide, PAS en plafond plus haut à budget égal.
 - Exigences >90 % / exact >1 % : NON atteintes (88,72 % / 0,94 %) — de peu, courbes montantes à la fin de session. Assumé : il faut une session big plus longue (reprise possible désormais — checkpoint gen3ia-vis-celeba-big.pt au repo).
 - Le plafond 88,4-88,8 % avoué au c16 était donc du SOUS-ENTRAÎNEMENT (budget), pas une saturation de capacité : l'hypothèse de capacité est réfutée à ce budget, la suite tranchera.
+
+## Cycle 19 (26/12/2026) — double piste relancée : GPU saturé (2/2), CPU reprend le big
+
+**GPU :** sonde MEMPROBE v5 et diffusion v3 toujours RUNNING (2/2 slots — sessions réelles de longue durée ; tout re-push supplémentaire est refusé par la limite). Logs (diagnostic OOM → fix voix ; grilles diffusion → re-jugement S3) dès COMPLETE.
+
+**CPU :** reprise du CNN big depuis 28 730 pas (checkpoint big du repo, restauré après recyclage) — 28 min visées pour franchir 90 % val et 1 % exact-match. Fix de traçabilité : le bloc de reprise est maintenant tolérant au shape (try/except, « from scratch assumé » explicite si incompatible) — le fix c18 qui bloquait toute reprise en big est corrigé.
