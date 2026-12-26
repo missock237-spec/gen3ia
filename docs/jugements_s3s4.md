@@ -190,3 +190,8 @@ GPU inchangé : sonde + diffusion RUNNING (2/2 slots), logs dès COMPLETE.
 Le téléchargement des outputs (checkpoint diffusion 1,06 GiB en double + torch + CelebA) a saturé /tmp → l'extraction CelebA a échoué à 186 309/202 599 (CSV intact ✓). Nettoyage : doublon supprimé (593 Mo libérés), zip complet conservé (l'extraction complètera au prochain tour). **Leçon tracée** : ne garder qu'UNE copie des outputs lourds ; les checkpoints TRACKÉS au repo (add -f) sont le garde-fou de toute restauration.
 CPU big ce tour : non relancé (budget) — la reprise depuis 37 419 pas partira du checkpoint tracké au prochain tour, avec l'extraction complétée.
 GPU v6 (TTS batch 2) + v4 (diffusion reprise 153 071) : QUEUED — elles démarreront seules, leurs diagnostics (logs mémoire du fix batch 2 ; pas/grilles du fix NameError) aux prochains tours.
+
+## Cycle 21 (26/12/2026) — GPU en file (v6+v4 QUEUED, file Kaggle longue), CPU relance la reprise big
+
+Les 2 sessions poussées au cycle 20 (TTS v6 batch 2 + diffusion v4 reprise 153 071) restent QUEUED — la file Kaggle est longue ce jour ; Vision v1 reste bloquée derrière (limite 2 sessions). Elles partiront seules, diagnostics aux tours suivants.
+CPU : /tmp purgé au recyclage (zip conservé perdu) → restauration complète relancée (torch + CelebA 202 599 + CSV) — le checkpoint big c19 TRACKÉ au repo est le garde-fou (leçon c19-c20 appliquée). Reprise visée : 37 419 pas → objectif 90 % val / 1 % exact-match.
