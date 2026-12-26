@@ -36,7 +36,10 @@ random.seed(SEED)
 torch.manual_seed(SEED)
 np.random.seed(SEED)
 
-BATCH = 4               # 16/8 provoquent un OOM CUDA sur T4 (14,5 GiB) au
+BATCH = 2               # v5-diagnostic: alloué stable 10,79 GiB (palier, pas
+                        # de fuite) + pic batch 4 ≈ 6 GiB > 15 GiB T4 → OOM
+                        # en boucle dès le pas 76; batch 2 (pic add ~3 GiB)
+                        # passe sous la limite. x2 sur les itérations.
                         # 1er forward — workspace cuDNN + fragmentation ;
                         # v4 logue la mémoire GPU et saute les batchs OOM
 MAX_TRAIN_FRAMES = 700  # plafond d'entraînement ~9,9 s : la longue queue de

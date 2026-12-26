@@ -659,7 +659,7 @@ def main():
         json.dump({"config": CONFIG, "pas": pas, "images_vues": vu,
                    "courbe": courbe,
                    "params_millions": round(nombre_parametres(model) / 1e6, 1),
-                   "dataset": racine, "n_images": len(ds),
+                   "dataset": ", ".join(racines), "n_images": len(ds),
                    "budget_min": TIME_MINUTES, "arret_budget": arret_budget,
                    "checkpoint": CKPT, "grille": chemin_grille},
                   f, indent=2)
