@@ -1,10 +1,11 @@
 {
-  "sources_brutes_examinees": 222,
-  "sources_verifiees": 206,
-  "sources_exclues": 16,
-  "taux_verifiabilite_pct": 92.79,
-  "requetes_executees": 26,
-  "registre": "/home/z/my-project/gen3ia/data/corpus_web/sources_web.jsonl",
+  "sources_brutes_examinees": 343,
+  "cumul_total_registres": 451,
+  "sources_verifiees": 245,
+  "sources_exclues": 98,
+  "taux_verifiabilite_pct": 71.43,
+  "requetes_executees": 40,
+  "registre": "/home/z/my-project/gen3ia/data/corpus_web/sources_web_c16.jsonl",
   "anti_hallucination": "aucun contenu généré : uniquement statut HTTP et <title> réels du fetch",
-  "minutes": 3.4
+  "minutes": 4.4
 }

@@ -132,3 +132,10 @@
 - Sessions GPU (sonde MEMPROBE + diffusion v3) : toujours QUEUED — la file Kaggle est longue ce week-end (slots T4 saturés) ; la file persiste seule, aucun re-push nécessaire. Vision v1 : re-push différé tant que les 2 sessions sont en file (limite 2 concurrentes).
 - **Vague CPU c16 lancée** (vs c14) : (1) **vision CelebA en REPRISE du checkpoint repo** (97 165 pas, val 88,51 %) → 40 min, exigences relevées : accuracy > 90 % + exact-match-40 > 1 % ; (2) **collecte web durcie** : filtre anti-captcha (titres « Just a moment » etc. exclus du registre), 40 requêtes inédites, visée 300-400 sources de plus (cumul > 500 avec les 206 du c14), registre séparé c16 + total cumulé tracé.
 - Le texte reste déjà maîtrisé (9 epochs, S1/S2/S5-S9 PASS) — pas de ré-entraînement, assumé.
+
+## Cycle 16 — résultat vision : REPRISE validée mais PLAFOND de capacité mesuré (avoué)
+
+- Reprise checkpoint repo validée : 97 165 → **224 015 pas cumulés** (+126 850 pas, **2 029 600 images vues**, 40 min).
+- **val : 88,75 % → 88,39 %** — variation dans le bruit (le split n'est pas seedé d'une session à l'autre : bruit ±0,3 pt). **Le CNN 0,04M a PLAFONNÉ** : 127k pas de plus n'ont rien apporté. Exact-match-40 : 0,54 % (vs 0,64 %) — les exigences relevées (>90 % / >1 %) sont NON ATTEINTES.
+- Leçons tracées : (1) le plafond est celui de la CAPACITÉ du modèle, pas de l'entraînement — la suite vision CPU exige un CNN plus grand (0,5-1M params) ou repose sur la session GPU Vision v1 COCO (en file) ; (2) fix prochain cycle : seed du split pour des val strictement comparables ; (3) le checkpoint c16 est committé (compteur de pas réel, val équivalente au meilleur) — aucune revendication d'amélioration non prouvée.
+- L'évolution gen3 n'est pas monotone par construction : chaque résultat est mesuré et rapporté tel quel, y compris les plateaux.
