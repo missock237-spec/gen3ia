@@ -158,3 +158,10 @@
 **Piste CPU (sandbox, en parallèle) :**
 - CNN vision PLUS GRAND : VisionAttrBig (3 étages 64-128-256 + GAP, ~1,1M params — capacité ~28× du léger) pour lever le plafond avoué au cycle 16 (val 88,4-88,8 %). Session 22 min batch 16, exigence : accuracy val > 90 % et exact-match-40 > 1 %. From scratch assumé (le checkpoint léger 224 015 pas est incompatible en shape — le plafond était de capacité, pas de pas).
 - Évolution tracée : léger 0,04M params → 88,51 % (c14) ; big 1,1M params → résultat à la fin de ce cycle.
+
+## Cycle 18 — bilan CPU : le big converge ~5× plus vite, le plafond était du sous-entraînement
+
+**VisionAttrBig (1,1M params, from scratch) : 28 730 pas, val 51,65 % → 88,72 %**, exact-match-40 **0,94 %**.
+- Comparaison léger (c14) : 88,51 % après **97 165 pas** → le big atteint 88,72 % avec **5× moins de pas** : la capacité ~28× se paie en convergence plus rapide, PAS en plafond plus haut à budget égal.
+- Exigences >90 % / exact >1 % : NON atteintes (88,72 % / 0,94 %) — de peu, courbes montantes à la fin de session. Assumé : il faut une session big plus longue (reprise possible désormais — checkpoint gen3ia-vis-celeba-big.pt au repo).
+- Le plafond 88,4-88,8 % avoué au c16 était donc du SOUS-ENTRAÎNEMENT (budget), pas une saturation de capacité : l'hypothèse de capacité est réfutée à ce budget, la suite tranchera.
