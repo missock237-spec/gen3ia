@@ -117,3 +117,12 @@
 - 222 URLs examinées → 206 vérifiées (curl statut + <title> réels) → **taux de vérifiabilité 92,79 % MESURÉ**, 16 échecs exclus
 - Anti-hallucination par construction : le registre ne contient que ce que le fetch a prouvé (URL, titre réel, taille, requête, date) → data/corpus_web/sources_web.jsonl
 - Leçon : 1 entrée Cloudflare (« Just a moment... ») a passé le filtre titre-non-vide → filtre durcissable au prochain passage.
+
+## Cycle 15 (25/12/2026) — le quota GPU est REVENU : les 3 sessions neuronales relancées
+
+**État au lancement :** sonde mémoire TTS v5 pushed → **en file/course** (15 min, diagnostic OOM Tacotron) ; **diffusion v3 pushed** (version 3 : CelebA 202k + FFHQ 70k fusionnés, reprise du dataset checkpoint v4 à **107 293 pas** — la chaîne CPU→dataset→GPU continue) ; Vision v1 : 1er push rejeté (titre ≠ slug — « GEN3-VIS COCO vision from scratch » ne slug-ise pas en gen3ia-vision-coco), titre corrigé « GEN3IA VISION COCO », re-push bloqué par la limite **2 sessions GPU concurrentes** (sonde + diffusion) → re-push dès la fin de la sonde.
+
+**Évolution de l'entraînement gen3 tracée à ce stade :**
+- Image (diffusion) : 53 421 → 106 362 (GPU v1+v2) → 106 678 → **107 293 (CPU c13-14)** → reprise GPU v3 maintenant : la courbe n'a JAMAIS été interrompue, 4 changements de plateforme sans perte.
+- Vision : CNN CelebA CPU **88,51 %** val (c14) → Vision COCO GPU v1 (exigence top-5 ≥ 0,35) lance maintenant la branche vision « vraie scène ».
+- Voix : vocodeur convergi (mel 0,078 ✓) ; le diagnostic MEMPROBE arrive → fix Tacotron → session 2 au tour suivant.

@@ -1,1 +1,13 @@
-{"id": "loverose237/gen3ia-vision-coco", "title": "GEN3-VIS COCO vision from scratch", "code_file": "gen3ia_vision_coco.py", "language": "python", "kernel_type": "script", "enable_gpu": "true", "enable_internet": "true", "dataset_sources": ["awsaf49/coco-2017-dataset"], "is_private": "true"}
+{
+  "id": "loverose237/gen3ia-vision-coco",
+  "title": "GEN3IA VISION COCO",
+  "code_file": "gen3ia_vision_coco.py",
+  "language": "python",
+  "kernel_type": "script",
+  "enable_gpu": "true",
+  "enable_internet": "true",
+  "dataset_sources": [
+    "awsaf49/coco-2017-dataset"
+  ],
+  "is_private": "true"
+}
