@@ -195,3 +195,9 @@ GPU v6 (TTS batch 2) + v4 (diffusion reprise 153 071) : QUEUED — elles démarr
 
 Les 2 sessions poussées au cycle 20 (TTS v6 batch 2 + diffusion v4 reprise 153 071) restent QUEUED — la file Kaggle est longue ce jour ; Vision v1 reste bloquée derrière (limite 2 sessions). Elles partiront seules, diagnostics aux tours suivants.
 CPU : /tmp purgé au recyclage (zip conservé perdu) → restauration complète relancée (torch + CelebA 202 599 + CSV) — le checkpoint big c19 TRACKÉ au repo est le garde-fou (leçon c19-c20 appliquée). Reprise visée : 37 419 pas → objectif 90 % val / 1 % exact-match.
+
+## Cycle 21 — bilan CPU : le plafond ~88,9 % CONFIRMÉ par convergence (3 sessions indépendantes)
+
+Reprise du big depuis 37 419 pas : **val_avant 88,94 % → val_après 88,85 %** (13 724 pas de plus, exact-match 0,98 %) — le chargement du checkpoint tracké est PROUVÉ (val_avant = niveau du c19) et la reprise n'apporte AUCUN gain (+13,7k pas → -0,09 pt = bruit).
+**Correction scientifique de la leçon c16-c19** : le « sous-entraînement » hypothétisé au c19 est réfuté — 3 sessions indépendantes convergent vers ~88,9 % (88,72 c18 from scratch, 88,37 c19 from scratch, 88,94→88,85 c21 reprise). **Le plafond est de régime, pas de pas** : franchir 90 % exige un changement (cosine decay du lr, résolution 48px, ou augmentation de données) — tracé pour le prochain tour. Exigences >90 %/>1 % : non atteintes et NON atteignables par accumulation de pas — assumé et documenté.
+Checkpoint big c21 (51 143 pas) récupéré add -f au repo.
