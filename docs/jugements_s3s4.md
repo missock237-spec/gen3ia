@@ -184,3 +184,9 @@ GPU inchangé : sonde + diffusion RUNNING (2/2 slots), logs dès COMPLETE.
 **Sonde MEMPROBE v5 (8h, COMPLETE)** : diagnostic exact de l'OOM Tacotron — **alloué stable 10,79 GiB (palier, pas de fuite) + pic batch 4 ≈ 10,96 GiB en boucle dès le pas 76** (empty_cache déjà appelé : le cache n'était pas le problème — le working set + pic batch 4 dépassent 15 GiB). Fix : **BATCH 4 → 2** (pic add ~3 GiB passe sous la limite, ×2 sur les itérations). La sonde avait aussi entraîné 76 pas et sauvé gen3ia-tts-taco.pt → uploadé en **nouveau dataset gen3ia-tts-checkpoint** + metadata v6 référencée.
 **Sessions relancées** : TTS v6 (batch 2, reprise checkpoint 76 pas, MEMPROBE=1 pour confirmer le fix par les logs mémoire) + Diffusion v4 (reprise dataset v5 à 153 071 + fix NameError). Vision v1 se queue au prochain slot libre.
 **S3 au re-jugement à venir** : 153 071 / ≥300k pas (51 % du palier) — le critère S3 reste non atteint mais la pente GPU est maintenant réelle et non-interrompue.
+
+## Cycle 20 — leçon disque : /tmp saturé par les doublons d'outputs kernel
+
+Le téléchargement des outputs (checkpoint diffusion 1,06 GiB en double + torch + CelebA) a saturé /tmp → l'extraction CelebA a échoué à 186 309/202 599 (CSV intact ✓). Nettoyage : doublon supprimé (593 Mo libérés), zip complet conservé (l'extraction complètera au prochain tour). **Leçon tracée** : ne garder qu'UNE copie des outputs lourds ; les checkpoints TRACKÉS au repo (add -f) sont le garde-fou de toute restauration.
+CPU big ce tour : non relancé (budget) — la reprise depuis 37 419 pas partira du checkpoint tracké au prochain tour, avec l'extraction complétée.
+GPU v6 (TTS batch 2) + v4 (diffusion reprise 153 071) : QUEUED — elles démarreront seules, leurs diagnostics (logs mémoire du fix batch 2 ; pas/grilles du fix NameError) aux prochains tours.
