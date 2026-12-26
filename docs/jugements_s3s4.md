@@ -126,3 +126,9 @@
 - Image (diffusion) : 53 421 → 106 362 (GPU v1+v2) → 106 678 → **107 293 (CPU c13-14)** → reprise GPU v3 maintenant : la courbe n'a JAMAIS été interrompue, 4 changements de plateforme sans perte.
 - Vision : CNN CelebA CPU **88,51 %** val (c14) → Vision COCO GPU v1 (exigence top-5 ≥ 0,35) lance maintenant la branche vision « vraie scène ».
 - Voix : vocodeur convergi (mel 0,078 ✓) ; le diagnostic MEMPROBE arrive → fix Tacotron → session 2 au tour suivant.
+
+## Cycle 16 (25/12/2026) — nouveau cycle d'entraînement : vague CPU parallèle pendant que le GPU attend son slot
+
+- Sessions GPU (sonde MEMPROBE + diffusion v3) : toujours QUEUED — la file Kaggle est longue ce week-end (slots T4 saturés) ; la file persiste seule, aucun re-push nécessaire. Vision v1 : re-push différé tant que les 2 sessions sont en file (limite 2 concurrentes).
+- **Vague CPU c16 lancée** (vs c14) : (1) **vision CelebA en REPRISE du checkpoint repo** (97 165 pas, val 88,51 %) → 40 min, exigences relevées : accuracy > 90 % + exact-match-40 > 1 % ; (2) **collecte web durcie** : filtre anti-captcha (titres « Just a moment » etc. exclus du registre), 40 requêtes inédites, visée 300-400 sources de plus (cumul > 500 avec les 206 du c14), registre séparé c16 + total cumulé tracé.
+- Le texte reste déjà maîtrisé (9 epochs, S1/S2/S5-S9 PASS) — pas de ré-entraînement, assumé.
