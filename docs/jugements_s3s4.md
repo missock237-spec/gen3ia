@@ -147,3 +147,14 @@
 - **Vision v1** : re-push reporté — limite 2 sessions GPU concurrentes (sonde + diffusion les occupent). Dès qu'un slot se libère (fin de sonde), Vision v1 ou la session Tacotron 2 prendra le slot ; priorité selon le diagnostic MEMPROBE.
 - Évolution tracée : la courbe d'entraînement image passe pour la 1re fois d'un checkpoint PARTIELLEMENT entraîné en CPU (107 293 pas, +931 pas CPU cumulés c13-16) à une session GPU complète — la chaîne de reprise multi-plateforme est testée en conditions réelles.
 - Vague CPU ce tour : non lancée (budget consacré au suivi GPU + le CNN plus grand est programmé au tour suivant avec le diagnostic).
+
+## Cycle 18 (26/12/2026) — double piste : GPU saturé de sessions réelles + CPU continue l'évolution
+
+**Piste GPU (Kaggle, 2/2 slots occupés — le maximum autorisé) :**
+- Sonde MEMPROBE v5 : RUNNING (course longue, log du diagnostic OOM dès COMPLETE).
+- Diffusion v3 : RUNNING — reprise du dataset v4 à 107 293 pas, session 8h, grilles + pas exacts à la fin.
+- Vision v1 : re-push reste bloqué tant que les 2 slots sont occupés (limite externe assumée).
+
+**Piste CPU (sandbox, en parallèle) :**
+- CNN vision PLUS GRAND : VisionAttrBig (3 étages 64-128-256 + GAP, ~1,1M params — capacité ~28× du léger) pour lever le plafond avoué au cycle 16 (val 88,4-88,8 %). Session 22 min batch 16, exigence : accuracy val > 90 % et exact-match-40 > 1 %. From scratch assumé (le checkpoint léger 224 015 pas est incompatible en shape — le plafond était de capacité, pas de pas).
+- Évolution tracée : léger 0,04M params → 88,51 % (c14) ; big 1,1M params → résultat à la fin de ce cycle.
