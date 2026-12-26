@@ -139,3 +139,11 @@
 - **val : 88,75 % → 88,39 %** — variation dans le bruit (le split n'est pas seedé d'une session à l'autre : bruit ±0,3 pt). **Le CNN 0,04M a PLAFONNÉ** : 127k pas de plus n'ont rien apporté. Exact-match-40 : 0,54 % (vs 0,64 %) — les exigences relevées (>90 % / >1 %) sont NON ATTEINTES.
 - Leçons tracées : (1) le plafond est celui de la CAPACITÉ du modèle, pas de l'entraînement — la suite vision CPU exige un CNN plus grand (0,5-1M params) ou repose sur la session GPU Vision v1 COCO (en file) ; (2) fix prochain cycle : seed du split pour des val strictement comparables ; (3) le checkpoint c16 est committé (compteur de pas réel, val équivalente au meilleur) — aucune revendication d'amélioration non prouvée.
 - L'évolution gen3 n'est pas monotone par construction : chaque résultat est mesuré et rapporté tel quel, y compris les plateaux.
+
+## Cycle 17 (26/12/2026) — première course GPU réelle depuis le cycle 11 : les deux sessions tournent
+
+- **Sonde mémoire MEMPROBE v5 : RUNNING** (~26 min au suivi final — au-delà des 15 min prévues : le chargement LJSpeech 2,6 Go + les phases de diagnostic prennent le temps). Le log du diagnostic OOM sera lisible dès COMPLETE au prochain tour → fix Tacotron → session 2 voix.
+- **Diffusion v3 : RUNNING** — reprise du dataset checkpoint v4 à 107 293 pas sur CelebA 202k + FFHQ 70k. Session 8h : ~48k pas visés (à ~170k images/h batch 32 comme v1-v2... le débit exact sera lu au log). Grilles d'échantillons + checkpoint → re-jugement S3 au prochain tour.
+- **Vision v1** : re-push reporté — limite 2 sessions GPU concurrentes (sonde + diffusion les occupent). Dès qu'un slot se libère (fin de sonde), Vision v1 ou la session Tacotron 2 prendra le slot ; priorité selon le diagnostic MEMPROBE.
+- Évolution tracée : la courbe d'entraînement image passe pour la 1re fois d'un checkpoint PARTIELLEMENT entraîné en CPU (107 293 pas, +931 pas CPU cumulés c13-16) à une session GPU complète — la chaîne de reprise multi-plateforme est testée en conditions réelles.
+- Vague CPU ce tour : non lancée (budget consacré au suivi GPU + le CNN plus grand est programmé au tour suivant avec le diagnostic).
