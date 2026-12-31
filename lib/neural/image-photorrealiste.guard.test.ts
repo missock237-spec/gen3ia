@@ -105,16 +105,20 @@ describe("professeurImage — contrat gateway (fetch mocké)", () => {
     expect(œuvre.meta["moteur"]).toBe("professeur-image-temporaire");
   });
 
-  it("gateway 503 + pas de hfToken → erreur honnête agrégée (jamais de média faux)", async () => {
+  it("gateway 503 → moteur INTERNE réel et honnêtement étiqueté (jamais de média faux)", async () => {
     vi.stubGlobal(
       "fetch",
       (async () =>
         new Response(JSON.stringify({ error: "surcharge" }), { status: 503 })) as unknown as typeof fetch,
     );
     const { professeurImage } = await professeurFrais();
-    // 503 = passerelle injoignable (sonde) → échelle épuisée sans hfToken :
-    // l'erreur honnête liste les moteurs essayés.
-    await expect(professeurImage({ prompt: "test" })).rejects.toThrow(/Aucun moteur d'image disponible/);
+    // 2026-12-11 (e73a8057) — retrait total HuggingFace : l'échelle ne se
+    // termine plus en erreur vide — le composeur structurel interne produit
+    // un PNG réel, étiqueté structurel-local (jamais « photoréaliste »).
+    const œuvre = await professeurImage({ prompt: "test" });
+    expect(œuvre.meta["moteur"]).toBe("gen3-interne-structurel");
+    expect(String(œuvre.meta["realisme"])).toContain("structurel");
+    expect(œuvre.buffer.length).toBeGreaterThan(1024);
   });
 });
 
@@ -147,7 +151,7 @@ describe("VERROUS STRUCTURELS (balayage des sources)", () => {
   });
 });
 
-describe("professeurImageEspace — contrat gradio HF Spaces (quota ZeroGPU du jeton)", () => {
+describe("RETRAIT HUGGINGFACE (e73a8057) — le chemin gradio HF Spaces n'existe plus", () => {
   const SSE_COMPLET =
     'event: complete\ndata: [{"path": "/tmp/gradio/x/image.webp", "url": "https://black-forest-labs-flux-1-schnell.hf.space/gradio_api/file=/tmp/gradio/x/image.webp", "meta": {"_type": "gradio.FileData"}}]';
 
@@ -186,62 +190,21 @@ describe("professeurImageEspace — contrat gradio HF Spaces (quota ZeroGPU du j
     return appels;
   }
 
-  it("contrat gradio : Bearer sur les 3 appels, data [prompt durci, 0, true, W, H, 4], méta honnête", async () => {
-    const appels = stubEspace();
-    const { professeurImage } = await professeurFrais({ hfToken: "hf_test_fictif" });
-    const œuvre = await professeurImage({ prompt: "un homme assis sur un arbre", ratio: "3:2" });
-    const lancement = appels.find((a) => a.url.endsWith("/gradio_api/call/infer"));
-    const flux = appels.find((a) => a.url.includes("/call/infer/e1"));
-    const fichier = appels.find((a) => a.url.includes("/gradio_api/file="));
-    expect(lancement).toBeTruthy();
-    expect(flux).toBeTruthy();
-    expect(fichier).toBeTruthy();
-    // les 2 appels gradio portent le Bearer ; le téléchargement du fichier
-    // généré est une URL publique (pas de Bearer requis)
-    for (const a of [lancement!, flux!]) {
-      expect(String(a.init?.headers?.Authorization ?? "")).toBe("Bearer hf_test_fictif");
-    }
-    const corps = JSON.parse(String(lancement!.init?.body ?? "{}")) as { data: unknown[] };
-    expect(corps.data[0]).toContain("un homme assis sur un arbre");
-    expect(corps.data[0]).toContain("rendu photoréaliste");
-    expect(corps.data[1]).toBe(0);
-    expect(corps.data[2]).toBe(true);
-    expect(corps.data[3]).toBe(1248); // 3:2
-    expect(corps.data[4]).toBe(832);
-    expect(corps.data[5]).toBe(4);
-    expect(œuvre.meta["moteur"]).toBe("professeur-image-espace-flux-schnell");
-    expect(œuvre.meta["echafaudage"]).toBe(true);
-    expect(œuvre.meta["espace"]).toBe("black-forest-labs/FLUX.1-schnell");
+  it("aucun appel gradio/HF : la passerelle 503 bascule sur le moteur interne structurel", async () => {
+    const appels = stubEspace({ sse: "event: error\ndata: null" });
+    const { professeurImage } = await professeurFrais();
+    const œuvre = await professeurImage({ prompt: "un arbre photoréaliste" });
+    // le chemin espace (gradio_api/call/infer) n'est plus emprunté — même
+    // les endpoints HF (router/espace) restent muets
+    expect(appels.filter((a) => a.url.includes("hf.space") || a.url.includes("huggingface"))).toEqual([]);
+    expect(œuvre.meta["moteur"]).toBe("gen3-interne-structurel");
     expect(œuvre.buffer.length).toBeGreaterThan(1024);
   });
 
-  it("file d'attente « error » → échec honnête citant la marche espace (jamais de média faux)", async () => {
-    stubEspace({ sse: "event: error\ndata: null" });
-    const { professeurImage } = await professeurFrais({ hfToken: "hf_test_fictif" });
-    await expect(professeurImage({ prompt: "un arbre photoréaliste" })).rejects.toThrow(
-      /espace hf : espace gradio : file d'attente « error »/,
-    );
-  });
-
-  it("event_id absent → échec honnête", async () => {
-    const appels: Array<{ url: string; init?: RequestInit }> = [];
-    vi.stubGlobal("fetch", (async (url: string | URL, init?: RequestInit) => {
-      const u = String(url);
-      appels.push({ url: u, init });
-      if (u.startsWith("https://passerelle.exemple")) return new Response("", { status: 503 });
-      if (u.startsWith("https://router.huggingface.co/")) return new Response("", { status: 402 });
-      if (u.endsWith("/gradio_api/call/infer")) return new Response("{}", { status: 200 });
-      return new Response("introuvable", { status: 404 });
-    }) as typeof fetch);
-    const { professeurImage } = await professeurFrais({ hfToken: "hf_test_fictif" });
-    await expect(professeurImage({ prompt: "un arbre" })).rejects.toThrow(/event_id absent/);
-  });
-
-  it("échelle complète : passerelle + router + espace tous en échec → erreur agrégée citant les trois", async () => {
-    stubEspace({ sse: "event: error\ndata: null" });
-    const { professeurImage } = await professeurFrais({ hfToken: "hf_test_fictif" });
-    await expect(professeurImage({ prompt: "un arbre" })).rejects.toThrow(
-      /Aucun moteur d'image disponible — passerelle : .*hugging face : .*espace hf : /,
-    );
+  it("la source ne contient plus le contrat gradio (endpoints espace retirés)", () => {
+    const source = lire("neural/professeur-media.ts");
+    expect(source.includes("gradio_api/call/infer")).toBe(false);
+    expect(source.includes("professeurImageEspace")).toBe(false);
+    expect(source.includes("FLUX.1-schnell")).toBe(false);
   });
 });

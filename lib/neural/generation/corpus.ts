@@ -517,7 +517,12 @@ const CORPUS_GEN3_BASE: readonly PaireLangage[] = [
     theme: "plateforme",
   },
   {
-    motif: "qui t a fait",
+    // P2-r2 2026-12-22 — artefacts d'élision devenus stopwords (« t ») :
+    // l'ancien motif « qui t a fait » ne portait PLUS aucun token informatif
+    // (fait/t/a/qui tous stopwords) → non indexable. Formulations
+    // informatives ajoutées (« construit », « gen3ia ») — le savoir reste
+    // rappelable : « qui t'a construit », « qui a construit gen3ia ».
+    motif: "qui t a fait qui a construit gen3ia",
     reponse:
       "La plateforme Gen3ia m'a construit : réseau neuronal, entraînement supervisé, cortex langagier — tout est développé et entraîné ici, sans dépendance à une IA externe.",
     theme: "plateforme",

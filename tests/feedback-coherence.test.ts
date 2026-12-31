@@ -31,7 +31,17 @@ function faitsDe(motif: string, reponse: string): ArtefactFait {
   return { type: "texte", entites: [motif, ...cles], relations };
 }
 
-const FAITS: ArtefactFait[] = CORPUS.map((p) => faitsDe(p.motif, p.reponse)).filter((f) => f.relations.length >= 2);
+// P2-r2 2026-12-22 — le corpus supervisé a CRU (2 500+ paires) : les boucles
+// de mesure dépassaient le budget de 5 s du banc (timeout, plus aucun
+// diagnostic imprimé en CI). Échantillon DÉTERMINISTE borné (1 paire sur
+// N, plafond 200) — les distributions de cohérence restent mesurées sur le
+// corpus réel, avec un coût constant.
+const PAS_ECHANTILLON = Math.max(1, Math.ceil((CORPUS.length / 200) | 0));
+const FAITS: ArtefactFait[] = CORPUS
+  .map((p) => faitsDe(p.motif, p.reponse))
+  .filter((f) => f.relations.length >= 2)
+  .filter((_, i) => i % PAS_ECHANTILLON === 0)
+  .slice(0, 200);
 
 it("cohérence : distribution mesurée cohérent vs corrompu (seuil calé sur mesure)", () => {
   expect(FAITS.length).toBeGreaterThanOrEqual(80);

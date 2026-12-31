@@ -1,0 +1,29 @@
+{
+  "mission": "Entraînement gen3 par domaine sur TPU Kaggle (compte loverose237)",
+  "principe": "Progressif : jamais tous les domaines d'un coup. Un domaine = une session de 30 min maximum. 18 domaines × 30 min = 9 h = une session TPU Kaggle complète. Priorités utilisateur : image, texte, audio ; vidéo plafonnée à 5 min d'entraînement.",
+  "quota_tpu_verifie": { "total_heures": 20, "utilisées": 0, "rafraichi_le": "2026-12-26" },
+  "garde_fou": "Chaque entraînement de domaine exige : bancs gen3 verts AVANT et APRÈS, cohérence n-gramme ≥ 0.55, aucune régression du rappel conversationnel. Le système de réduction d'énergie du SNN reste actif et vérifié.",
+  "domaines": [
+    { "ordre": 1,  "slug": "animaux-images",          "modalite": "image",  "priorite": "haute", "budget_min": 30, "source_kaggle": "sharansmenon/animals141", "usage": "palettes/structures de composition photoréaliste dérivées d'images réelles" },
+    { "ordre": 2,  "slug": "titres-actualites",        "modalite": "texte",  "priorite": "haute", "budget_min": 30, "source_kaggle": "therohk/million-headlines", "usage": "tables n-grammes actualités" },
+    { "ordre": 3,  "slug": "parole-emotionnelle",      "modalite": "audio",  "priorite": "haute", "budget_min": 30, "source_kaggle": "uwrfkaggler/ravdess-emotional-speech-audio", "usage": "paramètres de synthèse vocale (prosodie/émotion)" },
+    { "ordre": 4,  "slug": "mammiferes-images",        "modalite": "image",  "priorite": "haute", "budget_min": 30, "source_kaggle": "asaniczka/mammals-image-classification-dataset-45-animals" },
+    { "ordre": 5,  "slug": "parole-chantee",           "modalite": "audio",  "priorite": "haute", "budget_min": 30, "source_kaggle": "uwrfkaggler/ravdess-emotional-song-audio" },
+    { "ordre": 6,  "slug": "wikipedia-structure",      "modalite": "texte",  "priorite": "haute", "budget_min": 30, "source_kaggle": "wikimedia-foundation/wikipedia-structured-contents (sous-échantillon)" },
+    { "ordre": 7,  "slug": "arxiv-sciences",           "modalite": "texte",  "priorite": "haute", "budget_min": 30, "source_kaggle": "Cornell-University/arxiv (abstracts)" },
+    { "ordre": 8,  "slug": "images-ai-vs-reelles",     "modalite": "image",  "priorite": "haute", "budget_min": 30, "source_kaggle": "rhythmghai/ai-vs-real-images-dataset", "usage": "statistiques de réalisme (distinguer rendu neural du réel)" },
+    { "ordre": 9,  "slug": "sentiment-audio",          "modalite": "audio",  "priorite": "haute", "budget_min": 30, "source_kaggle": "imsparsh/audio-speech-sentiment" },
+    { "ordre": 10, "slug": "support-conversation",     "modalite": "texte",  "budget_min": 30, "source_kaggle": "thoughtvector/customer-support-on-twitter" },
+    { "ordre": 11, "slug": "sms-conversation",         "modalite": "texte",  "budget_min": 30, "source_kaggle": "uciml/sms-spam-collection-dataset" },
+    { "ordre": 12, "slug": "corpus-existant-wiki",     "modalite": "texte",  "budget_min": 30, "source_kaggle": null, "usage": "consolidation des 2857 docs déjà collectés (Wikipedia/Vikidia)" },
+    { "ordre": 13, "slug": "sons-nature",              "modalite": "audio",  "budget_min": 30, "source_kaggle": "à chercher (nature/environment sounds)" },
+    { "ordre": 14, "slug": "paysages-architecture",    "modalite": "image",  "budget_min": 30, "source_kaggle": "à chercher" },
+    { "ordre": 15, "slug": "musique-orchestre",        "modalite": "audio",  "budget_min": 30, "source_kaggle": "à chercher (orchestral music)" },
+    { "ordre": 16, "slug": "cuisine-quotidien",        "modalite": "texte",  "budget_min": 30, "source_kaggle": "à chercher" },
+    { "ordre": 17, "slug": "sport",                    "modalite": "texte",  "budget_min": 30, "source_kaggle": "à chercher" },
+    { "ordre": 18, "slug": "video-motion",             "modalite": "video",  "priorite": "plafonnee", "budget_min": 5, "note": "budget d'entraînement vidéo PLAFONNÉ à 5 min (exigence utilisateur)" }
+  ],
+  "total_budget_min": 173,
+  "session_tpu_9h": "18×30 + plafond vidéo 5 = 530 min de charge principale ; le plan 9 h inclut les phases collecte/conversion de session (entrée/sortie) par domaine",
+  "methode": "noyaux Kaggle poussés via API (kernels push), budget 30 min imposé DANS le script (horloge réelle), artefacts exportés vers /kaggle/working puis récupérés par kernels output et fusionnés dans gen3 via scripts/entrainement/"
+}

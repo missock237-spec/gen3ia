@@ -1,0 +1,62 @@
+{
+  "version": "1.0.0",
+  "date_reference": "2027-01-01",
+  "origine": "4 fichiers de référence fournis par le propriétaire du projet : 2 images photoréalistes (PNG), 1 vidéo verticale réaliste (MP4 H.264), 1 voix off éducative (WAV PCM). La charte dérive directement de leurs mesures et de leur style.",
+  "confidentialite": "Les fichiers de référence eux-mêmes restent hors dépôt (visages de personnes réelles). Seules leurs mesures objectives et leurs caractéristiques de style sont codifiées ici.",
+  "images": {
+    "formats": ["png", "jpg", "jpeg", "webp"],
+    "min_cote_px": 1199,
+    "ratio_min": 0.5,
+    "ratio_max": 2.0,
+    "modes_couleur": ["RGB", "RGBA", "L"],
+    "style_obligatoire": [
+      "photoréaliste — aucun rendu cartoon, 3D stylisé ou composition abstraite",
+      "lumière naturelle (jour doux) ou golden hour selon le sujet",
+      "tons chauds, saturation naturelle (pas de filtre criard)",
+      "netteté professionnelle, textures réelles visibles (peau, tissu, matière, végétation)",
+      "profondeur de champ crédible (arrière-plan légèrement flou en portrait)",
+      "sujets cibles : scènes de vie (couples, familles, portraits naturels), architecture résidentielle moderne, environnements tropicaux et urbains subsahariens"
+    ]
+  },
+  "video": {
+    "codecs_video": ["h264", "hevc", "vp9", "av1"],
+    "orientation_prioritaire": "vertical 9:16 (réseaux sociaux)",
+    "vertical_largeur_min_px": 704,
+    "vertical_hauteur_min_px": 1280,
+    "horizontal_largeur_min_px": 1280,
+    "horizontal_hauteur_min_px": 720,
+    "fps_min": 24,
+    "duree_s_min": 5,
+    "duree_s_max": 90,
+    "piste_audio_obligatoire": true,
+    "audio_codecs": ["aac", "mp3", "opus"],
+    "audio_echantillonnage_hz_min": 44100,
+    "style_obligatoire": [
+      "réalisme de type « filmé au téléphone haut de gamme » (référence Sora/Veo) — personnes naturelles en action",
+      "sujets : talking-head pédagogique, enseignement, vie quotidienne authentique",
+      "éclairage intérieur naturel ou extérieur doux, sans studio artificiel",
+      "mouvements de caméra stables, pas d'artefacts morphologiques visibles (mains, dents, texte)"
+    ]
+  },
+  "audio": {
+    "formats": ["wav", "mp3"],
+    "echantillonnage_hz_min": 24000,
+    "canaux": ["mono", "stereo"],
+    "profondeur_bits_min": 16,
+    "duree_s_min": 5,
+    "duree_s_max": 120,
+    "mean_volume_db_min": -25,
+    "mean_volume_db_max": -12,
+    "max_volume_db_max": -0.1,
+    "debit_reference_mots_par_minute": 167,
+    "debit_mots_par_minute_min": 150,
+    "debit_mots_par_minute_max": 190,
+    "style_obligatoire": [
+      "voix off française claire (studio ou synthèse TTS propre, sans bruit de fond)",
+      "débit naturel mesuré sur la référence : ≈ 167 mots/min (tolérance 150–190)",
+      "ton pédagogique direct, tutoiement, phrases courtes et concrètes",
+      "contenu éducatif/actionnable avec appel à l'action final (ex. « dis-moi en commentaire »)",
+      "contenu de référence : règle budgétaire 50/30/20 (finance personnelle éducative)"
+    ]
+  }
+}

@@ -215,6 +215,13 @@ const STOPWORDS = new Set([
   // discriminante — stopwords. Les détecteurs d'intention lisent la
   // question BRUTE (ils ne dépendent pas de ce filtre de scoring).
   "que", "qui", "quoi", "qu", "quel", "quelle", "quels", "quelles",
+  // P2-r2 2026-12-22 — artefacts d'élision restants (« l' » de l'Australie,
+  // « d' », « n' », « s' », « j' », « c' », « m' », « t' ») : mesuré au banc
+  // labo-capacites — la requête « quelle est la capitale de l'Australie »
+  // (épreuve de rejet x5) répondait la paire atelier-vélos à recouvrement
+  // SÉMANTIQUE NUL via le seul token « l » (idf élevé : token rare).
+  // Aucune valeur discriminante — stopwords, comme « qu » en P2-r.
+  "l", "d", "n", "s", "j", "c", "m", "t",
 ]);
 
 /** Filtre les tokens informatifs (hors stopwords). */

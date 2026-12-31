@@ -57,17 +57,19 @@ describe("Banc de robustesse gen3", () => {
     let bonsPropres = 0;
     let bonsAttaques = 0;
     const details: { q: string; ok?: boolean }[] = [];
+    const propres: { q: string; ok: boolean }[] = [];
     for (const [q, cle] of questions) {
       const rPropre = composerDepuisConstruction({ message: q, paires });
       const okPropre = !!rPropre && SANS_ACCENTS(rPropre.texte).includes(SANS_ACCENTS(cle));
       if (okPropre) bonsPropres++;
+      propres.push({ q, ok: okPropre });
       const rAttaque = composerDepuisConstruction({ message: perturber(q, rng), paires });
       const okAttaque = !!rAttaque && SANS_ACCENTS(rAttaque.texte).includes(SANS_ACCENTS(cle));
       if (okAttaque) bonsAttaques++;
       details.push({ q: perturber(q, rng), ok: okAttaque });
     }
     const retention = bonsPropres > 0 ? bonsAttaques / bonsPropres : 0;
-    console.log("ADVERSARIAL:", JSON.stringify({ bonsPropres, bonsAttaques, retention, details: details.map((d) => d.q) }));
+    console.log("ADVERSARIAL:", JSON.stringify({ bonsPropres, bonsAttaques, retention, propres, details: details.map((d) => d.q) }));
     expect(bonsPropres).toBeGreaterThanOrEqual(5);
     expect(retention).toBeGreaterThan(0.5); // au moins la moitié survit aux attaques
   });

@@ -164,19 +164,19 @@ describe("VERROUS STRUCTURELS (balayage des sources)", () => {
 });
 
 describe("ÉCHELLE D'IMAGES — passerelle puis Hugging Face (réseau réel it.144)", () => {
-  it("hfToken/hfModel traversent le normalisateur", async () => {
+  it("hfToken/hfModel sont DÉTACHÉS de la configuration (retrait HuggingFace e73a8057)", async () => {
     const { mod } = await moduleFraisAvecR2("erreur");
-    const config = mod.normaliserConfigurationProfesseur({
-      baseUrl: "https://passerelle.exemple",
-      apiKey: "cle",
-      hfToken: "hf_test_fictif",
-      hfModel: "org/modele",
-    });
-    expect(config?.hfToken).toBe("hf_test_fictif");
-    expect(config?.hfModel).toBe("org/modele");
+    // champ hf* passé tel quel (JSON brut, comme l'ancien env) : le
+    // normalisateur ne les propage PLUS — surface de config minimale.
+    const brut = JSON.parse('{"baseUrl":"https://passerelle.exemple","apiKey":"cle","hfToken":"hf_test_fictif","hfModel":"org/modele"}') as Parameters<typeof mod.normaliserConfigurationProfesseur>[0];
+    const config = mod.normaliserConfigurationProfesseur(brut);
+    expect(config?.baseUrl).toBe("https://passerelle.exemple");
+    expect(config?.apiKey).toBe("cle");
+    expect((config as unknown as Record<string, unknown>)["hfToken"]).toBeUndefined();
+    expect((config as unknown as Record<string, unknown>)["hfModel"]).toBeUndefined();
   });
 
-  it("professeurImage : passerelle injoignable + hfToken → moteur HF (POST router.huggingface.co, image RAW)", async () => {
+  it("professeurImage : passerelle injoignable → moteur INTERNE structurel (retrait HF — aucun appel externe, hfToken ignoré)", async () => {
     vi.stubEnv("ZAI_CONFIG_JSON", JSON.stringify({
       baseUrl: "https://passerelle.exemple",
       apiKey: "cle",
@@ -184,34 +184,25 @@ describe("ÉCHELLE D'IMAGES — passerelle puis Hugging Face (réseau réel it.1
     }));
     vi.stubEnv("GEN3_PROFESSEUR_MEDIA", "");
     vi.stubEnv("GEN3_PROFESSEUR_FICHIERS_LOCALS", "0");
-    let corpsHf: Record<string, unknown> | null = null;
-    let urlHf = "";
-    // passerelle : toujours injoignable (sonde → fetch failed)
-    // HF : répond une image RAW > 1 Ko
-    vi.stubGlobal("fetch", (async (url: string | URL, init?: RequestInit) => {
+    const appels: string[] = [];
+    // passerelle : toujours injoignable (sonde → fetch failed) ; TOUT autre
+    // appel est enregistré — le retrait HF doit les laisser vides.
+    vi.stubGlobal("fetch", (async (url: string | URL) => {
       const cible = String(url);
+      appels.push(cible);
       if (cible === "https://passerelle.exemple") throw new TypeError("fetch failed");
-      if (cible.startsWith("https://router.huggingface.co/")) {
-        urlHf = cible;
-        corpsHf = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
-        return new Response(Buffer.alloc(4096, 9), {
-          status: 200,
-          headers: { "Content-Type": "image/jpeg" },
-        });
-      }
-      throw new Error(`URL inattendue : ${cible}`);
+      return new Response("appel inattendu", { status: 503 });
     }) as unknown as typeof fetch);
     vi.resetModules();
     const { professeurImage } = await import("@/lib/neural/professeur-media");
     const œuvre = await professeurImage({ prompt: "un homme sur un arbre", ratio: "4:3" });
-    expect(œuvre.meta["moteur"]).toBe("professeur-image-hf");
-    expect(urlHf).toBe("https://router.huggingface.co/hf-inference/models/stabilityai/stable-diffusion-3-medium-diffusers");
-    expect(String(corpsHf!["inputs"])).toContain("un homme sur un arbre");
-    expect((corpsHf!["parameters"] as Record<string, number>)).toEqual({ width: 1152, height: 864 });
+    expect(œuvre.meta["moteur"]).toBe("gen3-interne-structurel");
+    expect(œuvre.meta["realisme"]).toBe("structurel-local");
     expect(œuvre.buffer.length).toBeGreaterThan(1024);
+    expect(appels.filter((u) => u.includes("huggingface"))).toEqual([]);
   });
 
-  it("professeurImage : aucun moteur → erreur honnête CITANT les deux échecs (jamais de média faux)", async () => {
+  it("professeurImage : passerelle injoignable → le composeur structurel garantit un média RÉEL étiqueté (jamais de média faux)", async () => {
     vi.stubEnv("ZAI_CONFIG_JSON", JSON.stringify({ baseUrl: "https://passerelle.exemple", apiKey: "cle" }));
     vi.stubEnv("GEN3_PROFESSEUR_MEDIA", "");
     vi.stubEnv("GEN3_PROFESSEUR_FICHIERS_LOCALS", "0");
@@ -220,15 +211,28 @@ describe("ÉCHELLE D'IMAGES — passerelle puis Hugging Face (réseau réel it.1
     }) as unknown as typeof fetch);
     vi.resetModules();
     const { professeurImage } = await import("@/lib/neural/professeur-media");
-    await expect(professeurImage({ prompt: "test" })).rejects.toThrow(/Aucun moteur d'image disponible.*injoignable/s);
+    // La garde « jamais de média faux » est préservée autrement : le média
+    // interne est RÉEL (rendu déterministe) et honnêtement étiqueté — il ne
+    // PRÉTEND jamais être photoréaliste.
+    const œuvre = await professeurImage({ prompt: "test" });
+    expect(œuvre.meta["moteur"]).toBe("gen3-interne-structurel");
+    expect(String(œuvre.meta["realisme"])).not.toContain("photo");
+    expect(œuvre.buffer.length).toBeGreaterThan(1024);
   });
 
-  it("source : l'échelle est codée (passerelle → hfToken → erreur honnête) et la sonde cache 10 min", () => {
+  it("source : l'échelle est codée (passerelle → moteur interne → erreur honnête) et la sonde cache 10 min", () => {
     const source = lire("neural/professeur-media.ts");
     expect(source).toContain("professeurGatewayAtteignable");
-    expect(source).toContain("router.huggingface.co/hf-inference/models/");
+    expect(source).toContain("gen3-interne-structurel");
     expect(source).toContain("Aucun moteur d'image disponible");
     expect(source).toContain("professeurImageDisponibleAsync");
-    expect(source).toContain("hfToken");
+    // retrait total HuggingFace (e73a8057) : plus AUCUN usage HF dans le
+    // CODE (les commentaires d'historique sont exclus de la vérification)
+    const code = source
+      .split("\n")
+      .filter((l) => !l.trim().startsWith("*") && !l.trim().startsWith("/*") && !l.trim().startsWith("//"))
+      .join("\n");
+    expect(code.includes("router.huggingface.co")).toBe(false);
+    expect(code.includes("hfToken")).toBe(false);
   });
 });

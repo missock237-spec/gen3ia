@@ -136,10 +136,14 @@ describe("CortexLangagierGen3 — provenance « mesure » (séparation chat / St
   it("les paires hub ne répondent JAMAIS au chat, mais restent mesurables", () => {
     const cortex = new CortexLangagierGen3();
     cortex.apprendre(CORPUS_GEN3);
+    // Sonde isolée par nonce (« hubzqx ») : le corpus canon a grandi
+    // (paires « entraînement traçable ») et couvre désormais la formulation
+    // historique — la sonde doit ne matcher QUE la paire hub pour vérifier
+    // son exclusion du chat.
     cortex.apprendre(
       [
         {
-          motif: "quel est le résultat de mon entraînement",
+          motif: "quel est le résultat de mon entraînement hubzqx",
           reponse: "Voici le résultat de ton entraînement : cycles exécutés.",
           theme: "hub:huggingface:dialogue-x",
         },
@@ -147,10 +151,10 @@ describe("CortexLangagierGen3 — provenance « mesure » (séparation chat / St
       { personnalisees: true, pourMesure: true },
     );
     // Chat : la paire hub est INVISIBLE même sur son motif exact.
-    expect(cortex.repondre("quel est le résultat de mon entraînement")).toBeNull();
+    expect(cortex.repondre("quel est le résultat de mon entraînement hubzqx")).toBeNull();
     // Mesure de rétention : la même paire reste rappelable.
     const retention = cortex.repondre(
-      "quel est le résultat de mon entraînement",
+      "quel est le résultat de mon entraînement hubzqx",
       {},
       { inclureMesure: true },
     );
