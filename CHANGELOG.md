@@ -1,5 +1,12 @@
 # Changelog
 
+## 2027-01-01 — charte qualité média (références propriétaire) + valideur média
+
+- **Charte qualité & style média** : `docs/charte-qualite-media.md` — dérivée des 4 fichiers de référence fournis par le propriétaire (2 images photoréalistes PNG, 1 vidéo verticale H.264 704×1280@24fps 8 s, 1 voix off WAV 24 kHz mono 57 s mean −19,1 dB ≈ 167 mots/min). Codifie les exigences minimales de toute sortie média gen3ia : images ≥ 1199 px photoréalistes lumière naturelle/golden hour ; vidéo verticale 9:16 ≥ 24 fps avec piste audio obligatoire, réalisme smartphone haut de gamme ; voix off FR ≥ 24 kHz, mean −25…−12 dB sans clipping, débit 150–190 mots/min, ton pédagogique direct avec CTA final. Les fichiers de référence (visages réels) restent hors dépôt ; seules leurs mesures sont codifiées.
+- **Valideur média automatisé** : `scripts/charte/valideur-media.py` + source de vérité `scripts/charte/charte-media.json` — vérifie formats, résolutions, ratios, fps, durées, codecs, échantillonnage et loudness de tout fichier image/vidéo/audio (code 0 = conforme, bloquant dans un pipeline). Preuve d'exécution : les 4 fichiers de référence passent 4/4 CONFORME — la charte accepte exactement la qualité demandée.
+- **Module de style pour les moteurs** : `lib/media/charte-style.ts` — `directivesImagePourPrompt()` / `directivesVideoPourPrompt()` (fragments de réalisme à concaténer aux prompts : scene-spec → professeurImage, video-worker), `ciblesVoixOff()` (prosodie cible ~167 mots/min, mean −19 dB, ton pédagogique), `grilleAcceptationVisuelle()` (critères de style non automatisables, revue humaine), `chargerCharteMedia()` lit la même source de vérité JSON que le valideur Python (repli sur défauts synchronisés, jamais d'invention).
+- **Alignement collecte** : sujets vision priorisés vers portraits/scènes de vie, architecture résidentielle moderne, environnements tropicaux ; cible prosodique audio ≈ 167 mots/min ; contenus éducatifs actionnables priorisés côté texte.
+
 ## 2026-12-15 — it.169 : génération de sites web/apps (dataset sites_web) + amélioration performance des modules
 
 - **Dataset sites_web** : `datasets/sites_web/` (MANIFEST + train.jsonl 336 exemples + sample 200) — 14 archétypes (vitrine, portfolio, restaurant, immobilier, clinique, école, agence, blog, boutique, rendez-vous, contact, liste, tableau de bord, notes) × 8 industries avec tokens de design par secteur, sections canoniques et rôles, exigences responsive/a11y/perf/SEO. Générateur : `scripts/gen3/dataset-sites-web.py` (graine 42, déterministe).
